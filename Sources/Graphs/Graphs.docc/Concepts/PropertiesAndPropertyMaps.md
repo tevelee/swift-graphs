@@ -137,15 +137,17 @@ Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cos
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
 
-For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, choose a reader based on where the data lives and its type.
+For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
+
+Choose a reader based on where the cost lives. To use a signed cost with Dijkstra when you know every value is nonnegative, wrap that reader in `.nonnegative(…)`.
 
 | Where is the cost? | Unsigned or already validated | Signed, known to be nonnegative |
 | --- | --- | --- |
-| A field on the edge itself | `.edge(\.minutes)` | `.nonnegativeEdge(\.minutes)` |
+| A field on the edge itself | `.edge(\.minutes)` | `.nonnegative(.edge(\.minutes))` |
 | The numeric edge value in a keyed graph | `.value` | `.nonnegative(.value)` |
-| A field of a keyed edge record | `.value(\.minutes)` | `.nonnegativeValue(\.minutes)` |
-| An edge property key | `.property(Minutes.self)` | `.nonnegativeProperty(Minutes.self)` |
-| A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegativeProperty(\.minutes)` |
+| A field of a keyed edge record | `.value(\.minutes)` | `.nonnegative(.value(\.minutes))` |
+| An edge property key | `.property(Minutes.self)` | `.nonnegative(.property(Minutes.self))` |
+| A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegative(.property(\.minutes))` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.

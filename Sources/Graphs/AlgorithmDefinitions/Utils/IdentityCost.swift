@@ -22,10 +22,4 @@ extension CostDefinition where Graph: EdgeValuedGraph {
     public static func value(_ extract: @escaping (Graph.Payload) -> Cost) -> Self {
         .init { edge, graph in extract(graph[edge]) }
     }
-
-    /// Reads a signed field known to be nonnegative. Only values read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeValue<Value>(_ extract: @escaping (Graph.Payload) -> Value) -> Self where Cost == Nonnegative<Value> {
-        .nonnegative(.value(extract))
-    }
 }

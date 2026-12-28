@@ -59,6 +59,8 @@ extension CostDefinition {
 extension CostDefinition {
     /// Marks costs of a signed type as nonnegative, for strategies that require a ``NonnegativeWeight``.
     ///
+    /// Choose a reader first, then wrap it here. The check runs when an edge is read.
+    ///
     /// ```swift
     /// graph.shortestPath(from: home, to: office, using: .dijkstra(weight: .nonnegative(.property(\.minutes))))
     /// ```
@@ -104,30 +106,5 @@ extension CostDefinition where Graph: EdgePropertyGraph {
         .init { edge, graph in
             extract(graph[edge])
         }
-    }
-}
-
-extension CostDefinition {
-    /// Reads a nonnegative cost directly from each edge, as in `.nonnegativeEdge(\.minutes)`.
-    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeEdge<Value>(_ extract: @escaping (Graph.EdgeDescriptor) -> Value) -> Self where Cost == Nonnegative<Value> {
-        .nonnegative(.edge(extract))
-    }
-}
-
-extension CostDefinition where Graph: EdgePropertyGraph {
-    /// Reads a nonnegative edge cost by property key.
-    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeProperty<P: EdgeProperty>(_ key: P.Type) -> Self where Cost == Nonnegative<P.Value> {
-        .nonnegative(.property(key))
-    }
-
-    /// Reads a nonnegative cost from the graph's edge properties.
-    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeProperty<Value>(_ extract: @escaping (Graph.EdgeProperties) -> Value) -> Self where Cost == Nonnegative<Value> {
-        .nonnegative(.property(extract))
     }
 }

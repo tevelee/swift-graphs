@@ -636,6 +636,43 @@
     "warnings": []
   },
   {
+    "client": "costReaders",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Edge descriptors, keyed values, property keys and property closures already have readers. All four shortcuts wrapped those readers with the same nonnegative check.",
+    "migration": "Replace .nonnegativeEdge(f), .nonnegativeValue(f) and .nonnegativeProperty(f) with .nonnegative(.edge(f)), .nonnegative(.value(f)) and .nonnegative(.property(f)). For a saved Price.nonnegativeValue function, use { Price.nonnegative(.value($0)) } with the same function type.",
+    "edits": [
+      [
+        "CostDefinition",
+        "static func nonnegativeEdge<Value>(_ extract: @escaping (Graph.EdgeDescriptor) -> Value) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<Value>, Value : AdditiveArithmetic, Value : Comparable",
+        ""
+      ],
+      [
+        "CostDefinition",
+        "static func nonnegativeProperty<P>(_ key: P.Type) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<P.Value>, P : EdgeProperty, P.Value : AdditiveArithmetic, P.Value : Comparable, Graph : EdgePropertyGraph",
+        ""
+      ],
+      [
+        "CostDefinition",
+        "static func nonnegativeProperty<Value>(_ extract: @escaping (Graph.EdgeProperties) -> Value) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<Value>, Value : AdditiveArithmetic, Value : Comparable, Graph : EdgePropertyGraph",
+        ""
+      ],
+      [
+        "CostDefinition",
+        "static func nonnegativeValue<Value>(_ extract: @escaping (Graph.Payload) -> Value) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<Value>, Value : AdditiveArithmetic, Value : Comparable, Graph : EdgeValuedGraph",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func CostDefinition.nonnegativeEdge(_:) has been removed",
+      "func CostDefinition.nonnegativeProperty(_:) has been removed",
+      "func CostDefinition.nonnegativeValue(_:) has been removed"
+    ]
+  },
+  {
     "client": "boundRoutes",
     "traits": [
       "core",

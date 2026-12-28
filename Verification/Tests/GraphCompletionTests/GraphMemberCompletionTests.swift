@@ -365,8 +365,6 @@ struct GraphMemberCompletionTests {
             map(costs: PropertyMap) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             map(costs: [KeyedEdge<Int> : NonnegativeWeight], default: NonnegativeWeight) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             nonnegative(cost: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
-            nonnegativeEdge(extract: (KeyedEdge<Int>) -> AdditiveArithmetic & Comparable) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
-            nonnegativeValue(extract: (UInt) -> AdditiveArithmetic & Comparable) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             uniform(value: NonnegativeWeight) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             unit → CostDefinition<WeightedGraph<Int, UInt>, UInt>
             value → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
