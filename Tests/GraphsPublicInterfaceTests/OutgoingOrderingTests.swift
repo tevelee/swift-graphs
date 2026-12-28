@@ -3,14 +3,12 @@
     import Testing
 
     struct OutgoingOrderingTests {
-        private final class Input: IncidenceGraph, VertexListGraph, EdgeListGraph {
+        private final class Input: IncidenceGraph, VertexListGraph {
             let listing = [2, 0, 1, 3, 3, 2]
-            let arcs = [(3, 0), (1, 1), (0, 0), (1, 2), (1, 3), (2, 3), (2, 2), (1, 2)]
+            var arcs = [(3, 0), (1, 1), (0, 0), (1, 2), (1, 3), (2, 3), (2, 2), (1, 2)]
             var listings = 0
             var reads: [Int] = []
             var cancelOnDestination = false
-
-            func edges() -> Range<Int> { arcs.indices }
 
             func vertices() -> [Int] {
                 listings += 1
@@ -70,6 +68,35 @@
             check(.reverseCuthillMcKee())
             check(.largestDegreeFirst())
             check(.sorted(by: >))
+        }
+
+        @Test func communitiesUseOutgoingRowsWithoutAnEdgeList() {
+            let plain = Input()
+            plain.arcs = [(2, 0), (0, 2), (3, 1), (1, 3)]
+            let result = plain.communities()
+            #expect(result.communities == [[2, 0], [1, 3]])
+            #expect(result.modularity == 0.5)
+            #expect(plain.listings == 1)
+            #expect(plain.reads == [2, 0, 1, 3])
+
+            // Split one link across two parallel incidences and give the bridge zero strength.
+            let weighted = Input()
+            weighted.arcs = [(2, 0), (2, 0), (0, 2), (3, 1), (1, 3), (0, 1)]
+            let strengths = [1.0, 2, 1, 2, 2, 0]
+            var visited: [Int] = []
+            let groups = weighted.communities(
+                using: .louvain().ordered(using: .largestDegreeFirst()).weighted(
+                    by: .edge { edge in
+                        visited.append(edge)
+                        return strengths[edge]
+                    }
+                )
+            )
+            #expect(groups.communities == result.communities)
+            #expect(groups.modularity == result.modularity)
+            #expect(visited == [0, 1, 2, 5, 4, 3])
+            #expect(weighted.listings == 1)
+            #expect(weighted.reads == [2, 0, 1, 3])
         }
 
         @Test func communityOrderingReusesThePartitionListing() {

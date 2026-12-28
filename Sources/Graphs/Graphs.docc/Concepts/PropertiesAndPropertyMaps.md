@@ -828,7 +828,7 @@ let rank = try links.centrality(
 )
 ```
 
-The same strength definition works with `.eigenvector().weighted(by:)` on graphs that list vertices and outgoing edges and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
+On graphs that list vertices and outgoing edges, the same strength definition works with `.eigenvector().weighted(by:)` and `.louvain().weighted(by:)`. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
 
 ### Derive fares from group membership
 
