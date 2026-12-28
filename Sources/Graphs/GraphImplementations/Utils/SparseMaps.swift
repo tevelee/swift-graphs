@@ -1,12 +1,12 @@
 extension Graph where VertexDescriptor: Hashable {
-    /// Makes a sparse, writable vertex map.
+    /// Makes a sparse, writable vertex map. Pass `VertexPropertyValues()` to store several typed properties per vertex.
     @inlinable
     public func makeVertexMap<Value>(default value: Value) -> DictionaryPropertyMap<VertexDescriptor, Value> {
         .init(defaultValue: value)
     }
 }
 extension Graph where EdgeDescriptor: Hashable {
-    /// Makes a sparse, writable edge map.
+    /// Makes a sparse, writable edge map. Pass `EdgePropertyValues()` to store several typed properties per edge.
     @inlinable
     public func makeEdgeMap<Value>(default value: Value) -> DictionaryPropertyMap<EdgeDescriptor, Value> {
         .init(defaultValue: value)

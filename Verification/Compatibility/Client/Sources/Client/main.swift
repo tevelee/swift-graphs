@@ -157,6 +157,14 @@ func inducedCuts() {
 func visitProperties() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let visit = graph.search(from: 0, using: .dfs()).first { $0.currentVertex == 2 }!
+    enum Traversed: EdgeProperty { static let defaultValue = false }
+    var vertices = graph.makeVertexMap(default: VertexPropertyValues())
+    var edges = graph.makeEdgeMap(default: EdgePropertyValues())
+    vertices[2][visit.depthProperty] = visit.depth()
+    let last = visit.predecessorEdge(of: 2)!
+    edges[last][Traversed.self] = true
+    precondition(vertices[2][visit.depthProperty] == 2 && vertices[1][visit.depthProperty] == nil)
+    precondition(edges[last][Traversed.self] && !edges[SimpleEdge(source: 0, destination: 1)][Traversed.self])
     precondition(visit.propertyMap[2][visit.depthProperty] == visit.depth())
     print("Verified \(#function)")
 }

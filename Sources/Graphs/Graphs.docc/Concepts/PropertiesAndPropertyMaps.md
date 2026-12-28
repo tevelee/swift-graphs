@@ -18,6 +18,7 @@ Swift Graphs separates **graph structure** (connectivity) from **graph data** (a
 | Use an existing cost definition as a map | `graph.costs(cost)` |
 | Read or update an existing dictionary | `distances.propertyMap` or `&distances.propertyMap` |
 | Keep editable values outside the graph | `graph.makeVertexMap(default:)` or `graph.makeEdgeMap(default:)` |
+| Store several typed properties per vertex or edge | `graph.makeVertexMap(default: VertexPropertyValues())` or `graph.makeEdgeMap(default: EdgePropertyValues())` |
 
 Maps made from property keys and key paths capture the graph value at creation. Recreate them after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
 

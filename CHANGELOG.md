@@ -110,6 +110,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Choose an assignment objective with `.hungarian(minimizing: cost)` or `.hungarian(maximizing: score)`. The two-step `.hungarian()` shorthand has been removed.
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
+- Replace `makeVertexPropertyMap()` with `makeVertexMap(default: VertexPropertyValues())` and `makeEdgePropertyMap()` with `makeEdgeMap(default: EdgePropertyValues())`. Both calls work on 0.13 as well.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
 
 ### Fixed

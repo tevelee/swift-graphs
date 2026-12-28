@@ -167,9 +167,7 @@ struct GraphMemberCompletionTests {
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
             longestPath(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
             makeEdgeMap(default: Value) → DictionaryPropertyMap<KeyedEdge<Int>, Value>
-            makeEdgePropertyMap() → DictionaryPropertyMap<KeyedEdge<Int>, EdgePropertyValues>
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
-            makeVertexPropertyMap() → DictionaryPropertyMap<Int, VertexPropertyValues>
             mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, NoValue, NewValue>
             mapVertexValues(transform: (NoValue) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
             maximalCliques() → AlgorithmResults<[Int], BronKerbosch<WeightedGraph<Int, UInt>>.Event>

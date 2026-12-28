@@ -30,6 +30,19 @@ If your custom strategy can stop early, pass an `isComplete` closure when constr
 
 Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.
 
+### Create sparse maps for several properties
+
+Pass an empty property container as the default. The map type, descriptor keys
+and property defaults stay the same. Both replacement calls also work in 0.13.
+
+| Previous call | Replacement |
+| --- | --- |
+| `graph.makeVertexPropertyMap()` | `graph.makeVertexMap(default: VertexPropertyValues())` |
+| `graph.makeEdgePropertyMap()` | `graph.makeEdgeMap(default: EdgePropertyValues())` |
+
+If you saved a factory for later, wrap the new call in a closure, for example
+`let makeLabels = { graph.makeVertexMap(default: VertexPropertyValues()) }`.
+
 ### Share saved shortest-path labels
 
 Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths. Both getters now return a read-only ``SavedPathMap`` in place of `some PropertyMap`. Generic helpers can keep accepting `PropertyMap`. Rebuild clients that use the previous getter signatures.
