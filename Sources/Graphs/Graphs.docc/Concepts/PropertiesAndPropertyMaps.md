@@ -565,6 +565,23 @@ If you also define a computed property for dot syntax, both readers use the same
 storage. For example, a `minutes` getter that reads `self[Minutes.self]` lets you
 write `.property(\.minutes)` as well.
 
+### Plan a route while editing the street map
+
+Keep the editable graph on its owning actor. To calculate a route in another
+task, copy just the stop names and travel times into a ``KeyedGraph``. Run
+`swift run ShareRoutes` with the default traits.
+
+@Snippet(path: "Graphs/Snippets/ShareRoutes")
+
+The copy uses the same vertex keys, so the planner can start at `home` and
+finish at `school`. It assigns new edge descriptors. Both computations finish
+before the task starts. The planner sees “Park” even if the name changes
+before it reads that stop.
+
+The keys, names and times are all `Sendable`. Selecting a class instance
+would keep the same reference. If the task needs just one field of a local
+object, read that field when building the copy.
+
 ### Generate field accessors
 
 For a field that needs only dot syntax and key paths, the optional [GraphFields package](https://github.com/tevelee/swift-graphs/tree/main/Macros) can generate the key and accessors. Add the separate `Macros` package from a local checkout and depend on `GraphFields` alongside `Graphs` with Swift 6.0 or later.
