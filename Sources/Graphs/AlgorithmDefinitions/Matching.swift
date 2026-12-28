@@ -54,6 +54,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// The edges may point in either direction. Each vertex must occur exactly once across
     /// the two partitions. Returns nil for repeated vertices, unresolved endpoints, edges
     /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
+    /// Reading the partitions stops at the first repeated vertex, including one listed on both sides.
     /// This checks the matching's structure using the partitions and endpoints alone.
     /// For hashable edge descriptors, use `verify(in:)` to check edge membership and maximum cardinality.
     @inlinable
@@ -61,8 +62,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(Graph.self)
         guard let left = try? Self.distinctVertices(graph.leftPartition(), cancellation: cancellation),
-            let right = try? Self.distinctVertices(graph.rightPartition(), cancellation: cancellation),
-            left.isDisjoint(with: right)
+            let right = try? Self.distinctVertices(graph.rightPartition(), excluding: left, cancellation: cancellation)
         else { return nil }
 
         var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
@@ -87,11 +87,20 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 
     // A set initializer would silently accept a repeated vertex. Each listing may be single-pass.
     @inlinable
-    static func distinctVertices(_ input: @autoclosure () -> some Sequence<Vertex>, cancellation: GraphCancellation) throws -> Set<Vertex> {
+    static func distinctVertices(
+        _ input: @autoclosure () -> some Sequence<Vertex>,
+        excluding other: Set<Vertex>? = nil,
+        cancellation: GraphCancellation
+    ) throws -> Set<Vertex> {
         try cancellation.check()
         let listing = input()
         var vertices = Set<Vertex>(minimumCapacity: listing.underestimatedCount)
         for vertex in listing {
+            if let other {
+                let overlaps = other.contains(vertex)
+                try cancellation.check()
+                guard !overlaps else { throw VerificationError.invalidPartition }
+            }
             let inserted = vertices.insert(vertex).inserted
             try cancellation.check()
             guard inserted else { throw VerificationError.invalidPartition }
