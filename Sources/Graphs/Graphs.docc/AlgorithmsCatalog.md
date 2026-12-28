@@ -377,21 +377,43 @@ Both strategies support lazy visits, resumable paths, goal queries and complete 
 
 Bellman–Ford and SPFA accept `shortestDistance(from:until:using:)`, `shortestPath(from:until:using:)` and `shortestDistances(from:using:)`. Each completes the single-source search before choosing the cheapest matching destination. A reachable negative cycle invalidates the result.
 
-With the Connectivity trait, use `.dag(weight:)` for a signed route when the part of the graph between the endpoints is acyclic. The same strategy can minimize or maximize travel time in topological order.
+With the Connectivity trait, use `.dag()` when each edge stores a numeric cost. For a label or record, pass a cost reader to `.dag(weight:)`. Both forms accept negative costs.
+
+A transfer at stop 1 earns a credit of five after an initial fare of three. The two-leg trip costs −2 in total. The direct trip costs one. Both queries use the same signed fare. The choice of query determines whether to minimize or maximize the total.
 
 ```swift
-let trips = WeightedGraph<Int, Int> {
-    (0, 1, 3)
-    (1, 2, -5)
-    (0, 2, 1)
+import Graphs
+
+struct Leg {
+    let fare: Int
 }
-let cost = DAGPaths<WeightedGraph<Int, Int>, Int>(weight: .value)
-let cheapest = trips.shortestPath(from: 0, to: 2, using: cost)  // 0 → 1 → 2
-let dearest = trips.longestPath(from: 0, to: 2, using: cost)    // 0 → 2
-let count = trips.pathCount(from: 0, to: 2)                     // 2
+
+let trips = WeightedGraph<Int, Leg> {
+    (0, 1, Leg(fare: 3))
+    (1, 2, Leg(fare: -5))
+    (0, 2, Leg(fare: 1))
+}
+
+let cheapest = trips.shortestPath(from: 0, to: 2, using: .dag(weight: .value(\.fare)))
+let dearest = trips.longestPath(from: 0, to: 2, using: .dag(weight: .value(\.fare)))
+precondition(cheapest?.vertices == [0, 1, 2])
+precondition(dearest?.vertices == [0, 2])
+precondition(trips.pathCount(from: 0, to: 2) == 2)
 ```
 
 All three operations return `nil` for a cycle on a route between the endpoints. Cycles on branches that cannot reach the destination have no effect. If no route exists, the path queries return `nil` and the count is zero.
+
+For minimum costs to every destination, `.dag()` needs a complete topological order. If the graph already conforms to ``TopologicallyOrderedGraph``, query it directly. Otherwise validate the graph once with `acyclicView()` and reuse the order for each source.
+
+```swift
+if let ordered = trips.acyclicView() {
+    let fromStart = ordered.shortestDistances(from: 0, using: .dag(weight: .value(\.fare)))
+    let fromTransfer = ordered.shortestDistances(from: 1, using: .dag(weight: .value(\.fare)))
+    precondition(fromStart[2] == -2 && fromTransfer[2] == -5)
+}
+```
+
+Adding a loop at a separate stop would leave the route from 0 to 2 unchanged, but `acyclicView()` would return `nil`. Use `topologicalSort()` to inspect a cycle. See <doc:DirectedAcyclicGraphs> for the requirements on vertex lists and repeated reads.
 
 ### Distances from one source
 
