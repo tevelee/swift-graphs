@@ -1,5 +1,25 @@
 [
   {
+    "client": "graphInputs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "MatchingResult can validate selected edges as they arrive and stop at the first invalid pair without requiring an intermediate array.",
+    "migration": "Keep array literals and typed array initializer references. Replace matchingEdges: .init() with matchingEdges: [] and spell out Array(repeating:count:) when needed.",
+    "edits": [
+      [
+        "MatchingResult",
+        "init?<Graph>(matchingEdges: [Edge], in graph: Graph) where Vertex == Graph.VertexDescriptor, Edge == Graph.EdgeDescriptor, Graph : BipartiteGraph, Graph : IncidenceGraph",
+        "init?<Graph>(matchingEdges: some Sequence<Edge>, in graph: Graph) where Vertex == Graph.VertexDescriptor, Edge == Graph.EdgeDescriptor, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ]
+    ],
+    "warnings": [
+      "constructor MatchingResult.init(matchingEdges:in:) has parameter 0 type change from [Edge] to some Swift.Sequence<Edge>"
+    ]
+  },
+  {
     "client": "diagramArrowheads",
     "traits": [
       "core",

@@ -51,13 +51,14 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
+    /// Reads the selected edges once in order, stopping at the first invalid pair.
     /// The edges may point in either direction. Each vertex must occur exactly once across
     /// the two partitions. Returns nil for repeated vertices, unresolved endpoints, edges
     /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
     /// This checks the matching's structure using the partitions and endpoints alone.
     /// For hashable edge descriptors, use `verify(in:)` to check edge membership and maximum cardinality.
     @inlinable
-    public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
+    public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: some Sequence<Edge>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(Graph.self)
         guard let left = try? Self.distinctVertices(graph.leftPartition(), cancellation: cancellation),
@@ -67,8 +68,8 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 
         var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
         var used = Set<Vertex>()
-        for edge in matchingEdges {
-            guard !cancellation.hasRunOut, let source = graph.source(of: edge),
+        for edge in cancellation.elements(matchingEdges) {
+            guard let source = graph.source(of: edge),
                 !cancellation.hasRunOut, let destination = graph.destination(of: edge),
                 !cancellation.hasRunOut, used.insert(source).inserted, used.insert(destination).inserted
             else { return nil }
