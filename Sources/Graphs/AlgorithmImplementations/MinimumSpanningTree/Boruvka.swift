@@ -4,9 +4,13 @@
     /// This algorithm finds the MST by repeatedly finding the minimum weight edge
     /// for each component and adding them to the MST, then merging components.
     ///
-    /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
+    /// Uses the graph's edge list when available. Otherwise, visits outgoing edges
+    /// in vertex order and weighs each undirected link at its first endpoint.
+    /// Supply the same weight for both incidences of an undirected edge.
+    ///
+    /// - Complexity: O((V + E) log(V + 1)) time and O(V + E) space.
     public struct Boruvka<
-        Graph: EdgeListGraph & IncidenceGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >
     where
@@ -55,7 +59,10 @@
             var mstEdges: [Edge] = []
             var total = RelaxationDistance<Weight>.zero
 
-            let allEdges = components.weightedEdges(in: graph, weight: edgeWeight) { observation?.receive(.edgeExamined($0)) }
+            var reverseRows: [Vertex: [Edge]]?
+            let allEdges = components.weightedEdges(in: graph, weight: edgeWeight, reverseRows: &reverseRows) {
+                observation?.receive(.edgeExamined($0))
+            }
             var iteration = 0
 
             // Two components can choose the same edge, and a later round finds each rejected edge again.
@@ -121,7 +128,7 @@
                 skip(index)
             }
 
-            return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, total: total)
+            return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, total: total, reverseRows: reverseRows)
         }
     }
 

@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Span a network with outgoing edges
+
+Keep existing calls to `.kruskal()`, `.boruvka()` and the weighted tree and forest queries. If a generic helper used `Kruskal<G, Weight>` or `Boruvka<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph`. A graph with an edge list keeps its original order and representatives.
+
 ### Choose an assignment objective
 
 Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.

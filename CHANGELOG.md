@@ -6,6 +6,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use Kruskal and Borůvka on a graph that lists vertices and supplies outgoing edges. The tree and forest queries taking `weight:` also work without a separate edge list.
+
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.

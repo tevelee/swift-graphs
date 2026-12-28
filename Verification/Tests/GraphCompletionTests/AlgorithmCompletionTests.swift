@@ -264,9 +264,9 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             boruvka() → MinimumSpanningTreeAlgorithm
-            boruvka(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
+            boruvka(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
             kruskal() → MinimumSpanningTreeAlgorithm
-            kruskal(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
+            kruskal(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
             prim() → MinimumSpanningTreeAlgorithm
             prim(startVertex: Hashable) → MinimumSpanningTreeAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
@@ -281,9 +281,9 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             boruvka() → MinimumSpanningForestAlgorithm
-            boruvka(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
+            boruvka(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
             kruskal() → MinimumSpanningForestAlgorithm
-            kruskal(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
+            kruskal(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
             prim() → MinimumSpanningForestAlgorithm
             prim(startVertex: Hashable) → MinimumSpanningForestAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm

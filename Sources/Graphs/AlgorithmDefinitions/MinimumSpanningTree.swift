@@ -111,7 +111,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Uses Kruskal's algorithm. Returns nil for an empty or disconnected graph.
         @inlinable
         public func minimumSpanningTree<Weight: AdditiveArithmetic & Comparable>(

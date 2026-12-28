@@ -84,6 +84,118 @@
     ]
   },
   {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Kruskal and Boruvka can scan outgoing rows in vertex order. Their factories and the weight shortcuts keep the original order when the graph supplies an edge list.",
+    "migration": "Keep existing queries. If a helper inferred G: EdgeListGraph from Kruskal<G, Weight> or Boruvka<G, Weight> and calls edges() itself, add the conformance to the helper.",
+    "edits": [
+      [
+        "Boruvka",
+        "extension Boruvka : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Boruvka : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Boruvka",
+        "extension Boruvka : MinimumSpanningForestAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Boruvka : MinimumSpanningForestAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Boruvka",
+        "extension Boruvka : MinimumSpanningTreeAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Boruvka : MinimumSpanningTreeAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Graphs",
+        "struct Boruvka<Graph, Weight> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "struct Boruvka<Graph, Weight> where Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct Kruskal<Graph, Weight> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "struct Kruskal<Graph, Weight> where Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumSpanningForest<Weight>(weight: CostDefinition<Self, Weight>) -> MinimumSpanningForest<Self, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func minimumSpanningForest<Weight>(weight: CostDefinition<Self, Weight>) -> MinimumSpanningForest<Self, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumSpanningTree<Weight>(weight: CostDefinition<Self, Weight>) -> MinimumSpanningTree<Self, Weight>? where Weight : AdditiveArithmetic, Weight : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func minimumSpanningTree<Weight>(weight: CostDefinition<Self, Weight>) -> MinimumSpanningTree<Self, Weight>? where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "Kruskal",
+        "extension Kruskal : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Kruskal : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Kruskal",
+        "extension Kruskal : MinimumSpanningForestAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Kruskal : MinimumSpanningForestAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Kruskal",
+        "extension Kruskal : MinimumSpanningTreeAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Kruskal : MinimumSpanningTreeAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Kruskal",
+        "extension Kruskal : SpanningTreeEdgesAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Kruskal : SpanningTreeEdgesAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "@_disfavoredOverload static func boruvka<Graph>() -> Self where Self == Boruvka<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func boruvka<Graph>() -> Self where Self == Boruvka<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "static func boruvka<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == Boruvka<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func boruvka<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == Boruvka<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "@_disfavoredOverload static func kruskal<Graph>() -> Self where Self == Kruskal<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func kruskal<Graph>() -> Self where Self == Kruskal<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "static func kruskal<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == Kruskal<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func kruskal<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == Kruskal<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "constructor Boruvka.init(weight:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor Kruskal.init(weight:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Boruvka.breakingTies(by:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Boruvka.minimumSpanningForest(in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.minimumSpanningForest(weight:) has generic signature change from <Self, Weight where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable> to <Self, Weight where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.minimumSpanningTree(weight:) has generic signature change from <Self, Weight where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable> to <Self, Weight where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable>",
+      "func Kruskal.breakingTies(by:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Kruskal.minimumSpanningForest(in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Kruskal.spanningTreeEdges(in:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.boruvka() has generic signature change from <Self, Graph where Self == Graphs.Boruvka<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Boruvka<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.boruvka(weight:) has generic signature change from <Self, Graph, Weight where Self == Graphs.Boruvka<Graph, Weight>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.Boruvka<Graph, Weight>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.kruskal() has generic signature change from <Self, Graph where Self == Graphs.Kruskal<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Kruskal<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.kruskal(weight:) has generic signature change from <Self, Graph, Weight where Self == Graphs.Kruskal<Graph, Weight>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.Kruskal<Graph, Weight>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Boruvka has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Kruskal has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Boruvka.Edge has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Boruvka.Event has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Boruvka.Graph has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Boruvka.Vertex has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Boruvka.Weight has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kruskal.Edge has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kruskal.Event has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kruskal.Graph has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kruskal.Vertex has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kruskal.Weight has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "observedDistances",
     "traits": [
       "core",
