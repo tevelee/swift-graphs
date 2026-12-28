@@ -483,7 +483,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
 | Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
-| Handle negative costs with Bellman–Ford | `VertexListGraph` and `EdgeListGraph` | Pathfinding |
+| Handle negative costs with Bellman–Ford | `VertexListGraph` | Pathfinding |
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 
@@ -503,7 +503,7 @@ Use a generic parameter with a `where` clause if only the vertices matter, such 
 
 ### When a call is unavailable
 
-A graph of dependencies can compute outgoing edges without knowing every task. For a build order, supply the finite vertex list. For Bellman–Ford, also capture the edges.
+A graph of dependencies can compute outgoing edges without knowing every task. Supply the finite vertex list once to sort dependencies, find components or run Bellman–Ford. Include isolated tasks as well as both ends of each dependency.
 
 @Snippet(path: "Graphs/Snippets/ListDependencies")
 

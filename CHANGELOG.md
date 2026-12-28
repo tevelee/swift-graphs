@@ -6,6 +6,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use Bellman–Ford on a graph that lists vertices and computes outgoing edges, including `lazy.withVertices(tasks)`. A directed graph with an edge list still uses its existing order.
+
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.

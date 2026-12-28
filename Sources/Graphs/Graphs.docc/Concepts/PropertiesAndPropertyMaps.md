@@ -135,7 +135,7 @@ For Dijkstra and related strategies the value must conform to ``NonnegativeWeigh
 Graph-level helpers keep the label, because `shortestPath(from:to:)` without it counts steps.
 The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
 To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
-For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
+For negative costs, use Bellman–Ford on an incidence graph that lists its vertices.
 
 ## Compose fares from existing maps
 

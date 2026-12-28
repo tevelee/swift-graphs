@@ -16,6 +16,12 @@ Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
 
+### Use Bellman–Ford with outgoing edges
+
+Keep existing calls to `.bellmanFord()` and `.bellmanFord(weight:)`. If a helper used `BellmanFord<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` explicitly.
+
+A directed graph that lists edges keeps that order for events and equal-cost paths. Otherwise Bellman–Ford reads outgoing edges in vertex order. If you previously took a snapshot, keep it when you need to repeat searches over a single-pass source.
+
 ### Add edges by vertex label
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
