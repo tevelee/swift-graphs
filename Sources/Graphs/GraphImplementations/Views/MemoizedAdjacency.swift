@@ -158,7 +158,7 @@ extension MemoizedGraph {
             }
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
-        if !cache.projectsAdjacency, let graph = base as? any AdjacencyGraph, let neighbors = neighbors(graph) {
+        if !cache.projectsAdjacency, let graph = readingBase as? any AdjacencyGraph, let neighbors = neighbors(graph) {
             return saveNeighbors(neighbors, of: vertex, revision: revision)
         }
         // Retain the edges before borrowing a projection. Each cache

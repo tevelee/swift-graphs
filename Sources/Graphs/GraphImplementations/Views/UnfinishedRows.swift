@@ -31,7 +31,7 @@ extension MemoizedGraph.Cache {
         let resume: (GraphCancellation) -> [Value]
         if let saved {
             resume = saved
-        } else if !policy.enabled {
+        } else if !policy.enabled || inputChecksCancellation {
             return convert(Array(input()))
         } else if !cancellation.enabled {
             resume = directReader(input(), convert: convert)

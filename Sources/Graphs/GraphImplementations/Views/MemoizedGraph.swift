@@ -488,7 +488,13 @@ extension MemoizedGraph: IncidenceGraph {
             return loadRow(at: vertex, incoming: false, revision: revision, cancellation: rowCancellation) {
                 if rowCancellation.enabled || !cache.unfinished.isEmpty {
                     if cache.cancellation.enabled && cache.projectsAdjacency { return checkedOutgoingRow(of: vertex) }
-                    return cache.collect(at: vertex, revision: revision, policy: rowCancellation, in: \.outgoing, reading: base.outgoingEdges(of: vertex)) {
+                    return cache.collect(
+                        at: vertex,
+                        revision: revision,
+                        policy: rowCancellation,
+                        in: \.outgoing,
+                        reading: readingBase.outgoingEdges(of: vertex)
+                    ) {
                         $0
                     }
                 }
@@ -571,7 +577,13 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             if revision != cache.revision { return graphForMiss(since: revision).incomingEdges(of: vertex) }
             return loadRow(at: vertex, incoming: true, revision: revision, cancellation: rowCancellation) {
                 if rowCancellation.enabled || !cache.unfinished.isEmpty {
-                    return cache.collect(at: vertex, revision: revision, policy: rowCancellation, in: \.incoming, reading: base.incomingEdges(of: vertex)) {
+                    return cache.collect(
+                        at: vertex,
+                        revision: revision,
+                        policy: rowCancellation,
+                        in: \.incoming,
+                        reading: readingBase.incomingEdges(of: vertex)
+                    ) {
                         $0
                     }
                 }

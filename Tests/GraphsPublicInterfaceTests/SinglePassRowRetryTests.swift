@@ -192,6 +192,38 @@ struct SinglePassRowRetryTests {
     }
 
     @MainActor
+    @Test(arguments: [false, true])
+    func nestedReadsStopAtTheSourceAndResumeThroughEitherCache(clearOuter: Bool) async throws {
+        let input = Input()
+        let inner = input.memoized(capacity: 1)
+        let outer = inner.memoized(capacity: 1)
+        for direction in Direction.allCases {
+            await Task { @MainActor in
+                _ = try? outer.withTaskCancellation { view in
+                    switch direction {
+                        case .outgoing: #expect(Array(view.outgoingEdges(of: 0)).isEmpty)
+                        case .incoming: #expect(Array(view.incomingEdges(of: 0)).isEmpty)
+                        case .adjacent: #expect(Array(view.adjacentVertices(of: 0)).isEmpty)
+                    }
+                }
+                #expect(Task.isCancelled)
+            }.value
+        }
+        #expect(input.pulls == [0, 1, 2, 10, 11, 12, 20, 21, 22])
+        if clearOuter {
+            outer.invalidate()
+            #expect(inner.outgoingEdges(of: 0) == [0, 1, 2, 3])
+        }
+        try outer.withTaskCancellation { view in
+            #expect(Array(view.outgoingEdges(of: 0)) == [0, 1, 2, 3])
+            #expect(Array(view.incomingEdges(of: 0)) == [10, 11, 12, 13])
+            #expect(Array(view.adjacentVertices(of: 0)) == [20, 21, 22, 23])
+        }
+        #expect(inner.adjacentVertices(of: 0) == [20, 21, 22, 23])
+        #expect(input.opened == Direction.allCases)
+    }
+
+    @MainActor
     @Test func zeroCapacityStopsWithoutKeepingTheCursor() async throws {
         let input = Input()
         let graph = input.memoized(capacity: 0)

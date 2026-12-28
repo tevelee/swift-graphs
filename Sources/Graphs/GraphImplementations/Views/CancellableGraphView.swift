@@ -312,6 +312,12 @@ extension OrderedIncidences: CancellableReads {
     }
 }
 
+extension MemoizedGraph.Cache {
+    // When the input has its own checked view, that view owns any interrupted
+    // cursor. Its empty result on cancellation is never a row to replay.
+    var inputChecksCancellation: Bool { Base.self is any CancellableReads.Type }
+}
+
 extension MemoizedGraph: CancellableReads {
     fileprivate func checkingReads() -> Self {
         var copy = self

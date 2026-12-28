@@ -478,7 +478,10 @@ row. The next read resumes the same input, including that element. If you
 created the cache first, reads through the original cache still ignore task
 cancellation. Incoming edges, outgoing edges and
 neighbors have independent positions and count as one vertex for eviction.
-After invalidation or eviction, the graph must supply a fresh sequence.
+When you nest direct row caches, the cache that opened the source keeps the
+unfinished input. Clearing only the outer cache leaves that input available.
+After invalidation or eviction of the owning entry, the graph must supply a
+fresh sequence.
 
 When filtering or ordering a single-pass undirected row, the cache can keep
 the original incidences for both directions. If cancellation interrupts a
