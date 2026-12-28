@@ -182,7 +182,12 @@ For a single-pass vertex list, the built-in strategies keep the original
 order with the saved result. You can build both projections from one
 search. Rows from `shortestPathRows(using:)` share that order, as do
 rows you extract from an all-pairs table with `table.shortestPaths(from:)`.
-If you construct the result yourself, the graph must still supply the list.
+
+If your own strategy reads the list once, keep the vertices in their original
+order, including any duplicates. Pass that array as `vertexOrder:` when
+you create a complete ``SingleSourceShortestPaths`` or ``AllPairsShortestPaths``
+result. The table shares one array across all source rows. If you omit the
+order, each projection asks the graph for its vertices again.
 
 The direct index uses the final predecessor for each vertex. A tentative route
 to C costing 9 can be superseded by one costing 5. Collecting every successful

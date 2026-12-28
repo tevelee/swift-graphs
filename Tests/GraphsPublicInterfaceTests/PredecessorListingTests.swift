@@ -88,6 +88,53 @@ struct PredecessorListingTests {
         }
     }
 
+    private struct Custom: SingleSourceShortestPathAlgorithm, ShortestPathsForAllPairsAlgorithm {
+        typealias Graph = Input
+        typealias Weight = Int
+        typealias Event = Never
+
+        // In this fixture, every reachable destination is one hop away.
+        func row(from source: Int, in graph: Input) -> ([Int: Cost<Int>], [Int: Int?]) {
+            var distances: [Int: Cost<Int>] = [source: .finite(0)]
+            var predecessors: [Int: Int?] = [:]
+            for edge in graph.outgoingEdges(of: source) {
+                guard let target = graph.destination(of: edge) else { continue }
+                distances[target] = .finite(1)
+                predecessors[target] = edge
+            }
+            return (distances, predecessors)
+        }
+
+        func shortestPaths(from source: Int, in graph: Input, observation: AlgorithmObservation<Never>?) -> SingleSourceShortestPaths<Int, Int, Int> {
+            let order = Array(graph.vertices())
+            let (distances, predecessors) = row(from: source, in: graph)
+            return .init(source: source, vertexOrder: order, distances: distances, predecessors: predecessors)
+        }
+
+        func shortestPathsForAllPairs(in graph: Input, observation: AlgorithmObservation<Never>?) -> AllPairsShortestPaths<Int, Int, Int> {
+            let order = Array(graph.vertices())
+            var distances: [Int: [Int: Cost<Int>]] = [:]
+            var predecessors: [Int: [Int: Int?]] = [:]
+            for source in order {
+                (distances[source], predecessors[source]) = row(from: source, in: graph)
+            }
+            return .init(vertexOrder: order, distances: distances, predecessors: predecessors)
+        }
+    }
+
+    @Test func customResults() throws {
+        try checkTable(Custom())
+        for order in [[2, 0, 3, 1], [2, 0, 3, 1, 2], [2, 0, 3]] {
+            let graph = Input(order)
+            let saved = graph.shortestPaths(from: 0, using: Custom().observing { _ in })
+            let bound = saved.bound(to: graph)
+            #expect(bound.tree().map { Array($0.outgoingEdges(of: 0)) } == (order.count == 4 ? [2, 1] : nil))
+            #expect(bound.makePredecessorGraph().map { Array($0.vertices()) } == (order.count == 4 ? [2, 0, 1] : nil))
+            #expect(graph.listings == 1)
+            #expect(graph.rows == 1)
+        }
+    }
+
     @Test func extractedRows() throws {
         try checkTable(.bfs().allPairs())
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

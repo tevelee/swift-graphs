@@ -88,6 +88,17 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
         self.isComplete = isComplete
     }
 
+    /// Creates a complete result that can reuse a single-pass vertex list.
+    ///
+    /// Pass the original order from `graph.vertices()`, including any duplicates.
+    /// After binding, `tree()` and `makePredecessorGraph()` use this order to
+    /// check reachable vertices without requesting the list again.
+    @inlinable
+    public init(source: Vertex, vertexOrder: [Vertex], distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?]) {
+        self.init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+        listing = vertexOrder
+    }
+
     /// Gets the distance from the source to a vertex.
     ///
     /// - Parameter vertex: The destination vertex.

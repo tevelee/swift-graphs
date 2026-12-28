@@ -52,6 +52,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Count tied routes with `saved.pathCount(to:in:)` after `recordingAllPredecessors()`. The count uses the saved costs without another search or building any paths.
 - Read `distanceMap` and `predecessorMap` after `recordingAllPredecessors()`. The predecessor map keeps every optimal incoming edge in discovery order.
 - Share a saved distance or predecessor map across tasks when its vertex and label are `Sendable`. The map keeps just that table and the lookup cancellation policy.
+- Pass `vertexOrder:` when creating a complete `SingleSourceShortestPaths` or `AllPairsShortestPaths` result to build predecessor trees and graphs from a single-pass vertex list.
 - Read `distanceMap` and `predecessorMap` directly from `BoundPaths` without keeping a separate copy of the saved search.
 - Find the closest matching vertex or its cost on `BoundPaths` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Filter destinations with `hasPath(to:)` on saved single-source paths, bound paths and results that record all optimal predecessors. Each check reads one distance.
