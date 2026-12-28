@@ -9,6 +9,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Pass a grid’s lazy vertex, edge or incidence sequence to another task without building an array. Copies of a partially consumed iterator resume independently.
 - Use `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with stored `BinaryInteger` edge values, including `UInt8`. Both strategies still return `Int` distances.
 - Return `Vertex` rows from worker tasks and assemble an `InlineGraph` in the order you choose when the vertex values are `Sendable`.
+- Share an undirected view’s edge listing or iterator when the corresponding base value is `Sendable`. Its incoming and outgoing rows also support transfer when the graph and vertex are `Sendable`.
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
 - Use `KeyedGraph(streets, vertexValue: name, weight: .property(Minutes.self))` to copy selected values into a graph you can share across tasks when its keys and values are `Sendable`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
@@ -127,6 +128,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A sequence or iterator interrupted during creation on a cancellation-aware view stays empty in another task. Memoized state expansions preserve a single-pass input for retry, including an edge that interrupted its own read. You can share either one when its underlying sequence or iterator is `Sendable`.
 - The compiler now explains how to check a signed cost while keeping its original reader. It no longer suggests Bellman–Ford for queries such as `search(fromAnyOf:using:)` that cannot use it. See [Choosing a search for signed costs](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-search-for-signed-costs).
+- Cancelling the creation of an undirected row iterator now stops both halves, even if a different task later calls `next()`.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
 - Calling `withTaskCancellation` on an existing cache now stops between pulls of a directly supplied row. The original graph can resume the same input without opting into cancellation.
 - A memoized cancellation-aware graph can resume a directly supplied single-pass sequence of incoming edges, outgoing edges or neighbors after an interrupted read. The input stays available until its vertex is evicted or the cache is invalidated.
