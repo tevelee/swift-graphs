@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestPathAlgorithm where Self: SingleSourceShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
         /// Selects one path from an SPFA run. A reachable negative cycle invalidates the result.
         @inlinable
         public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
@@ -74,7 +74,7 @@
         public typealias Distance = Weight
     }
 
-    extension SingleSourceShortestPathAlgorithm {
+    extension SingleSourceShortestPathAlgorithm where Self: ShortestPathAlgorithm & ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
         /// Creates an SPFA single-source shortest path algorithm.
         ///
         /// Call `shortestPaths(from:using:)`, then `path(to:in:)` on its result to recover an individual route.

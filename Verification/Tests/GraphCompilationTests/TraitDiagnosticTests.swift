@@ -95,7 +95,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
-                _ = graph.cartesianProduct(with: graph).edges()
+                _ = graph.products(with: graph).cartesian().edges()
             }
             """
         } diagnostics: {
@@ -104,9 +104,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
-                    _ = graph.cartesianProduct(with: graph).edges()
+                    _ = graph.products(with: graph).cartesian().edges()
                               ˄
-                              ╰─ error: 'cartesianProduct(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'products(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
                 }
                 """
             #else

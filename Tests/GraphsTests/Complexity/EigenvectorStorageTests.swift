@@ -29,7 +29,7 @@
                 defer { reads += 1 }
                 return strengths[reads]
             }
-            let result = try #require(computation.incomingRows(graph.vertexIndex()))
+            let result = try #require(computation.incomingRows())
             #expect(reads == strengths.count)
             return (result.rows, result.weights)
         }

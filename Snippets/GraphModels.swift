@@ -21,10 +21,11 @@
     print(staffed.matchingSize)  // 3
 
     // Lazy graph products
-    let grid = line.cartesianProduct(with: line)
-    let diagonal = line.tensorProduct(with: line)
-    let both = line.strongProduct(with: line)
-    let blocks = line.lexicographicProduct(with: line)
+    let products = line.products(with: line)
+    let grid = products.cartesian()
+    let diagonal = products.tensor()
+    let both = products.strong()
+    let blocks = products.lexicographic()
 
     let start = Pair(0, 0)
     let goal = Pair(2, 2)

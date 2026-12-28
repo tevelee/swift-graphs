@@ -328,11 +328,11 @@ private func advanced(graph: Network, from a: Vertex) {
 
 @available(*, unavailable)
 private func derivedGraphs(graph: Network, matrix: AdjacencyMatrix, from a: Vertex) {
-    _ = graph.cartesianProduct(with: graph).outgoingEdges(of: Pair(a, a))
-    _ = graph.tensorProduct(with: graph).vertices()
-    _ = graph.strongProduct(with: graph).edges()
-    _ = graph.lexicographicProduct(with: graph).incomingEdges(of: Pair(a, a))
-    _ = graph.cartesianProduct(with: graph).search(from: Pair(a, a), using: .bfs())
+    _ = graph.products(with: graph).cartesian().outgoingEdges(of: Pair(a, a))
+    _ = graph.products(with: graph).tensor().vertices()
+    _ = graph.products(with: graph).strong().edges()
+    _ = graph.products(with: graph).lexicographic().incomingEdges(of: Pair(a, a))
+    _ = graph.products(with: graph).cartesian().search(from: Pair(a, a), using: .bfs())
     _ = CartesianProductGraph(left: graph, right: graph)
     _ = TensorProductGraph(left: graph, right: graph)
     _ = StrongProductGraph(left: graph, right: graph)

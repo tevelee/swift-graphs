@@ -57,9 +57,28 @@ shifts.addEdge(from: worker, to: shift)
 
 ## Sharing property values across actors
 
-On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and vertex and edge property bags conform to `Sendable`. So do ``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``. Sharing a graph across actors relies on every stored value satisfying that requirement.
+A property bag can hold a reference to a mutable object, such as a traversal’s
+predecessor edge. Copying the bag preserves that reference. Keep the bag and
+any graph that stores it on the actor that owns those objects. This includes
+``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``.
 
-Swift 6.3.3 accepts `PredecessorEdgeProperty<MyClass>` as a key even when `MyClass` has mutable state and lacks a `Sendable` conformance. A copy of the bag still holds the same object. Keep a graph with such a payload on its owning actor. A traversal can return a `TraversalResult` across isolation when its vertex and edge descriptors are sendable. On older compilers, the property bags use `Any` storage and have no `Sendable` conformance.
+To share one property, read it on the owning actor and require the selected
+value to be `Sendable`. Other properties can stay local.
+
+```swift
+import Graphs
+
+func label<P: VertexProperty>(
+    _ key: P.Type, in properties: VertexPropertyValues
+) -> P.Value where P.Value: Sendable {
+    properties[key]
+}
+```
+
+For topology alone, use `graph.snapshot()` when the descriptors are `Sendable`.
+A snapshot keeps directed incidences and leaves separate properties with the
+original graph. For a route query, you can often share just the saved
+`distanceMap`. See <doc:ReusingResults#Share-work-between-tasks>.
 
 ## Using your own property map
 
@@ -118,24 +137,43 @@ Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cos
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
 
-For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, choose a reader based on where the data lives and its type.
+For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
+
+Choose a reader based on where the cost lives. To use a signed cost with Dijkstra when you know every value is nonnegative, wrap that reader in `.nonnegative(…)`.
 
 | Where is the cost? | Unsigned or already validated | Signed, known to be nonnegative |
 | --- | --- | --- |
-| A field on the edge itself | `.edge(\.minutes)` | `.nonnegativeEdge(\.minutes)` |
+| A field on the edge itself | `.edge(\.minutes)` | `.nonnegative(.edge(\.minutes))` |
 | The numeric edge value in a keyed graph | `.value` | `.nonnegative(.value)` |
-| A field of a keyed edge record | `.value(\.minutes)` | `.nonnegativeValue(\.minutes)` |
-| An edge property key | `.property(Minutes.self)` | `.nonnegativeProperty(Minutes.self)` |
-| A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegativeProperty(\.minutes)` |
+| A field of a keyed edge record | `.value(\.minutes)` | `.nonnegative(.value(\.minutes))` |
+| An edge property key | `.property(Minutes.self)` | `.nonnegative(.property(Minutes.self))` |
+| A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegative(.property(\.minutes))` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
 When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
-For Dijkstra and related strategies the value must conform to ``NonnegativeWeight``. Store unsigned numbers or validate signed values with `Nonnegative(exactly:)` at ingestion. If negative values are possible, choose `.bellmanFord()`.
-Graph-level helpers keep the label, because `shortestPath(from:to:)` without it counts steps.
-The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
-To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
-For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
+Keep the `weight:` label on graph methods, because `shortestPath(from:to:)` without it counts steps. Field readers also accept closures.
+
+### Choose a search for signed costs
+
+Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
+
+The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
+
+If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with repeatable vertex and edge lists, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+
+```swift
+let fares = WeightedGraph<String, Int> {
+    ("West", "Park", 3)
+    ("East", "Bridge", 4)
+    ("Bridge", "Park", -2)
+}
+let rows = ["West", "East"].map { fares.shortestPaths(from: $0, using: .bellmanFord()) }
+if rows.allSatisfy({ $0.status == .complete }) {
+    let cheapest = rows.compactMap { $0.distance(to: "Park")?.finiteValue }.min()
+    precondition(cheapest == 2)
+}
+```
 
 ## Compose fares from existing maps
 
@@ -176,6 +214,12 @@ let layers = lines.vertices().grouped(by: hops)
 the first stop. Only use a dense map with keys in its index. Rebuild the
 index when the descriptors change.
 
+To share the result with another task, read `hops.values`. The array contains
+one entry per slot in `stops.descriptors` order, including `nil` for unreachable
+stops. The worker can use `zip(stops.descriptors, values)` to read each stop
+alongside its result. For a custom index, the array includes unused slots
+and reads no keys. The index function stays on the owning task.
+
 To reuse an indexed map for a second search, fill every slot with `nil`.
 This takes one pass over the stored values and skips descriptor lookups.
 A copy of the map keeps its earlier results.
@@ -184,17 +228,21 @@ A copy of the map keeps its earlier results.
 import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
-var hops = routes.vertexIndex().map(repeating: Int?.none)
+let stops = routes.vertexIndex()
+var hops = stops.map(repeating: Int?.none)
 routes.unweightedDistances(from: "Depot", storingIn: &hops)
-precondition(hops["School"] == 2)
+let values = hops.values
 
 hops.fill(with: nil)
 routes.unweightedDistances(from: "Park", storingIn: &hops)
 precondition(hops["Depot"] == nil && hops["School"] == 1)
+precondition(values == [0, 1, 2])
 ```
 
-A grid vertex map also supports `fill(with:)`. It updates the whole grid,
-including cells hidden by a filtered view.
+Reading `values` takes constant time. The array shares storage until a write
+requires a copy. Reference elements still refer to the same objects.
+A grid vertex map exposes `values` in row-major order. Both `values` and
+`fill(with:)` cover the whole grid, including cells hidden by a filtered view.
 
 An index reuses a listing that already supports constant-time lookup. If
 removals left gaps in the descriptor numbers, building the index creates
@@ -546,6 +594,23 @@ If you also define a computed property for dot syntax, both readers use the same
 storage. For example, a `minutes` getter that reads `self[Minutes.self]` lets you
 write `.property(\.minutes)` as well.
 
+### Plan a route while editing the street map
+
+Keep the editable graph on its owning actor. To calculate a route in another
+task, copy just the stop names and travel times into a ``KeyedGraph``. Run
+`swift run ShareRoutes` with the default traits.
+
+@Snippet(path: "Graphs/Snippets/ShareRoutes")
+
+The copy uses the same vertex keys, so the planner can start at `home` and
+finish at `school`. It assigns new edge descriptors. Both computations finish
+before the task starts. The planner sees “Park” even if the name changes
+before it reads that stop.
+
+The keys, names and times are all `Sendable`. Selecting a class instance
+would keep the same reference. If the task needs just one field of a local
+object, read that field when building the copy.
+
 ### Generate field accessors
 
 For a field that needs only dot syntax and key paths, the optional [GraphFields package](https://github.com/tevelee/swift-graphs/tree/main/Macros) can generate the key and accessors. Add the separate `Macros` package from a local checkout and depend on `GraphFields` alongside `Graphs` with Swift 6.0 or later.
@@ -828,7 +893,7 @@ let rank = try links.centrality(
 )
 ```
 
-The same strength definition works with `.eigenvector().weighted(by:)` on bidirectional graphs and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
+The same strength definition works with `.eigenvector().weighted(by:)` on graphs that list vertices and outgoing edges and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
 
 ### Derive fares from group membership
 

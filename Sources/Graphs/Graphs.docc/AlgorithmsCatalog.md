@@ -365,7 +365,11 @@ In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best ord
 
 ### Small integer costs
 
-For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
+For costs of zero or one, `.zeroOneBFS()` uses a deque. For costs in `0...maximumEdgeWeight`, `.dial(maximumEdgeWeight:)` uses a circular array of buckets. Keep the bound small because Dial allocates one bucket for each possible cost.
+
+Both strategies read stored `BinaryInteger` values as they visit edges. Distances use `Int` even when the graph stores a narrower type such as `UInt8`. Every distance must fit in `Int`. To compute a cost yourself, pass a ``CostDefinition`` returning `Int` with `weight:`.
+
+Both strategies support lazy visits, resumable paths, goal queries and complete trees. Use `settledPaths()` to share a search between destinations.
 
 @Snippet(path: "Graphs/Snippets/BoundedCosts")
 
@@ -1170,7 +1174,18 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` for another strategy. When the flow is already computed, inspect the saved result without solving the network again.
+Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
+
+| What each edge carries | Example using Dinic |
+| --- | --- |
+| A number giving its capacity | `.dinic()` reads the whole stored value, just like `.dinic(capacity: .value)` |
+| A record with a capacity field | `.dinic(capacity: .value(\.capacity))` |
+| A label or no stored value, with one unit allowed per edge | `.dinic(capacity: .unit)` |
+| A capacity kept in a separate property map | `.dinic(capacity: .map(capacities))` |
+
+The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to `AdditiveArithmetic` and `Comparable`. Choose a type large enough for the total flow. The constant `.unit` uses `UInt`. To write unit flows into an `Int` map, pass `.uniform(1)`.
+
+Once you have the flow, inspect the saved result without solving the network again.
 
 ```swift
 let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
@@ -1205,28 +1220,17 @@ separate totals. Dinic reports the size of each push.
 
 ### Ford-Fulkerson Method
 
-**Best for:** Simple flow networks
+The default breadth-first search takes a path with the fewest residual arcs, just as Edmonds–Karp does. For integral capacities you can choose depth-first search to follow one branch at a time. Both searches can undo earlier assignments through reverse arcs.
 
 ```swift
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .fordFulkerson(capacity: .property(\.capacity))
+    using: .fordFulkerson(capacity: .unit).augmentingPaths(using: .dfs())
 )
 ```
 
-The default `.augmentingPaths(using: .bfs())` follows the fewest residual arcs. Choose `.fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())` to follow one branch at a time. DFS requires integral capacities so each augmentation increases the flow by at least one. Both policies can undo earlier assignments along reverse arcs.
-
-**Characteristics:**
-- **Time Complexity:** O(E × maxFlow)
-- **Space Complexity:** O(V + E)
-- **Strategy:** Augmenting paths
-- **Not polynomial:** Time depends on flow value
-
-**Use when:**
-- Small flow values
-- Simple networks
-- Educational purposes
+Each search takes O(V + E) time and space. Breadth-first search makes O(V × E) augmentations in the worst case. With depth-first search, each augmentation adds at least one unit, so a maximum flow of F units takes at most F augmentations. Both searches need one final pass to rule out another path.
 
 ### Edmonds-Karp Algorithm
 
@@ -2418,27 +2422,21 @@ A work limit can leave reachable destinations unsettled. If that happens, `eccen
 
 ### Eigenvector Centrality
 
-**Best for:** Importance based on neighbors' importance
+A link from one page to another contributes the source page’s score to the destination. A link from a highly ranked page therefore carries more influence.
 
 ```swift
-let centrality = graph.centrality(using: .eigenvector())
+let links = InlineGraph(edges: [("Index", "Help"), ("Help", "Index"), ("About", "Help")])
+let scores = links.centrality(using: .eigenvector())
+print(scores["Help"])
 ```
+
+The graph must list vertices and outgoing edges. The first iteration uses incoming edges directly when available. Otherwise it collects incoming links from one scan of each distinct vertex’s outgoing edges. Even a single-pass graph can support many iterations.
 
 Use `.eigenvector().weighted(by: .edge { endorsements[$0] })` to multiply each incoming neighbor’s contribution by the link strength. Values must be finite nonnegative `Double`s. A zero link contributes nothing. The weighted query caches incoming strengths in O(V + E) space and keeps them when you change the tolerance.
 
 Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, tolerance: 1e-8)`. The defaults are 100 iterations and a tolerance of `1e-6`. Use `.converging(to:)` to adjust the tolerance while retaining the iteration budget.
 
-**Characteristics:**
-- **Time Complexity:** O(k × (V + E)) where k is iterations until convergence
-- **Space Complexity:** O(V)
-- **Measures:** Recursive importance (important if connected to important vertices)
-- **Requires:** BidirectionalGraph (needs incoming edges)
-
-**Use when:**
-- Social influence analysis
-- Power structures
-- Collaborative networks
-- Recursive importance needed
+For k iterations, the algorithm takes O(k × (V + E)) time with linear incidence enumeration and O(V + E) auxiliary space. With a nonpositive iteration limit it returns the initial scores without reading edges.
 
 ## Planarity
 
@@ -2453,6 +2451,17 @@ Can three utilities each reach three houses without crossings? Use the GraphFami
 @Snippet(path: "Graphs/Snippets/UtilityGraph")
 
 **Best for:** Deciding whether a graph is planar
+
+A decision only needs the edges and their endpoints. If a network lists routes but cannot list every stop, you can still check whether the routes can be drawn without crossings.
+
+```swift
+func canDrawRoutes<G: IncidenceGraph & EdgeListGraph>(_ routes: G) -> Bool
+where G.VertexDescriptor: Hashable {
+    routes.isPlanar()
+}
+```
+
+Without a vertex list, the test reads the edges at most once and ignores loops and repeated connections. An observer of Euler’s bound sees the number of distinct endpoints of non-loop edges. When a vertex list is available, the count includes isolated vertices. The separate `satisfiesPlanarEdgeBound()` query, embeddings and drawings all require that complete vertex set.
 
 ```swift
 // Default planarity test (Left-Right algorithm)
@@ -2530,7 +2539,7 @@ let drawing2 = graph.planarDrawing(using: .chrobakPayne())
 
 The `.straightLine()` factory selects the same Chrobak–Payne algorithm.
 
-To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection.
+To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection. A custom strategy can return a rotation that belongs to another graph. In that case the drawing returns `nil` and observers receive only `.started`. The `.nonPlanarFound` event means the embedding strategy reported a nonplanar graph.
 
 When you have already computed an embedding, draw its rotation system directly. This checks the neighbor lists and face walks for each component and returns `nil` for an invalid planar rotation. It skips another planarity search.
 

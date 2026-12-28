@@ -16,6 +16,15 @@ func observedRoutes() {
     let inferred: MultiSourceVisits<BreadthFirstSearch<Network>.SearchSequence, Int> = visits
     precondition(inferred.settledPaths().path(to: 2)?.vertices == [3, 2])
 
+    func checkBoth<A: MultiSourceSearchAlgorithm & SearchAlgorithm & ShortestDistancesAlgorithm>(_ strategy: A)
+    where A.Graph == Network, A.Distance == Int {
+        let single = graph.search(from: 0, using: strategy)
+        precondition(single.map(\.currentVertex) == [0, 1, 2])
+        precondition(graph.shortestDistances(from: 0, using: strategy)[2] == 2)
+        precondition(graph.shortestDistances(fromAnyOf: [0, 3], using: strategy)[2] == 1)
+    }
+    checkBoth(.bfs())
+
     var discoveries: [Int] = []
     func checkNearestRoots(using strategy: some MultiSourceSearchAlgorithm<Network, Int>) {
         let visits = graph.search(fromAnyOf: [0, 3], using: strategy)
