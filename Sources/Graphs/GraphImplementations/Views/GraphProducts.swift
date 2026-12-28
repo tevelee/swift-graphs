@@ -19,34 +19,36 @@
     /// so use replayable factors when comparing products on the same input.
     public struct GraphProducts<Left: IncidenceGraph, Right: IncidenceGraph>
     where Left.VertexDescriptor: Hashable, Right.VertexDescriptor: Hashable {
-        @usableFromInline let left: Left
-        @usableFromInline let right: Right
+        // Unpack both factors in one access. Swift 5.9 consumes self on the first field read.
+        @usableFromInline let factors: (Left, Right)
 
         @inlinable
         init(left: Left, right: Right) {
-            self.left = left
-            self.right = right
+            self.factors = (left, right)
         }
 
         /// Moves along one factor edge while the other coordinate stays fixed.
         /// - Complexity: O(1) to create the view.
         @inlinable
         public consuming func cartesian() -> CartesianProductGraph<Left, Right> {
-            CartesianProductGraph(left: left, right: right)
+            let (left, right) = factors
+            return CartesianProductGraph(left: left, right: right)
         }
 
         /// Moves along an edge in each factor at the same time.
         /// - Complexity: O(1) to create the view.
         @inlinable
         public consuming func tensor() -> TensorProductGraph<Left, Right> {
-            TensorProductGraph(left: left, right: right)
+            let (left, right) = factors
+            return TensorProductGraph(left: left, right: right)
         }
 
         /// Moves in either factor or both together. Parallel edges and loops retain their multiplicity.
         /// - Complexity: O(1) to create the view.
         @inlinable
         public consuming func strong() -> StrongProductGraph<Left, Right> {
-            StrongProductGraph(left: left, right: right)
+            let (left, right) = factors
+            return StrongProductGraph(left: left, right: right)
         }
 
         /// Replaces each left vertex with a copy of the right graph.
@@ -54,7 +56,8 @@
         /// - Complexity: O(V) time and space to save the V vertices of the right graph.
         @inlinable
         public consuming func lexicographic() -> LexicographicProductGraph<Left, Right> where Right: VertexListGraph {
-            LexicographicProductGraph(left: left, right: right)
+            let (left, right) = factors
+            return LexicographicProductGraph(left: left, right: right)
         }
     }
 
