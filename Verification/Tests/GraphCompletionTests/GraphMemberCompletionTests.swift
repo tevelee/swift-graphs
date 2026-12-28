@@ -57,7 +57,6 @@ struct GraphMemberCompletionTests {
             bipartiteView(using: BipartitionAlgorithm) → BipartiteGraphView<WeightedGraph<Int, UInt>>?
             bipartition() → (left: [Int], right: [Int])?
             bipartition(using: BipartitionAlgorithm) → (left: [Hashable], right: [Hashable])?
-            cartesianProduct(with: IncidenceGraph) → CartesianProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             centrality() → CentralityResult<Int>
             centrality(storingIn: &MutablePropertyMap, using: PageRankAlgorithm) → PageRankConvergence
             centrality(storingIn: &MutablePropertyMap, using: PersonalizedPageRankAlgorithm) throws → PageRankConvergence
@@ -162,7 +161,6 @@ struct GraphMemberCompletionTests {
             labelWeaklyConnectedComponents(storingIn: &MutablePropertyMap) → Int // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             landmarks(count: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             landmarks(landmarks: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
-            lexicographicProduct(with: IncidenceGraph & VertexListGraph) → LexicographicProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph & VertexListGraph>
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
             longestPath(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
@@ -207,6 +205,7 @@ struct GraphMemberCompletionTests {
             planarEmbedding(using: PlanarEmbeddingAlgorithm) → PlanarEmbeddingResult<Hashable>
             planner(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: IncrementalPathAlgorithm) → IncrementalPathAlgorithm.Planner
             predecessors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
+            products(with: IncidenceGraph) → GraphProducts<WeightedGraph<Int, UInt>, IncidenceGraph>
             quotient(by: VertexPartition<Int>) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             quotient(by: VertexPartition<Int>, initialEdgeValue: Value, accumulate: (inout Value, KeyedEdge<Int>) -> Void) → KeyedGraph<Int, [Int], Value>
             radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
@@ -295,11 +294,9 @@ struct GraphMemberCompletionTests {
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
             storedValue(of: Int) → NoValue
             strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
-            strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
             stronglyConnectedComponents(using: StronglyConnectedComponentsAlgorithm) → StronglyConnectedComponentsResult<Hashable>
             successors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
-            tensorProduct(with: IncidenceGraph) → TensorProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             topologicalGenerations() → [[Int]]?
             topologicalGenerations(using: TopologicalSortAlgorithm) → [[Int]]?
             topologicalSort() → TopologicalSortResult<Int>

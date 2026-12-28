@@ -651,5 +651,72 @@
       "func RandomGraphAlgorithm.independentEdges(_:) has generic signature change from <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.RandomGraphConstructible, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.MutableGraph, G.VertexDescriptor : Swift.Hashable>",
       "func RandomGraphAlgorithm.wattsStrogatz(averageDegree:rewiringProbability:) has generic signature change from <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>"
     ]
+  },
+  {
+    "client": "derivedGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A single products(with:) entry lets the right factor determine which products are available. Only lexicographic() needs a vertex list.",
+    "migration": "Replace left.cartesianProduct(with: right) with left.products(with: right).cartesian() and use tensor(), strong() or lexicographic() for the other products. The concrete left:right: initializers work on both versions.",
+    "edits": [
+      [
+        "GraphProducts",
+        "",
+        "consuming func cartesian() -> CartesianProductGraph<Left, Right>"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func lexicographic() -> LexicographicProductGraph<Left, Right> where Right : VertexListGraph"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func strong() -> StrongProductGraph<Left, Right>"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func tensor() -> TensorProductGraph<Left, Right>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct GraphProducts<Left, Right> where Left : IncidenceGraph, Right : IncidenceGraph, Left.VertexDescriptor : Hashable, Right.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func cartesianProduct<H>(with h: H) -> CartesianProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func lexicographicProduct<H>(with h: H) -> LexicographicProductGraph<Self, H> where H : IncidenceGraph, H : VertexListGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func products<Other>(with other: Other) -> GraphProducts<Self, Other> where Other : IncidenceGraph, Other.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func strongProduct<H>(with h: H) -> StrongProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func tensorProduct<H>(with h: H) -> TensorProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.cartesianProduct(with:) has been removed",
+      "func IncidenceGraph.lexicographicProduct(with:) has been removed",
+      "func IncidenceGraph.strongProduct(with:) has been removed",
+      "func IncidenceGraph.tensorProduct(with:) has been removed"
+    ]
   }
 ]

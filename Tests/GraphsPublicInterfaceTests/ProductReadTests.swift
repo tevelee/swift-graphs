@@ -66,11 +66,12 @@
                     read(graph.outgoingEdges(of: .init(0, 0)))
                 }
             }
+            let products = left.products(with: right)
             switch kind {
-                case .strong: drain(left.strongProduct(with: right))
-                case .tensor: drain(left.tensorProduct(with: right))
-                case .cartesian: drain(left.cartesianProduct(with: right))
-                case .lexicographic: drain(left.lexicographicProduct(with: right))
+                case .strong: drain(products.strong())
+                case .tensor: drain(products.tensor())
+                case .cartesian: drain(products.cartesian())
+                case .lexicographic: drain(products.lexicographic())
             }
         }
 
@@ -173,11 +174,12 @@
                     case .total: return graph.degree(of: origin)
                 }
             }
+            let products = left.products(with: right)
             switch kind {
-                case .strong: return read(left.strongProduct(with: right))
-                case .tensor: return read(left.tensorProduct(with: right))
-                case .cartesian: return read(left.cartesianProduct(with: right))
-                case .lexicographic: return read(left.lexicographicProduct(with: right))
+                case .strong: return read(products.strong())
+                case .tensor: return read(products.tensor())
+                case .cartesian: return read(products.cartesian())
+                case .lexicographic: return read(products.lexicographic())
             }
         }
 

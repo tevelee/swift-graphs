@@ -505,7 +505,7 @@ Copies of a memoized graph share storage. Memoized maps and settled searches als
 In a Cartesian product, both `(a, x)` and `(a, y)` can request the outgoing
 edges of `a`. A cache on the product stores those pairs separately. If each
 factor supplies its rows only once, cache them before forming the product
-with `left.memoized().cartesianProduct(with: right.memoized())`. This shares
+with `left.memoized().products(with: right.memoized()).cartesian()`. This shares
 each row across pairs while it stays in the cache. Vertex and edge listings
 still come directly from the factors.
 
