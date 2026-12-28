@@ -68,7 +68,18 @@ Run `swift run --traits GraphFamilies,Planarity UtilityGraph`. Three houses each
 
 @Snippet(path: "Graphs/Snippets/UtilityGraph")
 
-When the answer is yes to `isPlanar()`, ask for a planar embedding before computing a drawing. The planarity check uses the simple undirected form of the graph.
+Use `isPlanar()` for a yes-or-no answer and `planarDrawing()` for coordinates. Both use the simple undirected form of the graph. If you also need to explain why a drawing is impossible, request an embedding once and use its result. This also works when you can read the vertices and edges only once. Calling `isPlanar()` first can consume those listings.
+
+```swift
+switch utilities.planarEmbedding() {
+case .planar(let embedding):
+    if let drawing = embedding.straightLineDrawing() {
+        print(drawing.positions)
+    }
+case .nonPlanar(let obstruction):
+    print(obstruction.branchVertices)
+}
+```
 
 ## Adjust the solution
 

@@ -34,7 +34,7 @@ extension CostDefinition {
         .init(canMemoize: canMemoize) { [costToExplore] edge, view in costToExplore(edge, base(view)) }
     }
 
-    /// Reads the cost directly from an edge descriptor, using a closure or key path.
+    /// Reads the edge descriptor with a closure or key path, as in `.edge(\.minutes)`. For a field of the stored value, use `.value(\.minutes)`.
     @inlinable
     public static func edge(_ cost: @escaping (Graph.EdgeDescriptor) -> Cost) -> Self {
         .init { edge, _ in cost(edge) }
@@ -59,6 +59,8 @@ extension CostDefinition {
 extension CostDefinition {
     /// Marks costs of a signed type as nonnegative, for strategies that require a ``NonnegativeWeight``.
     ///
+    /// Choose a reader first, then wrap it here. The check runs when an edge is read.
+    ///
     /// ```swift
     /// graph.shortestPath(from: home, to: office, using: .dijkstra(weight: .nonnegative(.property(\.minutes))))
     /// ```
@@ -81,7 +83,7 @@ extension CostDefinition where Graph.EdgeDescriptor: Hashable {
 }
 
 extension CostDefinition where Cost == UInt {
-    /// A cost definition that returns a unit cost (1) for all edges.
+    /// Supplies `UInt(1)` for every edge, even on graphs without stored values. Use `.uniform(…)` for a different constant.
     @inlinable
     public static var unit: Self {
         .uniform(1)
@@ -104,30 +106,5 @@ extension CostDefinition where Graph: EdgePropertyGraph {
         .init { edge, graph in
             extract(graph[edge])
         }
-    }
-}
-
-extension CostDefinition {
-    /// Reads a nonnegative cost directly from each edge, as in `.nonnegativeEdge(\.minutes)`.
-    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeEdge<Value>(_ extract: @escaping (Graph.EdgeDescriptor) -> Value) -> Self where Cost == Nonnegative<Value> {
-        .nonnegative(.edge(extract))
-    }
-}
-
-extension CostDefinition where Graph: EdgePropertyGraph {
-    /// Reads a nonnegative edge cost by property key.
-    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeProperty<P: EdgeProperty>(_ key: P.Type) -> Self where Cost == Nonnegative<P.Value> {
-        .nonnegative(.property(key))
-    }
-
-    /// Reads a nonnegative cost from the graph's edge properties.
-    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
-    @inlinable
-    public static func nonnegativeProperty<Value>(_ extract: @escaping (Graph.EdgeProperties) -> Value) -> Self where Cost == Nonnegative<Value> {
-        .nonnegative(.property(extract))
     }
 }

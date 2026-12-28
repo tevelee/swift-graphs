@@ -4,7 +4,7 @@
         ///
         /// - Returns: A new Reverse Cuthill-McKee Ordering algorithm
         @inlinable
-        public static func reverseCuthillMcKee<G: IncidenceGraph & VertexListGraph & BidirectionalGraph>() -> Self
+        public static func reverseCuthillMcKee<G: IncidenceGraph & VertexListGraph>() -> Self
         where Self == ReverseCuthillMcKee<G>, G.VertexDescriptor: Hashable {
             .init()
         }

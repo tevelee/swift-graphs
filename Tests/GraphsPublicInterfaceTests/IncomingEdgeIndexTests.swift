@@ -73,6 +73,28 @@ struct IncomingEdgeIndexTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func bothSearchesShareSinglePassRowsWithTheIndex() {
+            var reads: [Int] = []
+            let routes = LazyIncidenceGraph { (source: Int) -> [Ride] in
+                let repeated = reads.contains(source)
+                reads.append(source)
+                if repeated { return [] }
+                switch source {
+                    case 0: return [Ride(source: 0, destination: 1, minutes: 2), Ride(source: 0, destination: 2, minutes: 10)]
+                    case 1: return [Ride(source: 1, destination: 2, minutes: 2)]
+                    default: return []
+                }
+            }
+
+            let indexed = routes.withVertices(0 ... 2).memoized().indexingIncomingEdges()
+            let direct = indexed.shortestPath(from: 0, to: 2, using: .bidirectionalBFS())
+            let fastest = indexed.shortestPath(from: 0, to: 2, using: .bidirectionalDijkstra(weight: .edge { UInt($0.minutes) }))
+            #expect(direct?.vertices == [0, 2])
+            #expect(fastest?.vertices == [0, 1, 2])
+            #expect(indexed.shortestPath(from: 2, to: 0, using: .bidirectionalBFS()) == nil)
+            #expect(reads == [0, 1, 2])
+        }
+
         @Test func bidirectionalSearchUsesOriginalCosts() {
             let graph = LazyIncidenceGraph { (u: Int) in [[1, 2], [2], []][u] }.withVertices(0 ... 2)
             let indexed = graph.indexingIncomingEdges()

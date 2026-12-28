@@ -285,7 +285,7 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `strongComponentSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
-| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first |
+| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
@@ -451,7 +451,45 @@ precondition(route?.vertices == ["Home", "Park", "Office"])
 precondition(leg?.vertices == ["Park", "Office"])
 ```
 
-``SettledPaths`` and ``FlowField`` search further as you ask for more, so keep each of them in one task.
+### Give each worker its own working storage
+
+A descriptor index can cross tasks when its descriptors are `Sendable`.
+Share the index and allocate a scratch map in each child. Each worker can
+then write to the same positions without changing another worker’s entries.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(edges: [(0, 1), (1, 2), (0, 3)])
+let index = roads.vertexIndex()
+let counts = await withTaskGroup(of: Int.self) { group in
+    for start in [0, 1] {
+        group.addTask {
+            var reached = index.map(repeating: 0)
+            for visit in roads.search(from: start, using: .bfs()) {
+                reached[visit.currentVertex] = 1
+            }
+            return index.descriptors.sum(of: reached)
+        }
+    }
+    var results: [Int] = []
+    for await count in group { results.append(count) }
+    return results.sorted()
+}
+precondition(counts == [2, 4])
+```
+
+When the graph belongs to one actor, you can often give workers just a
+`snapshot()` of its outgoing incidences or a saved `distanceMap`. The snapshot
+uses the original descriptors and leaves separately stored properties behind.
+
+### Keep one owner for a live search
+
+Reading ``SettledPaths`` or ``FlowField`` can advance a search. Assigning a field
+to another variable shares the same reverse search, so both variables see the
+same progress. Keep the search in one task or on one actor and return the
+distance or path to callers. To start independently, create a new search
+over a graph that supports repeated reads.
 
 ## Know what to discard
 
@@ -467,9 +505,21 @@ Copies of a memoized graph share storage. Memoized maps and settled searches als
 In a Cartesian product, both `(a, x)` and `(a, y)` can request the outgoing
 edges of `a`. A cache on the product stores those pairs separately. If each
 factor supplies its rows only once, cache them before forming the product
-with `left.memoized().cartesianProduct(with: right.memoized())`. This shares
+with `left.memoized().products(with: right.memoized()).cartesian()`. This shares
 each row across pairs while it stays in the cache. Vertex and edge listings
 still come directly from the factors.
+
+For a graph that supplies a single-pass sequence directly, you can create
+the cache before or inside `withTaskCancellation`. If producing an element
+cancels the task, the view stops before the next pull and returns no partial
+row. The next read resumes the same input, including that element. If you
+created the cache first, reads through the original cache still ignore task
+cancellation. Incoming edges, outgoing edges and
+neighbors have independent positions and count as one vertex for eviction.
+When you nest direct row caches, the cache that opened the source keeps the
+unfinished input. Clearing only the outer cache leaves that input available.
+After invalidation or eviction of the owning entry, the graph must supply a
+fresh sequence.
 
 When filtering or ordering a single-pass undirected row, the cache can keep
 the original incidences for both directions. If cancellation interrupts a
