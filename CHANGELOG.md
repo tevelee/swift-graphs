@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- `filtered(includeVertex:includeEdge:)` requires both arguments so that a lone trailing closure cannot change meaning between Swift language modes. Use `filterVertices` or `filterEdges` for one rule. Replace `filtered()` with the original graph or `filterVertices { _ in true }` when you need the view.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added

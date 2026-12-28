@@ -693,7 +693,7 @@ extension FilteredInputTests {
     @Test(arguments: [false, true])
     func retainedLookupCannotEvictANewerRow(invalidate: Bool) {
         let input = SinglePass()
-        let inner = input.filtered().memoized(capacity: 1)
+        let inner = input.filterVertices { _ in true }.memoized(capacity: 1)
         #expect(inner.outgoingEdges(of: 0) == [0, 1, 3])
         let outer = inner.memoized()
         #expect(outer.edge(from: 0, to: 1) == 0)

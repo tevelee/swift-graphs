@@ -15,7 +15,17 @@ func composedViews() {
     let narrow: Select = visible.filtered
     precondition(visible.outDegree(of: 0) == 2)
     precondition(narrow({ $0 != 2 }, { _ in true }).outDegree(of: 0) == 1)
-    precondition(roads.filtered(includeVertex: { $0 != 1 }).filtered().outDegree(of: 0) == 2)
+    #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+        let open = roads.filtered(includeVertex: { $0 != 1 }).filtered()
+        let cheap = open.filtered(includeEdge: { roads[$0] < 2 })
+    #else
+        let open = roads.filterVertices { $0 != 1 }
+        let cheap = open.filterEdges { roads[$0] < 2 }
+        let rule: ((Roads.EdgeDescriptor) -> Bool)? = nil
+        precondition(open.filtered(includeVertex: { _ in true }, includeEdge: rule).outDegree(of: 0) == 2)
+    #endif
+    precondition(open.outDegree(of: 0) == 2)
+    precondition(cheap.outDegree(of: 0) == 1)
 
     let undirected = roads.undirected()
     let projected: CostDefinition<UndirectedGraphView<Roads>, Int> = undirected.costFromBase(.value)

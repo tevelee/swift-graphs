@@ -2,7 +2,7 @@ import Testing
 
 @testable import Graphs
 
-/// Tests that run algorithms through graph views (`reversed()`, `filtered()`, `undirected()`).
+/// Tests that run algorithms through graph views (`reversed()`, `filterVertices(where:)`, `undirected()`).
 ///
 /// These tests verify that the view implementations correctly transform graph structure,
 /// and that algorithms running on those views observe the transformed structure.

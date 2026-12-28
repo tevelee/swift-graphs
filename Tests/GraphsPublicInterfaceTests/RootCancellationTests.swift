@@ -29,7 +29,7 @@ struct RootCancellationTests {
             let graph = InlineGraph(vertices: 0 ..< 20) { _ -> [Int] in [] }
             let answer = try? graph.withTaskCancellation { view in
                 if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
-                return query.read(view.filtered().memoized(), roots: roots)
+                return query.read(view.filterVertices { _ in true }.memoized(), roots: roots)
             }
             #expect(answer == nil)
             #expect(reads == limit)

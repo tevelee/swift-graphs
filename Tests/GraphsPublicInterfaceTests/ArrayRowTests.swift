@@ -117,7 +117,7 @@ extension ArrayRowTests {
     @Test(arguments: [false, true], [false, true])
     func nestedLookupRefreshesTheInnerRow(reverse: Bool, missing: Bool) {
         let input = Input()
-        let inner = input.filtered().memoized(capacity: 2)
+        let inner = input.filterVertices { _ in true }.memoized(capacity: 2)
         #expect(inner.outgoingEdges(of: 1) == [0, 1])
         #expect(inner.outgoingEdges(of: 2) == [2])
 

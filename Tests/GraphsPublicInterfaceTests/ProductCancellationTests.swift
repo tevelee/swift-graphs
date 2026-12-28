@@ -12,7 +12,7 @@
             steps: Int,
             optedIn: Bool
         ) where G.VertexDescriptor == Vertex {
-            let view = product.filtered().memoized()
+            let view = product.filterVertices { _ in true }.memoized()
             let paths = view.search(from: start, using: .bfs()).settledPaths()
             let distance = paths.distance(to: end)
             #expect(distance == (optedIn ? nil : steps))
@@ -135,11 +135,11 @@
             await Task {
                 let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
                 var reads = 0
-                let ordinary = graph.filtered(includeVertex: { _ in
+                let ordinary = graph.filterVertices { _ in
                     reads += 1
                     if reads == 2 { withUnsafeCurrentTask { $0?.cancel() } }
                     return true
-                })
+                }
                 let completed = try? graph.withTaskCancellation { view in
                     switch (kind, left) {
                         case (.cartesian, true): _ = view.products(with: ordinary).cartesian().vertices()
