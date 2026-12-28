@@ -34,7 +34,7 @@ extension CostDefinition {
         .init(canMemoize: canMemoize) { [costToExplore] edge, view in costToExplore(edge, base(view)) }
     }
 
-    /// Reads the cost directly from an edge descriptor, using a closure or key path.
+    /// Reads the edge descriptor with a closure or key path, as in `.edge(\.minutes)`. For a field of the stored value, use `.value(\.minutes)`.
     @inlinable
     public static func edge(_ cost: @escaping (Graph.EdgeDescriptor) -> Cost) -> Self {
         .init { edge, _ in cost(edge) }
@@ -83,7 +83,7 @@ extension CostDefinition where Graph.EdgeDescriptor: Hashable {
 }
 
 extension CostDefinition where Cost == UInt {
-    /// A cost definition that returns a unit cost (1) for all edges.
+    /// Supplies `UInt(1)` for every edge, even on graphs without stored values. Use `.uniform(…)` for a different constant.
     @inlinable
     public static var unit: Self {
         .uniform(1)
