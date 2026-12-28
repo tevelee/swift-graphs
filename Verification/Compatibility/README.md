@@ -187,6 +187,11 @@ an unused edge. A minimum-cost flow on the same network reroutes half a unit.
 The client checks the flow on the original edge and the running cost after
 each augmentation.
 
+[Optimization queries](Client/Sources/Client/OptimizationQueries.swift) takes
+the graph type from each strategy. The Full client checks both maximum flow
+overloads, minimum-cost flow, a global cut and the spanning tree edge stream
+without repeating the graph capabilities in the generic helpers.
+
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.

@@ -7,7 +7,7 @@ public protocol SpanningTreeEdgesAlgorithm<Graph, Weight>: MinimumSpanningTreeAl
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Yields accepted edges of a minimum spanning forest. An explicit Prim root
     /// limits the result to its own component. Isolated vertices yield no edges.
     @inlinable public func spanningTreeEdges<A: SpanningTreeEdgesAlgorithm<Self, W>, W>(
