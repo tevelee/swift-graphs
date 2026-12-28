@@ -75,6 +75,15 @@ import Graphs
             _ = factory(.uniform(1))
         }
 
+        // A stored unsigned value also allows the shorthand. Bare references keep their original arity.
+        typealias Compact = WeightedGraph<Int, UInt8>
+        let compact = Compact { (0, 1, 1) }
+        let compactDial = Dial<Compact>.dial
+        let compactBinary = Dial<Compact>.zeroOneBFS
+        let cost: CostDefinition<Compact, Int> = .value { Int($0) }
+        precondition(compact.shortestDistance(from: 0, to: 1, using: compactDial(1, cost)) == 1)
+        precondition(compact.shortestDistance(from: 0, to: 1, using: compactBinary(cost)) == 1)
+
         #if FULL
             let anytime = AnytimeAStar<Network, Weight>.anytimeAStar
             let repairing = ARAStar<Network, Weight>.araStar

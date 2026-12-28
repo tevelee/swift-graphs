@@ -26,6 +26,9 @@
 
         /// Creates a new lexicographic product graph from two factor graphs.
         ///
+        /// If either factor opts into task cancellation and construction starts
+        /// in a cancelled task, this view stays empty. Construct a new view to retry.
+        ///
         /// - Parameters:
         ///   - left: The first factor graph (G)
         ///   - right: The second factor graph (H)
@@ -68,12 +71,12 @@
                 @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
                 @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
-                    self.cursor = cursor
+                    self.cursor = cancellation.hasRunOut ? .init(pairs: .explicit([])) : cursor
                 }
 
                 @inlinable
                 init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                    cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
+                    self.init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator())
                 }
 
                 @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
@@ -83,12 +86,12 @@
         /// Returns a sequence of all vertices in the lexicographic product.
         @inlinable
         public func vertices() -> Vertices {
-            Vertices(leftVertices: Self.factorVertices(left), rightVertices: rightVertices)
+            Vertices(leftVertices: rightVertices.isEmpty ? [] : Self.factorVertices(left), rightVertices: rightVertices)
         }
 
         /// The total number of vertices, equal to |V(G)| × |V(H)|.
         @inlinable public var vertexCount: Int {
-            guard let leftCount = cancellation.readCount(left.vertexCount) else { return 0 }
+            guard !rightVertices.isEmpty, let leftCount = cancellation.readCount(left.vertexCount) else { return 0 }
             return leftCount * rightVertices.count
         }
     }
@@ -134,7 +137,7 @@
                 right = product.right
                 cancellation = product.cancellation
                 hAllVertices = product.rightVertices
-                leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing = hAllVertices.isEmpty ? nil : cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 rightOutgoing = nil
             }
 
@@ -162,10 +165,12 @@
                     cancellation = sequence.cancellation
                     hAllVertices = sequence.hAllVertices
                     vertex = sequence.vertex
-                    leftIter = sequence.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
-                    rightIter = sequence.cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
+                    leftIter = sequence.cancellation.productIterator(sequence.leftOutgoing)
+                    rightIter = sequence.cancellation.productIterator(sequence.rightOutgoing)
                     hVertexIndex = 0
-                    inHPhase = false
+                    // A missing iterator signals interruption. A valid empty
+                    // iterator still has to advance into the right factor.
+                    inHPhase = leftIter == nil
                 }
 
                 @inlinable
@@ -247,7 +252,8 @@
 
         /// The out-degree equals G.outDegree(u) × H.vertexCount + H.outDegree(v).
         @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-            cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
+            guard !rightVertices.isEmpty else { return 0 }
+            return cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
         }
     }
 
@@ -290,7 +296,7 @@
                 right = product.right
                 cancellation = product.cancellation
                 hAllVertices = product.rightVertices
-                leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming = hAllVertices.isEmpty ? nil : cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 rightIncoming = nil
             }
 
@@ -318,10 +324,12 @@
                     cancellation = sequence.cancellation
                     hAllVertices = sequence.hAllVertices
                     vertex = sequence.vertex
-                    leftIter = sequence.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
-                    rightIter = sequence.cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
+                    leftIter = sequence.cancellation.productIterator(sequence.leftIncoming)
+                    rightIter = sequence.cancellation.productIterator(sequence.rightIncoming)
                     hVertexIndex = 0
-                    inHPhase = false
+                    // A missing iterator signals interruption. A valid empty
+                    // iterator still has to advance into the right factor.
+                    inHPhase = leftIter == nil
                 }
 
                 @inlinable init(
@@ -395,7 +403,8 @@
 
         /// The in-degree equals G.inDegree(u) × H.vertexCount + H.inDegree(v).
         @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-            cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
+            guard !rightVertices.isEmpty else { return 0 }
+            return cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
         }
     }
 
@@ -476,7 +485,7 @@
         /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
         @inlinable public var edgeCount: Int {
             let hv = rightVertices.count
-            guard let ge = cancellation.productStepCount(left),
+            guard hv > 0, let ge = cancellation.productStepCount(left),
                 let gv = cancellation.readCount(left.vertexCount),
                 let he = cancellation.productStepCount(right)
             else { return 0 }
@@ -498,20 +507,5 @@
     extension LexicographicProductGraph: CustomStringConvertible where G: VertexListGraph {
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
-    }
-
-    // MARK: - Convenience
-
-    extension IncidenceGraph where VertexDescriptor: Hashable {
-        /// Returns a lazy view of the lexicographic product of this graph with another.
-        ///
-        /// In G[H], vertex (u,v) connects to (u',v') when u→u' ∈ G (any v') or (u=u' and v→v' ∈ H).
-        /// `H` must conform to `VertexListGraph` because each G-edge fans out to all H-vertices.
-        /// - Complexity: O(|V(H)|) to create (materializes H vertex list once); O(G.outDegree(u) × H.vertexCount + H.outDegree(v)) per `outgoingEdges(of:)`.
-        @inlinable
-        public func lexicographicProduct<H: IncidenceGraph & VertexListGraph>(with h: H) -> LexicographicProductGraph<Self, H>
-        where H.VertexDescriptor: Hashable {
-            LexicographicProductGraph(left: self, right: h)
-        }
     }
 #endif

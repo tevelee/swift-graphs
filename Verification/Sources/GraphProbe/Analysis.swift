@@ -47,8 +47,8 @@ extension Fixture {
             case ("euler", "undirected"): return undirectedWalks.eulerian()
             case ("euler", "path"): return graph.eulerianPath().map(route)
             case ("euler", "cycle"): return graph.eulerianCycle().map(route)
-            case ("hamilton", "path"): return graph.hamiltonianPath(using: .backtracking()).map(route)
-            case ("hamilton", "cycle"): return graph.hamiltonianCycle(using: .backtracking()).map(route)
+            case ("hamilton", "path"): return graph.hamiltonian.path(using: .backtracking()).map(route)
+            case ("hamilton", "cycle"): return graph.hamiltonian.cycle(using: .backtracking()).map(route)
             case ("hamilton", "singlePass"): return directedWalks.hamiltonian()
             case ("hamilton", "undirected"): return undirectedWalks.hamiltonian()
             case ("isomorphism", "vf2"), ("isomorphism", "weisfeilerLehman"), ("isomorphism", "enhanced"):

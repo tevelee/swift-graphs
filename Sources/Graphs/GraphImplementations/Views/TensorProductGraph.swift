@@ -61,12 +61,12 @@
                 @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
                 @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
-                    self.cursor = cursor
+                    self.cursor = cancellation.hasRunOut ? .init(pairs: .explicit([])) : cursor
                 }
 
                 @inlinable
                 init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                    cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
+                    self.init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator())
                 }
 
                 @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
@@ -115,7 +115,7 @@
                 self.vertex = vertex
                 self.product = product
                 rightOutgoing = nil
-                leftOutgoing = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing = product.cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
             }
 
             /// Creates an iterator over outgoing edges from this product vertex.
@@ -132,7 +132,7 @@
                 @inline(__always) @inlinable init(_ sequence: OutgoingEdges) {
                     vertex = sequence.vertex
                     tensor = .init(
-                        left: sequence.product.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator(),
+                        left: sequence.product.cancellation.productIterator(sequence.leftOutgoing),
                         right: sequence.rightOutgoing.map { ProductEdgeRow($0) }
                     )
                     product = sequence.product
@@ -224,7 +224,7 @@
                 self.vertex = vertex
                 self.product = product
                 rightIncoming = nil
-                leftIncoming = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming = product.cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
             }
 
             /// Creates an iterator over incoming edges to this product vertex.
@@ -241,7 +241,7 @@
                 @inline(__always) @inlinable init(_ sequence: IncomingEdges) {
                     vertex = sequence.vertex
                     tensor = .init(
-                        left: sequence.product.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator(),
+                        left: sequence.product.cancellation.productIterator(sequence.leftIncoming),
                         right: sequence.rightIncoming.map { ProductEdgeRow($0) }
                     )
                     product = sequence.product
@@ -385,19 +385,5 @@
     extension TensorProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
-    }
-
-    // MARK: - Convenience
-
-    extension IncidenceGraph where VertexDescriptor: Hashable {
-        /// Returns a lazy view of the tensor (categorical) product of this graph with another.
-        ///
-        /// In G × H, vertex (u,v) connects to (u',v') only when both u→u' ∈ G and v→v' ∈ H.
-        /// - Complexity: O(1) to create; O(G.outDegree(u) × H.outDegree(v)) per `outgoingEdges(of:)`.
-        @inlinable
-        public func tensorProduct<H: IncidenceGraph>(with h: H) -> TensorProductGraph<Self, H>
-        where H.VertexDescriptor: Hashable {
-            TensorProductGraph(left: self, right: h)
-        }
     }
 #endif
