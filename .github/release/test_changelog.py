@@ -124,6 +124,18 @@ class NotesTests(unittest.TestCase):
         self.assertIn("https://github.com/tevelee/swift-graphs/compare/0.12.0...0.13.0", text)
         self.assertIn("<summary>Pull requests</summary>\n\n* Add a search by @tevelee\n\n</details>", text)
 
+    def test_a_version_named_in_a_commit_links_to_the_same_guides_as_a_requested_release(self):
+        guide = "https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#search"
+        entry = f"Read the [guide]({guide}) or the [previous guide]({guide.replace('/main/', '/0.12.0/')})."
+        text = CHANGELOG.replace("Find a route faster.", entry)
+        committed = text.replace("## Unreleased", "## 0.13.0")
+        requested = name_version(text, "0.13.0", "", "2026-12-25")
+        pull_requests = f"* Update the [guide]({guide})"
+        result = notes(committed, pull_requests)
+        self.assertEqual(result, notes(requested, pull_requests))
+        self.assertTrue(result.startswith(entry.replace("/main/", "/0.13.0/")))
+        self.assertIn(pull_requests, result)
+
     def test_drops_a_pull_request_list_that_does_not_fit(self):
         text = notes(name_version(CHANGELOG, "0.13.0", "", "2026-12-25"), "* PR\n" * NOTES_LIMIT)
         self.assertLessEqual(len(text), NOTES_LIMIT)

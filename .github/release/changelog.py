@@ -73,6 +73,11 @@ def parse(text):
     return sections
 
 
+def versioned_links(body, version):
+    """Keep links to repository files on the version the reader is installing."""
+    return body.replace(f"{REPOSITORY}/blob/main/", f"{REPOSITORY}/blob/{version}/")
+
+
 def name_version(text, version, title, date):
     """Move the unreleased entries under a version. Keep a version that an earlier attempt named."""
     unreleased, newest = parse(text)[:2]
@@ -85,8 +90,7 @@ def name_version(text, version, title, date):
     heading = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - {date}"
     if title.strip():
         heading += f" — {title.strip()}"
-    # The files that the entries link to can change after the release.
-    entries = unreleased.body.replace(f"{REPOSITORY}/blob/main/", f"{REPOSITORY}/blob/{version}/")
+    entries = versioned_links(unreleased.body, version)
     text = text.replace(unreleased.body, entries, 1)
     return re.sub(rf"^{UNRELEASED} *$", lambda _: f"{UNRELEASED}\n\n{heading}", text, count=1, flags=re.MULTILINE)
 
@@ -112,7 +116,9 @@ def notes(text, pull_requests):
     if not newest.entries:
         raise ValueError(f"{newest.version} has no entries")
     comparison = f"{REPOSITORY}/compare/{previous.version}...{newest.version}"
-    result = f"{newest.body}\n\n[Full comparison with {previous.version}]({comparison})\n"
+    # A commit can name a version directly, skipping name_version.
+    entries = versioned_links(newest.body, newest.version)
+    result = f"{entries}\n\n[Full comparison with {previous.version}]({comparison})\n"
     details = f"\n<details>\n<summary>Pull requests</summary>\n\n{pull_requests.strip()}\n\n</details>\n"
     return result + details if len(result + details) <= NOTES_LIMIT else result
 
