@@ -124,7 +124,7 @@
             @inlinable @inline(__always) init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftOutgoing1 = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing1 = product.cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 supplied = nil
             }
 
@@ -240,7 +240,7 @@
             @inlinable @inline(__always) init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftIncoming1 = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming1 = product.cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 supplied = nil
             }
 

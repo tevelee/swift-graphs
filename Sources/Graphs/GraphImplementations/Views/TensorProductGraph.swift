@@ -115,7 +115,7 @@
                 self.vertex = vertex
                 self.product = product
                 rightOutgoing = nil
-                leftOutgoing = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing = product.cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
             }
 
             /// Creates an iterator over outgoing edges from this product vertex.
@@ -132,7 +132,7 @@
                 @inline(__always) @inlinable init(_ sequence: OutgoingEdges) {
                     vertex = sequence.vertex
                     tensor = .init(
-                        left: sequence.product.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator(),
+                        left: sequence.product.cancellation.productIterator(sequence.leftOutgoing),
                         right: sequence.rightOutgoing.map { ProductEdgeRow($0) }
                     )
                     product = sequence.product
@@ -224,7 +224,7 @@
                 self.vertex = vertex
                 self.product = product
                 rightIncoming = nil
-                leftIncoming = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming = product.cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
             }
 
             /// Creates an iterator over incoming edges to this product vertex.
@@ -241,7 +241,7 @@
                 @inline(__always) @inlinable init(_ sequence: IncomingEdges) {
                     vertex = sequence.vertex
                     tensor = .init(
-                        left: sequence.product.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator(),
+                        left: sequence.product.cancellation.productIterator(sequence.leftIncoming),
                         right: sequence.rightIncoming.map { ProductEdgeRow($0) }
                     )
                     product = sequence.product
