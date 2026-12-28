@@ -53,6 +53,17 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
         self.predecessors = predecessors
     }
 
+    /// Creates a complete table whose rows share a single-pass vertex list.
+    ///
+    /// Pass the original order from `graph.vertices()`, including any duplicates.
+    /// Each row extracted with `shortestPaths(from:)` uses that order for
+    /// `tree()` and `makePredecessorGraph()` after binding.
+    @inlinable
+    public init(vertexOrder: [Vertex], distances: [Vertex: [Vertex: Cost<Weight>]], predecessors: [Vertex: [Vertex: Edge?]]) {
+        self.init(distances: distances, predecessors: predecessors)
+        listing = vertexOrder
+    }
+
     /// Gets the distance between two vertices.
     ///
     /// - Parameters:
@@ -226,7 +237,7 @@ extension ShortestPathsForAllPairsAlgorithm {
 
 extension AllPairsShortestPaths {
     /// Reuses a saved source row, including its predecessor edges. Missing rows return nil.
-    /// Built-in searches preserve a single-pass vertex listing for the row’s predecessor tree.
+    /// The row shares the table’s saved vertex order, if supplied.
     @inlinable
     public func shortestPaths(from source: Vertex) -> SingleSourceShortestPaths<Vertex, Edge, Weight>? {
         guard let costs = distances[source] else { return nil }
