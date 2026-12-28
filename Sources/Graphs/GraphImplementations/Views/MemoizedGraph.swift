@@ -484,11 +484,13 @@ extension MemoizedGraph: IncidenceGraph {
         if checksRows, let row = checkedRow(at: vertex, incoming: false) { return row }
         return cache.readRow(or: []) { revision in
             if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
-            if revision != cache.revision { return Self(base).outgoingEdges(of: vertex) }
-            return loadRow(at: vertex, incoming: false, revision: revision, cancellation: cache.cancellation) {
-                if cache.cancellation.enabled {
-                    if cache.projectsAdjacency { return checkedOutgoingRow(of: vertex) }
-                    return cache.collect(at: vertex, revision: revision, in: \.outgoing, reading: base.outgoingEdges(of: vertex)) { $0 }
+            if revision != cache.revision { return graphForMiss(since: revision).outgoingEdges(of: vertex) }
+            return loadRow(at: vertex, incoming: false, revision: revision, cancellation: rowCancellation) {
+                if rowCancellation.enabled || !cache.unfinished.isEmpty {
+                    if cache.cancellation.enabled && cache.projectsAdjacency { return checkedOutgoingRow(of: vertex) }
+                    return cache.collect(at: vertex, revision: revision, policy: rowCancellation, in: \.outgoing, reading: base.outgoingEdges(of: vertex)) {
+                        $0
+                    }
                 }
                 return Array(base.outgoingEdges(of: vertex))
             }
@@ -566,10 +568,12 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
             // A key callback may have cleared the cache. An interrupted read
             // must not install its cursor in the replacement cache.
-            if revision != cache.revision { return Self(base).incomingEdges(of: vertex) }
-            return loadRow(at: vertex, incoming: true, revision: revision, cancellation: cache.cancellation) {
-                if cache.cancellation.enabled {
-                    return cache.collect(at: vertex, revision: revision, in: \.incoming, reading: base.incomingEdges(of: vertex)) { $0 }
+            if revision != cache.revision { return graphForMiss(since: revision).incomingEdges(of: vertex) }
+            return loadRow(at: vertex, incoming: true, revision: revision, cancellation: rowCancellation) {
+                if rowCancellation.enabled || !cache.unfinished.isEmpty {
+                    return cache.collect(at: vertex, revision: revision, policy: rowCancellation, in: \.incoming, reading: base.incomingEdges(of: vertex)) {
+                        $0
+                    }
                 }
                 return Array(base.incomingEdges(of: vertex))
             }

@@ -471,10 +471,12 @@ with `left.memoized().cartesianProduct(with: right.memoized())`. This shares
 each row across pairs while it stays in the cache. Vertex and edge listings
 still come directly from the factors.
 
-For a graph that supplies a single-pass sequence directly, create the cache
-inside `withTaskCancellation`. If reading an element cancels the task, the
-interrupted read returns no partial row. The next active read resumes the
-same input, including that element. Incoming edges, outgoing edges and
+For a graph that supplies a single-pass sequence directly, you can create
+the cache before or inside `withTaskCancellation`. If producing an element
+cancels the task, the view stops before the next pull and returns no partial
+row. The next read resumes the same input, including that element. If you
+created the cache first, reads through the original cache still ignore task
+cancellation. Incoming edges, outgoing edges and
 neighbors have independent positions and count as one vertex for eviction.
 After invalidation or eviction, the graph must supply a fresh sequence.
 

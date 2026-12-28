@@ -147,4 +147,60 @@ struct SinglePassRowRetryTests {
         #expect(input.opened == [.outgoing, .outgoing])
         #expect(input.pulls == [0, 1, 2, 0, 1, 2, 3])
     }
+
+    enum Retry: CaseIterable, Sendable { case checked, plain, cancelledPlain }
+
+    @MainActor
+    @Test(arguments: Retry.allCases)
+    func existingCacheStopsAndResumesWithTheReadersPolicy(retry: Retry) async throws {
+        for direction in Direction.allCases {
+            let input = Input()
+            let graph = input.memoized(capacity: 1)
+            let start = direction.rawValue * 10
+            let expected = Array(start ..< start + 4)
+            func read<G: BidirectionalGraph & AdjacencyGraph>(_ view: G) -> [Int]
+            where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+                switch direction {
+                    case .outgoing: Array(view.outgoingEdges(of: 0))
+                    case .incoming: Array(view.incomingEdges(of: 0))
+                    case .adjacent: Array(view.adjacentVertices(of: 0))
+                }
+            }
+
+            await Task { @MainActor in
+                do {
+                    try graph.withTaskCancellation { view in
+                        #expect(read(view).isEmpty)
+                        #expect(input.pulls == Array(expected.prefix(3)))
+                        if retry == .cancelledPlain {
+                            #expect(read(view.base) == expected)
+                        }
+                    }
+                    Issue.record("Expected CancellationError")
+                } catch {
+                    #expect(error is CancellationError)
+                }
+            }.value
+            if retry == .checked {
+                let row = try graph.withTaskCancellation { read($0) }
+                #expect(row == expected)
+            }
+            #expect(read(graph) == expected)
+            #expect(input.opened == [direction])
+            #expect(input.pulls == expected)
+        }
+    }
+
+    @MainActor
+    @Test func zeroCapacityStopsWithoutKeepingTheCursor() async throws {
+        let input = Input()
+        let graph = input.memoized(capacity: 0)
+        await Task { @MainActor in
+            _ = try? graph.withTaskCancellation { $0.outDegree(of: 0) }
+            #expect(input.pulls == [0, 1, 2])
+        }.value
+        input.stop = nil
+        #expect(graph.outgoingEdges(of: 0) == [0, 1, 2, 3])
+        #expect(input.opened == [.outgoing, .outgoing])
+    }
 }
