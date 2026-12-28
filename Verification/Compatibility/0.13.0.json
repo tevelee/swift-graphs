@@ -664,6 +664,42 @@
     ]
   },
   {
+    "client": "optimizationQueries",
+    "traits": [
+      "full"
+    ],
+    "reason": "Code completion checks the graph extension before the caller chooses a strategy. Each extension now states the graph and descriptor requirements already imposed by its strategy protocol.",
+    "migration": "Keep existing calls and rebuild clients. Generic helpers can still take their graph type from the strategy. A custom minimum cut needs a vertex list but no edge list. Spanning tree edge streams require only incidence and hashable vertices.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow>",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value>",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCut<Weight>(using algorithm: some MinimumCutAlgorithm) -> MinimumCutResult<Self.VertexDescriptor, Self.EdgeDescriptor, Weight>?",
+        "func minimumCut<Weight>(using algorithm: some MinimumCutAlgorithm) -> MinimumCutResult<Self.VertexDescriptor, Self.EdgeDescriptor, Weight>? where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func spanningTreeEdges<A, W>(using strategy: A) -> AlgorithmResults<Self.EdgeDescriptor, A.Event> where Self == A.Graph, A : SpanningTreeEdgesAlgorithm, W == A.Weight",
+        "func spanningTreeEdges<A, W>(using strategy: A) -> AlgorithmResults<Self.EdgeDescriptor, A.Event> where Self == A.Graph, A : SpanningTreeEdgesAlgorithm, W == A.Weight, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "graphInputs",
     "traits": [
       "core",

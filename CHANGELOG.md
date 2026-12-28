@@ -183,6 +183,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
 - Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
 - Multi-source BFS with a traversal rule that checks the origin can now find routes through a shared junction even when its outgoing edges can only be read once.
+- Code completion shows flow, cut and spanning tree edge queries only when the graph meets their strategy requirements. Existing calls keep the same spelling.
 - The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
 - `MaximumFlowResult.saturatedEdges(in:)` includes reverse directions on undirected graphs for custom strategies, including repeated parallel edges.
 - A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
