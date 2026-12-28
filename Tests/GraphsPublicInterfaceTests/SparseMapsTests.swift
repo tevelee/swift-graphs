@@ -20,8 +20,8 @@ import Testing
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let first = SimpleEdge(source: 0, destination: 1)
     let second = SimpleEdge(source: 1, destination: 2)
-    var stations = graph.makeVertexMap(default: VertexPropertyValues())
-    var travel = graph.makeEdgeMap(default: EdgePropertyValues())
+    var stations = graph.makeVertexMap()
+    var travel = graph.makeEdgeMap()
     stations[1][Stops.self].append("Museum")
     travel[first][Minutes.self] = 3
 

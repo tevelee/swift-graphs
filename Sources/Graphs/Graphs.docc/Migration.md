@@ -31,16 +31,16 @@ Keep using `filtered()` or `filtered(includeVertex:)`. On a symmetric undirected
 
 ### Create sparse maps for several properties
 
-Pass an empty property container as the default. The map type, descriptor keys
-and property defaults stay the same. Both replacement calls also work in 0.13.
+Omit `default:` to start with an empty property container. The map type,
+descriptor keys and property defaults stay the same.
 
-| Previous call | Replacement |
-| --- | --- |
-| `graph.makeVertexPropertyMap()` | `graph.makeVertexMap(default: VertexPropertyValues())` |
-| `graph.makeEdgePropertyMap()` | `graph.makeEdgeMap(default: EdgePropertyValues())` |
+| Previous call | Replacement | Also works on 0.13 |
+| --- | --- | --- |
+| `graph.makeVertexPropertyMap()` | `graph.makeVertexMap()` | `graph.makeVertexMap(default: VertexPropertyValues())` |
+| `graph.makeEdgePropertyMap()` | `graph.makeEdgeMap()` | `graph.makeEdgeMap(default: EdgePropertyValues())` |
 
-If you saved a factory for later, wrap the new call in a closure, for example
-`let makeLabels = { graph.makeVertexMap(default: VertexPropertyValues()) }`.
+If you saved a factory for later, wrap the call in a closure, for example
+`let makeLabels = { graph.makeVertexMap() }`.
 
 ### Check cycles with union-find
 

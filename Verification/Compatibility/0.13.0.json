@@ -68,6 +68,29 @@
       "default",
       "full"
     ],
+    "reason": "The sparse map factories infer empty property containers when callers omit the default. Passing a value still selects the same map type.",
+    "migration": "Existing calls need no changes. Keep passing the explicit default when supporting 0.13.0.",
+    "edits": [
+      [
+        "Graph",
+        "func makeEdgeMap<Value>(default value: Value) -> DictionaryPropertyMap<Self.EdgeDescriptor, Value> where Self.EdgeDescriptor : Hashable",
+        "func makeEdgeMap<Value>(default value: Value = EdgePropertyValues()) -> DictionaryPropertyMap<Self.EdgeDescriptor, Value> where Self.EdgeDescriptor : Hashable"
+      ],
+      [
+        "Graph",
+        "func makeVertexMap<Value>(default value: Value) -> DictionaryPropertyMap<Self.VertexDescriptor, Value> where Self.VertexDescriptor : Hashable",
+        "func makeVertexMap<Value>(default value: Value = VertexPropertyValues()) -> DictionaryPropertyMap<Self.VertexDescriptor, Value> where Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "visitProperties",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
     "reason": "The two property container shortcuts duplicate the sparse map factories. An empty container as the default preserves the map type and the default for each property key.",
     "migration": "Use makeVertexMap(default: VertexPropertyValues()) and makeEdgeMap(default: EdgePropertyValues()). Both calls also work on 0.13.0.",
     "edits": [

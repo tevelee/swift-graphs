@@ -145,7 +145,9 @@ struct GraphMemberCompletionTests {
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
             longestPath(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
+            makeEdgeMap() → DictionaryPropertyMap<KeyedEdge<Int>, Value>
             makeEdgeMap(default: Value) → DictionaryPropertyMap<KeyedEdge<Int>, Value>
+            makeVertexMap() → DictionaryPropertyMap<Int, Value>
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
             mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, NoValue, NewValue>
             mapVertexValues(transform: (NoValue) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
