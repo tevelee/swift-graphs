@@ -17,7 +17,11 @@
         public func weak(
             storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
         ) -> Int {
-            labeling.label(in: graph, vertices: graph.vertices, storingIn: &labels)
+            // Swift 5.9 through 6.0 need a generic context to open the strategy metatype.
+            func apply<Strategy: WeakComponentLabeling<Base>>(_ strategy: Strategy.Type) -> Int {
+                strategy.label(in: graph, vertices: graph.vertices, storingIn: &labels)
+            }
+            return apply(labeling)
         }
     }
 
