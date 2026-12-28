@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Choose a distance pass on a product
+
+When both factors supply a topological order, all four products now conform to `TopologicallyOrderedGraph`. With Connectivity and Pathfinding enabled, `product.shortestDistances(from: start, weight: .unit)` can now produce the same deprecation warning as an ordered factor. Use `product.shortestDistances(from: start, using: .dijkstra(weight: .unit))` to keep the previous behavior. For a complete result or `nil`, use `product.checkedShortestDistances(from: start, weight: .unit)`.
+
 ### Read a stored edge value alongside named properties
 
 In a helper constrained to both ``EdgePropertyGraph`` and ``EdgeValuedGraph``,
