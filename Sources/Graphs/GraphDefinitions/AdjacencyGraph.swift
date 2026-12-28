@@ -21,7 +21,7 @@ public protocol AdjacencyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     func adjacentVertices(of vertex: VertexDescriptor) -> AdjacentVertices
 }
 
-extension AdjacencyGraph where Self: IncidenceGraph {
+extension AdjacencyGraph where Self: IncidenceGraph, AdjacentVertices == [VertexDescriptor] {
     /// Returns the destination of each outgoing edge, in the order of `outgoingEdges(of:)`.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> [VertexDescriptor] {

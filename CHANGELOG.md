@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- `adjacentVertices(of:)` now offers only the graph’s own neighbor sequence. On graphs with lazy rows, use `Array(graph.adjacentVertices(of: start))` to collect the whole row or `first(where:)` to stop at a match.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added
