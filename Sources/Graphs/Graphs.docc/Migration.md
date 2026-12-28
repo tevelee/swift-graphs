@@ -51,6 +51,26 @@ With Optimization enabled, select the endpoints once with ``IncidenceGraph/flow(
 
 Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom flow algorithm requirements and saved result verification keep their signatures.
 
+### Choose weak or strong components
+
+Start with `graph.components`. For one edge A → B, `weak()` puts both vertices
+in one group and `strong()` gives two groups. Keep using `graph.isConnected()`
+to ask whether the whole graph is connected when ignoring edge direction.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.connectedComponents()` | `graph.components.weak()` |
+| `graph.stronglyConnectedComponents(using: .tarjan())` | `graph.components.strong(using: .tarjan())` |
+| `graph.weakComponentSequence()` | `graph.components.weakSequence()` |
+| `graph.strongComponentSequence()` | `graph.components.strongSequence()` |
+| `graph.labelWeaklyConnectedComponents(storingIn: &labels)` | `graph.components.weak(storingLabelsIn: &labels)` |
+| `graph.condensation()` | `graph.components.condensation()` |
+
+Keep the same `using:` arguments and observers. Custom strategies keep their
+existing protocol methods. The query stores the graph and runs each operation
+independently. To reuse a saved strong partition, call
+`result.condensation(in: graph)` as before.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

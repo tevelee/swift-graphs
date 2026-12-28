@@ -18,7 +18,7 @@
         /// Recreate the view after changing shared topology.
         ///
         /// - Returns: A filtered view, or `nil` for a cycle or interruption. For a graph with cycles,
-        ///   reduce its ``condensation()`` instead.
+        ///   reduce its `components.condensation()` instead.
         /// - Complexity: O(V × (V + E)) time in the worst case and O(V + E) auxiliary space.
         @inlinable
         public func transitiveReduction() -> FilteredGraphView<Self>? {

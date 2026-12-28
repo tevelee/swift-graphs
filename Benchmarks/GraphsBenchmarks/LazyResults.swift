@@ -46,16 +46,16 @@ func registerLazyResultsBenchmarks() {
             let graph = InlineGraph(vertices: Array(0 ..< 4096)) { v in [v % 4 == 3 ? v - 3 : v + 1] }
             mode.measure(
                 b,
-                eager: graph.connectedComponents(using: .dfs()).components,
-                stream: graph.weakComponentSequence()
+                eager: graph.components.weak(using: .dfs()).components,
+                stream: graph.components.weakSequence()
             )
         }
         Benchmark("Results/Tarjan/1024-cycles/\(mode.rawValue)", configuration: config) { b in
             let graph = InlineGraph(vertices: Array(0 ..< 4096)) { v in [v % 4 == 3 ? v - 3 : v + 1] }
             mode.measure(
                 b,
-                eager: graph.stronglyConnectedComponents(using: .tarjan()).components,
-                stream: graph.strongComponentSequence()
+                eager: graph.components.strong(using: .tarjan()).components,
+                stream: graph.components.strongSequence()
             )
         }
         Benchmark("Results/Cliques/7-parts-of-3/\(mode.rawValue)", configuration: config) { b in

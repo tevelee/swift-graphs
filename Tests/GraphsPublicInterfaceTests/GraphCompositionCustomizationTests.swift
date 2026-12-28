@@ -32,7 +32,7 @@ struct GraphCompositionCustomizationTests {
             #expect(order.longestPath(in: graph, weight: .uniform(-1))?.edges.isEmpty == true)
             let cyclic = InlineGraph(edges: [(0, 1), (1, 0), (0, 2), (1, 2)])
             #expect(cyclic.topologicalSort().longestPath(in: cyclic, weight: .uniform(1)) == nil)
-            let result = cyclic.stronglyConnectedComponents(using: .tarjan()).condensation(in: cyclic, initialEdgeValue: 0) { count, _ in count += 1 }
+            let result = cyclic.components.strong(using: .tarjan()).condensation(in: cyclic, initialEdgeValue: 0) { count, _ in count += 1 }
             #expect(result.edges().map { result[$0] } == [2])
         }
     #endif

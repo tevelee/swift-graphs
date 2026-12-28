@@ -60,12 +60,12 @@
                 let links = (0 ..< 9).compactMap { mask & (1 << $0) == 0 ? nil : ($0 / 3, $0 % 3) }
                 for reversed in [false, true] {
                     let graph = Input(links)
-                    let result = reversed ? graph.condensation(using: .kosaraju()) : graph.condensation(using: .tarjan())
+                    let result = reversed ? graph.components.condensation(using: .kosaraju()) : graph.components.condensation(using: .tarjan())
                     let groups = result.vertices().compactMap { result[$0] }
                     let reference =
                         reversed
-                        ? Input(links).stronglyConnectedComponents(using: .kosaraju())
-                        : Input(links).stronglyConnectedComponents(using: .tarjan())
+                        ? Input(links).components.strong(using: .kosaraju())
+                        : Input(links).components.strong(using: .tarjan())
                     var expected: [[Int]: [Int]] = [:]
                     for (id, link) in links.enumerated() {
                         let u = reference.vertexToComponent[link.0]!
@@ -94,7 +94,7 @@
         @Test func clientStrategyKeepsItsOwnKeysAndConcreteGraph() throws {
             let graph = Input()
             let groups = [[4], [3], [0, 1, 2]]
-            try check(graph, graph.condensation(using: FixedGroups()), groups: groups, reversed: false)
+            try check(graph, graph.components.condensation(using: FixedGroups()), groups: groups, reversed: false)
         }
 
         @Test(arguments: [[], [[], []], [[0, 1, 2, 3, 4]], [[], [0, 1], []]])
@@ -110,7 +110,7 @@
 
         @Test func tarjanSkipsRegroupingWhenEveryEdgeIsInternal() {
             let graph = Input([(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (3, 1), (4, 4)])
-            let result = graph.condensation()
+            let result = graph.components.condensation()
             #expect(result.vertexCount == 1)
             #expect(result.edgeCount == 0)
             #expect(graph.destinations.sorted() == Array(graph.links.indices))
@@ -118,25 +118,25 @@
 
         @Test func defaultKeepsCrossingsInIncidenceOrder() throws {
             let graph = Input()
-            let groups = Input().stronglyConnectedComponents(using: .tarjan()).components
-            try check(graph, graph.condensation(), groups: groups, reversed: false)
+            let groups = Input().components.strong(using: .tarjan()).components
+            try check(graph, graph.components.condensation(), groups: groups, reversed: false)
         }
 
         @Test func tarjanKeepsEventsAndParallelEdges() throws {
             let graph = Input()
             var events: [String] = []
             let algorithm = TarjanStronglyConnectedComponents<Input>().observing { events.append(String(describing: $0)) }
-            let groups = Input().stronglyConnectedComponents(using: algorithm).components
+            let groups = Input().components.strong(using: algorithm).components
             let expected = events
             events.removeAll()
-            let result = graph.condensation(using: algorithm)
+            let result = graph.components.condensation(using: algorithm)
             #expect(events == expected)
             try check(graph, result, groups: groups, reversed: false)
         }
 
         @Test func bothPassesShareUndirectedInputs() {
             let input = Input([(0, 1), (1, 2)])
-            let groups = input.undirected().stronglyConnectedComponents().components
+            let groups = input.undirected().components.strong().components
             #expect(groups == [[4], [3], [0, 1, 2]])
             #expect(input.listings == 1)
             #expect(input.opened.sorted() == Array(0 ..< 5))
@@ -146,12 +146,12 @@
         @Test func splitDirectionsKeepTheOriginalComponentsAndCrossingEdges() throws {
             // The forward projection is the original directed graph. A transpose must
             // recover the incoming rows even though the view already read both directions.
-            let expected = Input().stronglyConnectedComponents(using: .kosaraju()).components
+            let expected = Input().components.strong(using: .kosaraju()).components
             let input = Input()
             let view = input.undirected().filterEdges { !$0.flipped }
             var completed: [[Int]] = []
             var examined: [Int] = []
-            let result = view.condensation(
+            let result = view.components.condensation(
                 using: .kosaraju().observing { event in
                     switch event {
                         case .componentFinished(let group): completed.append(group)
@@ -185,7 +185,7 @@
             let input = Input()
             var events: [String] = []
             let algorithm = Kosaraju<Outgoing>().observing { events.append(String(describing: $0)) }
-            let groups = Outgoing(input: input).stronglyConnectedComponents(using: algorithm).components
+            let groups = Outgoing(input: input).components.strong(using: algorithm).components
             #expect(groups == [[4], [0, 1, 2], [3]])
             #expect(input.listings == 1)
             #expect(input.opened.sorted() == Array(0 ..< 5))
@@ -193,14 +193,14 @@
             let expected = events
             events.removeAll()
             let other = Input()
-            let result = Outgoing(input: other).condensation(using: algorithm)
+            let result = Outgoing(input: other).components.condensation(using: algorithm)
             #expect(events == expected)
             try check(other, result, groups: groups, reversed: false)
         }
 
         @Test func kosarajuKeepsNativeIncomingOrderEvenThroughAGenericQuery() {
             func groups<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> [[Int]] where G.VertexDescriptor == Int {
-                graph.stronglyConnectedComponents(using: .kosaraju()).components
+                graph.components.strong(using: .kosaraju()).components
             }
             // The input lists 2 → 0 before 1 → 0. Forward DFS encounters 1 → 0 first.
             let links = [(0, 1), (0, 2), (2, 0), (1, 0)]
@@ -212,8 +212,8 @@
 
         @Test func outgoingGraphsKeepTarjanAsTheDefault() {
             let links = [(0, 1), (1, 2), (2, 3), (3, 4)]
-            let forward = Outgoing(input: Input(links)).stronglyConnectedComponents(using: .kosaraju())
-            let backward = Outgoing(input: Input(links)).stronglyConnectedComponents()
+            let forward = Outgoing(input: Input(links)).components.strong(using: .kosaraju())
+            let backward = Outgoing(input: Input(links)).components.strong()
             #expect(forward.components == [[0], [1], [2], [3], [4]])
             #expect(backward.components == [[4], [3], [2], [1], [0]])
         }
@@ -222,10 +222,10 @@
             let graph = Input()
             var events: [String] = []
             let algorithm = Kosaraju<Input>().observing { events.append(String(describing: $0)) }
-            let groups = Input().stronglyConnectedComponents(using: algorithm).components
+            let groups = Input().components.strong(using: algorithm).components
             let expected = events
             events.removeAll()
-            let result = graph.condensation(using: algorithm)
+            let result = graph.components.condensation(using: algorithm)
             #expect(events == expected)
             try check(graph, result, groups: groups, reversed: true)
         }

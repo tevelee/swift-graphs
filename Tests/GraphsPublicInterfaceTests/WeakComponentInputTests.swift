@@ -31,7 +31,7 @@
             let graph = Input([(0, 1), (2, 0), (0, 1), (1, 1)])
             var edges: [Int] = []
             var finished: [[Int]] = []
-            let iterator = graph.weakComponentSequence().observing { event in
+            let iterator = graph.components.weakSequence().observing { event in
                 switch event {
                     case .edgeExamined(let edge): edges.append(edge)
                     case .componentFinished(let group): finished.append(group)
@@ -51,8 +51,8 @@
         @Test func dfsAgreesWithUnionFindOnSinglePassRows() {
             for mask in 0 ..< 512 {
                 let links = (0 ..< 9).compactMap { mask & (1 << $0) == 0 ? nil : ($0 / 3, $0 % 3) }
-                let dfs = Input(links).connectedComponents(using: .dfs()).components.map { Set($0) }
-                let unionFind = Input(links).connectedComponents(using: .unionFind()).components.map { Set($0) }
+                let dfs = Input(links).components.weak(using: .dfs()).components.map { Set($0) }
+                let unionFind = Input(links).components.weak(using: .unionFind()).components.map { Set($0) }
                 guard dfs == unionFind else {
                     Issue.record("Edges \\(links) gave DFS \\(dfs), union-find \\(unionFind)")
                     return

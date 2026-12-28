@@ -320,3 +320,21 @@ import Graphs
         }
     }
 #endif
+
+#if RELEASED_0_14_0 || RELEASED_0_13_0 || RELEASED_0_12_0
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        var components: ReleasedComponentQueries<Self> { .init(graph: self) }
+    }
+
+    struct ReleasedComponentQueries<G: IncidenceGraph> where G.VertexDescriptor: Hashable {
+        let graph: G
+
+        func weak(using algorithm: some ConnectedComponentsAlgorithm<G>) -> ConnectedComponentsResult<G.VertexDescriptor> {
+            graph.connectedComponents(using: algorithm)
+        }
+
+        func strong(using algorithm: some StronglyConnectedComponentsAlgorithm<G>) -> StronglyConnectedComponentsResult<G.VertexDescriptor> {
+            graph.stronglyConnectedComponents(using: algorithm)
+        }
+    }
+#endif

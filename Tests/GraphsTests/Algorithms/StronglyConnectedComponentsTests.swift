@@ -77,8 +77,8 @@
                     }
                 }
 
-                verify(graph.stronglyConnectedComponents(using: .tarjan()), "tarjan()")
-                verify(graph.stronglyConnectedComponents(using: .kosaraju()), "kosaraju()")
+                verify(graph.components.strong(using: .tarjan()), "tarjan()")
+                verify(graph.components.strong(using: .kosaraju()), "kosaraju()")
             }
 
             var g1 = AdjacencyList()
@@ -149,7 +149,7 @@
                 .observing(Cases.vertexFinished) { _ in finished2 += 1 }
                 .observing(Cases.componentStarted) { _ in started2 += 1 }
                 .observing(Cases.componentFinished) { _ in completed2 += 1 }
-            _ = graph.stronglyConnectedComponents(using: observed)
+            _ = graph.components.strong(using: observed)
 
             #expect(discovered1 == 4, "vertexDiscovered fires for all 4 vertices")
             #expect(discovered2 == 4)
@@ -215,7 +215,7 @@
                 .observing(Cases.vertexFinished) { _ in finished2 += 1 }
                 .observing(Cases.componentStarted) { _ in started2 += 1 }
                 .observing(Cases.componentFinished) { _ in completed2 += 1 }
-            _ = graph.stronglyConnectedComponents(using: observed)
+            _ = graph.components.strong(using: observed)
 
             // Kosaraju resets vertex colors between its two DFS passes, so vertexDiscovered
             // fires once per vertex in pass 1 and once more per vertex in pass 2 → 3+3=6
@@ -239,7 +239,7 @@
 
         // MARK: - Result API Coverage
 
-        /// `stronglyConnectedComponents()` no-argument convenience uses Kosaraju by default.
+        /// `components.strong()` no-argument convenience uses Kosaraju by default.
         @Test func noArgConvenienceUsesDefaultAlgorithm() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
@@ -247,7 +247,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let result = graph.stronglyConnectedComponents()  // exercises the no-arg default
+            let result = graph.components.strong()  // exercises the no-arg default
             #expect(result.componentCount == 1, "a and b form one mutual SCC")
             #expect(result.areInSameComponent(a, b))
         }
@@ -255,12 +255,12 @@
         /// A graph that lists only outgoing edges has a default too, and finds the same components.
         @Test func oneWayGraphsNeedNoStrategy() {
             let streets = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C"), ("C", "A"), ("C", "D")])
-            let result = streets.stronglyConnectedComponents()
+            let result = streets.components.strong()
 
             #expect(result.componentCount == 3)
             #expect(result.areInSameComponent("A", "C"))
             #expect(!result.areInSameComponent("C", "D"))
-            #expect(result == streets.indexingIncomingEdges().stronglyConnectedComponents(using: .tarjan()))
+            #expect(result == streets.indexingIncomingEdges().components.strong(using: .tarjan()))
         }
 
         /// Both defaults find the same components. Tarjan lists a component after those it leads to, Kosaraju before them.
@@ -269,8 +269,8 @@
             for _ in 0 ..< 100 {
                 let pairs = (0 ..< 25).map { _ in (Int.random(in: 0 ..< 20, using: &generator), Int.random(in: 0 ..< 20, using: &generator)) }
                 let graph = InlineGraph(edges: pairs)
-                let oneWay = graph.stronglyConnectedComponents()
-                let indexed = graph.indexingIncomingEdges().stronglyConnectedComponents()
+                let oneWay = graph.components.strong()
+                let indexed = graph.indexingIncomingEdges().components.strong()
 
                 #expect(Set(oneWay.components.map(Set.init)) == Set(indexed.components.map(Set.init)))
                 for (source, destination) in pairs {
@@ -292,7 +292,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let result = graph.stronglyConnectedComponents(using: .tarjan())
+            let result = graph.components.strong(using: .tarjan())
 
             // Add a third vertex to the ORIGINAL graph after computing the SCC —
             // its id (2) is not in the result which only knows about vertices 0 and 1.
@@ -320,8 +320,8 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let r1 = graph.stronglyConnectedComponents(using: .tarjan())
-            let r2 = graph.stronglyConnectedComponents(using: .tarjan())
+            let r1 = graph.components.strong(using: .tarjan())
+            let r2 = graph.components.strong(using: .tarjan())
 
             // Equatable: same graph, same algorithm → equal results
             #expect(r1 == r2, "identical SCC results must be equal")

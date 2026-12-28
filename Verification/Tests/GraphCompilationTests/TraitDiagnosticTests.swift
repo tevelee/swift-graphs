@@ -63,7 +63,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run(_ graph: AdjacencyList) {
                 var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                _ = graph.components.weak(storingLabelsIn: &labels)
                 _ = graph.contractionHierarchy(weight: .unit)
             }
             """
@@ -73,9 +73,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run(_ graph: AdjacencyList) {
                     var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
-                              ˄
-                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: \
+                    _ = graph.components.weak(storingLabelsIn: &labels)
+                                         ˄
+                                         ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
                 Enable the "Connectivity" trait of swift-graphs in Package.swift.
                     _ = graph.contractionHierarchy(weight: .unit)
                               ˄

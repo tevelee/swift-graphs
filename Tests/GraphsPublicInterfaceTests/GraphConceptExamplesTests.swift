@@ -9,7 +9,7 @@ struct GraphConceptExamplesTests {
         graph.addEdge(from: source, to: sink)
         #expect(!graph.isCyclic())
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-            #expect(graph.connectedComponents().componentCount == 1)
+            #expect(graph.components.weak().componentCount == 1)
             #expect(graph.topologicalSort().sortedVertices == [source, sink])
         #endif
     }

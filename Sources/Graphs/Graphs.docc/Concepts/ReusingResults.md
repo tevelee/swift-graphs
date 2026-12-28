@@ -281,8 +281,8 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `shortestPathSequence(from:to:)` or `shortestPathSequence(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
 | `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
-| `weakComponentSequence()` | One weak component | Index incoming edges and explore the first component |
-| `strongComponentSequence()` | One strongly connected component | Run Tarjan until a component closes |
+| `components.weakSequence()` | One weak component | Index incoming edges and explore the first component |
+| `components.strongSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |

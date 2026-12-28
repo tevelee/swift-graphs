@@ -218,9 +218,9 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
                 case ("partition", true): anchor = "reduced.quotient("
                 case (_, true): anchor = "components.condensation(in: reduced"
                 case ("partition", false): anchor = "direct.quotient("
-                case ("kosaraju", false): anchor = "direct.condensation(using: .kosaraju())"
-                case ("tarjan", false): anchor = "direct.condensation(using: .tarjan())"
-                default: anchor = "direct.condensation()"
+                case ("kosaraju", false): anchor = "direct.components.condensation(using: .kosaraju())"
+                case ("tarjan", false): anchor = "direct.components.condensation(using: .tarjan())"
+                default: anchor = "direct.components.condensation()"
             }
             probe = call("Quotients", anchor)
     }

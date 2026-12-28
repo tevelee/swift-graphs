@@ -39,7 +39,7 @@ struct SendableStrategiesTests {
         private static let components = TarjanStronglyConnectedComponents<Roads>()
 
         @Test func aStaticStrategyServesEveryTask() async {
-            let counts = await inSeveralTasks { Self.roads.stronglyConnectedComponents(using: Self.components).componentCount }
+            let counts = await inSeveralTasks { Self.roads.components.strong(using: Self.components).componentCount }
             #expect(counts == Array(repeating: 4, count: 8))
         }
     #endif

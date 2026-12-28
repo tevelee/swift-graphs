@@ -114,7 +114,7 @@ struct FilteredInputTests {
             }
 
             #expect(!view(loop: true).isBipartite(using: .dfs()))
-            #expect(view().connectedComponents(using: .dfs()).components == [[0, 1]])
+            #expect(view().components.weak(using: .dfs()).components == [[0, 1]])
             #expect(view().articulationPoints(using: .tarjan()).bridges.count == 1)
         }
     #endif

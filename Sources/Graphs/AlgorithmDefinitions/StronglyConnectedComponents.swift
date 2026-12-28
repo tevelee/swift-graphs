@@ -1,21 +1,21 @@
-extension IncidenceGraph where VertexDescriptor: Hashable {
+extension ComponentQueries where Base.VertexDescriptor: Hashable {
     /// Finds strongly connected components. The Connectivity trait provides
     /// `.tarjan()` for graphs that list vertices and outgoing edges.
     ///
     /// - Parameter algorithm: The SCC algorithm to use
     /// - Returns: The strongly connected components result
     @inlinable
-    public func stronglyConnectedComponents(
-        using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
-    ) -> StronglyConnectedComponentsResult<VertexDescriptor> {
-        algorithm.stronglyConnectedComponents(in: self, observation: nil)
+    public func strong(
+        using algorithm: some StronglyConnectedComponentsAlgorithm<Base>
+    ) -> StronglyConnectedComponentsResult<Base.VertexDescriptor> {
+        algorithm.stronglyConnectedComponents(in: graph, observation: nil)
     }
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension ComponentQueries where Base: BidirectionalGraph & VertexListGraph, Base.VertexDescriptor: Hashable {
         /// Finds strongly connected components using Kosaraju's algorithm as the default.
         /// This is a well-known and efficient algorithm for finding SCCs.
         ///
@@ -23,12 +23,12 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         ///
         /// - Returns: The strongly connected components result
         @inlinable
-        public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> {
-            stronglyConnectedComponents(using: .kosaraju())
+        public func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> {
+            strong(using: .kosaraju())
         }
     }
 
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         /// Finds strongly connected components in a graph that lists only outgoing edges, using Tarjan's algorithm.
         ///
         /// Each component comes after the components it leads to. Choose `.kosaraju()` for the
@@ -36,8 +36,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         ///
         /// - Returns: The strongly connected components result
         @inlinable
-        public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> {
-            stronglyConnectedComponents(using: .tarjan())
+        public func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> {
+            strong(using: .tarjan())
         }
     }
 #endif

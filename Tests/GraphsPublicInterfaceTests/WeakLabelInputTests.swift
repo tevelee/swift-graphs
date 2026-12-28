@@ -64,7 +64,7 @@
                     if steps == 5 { withUnsafeCurrentTask { $0?.cancel() } }
                 }
                 let count = try? input.withTaskCancellation { graph in
-                    graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                    graph.components.weak(storingLabelsIn: &labels)
                 }
                 #expect(count == nil)
                 #expect(steps == 5)
@@ -74,7 +74,7 @@
 
         private func labelOutgoing<G: IncidenceGraph & VertexListGraph>(_ graph: G, into map: inout some MutablePropertyMap<Int, Int?>) -> Int
         where G.VertexDescriptor == Int {
-            graph.labelWeaklyConnectedComponents(storingIn: &map)
+            graph.components.weak(storingLabelsIn: &map)
         }
 
         @Test func outgoingOnlyLabelsWriteOneFinalValuePerVertex() {
@@ -93,7 +93,7 @@
             var labels = IndexedPropertyMap(count: 5, repeating: Int?.some(42))
             let count =
                 bidirectional
-                ? graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                ? graph.components.weak(storingLabelsIn: &labels)
                 : labelOutgoing(graph, into: &labels)
             #expect(count == 2)
             #expect((0 ..< 5).map { labels[$0] } == [1, 1, 1, 0, 42])

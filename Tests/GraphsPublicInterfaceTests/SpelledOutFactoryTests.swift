@@ -44,7 +44,7 @@ struct SpelledOutFactoryTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func componentsAndOrdersAgree() {
-            #expect(steps.connectedComponents(using: .depthFirst()).components == steps.connectedComponents(using: .dfs()).components)
+            #expect(steps.components.weak(using: .depthFirst()).components == steps.components.weak(using: .dfs()).components)
             #expect(steps.topologicalSort(using: .depthFirst()).sortedVertices == steps.topologicalSort(using: .dfs()).sortedVertices)
         }
     #endif

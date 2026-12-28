@@ -153,10 +153,10 @@ struct ExhaustiveRepresentationChecks {
                 let strong = spec.strongComponents
                 let weak = spec.weakComponents
                 return violated([
-                    "Tarjan": classes(built.graph.stronglyConnectedComponents(using: .tarjan()).components, built) == strong,
-                    "Kosaraju": classes(built.graph.stronglyConnectedComponents(using: .kosaraju()).components, built) == strong,
-                    "DFS components": classes(undirected.connectedComponents(using: .dfs()).components, built) == weak,
-                    "union–find components": classes(undirected.connectedComponents(using: .unionFind()).components, built) == weak,
+                    "Tarjan": classes(built.graph.components.strong(using: .tarjan()).components, built) == strong,
+                    "Kosaraju": classes(built.graph.components.strong(using: .kosaraju()).components, built) == strong,
+                    "DFS components": classes(undirected.components.weak(using: .dfs()).components, built) == weak,
+                    "union–find components": classes(undirected.components.weak(using: .unionFind()).components, built) == weak,
                     // The library calls the empty graph connected and a tree. Its documentation does not say so.
                     "isConnected": undirected.isConnected() == (weak.count <= 1),
                 ])

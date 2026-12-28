@@ -31,19 +31,19 @@ extension Fixture {
         let undirected = graph.undirected()
         switch (family, strategy) {
             case ("components", "dfs"), ("components", "unionFind"):
-                let result = strategy == "dfs" ? undirected.connectedComponents(using: .dfs()) : undirected.connectedComponents(using: .unionFind())
+                let result = strategy == "dfs" ? undirected.components.weak(using: .dfs()) : undirected.components.weak(using: .unionFind())
                 return result.components.map { $0.map(vertex) }
             case ("components", "dfsDirected"):
-                return graph.connectedComponents(using: .dfs()).components.map { $0.map(vertex) }
+                return graph.components.weak(using: .dfs()).components.map { $0.map(vertex) }
             case ("components", "weakLabels"):
                 var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
-                let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                let count = graph.components.weak(storingLabelsIn: &labels)
                 return (0 ..< count).map { label in vertices.filter { labels[$0] == label }.map(vertex) }
             case ("components", "strongSinglePass"):
                 return strongComponentTrace()
             case ("components", "kosaraju"), ("components", "tarjan"):
                 let result =
-                    strategy == "kosaraju" ? graph.stronglyConnectedComponents(using: .kosaraju()) : graph.stronglyConnectedComponents(using: .tarjan())
+                    strategy == "kosaraju" ? graph.components.strong(using: .kosaraju()) : graph.components.strong(using: .tarjan())
                 return result.components.map { $0.map(vertex) }
             case ("topology", "kahn"), ("topology", "dfs"), ("topology", "priority"):
                 return try topology(strategy)

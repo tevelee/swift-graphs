@@ -4,6 +4,11 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
+[Component queries](Tests/GraphCompletionTests/ComponentCompletionTests.swift) check that
+`graph.components` offers only operations supported by the graph and enabled traits.
+The [dispatch tests](../Tests/GraphsPublicInterfaceTests/ComponentDispatchTests.swift)
+exercise both default strong-component orders and check that selecting the query reads no edges.
+
 Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on Linux. The command builds Core, default and Full clients in turn. Each run checks both the suggestions at a call site and the calls that should compile there. Full also checks the complete suggestion lists and [text snapshots](Tests/GraphSnapshotTests/).
 
 The command sets `GRAPHS_COMPLETION_TESTS=only` to skip the verifier executables. To run just the default client checks, use `GRAPHS_COMPLETION_TESTS=only GRAPHS_COMPLETION_PROFILE=default swift test --package-path Verification`. To include the verifier tests with Full, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. The root package and ordinary verification runs omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing), [CompilationTesting](https://github.com/pointfreeco/swift-compilation-testing) and [SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing).

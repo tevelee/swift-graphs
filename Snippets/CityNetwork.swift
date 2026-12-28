@@ -81,10 +81,10 @@
     print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 
     // Components and points of failure
-    let regions = roads.connectedComponents(using: .unionFind())
-    let clusters = roads.connectedComponents(using: .dfs())
-    let roundTrips = roads.stronglyConnectedComponents(using: .tarjan())
-    let kosaraju = roads.stronglyConnectedComponents(using: .kosaraju())
+    let regions = roads.components.weak(using: .unionFind())
+    let clusters = roads.components.weak(using: .dfs())
+    let roundTrips = roads.components.strong(using: .tarjan())
+    let kosaraju = roads.components.strong(using: .kosaraju())
     let critical = twoWay.articulationPoints(using: .tarjan())
     print(regions.componentCount, roundTrips.componentCount)  // 1 6
     print(critical.cutVertices.sorted(), critical.bridges.count)  // ["Phoenix"] 1
@@ -95,7 +95,7 @@
     let postorder = roads.topologicalSort(using: .dfs())
     let batches = roads.topologicalGenerations()
     let reduced = roads.transitiveReduction()
-    let condensed = roads.condensation()
+    let condensed = roads.components.condensation()
     let longest = roads.longestPath(from: "SF", to: "Denver", weight: miles)
     if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
 

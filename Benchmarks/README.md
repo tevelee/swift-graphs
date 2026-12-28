@@ -1186,6 +1186,11 @@ checks of feasibility, total flow, cost and every edge flow run outside it.
 
 ## Lazy algorithm results
 
+The `Results/Weak` and `Results/Tarjan` cases compare `graph.components.weak(using: .dfs())`
+and `graph.components.strong(using: .tarjan())` with `weakSequence()` and
+`strongSequence()` respectively. The Tarjan case selects the strategy explicitly
+so a graph with incoming edges runs the same algorithm in both measurements.
+
 Most `Results/` cases measure the same fixtures three ways. `eager` uses the existing
 collection API, `firstTwo` requests a prefix and `collect` materializes the full
 sequence. Each iteration starts fresh. Graph construction and saved predecessor

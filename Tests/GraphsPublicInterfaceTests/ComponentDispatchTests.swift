@@ -3,6 +3,33 @@
     import Testing
 
     struct ComponentDispatchTests {
+        @Test func selectingComponentsDoesNoWorkAndEachQueryReadsIndependently() {
+            var reads = 0
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)]).filterEdges { _ in
+                reads += 1
+                return true
+            }
+            let queries = graph.components
+            #expect(reads == 0)
+            #expect(queries.weak().componentCount == 1)
+            let afterWeak = reads
+            #expect(afterWeak > 0)
+            #expect(queries.strong().componentCount == 3)
+            #expect(reads > afterWeak)
+        }
+
+        @Test func strongDefaultsRespectTheAvailableDirections() {
+            func outgoing<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> [[Int]] where G.VertexDescriptor == Int {
+                graph.components.strong().components
+            }
+            let graph = WeightedGraph<Int, UInt> {
+                (0, 1, 1)
+                (1, 2, 1)
+            }
+            #expect(graph.components.strong().components == [[0], [1], [2]])
+            #expect(outgoing(graph) == [[2], [1], [0]])
+        }
+
         @Test func factoriesAndObservationsUseTheSameGenericEntryPoints() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
@@ -30,12 +57,12 @@
         private func check<G: BidirectionalGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
             var visits = 0
             let dfs = DepthFirstConnectedComponents<G>.dfs().observing(.vertexDiscovered) { _ in visits += 1 }
-            #expect(graph.connectedComponents(using: dfs).componentCount == 1)
+            #expect(graph.components.weak(using: dfs).componentCount == 1)
             #expect(visits == 2)
-            #expect(graph.connectedComponents(using: .dfs()).componentCount == 1)
-            #expect(graph.connectedComponents(using: .unionFind()).componentCount == 1)
-            #expect(graph.stronglyConnectedComponents(using: .tarjan()).componentCount == 2)
-            #expect(graph.stronglyConnectedComponents(using: .kosaraju()).componentCount == 2)
+            #expect(graph.components.weak(using: .dfs()).componentCount == 1)
+            #expect(graph.components.weak(using: .unionFind()).componentCount == 1)
+            #expect(graph.components.strong(using: .tarjan()).componentCount == 2)
+            #expect(graph.components.strong(using: .kosaraju()).componentCount == 2)
         }
     }
 #endif

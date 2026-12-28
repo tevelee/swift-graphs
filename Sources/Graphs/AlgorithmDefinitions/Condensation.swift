@@ -1,12 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         /// Collapses each strongly connected component into one vertex, which always gives an acyclic graph.
         ///
         /// Use it to work with a graph that has cycles as if it had none. Vertices that depend on each other end
         /// up together, and the result can be sorted or split into generations.
         ///
         /// ```swift
-        /// let clusters = imports.condensation()
+        /// let clusters = imports.components.condensation()
         /// for key in clusters.topologicalSort().sortedVertices {
         ///     print(clusters[key] ?? [])  // The modules that import each other
         /// }
@@ -24,9 +24,9 @@
         /// - Complexity: O(V + E) in addition to finding the components.
         @inlinable
         public func condensation(
-            using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
-        ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-            condense(self, using: algorithm)
+            using algorithm: some StronglyConnectedComponentsAlgorithm<Base>
+        ) -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> {
+            condense(graph, using: algorithm)
         }
 
         /// Collapses each strongly connected component into one vertex, using Tarjan's algorithm to find the components.
@@ -34,8 +34,8 @@
         /// - Returns: An acyclic graph of components. See ``condensation(using:)`` for its contents.
         /// - Complexity: O(V + E).
         @inlinable
-        public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-            TarjanRun(on: self).condensation(observation: nil)
+        public func condensation() -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> {
+            TarjanRun(on: graph).condensation(observation: nil)
         }
     }
 #endif

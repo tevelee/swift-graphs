@@ -111,10 +111,10 @@ private func exercise(_ input: GraphInput) {
 
     // Structure and analysis: no traps, no hangs.
     let undirected = graph.undirected()
-    _ = graph.stronglyConnectedComponents(using: .tarjan())
-    _ = graph.stronglyConnectedComponents(using: .kosaraju())
+    _ = graph.components.strong(using: .tarjan())
+    _ = graph.components.strong(using: .kosaraju())
     _ = graph.topologicalSort(using: .kahn())
-    _ = undirected.connectedComponents(using: .unionFind())
+    _ = undirected.components.weak(using: .unionFind())
     let bridges = undirected.articulationPoints()
     let bridgeIDs = Set(spec.bridges)
     precondition(bridges.bridges.map { edgeIDs[$0.base]! }.sorted() == bridgeIDs.sorted(), "incorrect bridge list")
