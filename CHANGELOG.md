@@ -80,6 +80,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Checking an edge in `GridGraph.cells` tests at most its two endpoints. A vertex filter on an undirected grid also skips unrelated cells.
 - An undirected grid checks either direction of an edge in constant time. Its edge listing recognizes only the stored direction.
 - Use `graph[key, default: 0] += 1` to update a vertex value in a `KeyedGraph`, adding the vertex on its first edit.
+- Use `order.acyclicView(in: graph)` to check a saved topological order against a graph and reuse it without sorting again.
 - Use `LadderGraph`, `HypercubeGraph` and `CompleteBipartiteGraph` directly as `TopologicallyOrderedGraph`. With Connectivity and Pathfinding enabled, `shortestDistances(from:weight:)` on these graphs now gives the existing deprecation warning for ordered graphs. Use `shortestDistances(from: start, using: .dijkstra(weight: cost))` to keep the same results or `checkedShortestDistances(from:weight:)` for a checked row.
 - Write a maximum matching to a partner map with `maximumMatching(storingPartnersIn:)` on general graphs. It uses Edmonds’ blossom algorithm. Bipartite graphs keep Hopcroft–Karp as their default.
 - Read stored and computed vertex properties through `complement()`, including with `vertexMap(of:)`.

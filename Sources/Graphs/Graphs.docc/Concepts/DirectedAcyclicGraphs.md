@@ -32,13 +32,14 @@ costs or find the vertices that every longest path passes through.
 | A graph that may contain a cycle | `topologicalSort(using: .kahn())` | A result you can inspect for a cycle or use for generations |
 | A graph you intend to query repeatedly | `acyclicView()` | An optional `DAGView` with a checked order |
 | An existing sort strategy | `acyclicView(using:)` | The same validation for an order produced by your strategy |
+| A saved ``TopologicalSortResult`` | `order.acyclicView(in: graph)` | A checked view that reuses the order without sorting again |
 | A graph known to have no directed cycles | `DirectedAcyclicGraph` | Acyclicity with outgoing edges |
 | A finite graph with a reusable order | `TopologicallyOrderedGraph` | All vertices and a complete order you can traverse in either direction |
 | A hierarchy with one path from its root to each vertex | `RootedTree` | The root and its descendant relationships |
 | A hierarchy with direct upward navigation | `RootedForest & BidirectionalGraph` | Incoming edges and `parent(of:)` |
 
-The protocols and the strategy-taking overload are available in Core. The
-convenience overload uses Kahn's algorithm from Connectivity. A failed
+The protocols, the strategy-taking overload and the saved order work in Core.
+The convenience overload uses Kahn's algorithm from Connectivity. A failed
 validation returns `nil`. A cycle, cancellation and an incomplete or invalid
 custom order can all cause failure.
 
@@ -48,6 +49,22 @@ parallel edges. The empty graph has an empty order. Checking the order
 takes O(V + E) time and O(V) auxiliary storage in addition to the sort.
 The view keeps the graph and the order, preserving descriptors, vertex
 enumeration and edge payloads.
+
+Removing the direct dependency from Core to App leaves the build plan
+valid. If App must now build before UI, the plan fails the check even
+though the revised graph is still acyclic.
+
+```swift
+import Graphs
+
+let plan = TopologicalSortResult(sortedVertices: ["Core", "UI", "App"])
+let dependencies = InlineGraph(edges: [("UI", "App"), ("Core", "UI")])
+let ordered = plan.acyclicView(in: dependencies)
+precondition(ordered?.topologicalOrder == plan.sortedVertices)
+
+let revised = InlineGraph(edges: [("Core", "App"), ("App", "UI")])
+precondition(plan.acyclicView(in: revised) == nil)
+```
 
 Sorting, validation and later queries each read the graph. If a provider
 can enumerate its vertices or outgoing edges only once, capture a directed
