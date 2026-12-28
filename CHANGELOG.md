@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Fixed
+
+- On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(vertex:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
+
 ### Changed
 
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

@@ -165,9 +165,7 @@ extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGrap
     public func degree(of vertex: VertexDescriptor) -> Int {
         // Forwarding the entire degree query hides the boundary between the two reads.
         guard !Task.isCancelled else { return 0 }
-        let paired = readingBase.isUndirected
-        guard !Task.isCancelled else { return 0 }
-        return readingBase.degree(of: vertex, isUndirected: paired, cancellation: GraphCancellation(Self.self))
+        return readingBase.degree(of: vertex, cancellation: GraphCancellation(Self.self))
     }
 }
 
