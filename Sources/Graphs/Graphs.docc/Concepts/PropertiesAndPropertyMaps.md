@@ -137,6 +137,28 @@ The field readers accept closures too. For signed data, you guarantee that every
 To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
 For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
 
+### Route by a stored label
+
+Each ride stores a fare class. The direct express ride costs eight. Two local rides cost four in total.
+Use `.value` with a closure to look up each fare. Use `.unit` to count rides on the same network.
+
+```swift
+import Graphs
+
+let rides = WeightedGraph<Int, String> {
+    (0, 2, "express")
+    (0, 1, "local")
+    (1, 2, "local")
+}
+let fares: [String: UInt] = ["express": 8, "local": 2]
+let price = rides.shortestDistance(from: 0, to: 2, using: .dijkstra(weight: .value { fares[$0, default: 8] }))
+let steps = rides.shortestDistance(from: 0, to: 2, using: .dijkstra(weight: .unit))
+precondition(price == 4 && steps == 1)
+```
+
+Here, eight is also the fare for an unknown fare class. If the prices are keyed by edge descriptor, pass `.map(faresByEdge, default: 8)` instead.
+For a stored record with a `UInt` field, the reader is simply `.value(\.minutes)`.
+
 ## Compose fares from existing maps
 
 A return ticket costs twice the single fare, plus one airport fee. Use a closure for a one-off calculation. Keep a map when the same rule drives several queries or another algorithm needs it.
