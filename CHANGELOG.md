@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Performance
+
+- Checking a saved maximum flow now rejects identical terminals before reading the graph and stops checking cut membership when a lookup cancels the task inside `withTaskCancellation`.
+
 ### Changed
 
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

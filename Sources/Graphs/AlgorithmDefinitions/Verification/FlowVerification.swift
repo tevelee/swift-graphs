@@ -27,12 +27,28 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
         capacity: CostDefinition<G, Flow>,
         cancellation: GraphCancellation
     ) throws {
+        guard source != sink else { throw VerificationError.invalidTerminals }
+        try cancellation.check()
         let vertices = Set(graph.vertices())
         try cancellation.check()
-        guard source != sink, vertices.contains(source), vertices.contains(sink) else { throw VerificationError.invalidTerminals }
-        guard sourceSideVertices.contains(source), sinkSideVertices.contains(sink),
-            sourceSideVertices.isDisjoint(with: sinkSideVertices), sourceSideVertices.union(sinkSideVertices) == vertices
+
+        func contains(_ vertex: Vertex, in set: Set<Vertex>) throws -> Bool {
+            let present = set.contains(vertex)
+            try cancellation.check()
+            return present
+        }
+
+        guard try contains(source, in: vertices), try contains(sink, in: vertices) else { throw VerificationError.invalidTerminals }
+        guard sourceSideVertices.count == vertices.count - sinkSideVertices.count,
+            try contains(source, in: sourceSideVertices), try contains(sink, in: sinkSideVertices)
         else { throw VerificationError.invalidCut }
+
+        // Every listed vertex needs exactly one side. The count above rules out extra vertices.
+        for vertex in vertices {
+            guard try contains(vertex, in: sourceSideVertices) != contains(vertex, in: sinkSideVertices) else {
+                throw VerificationError.invalidCut
+            }
+        }
 
         func readEndpoints(_ edge: Edge) throws -> Arc {
             try cancellation.check()
@@ -41,7 +57,7 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             guard let a else { throw VerificationError.invalidFlow }
             let b = graph.destination(of: edge)
             try cancellation.check()
-            guard let b, vertices.contains(a), vertices.contains(b) else { throw VerificationError.invalidFlow }
+            guard let b, try contains(a, in: vertices), try contains(b, in: vertices) else { throw VerificationError.invalidFlow }
             return (a, b, .zero, 0)
         }
 
@@ -55,7 +71,7 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             try cancellation.check()
             guard limit >= .zero else { throw VerificationError.invalidCapacity }
             arc.capacity = try sum(arc.capacity, limit)
-            if sourceSideVertices.contains(arc.source), sinkSideVertices.contains(arc.destination) {
+            if try contains(arc.source, in: sourceSideVertices), try contains(arc.destination, in: sinkSideVertices) {
                 cutCapacity = try sum(cutCapacity, limit)
                 arc.crossings += 1
                 crossingCount += 1

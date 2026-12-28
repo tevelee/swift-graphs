@@ -102,17 +102,17 @@ struct CancellableSequenceTests {
         }
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-        @Test func repeatedVerticesCannotCertifyAMatching() throws {
-            let input = Input()
-            let result = try #require(MatchingResult(matchingEdges: [0, 3], in: input))
-            input.rightVertices.append(2)
-            #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
-            input.rightVertices.removeLast()
-            input.allVertices.append(1)
-            #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
-        }
+    @Test func repeatedVerticesCannotCertifyAMatching() throws {
+        let input = Input()
+        let result = try #require(MatchingResult(matchingEdges: [0, 3], in: input))
+        input.rightVertices.append(2)
+        #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
+        input.rightVertices.removeLast()
+        input.allVertices.append(1)
+        #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
+    }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         enum Method: CaseIterable, Sendable {
             case hopcroftKarp, hungarian, blossom
         }
