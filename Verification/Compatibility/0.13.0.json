@@ -1050,12 +1050,12 @@
       [
         "ShortestPathAlgorithm",
         "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
-        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
       ],
       [
         "ShortestPathAlgorithm",
         "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
-        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
       ],
       [
         "ShortestPathAlgorithm",
@@ -1070,12 +1070,12 @@
       [
         "SingleSourceShortestPathAlgorithm",
         "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
-        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
       ],
       [
         "SingleSourceShortestPathAlgorithm",
         "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
-        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
       ],
       [
         "SingleSourceShortestPathAlgorithm",
@@ -1089,6 +1089,144 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "BellmanFord can read outgoing edges from the listed vertices. It keeps the order of an existing directed edge list. Event types and factories inherit the weaker bound.",
+    "migration": "Keep existing calls. Add G: EdgeListGraph to helpers that inferred the conformance from BellmanFord<G, Weight> and also call edges() themselves.",
+    "edits": [
+      [
+        "BellmanFord",
+        "extension BellmanFord : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord",
+        "extension BellmanFord : ShortestDistanceAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord : ShortestDistanceAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord",
+        "extension BellmanFord : ShortestDistancesAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord : ShortestDistancesAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord",
+        "extension BellmanFord : ShortestPathAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        ""
+      ],
+      [
+        "BellmanFord",
+        "extension BellmanFord : ShortestPathUntilAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord : ShortestPathUntilAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord.Event",
+        "extension BellmanFord.Event : EdgeExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord.Event : EdgeExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord.Event",
+        "extension BellmanFord.Event : EdgeRelaxedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord.Event : EdgeRelaxedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord.Event",
+        "extension BellmanFord.Event : VertexExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension BellmanFord.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord.Event",
+        "static func examinedEdge(from event: BellmanFord<Graph, Weight>.Event) -> Graph.EdgeDescriptor? where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "static func examinedEdge(from event: BellmanFord<Graph, Weight>.Event) -> Graph.EdgeDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord.Event",
+        "static func examinedVertex(from event: BellmanFord<Graph, Weight>.Event) -> Graph.VertexDescriptor? where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "static func examinedVertex(from event: BellmanFord<Graph, Weight>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "BellmanFord.Event",
+        "static func relaxation(from event: BellmanFord<Graph, Weight>.Event) -> BellmanFord<Graph, Weight>.Relaxation? where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "static func relaxation(from event: BellmanFord<Graph, Weight>.Event) -> BellmanFord<Graph, Weight>.Relaxation? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Graphs",
+        "struct BellmanFord<Graph, Weight> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "struct BellmanFord<Graph, Weight> where Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G>() -> Self where Self == BellmanFord<G, G.Payload>, G : EdgeListGraph, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G>() -> Self where Self == BellmanFord<G, G.Payload>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BellmanFord<G, W>, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BellmanFord<G, W>, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G>() -> Self where Self == BellmanFord<G, G.Payload>, G : EdgeListGraph, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func bellmanFord<G>() -> Self where Self == BellmanFord<G, G.Payload>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BellmanFord<G, W>, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BellmanFord<G, W>, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<G>() -> BellmanFord<G, G.Payload> where Self == RepeatedSingleSource<BellmanFord<G, G.Payload>>, G : EdgeListGraph, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func bellmanFord<G>() -> BellmanFord<G, G.Payload> where Self == RepeatedSingleSource<BellmanFord<G, G.Payload>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> BellmanFord<G, W> where Self == RepeatedSingleSource<BellmanFord<G, W>>, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable",
+        "static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> BellmanFord<G, W> where Self == RepeatedSingleSource<BellmanFord<G, W>>, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor BellmanFord.EventCases.edgeExamined.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BellmanFord.EventCases.edgeNotRelaxed.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BellmanFord.EventCases.edgeRelaxed.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BellmanFord.EventCases.negativeCycleDetected.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BellmanFord.EventCases.relaxationIterationCompleted.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BellmanFord.EventCases.vertexExamined.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BellmanFord.weight.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor BellmanFord.init(weight:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum BellmanFord.Event has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum BellmanFord.EventCases has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func BellmanFord.Event.examinedEdge(from:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func BellmanFord.Event.examinedVertex(from:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func BellmanFord.Event.relaxation(from:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func BellmanFord.shortestPath(from:to:in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func BellmanFord.shortestPaths(from:in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistanceAlgorithm.bellmanFord() has generic signature change from <Self, G where Self == Graphs.BellmanFord<G, G.Payload>, G : Graphs.EdgeListGraph, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.AdditiveArithmetic, G.Payload : Swift.Comparable, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.BellmanFord<G, G.Payload>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.AdditiveArithmetic, G.Payload : Swift.Comparable, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistanceAlgorithm.bellmanFord(weight:) has generic signature change from <Self, G, W where Self == Graphs.BellmanFord<G, W>, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, W : Swift.AdditiveArithmetic, W : Swift.Comparable, G.VertexDescriptor : Swift.Hashable> to <Self, G, W where Self == Graphs.BellmanFord<G, W>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, W : Swift.AdditiveArithmetic, W : Swift.Comparable, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistancesAlgorithm.bellmanFord() has generic signature change from <Self, G where Self == Graphs.BellmanFord<G, G.Payload>, G : Graphs.EdgeListGraph, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.AdditiveArithmetic, G.Payload : Swift.Comparable, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.BellmanFord<G, G.Payload>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.AdditiveArithmetic, G.Payload : Swift.Comparable, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistancesAlgorithm.bellmanFord(weight:) has generic signature change from <Self, G, W where Self == Graphs.BellmanFord<G, W>, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, W : Swift.AdditiveArithmetic, W : Swift.Comparable, G.VertexDescriptor : Swift.Hashable> to <Self, G, W where Self == Graphs.BellmanFord<G, W>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, W : Swift.AdditiveArithmetic, W : Swift.Comparable, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathAlgorithm.bellmanFord() has generic signature change from <Self, Graph where Self == Graphs.BellmanFord<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.BellmanFord<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathAlgorithm.bellmanFord(weight:) has generic signature change from <Self, Graph, Weight where Self == Graphs.BellmanFord<Graph, Weight>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.BellmanFord<Graph, Weight>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathsForAllPairsAlgorithm.bellmanFord() has generic signature change from <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.BellmanFord<G, G.Payload>>, G : Graphs.EdgeListGraph, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.AdditiveArithmetic, G.Payload : Swift.Comparable, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.BellmanFord<G, G.Payload>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.AdditiveArithmetic, G.Payload : Swift.Comparable, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathsForAllPairsAlgorithm.bellmanFord(weight:) has generic signature change from <Self, G, W where Self == Graphs.RepeatedSingleSource<Graphs.BellmanFord<G, W>>, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, W : Swift.AdditiveArithmetic, W : Swift.Comparable, G.VertexDescriptor : Swift.Hashable> to <Self, G, W where Self == Graphs.RepeatedSingleSource<Graphs.BellmanFord<G, W>>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, W : Swift.AdditiveArithmetic, W : Swift.Comparable, G.VertexDescriptor : Swift.Hashable>",
+      "func SingleSourceShortestPathAlgorithm.bellmanFord() has generic signature change from <Self, Graph where Self == Graphs.BellmanFord<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.BellmanFord<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SingleSourceShortestPathAlgorithm.bellmanFord(weight:) has generic signature change from <Self, Graph, Weight where Self == Graphs.BellmanFord<Graph, Weight>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.BellmanFord<Graph, Weight>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct BellmanFord has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Distance has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Edge has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Event.ExaminedEdge has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Event.ExaminedVertex has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Event.Relaxation has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Graph has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Relaxation has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Vertex has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BellmanFord.Weight has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
   },
   {
     "client": "composedViews",

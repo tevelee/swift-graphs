@@ -10,6 +10,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with stored `BinaryInteger` edge values, including `UInt8`. Both strategies still return `Int` distances.
 - Return `Vertex` rows from worker tasks and assemble an `InlineGraph` in the order you choose when the vertex values are `Sendable`.
 - Share an undirected view’s edge listing or iterator when the corresponding base value is `Sendable`. Its incoming and outgoing rows also support transfer when the graph and vertex are `Sendable`.
+- Use Bellman–Ford on a graph that lists vertices and computes outgoing edges, including `lazy.withVertices(tasks)`. A directed graph with an edge list still uses its existing order.
+
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
 - Use `KeyedGraph(streets, vertexValue: name, weight: .property(Minutes.self))` to copy selected values into a graph you can share across tasks when its keys and values are `Sendable`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.

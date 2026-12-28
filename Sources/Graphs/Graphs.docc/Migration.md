@@ -4,6 +4,12 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Use Bellman–Ford with outgoing edges
+
+Keep existing calls to `.bellmanFord()` and `.bellmanFord(weight:)`. If a helper used `BellmanFord<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` explicitly.
+
+A directed graph that lists edges keeps that order for events and equal-cost paths. Otherwise Bellman–Ford reads outgoing edges in vertex order. If you previously took a snapshot, keep it when you need to repeat searches over a single-pass source.
+
 ### Share selected values from an adjacency graph
 
 On Swift 6.2 and later, `VertexPropertyValues`, `EdgePropertyValues`,
@@ -171,7 +177,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `PriorityItem` on Dijkstra, uniform-cost search, A* and Yen, `DepthFirstSearchVisits.DepthFirstFrame`, `ContractionHierarchy.Shortcut` | Use visits and events to observe searches, Yen candidates for alternatives and `ContractionHierarchySnapshot.EncodedShortcut` for serialized shortcuts. |
 | Check only `isComplete` or empty all-pairs distances | Check `status` for `.complete`, `.incomplete` or `.negativeCycle`. A reachable negative cycle invalidates a single-source row. Any negative cycle invalidates a full table. |
 | `KeyedGraph<Key, Void, Weight>`, `graph[key] = ()` | Use `WeightedGraph<Key, Weight>` and `graph.addVertex(key)`. Replace absent edge values with `NoValue` too. Both values must support coding to save a keyed graph. |
-| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values. For negative costs on a graph with vertex and edge lists, use `.bellmanFord()` from one source at a time. See <doc:PropertiesAndPropertyMaps#Choose-a-search-for-signed-costs>. |
+| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values. For negative costs on an incidence graph with a vertex list, use `.bellmanFord()` from one source at a time. See <doc:PropertiesAndPropertyMaps#Choose-a-search-for-signed-costs>. |
 | Concrete view methods for `costFromBase(_:)` | Existing calls keep working. In generic code, constrain `View: EdgeProjectingGraph` and pass a `CostDefinition<View.BaseGraph, Cost>` to `view.costFromBase(cost)`. |
 | Assigning a value or `nil` to `graph[from: a, to: b]` in development versions | Use `graph.updateFirstEdge(from: a, to: b, value: value)` or `graph.removeEdges(from: a, to: b)`. The defaulted subscript remains writable. |
 | A strategy with both destination and predicate searches | Keep calling `shortestPath(from:to:in:)` and `allShortestPaths(from:to:in:)`. Omitting `observation:` now calls the same destination implementation as passing `nil`. |

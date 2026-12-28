@@ -5,7 +5,7 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Bellman-Ford shortest path algorithm instance.
         @inlinable
-        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph, Weight: AdditiveArithmetic>(
+        public static func bellmanFord<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == BellmanFord<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
@@ -14,7 +14,7 @@
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        public static func bellmanFord<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == BellmanFord<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
             .init(weight: .value)
         }
@@ -24,7 +24,7 @@
         /// Selects the closest matching vertex from the completed distance labels.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> Self where Self == BellmanFord<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
@@ -33,7 +33,7 @@
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph & EdgeValuedGraph>() -> Self
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == BellmanFord<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
@@ -43,14 +43,14 @@
         /// Copies the final finite labels into a distance map.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> Self where Self == BellmanFord<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph & EdgeValuedGraph>() -> Self
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == BellmanFord<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
@@ -59,7 +59,7 @@
     extension ShortestPathsForAllPairsAlgorithm {
         /// Configures repeated single-source searches with `allPairs()`.
         @inlinable
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> BellmanFord<G, W> where Self == RepeatedSingleSource<BellmanFord<G, W>>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
@@ -68,7 +68,7 @@
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph & EdgeValuedGraph>() -> BellmanFord<G, G.Payload>
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> BellmanFord<G, G.Payload>
         where Self == RepeatedSingleSource<BellmanFord<G, G.Payload>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
@@ -85,7 +85,7 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Bellman-Ford shortest path algorithm instance.
         @inlinable
-        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph, Weight: AdditiveArithmetic>(
+        public static func bellmanFord<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == BellmanFord<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
@@ -94,7 +94,7 @@
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        public static func bellmanFord<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == BellmanFord<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
             .init(weight: .value)
         }
@@ -105,11 +105,13 @@
     /// Bellman-Ford can handle graphs with negative edge weights and detects negative cycles.
     /// A cycle that only seems negative because of rounding does not count as one.
     /// Each search evaluates an edge’s cost once and sends events for every examination.
-    /// On undirected graphs, each orientation has its own cost. Repeating a vertex
-    /// in the listing does not repeat its incidences.
-    /// It has a time complexity of O(VE) where V is the number of vertices and E is the number of edges.
+    /// A directed graph with an edge list uses that order. Otherwise the search
+    /// reads each distinct vertex's outgoing edges once, in vertex listing order.
+    /// On undirected graphs each orientation has its own cost.
+    ///
+    /// - Complexity: O(V + VE) time and O(V + E) space for V vertices and E edges.
     public struct BellmanFord<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >: ShortestPathAlgorithm, SingleSourceShortestPathAlgorithm
     where

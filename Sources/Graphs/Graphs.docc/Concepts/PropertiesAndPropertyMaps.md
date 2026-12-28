@@ -160,7 +160,7 @@ Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know 
 
 The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
 
-If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with repeatable vertex and edge lists, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
 
 ```swift
 let fares = WeightedGraph<String, Int> {
