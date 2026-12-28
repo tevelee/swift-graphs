@@ -81,7 +81,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
 
     // Both projections validate the same ordered set of finite labels.
     @inlinable
-    func visitReachableVertices(_ visit: (Base.VertexDescriptor, Weight) -> Bool) -> Bool where Base: VertexListGraph {
+    func visitReachableVertices(_ visit: (Base.VertexDescriptor, Weight) -> Bool) -> Bool {
         let cancellation = GraphCancellation(Base.self)
         func scan(_ vertices: some Sequence<Base.VertexDescriptor>) -> Bool {
             for vertex in vertices {
@@ -94,14 +94,22 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
             return !cancellation.hasRunOut
         }
         if let listing = paths.listing { return scan(listing) }
-        return scan(graph.vertices())
+        // The same graph may arrive through a generic incidence-only caller.
+        // Recover its listing without buffering it or casting individual vertices.
+        func scanListing<G: VertexListGraph>(_ source: G) -> Bool {
+            guard let vertices = AnySequence(source.vertices()) as? AnySequence<Base.VertexDescriptor> else { return false }
+            return scan(vertices)
+        }
+        guard let listed = graph as? any VertexListGraph else { return false }
+        return scanListing(listed)
     }
 
     /// Builds the reachable predecessor tree. Each vertex stores its distance and each edge stores its original descriptor.
-    /// Returns nil for an incomplete or unrooted result, a negative cycle, an invalid
+    /// Uses the saved vertex order or, if absent, the bound graph's vertex list.
+    /// Returns nil without either order, for an incomplete or unrooted result, a negative cycle, an invalid
     /// predecessor chain or a listing that omits or repeats a reachable vertex.
     @inlinable
-    public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
+    public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? {
         guard let source = predecessorRoot else { return nil }
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
         let cancellation = GraphCancellation(Base.self)
@@ -165,14 +173,15 @@ extension BoundPaths {
     }
 }
 
-extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable {
+extension BoundPaths where Base.EdgeDescriptor: Equatable {
     /// Indexes the chosen route to each reachable vertex using the original edge descriptors.
     ///
-    /// The root is the saved source. Children follow the base vertex list. Depth counts
+    /// The root is the saved source. Children follow the saved vertex order or,
+    /// if absent, the bound graph's vertex list. Depth counts
     /// edges, while `distance(to:)` on the saved result returns the actual route cost.
     /// The tree omits unreachable vertices. Use `makePredecessorGraph()` for a mutable keyed graph.
     ///
-    /// - Returns: Nil for an interrupted search, a negative cycle, a missing source,
+    /// - Returns: Nil without either order, for an interrupted search, a negative cycle, a missing source,
     ///   an invalid predecessor relation or a missing or repeated reachable vertex.
     /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
     ///   assuming constant-time endpoint and distance lookups.
