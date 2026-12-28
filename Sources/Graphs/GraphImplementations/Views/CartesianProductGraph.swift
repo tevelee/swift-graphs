@@ -60,12 +60,12 @@
                 @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
                 @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
-                    self.cursor = cursor
+                    self.cursor = cancellation.hasRunOut ? .init(pairs: .explicit([])) : cursor
                 }
 
                 @inlinable
                 init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                    cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
+                    self.init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator())
                 }
 
                 @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }

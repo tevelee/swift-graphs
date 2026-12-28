@@ -16,8 +16,10 @@
         /// The other factor may be the one that opted into cancellation.
         @inlinable static func factorVertices<G: VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
             guard checksTaskCancellation else { return Array(graph.vertices()) }
-            guard !Task.isCancelled else { return [] }
-            return Array(CancellableGraphView(base: graph).vertices())
+            // The sequence stops pulling immediately, but Array still holds
+            // the prefix. Never expose those pairs to a later reader.
+            let policy = GraphCancellation(enabled: true)
+            return policy.checkedRead(Array(CancellableGraphView(base: graph).vertices())) ?? []
         }
     }
 
@@ -107,7 +109,7 @@
 
         @inlinable init(product: Product, vertices: Vertices) {
             self.product = product
-            self.vertices = vertices
+            self.vertices = cancellation.hasRunOut ? nil : vertices
         }
 
         @inlinable mutating func next() -> Product.EdgeDescriptor? {
