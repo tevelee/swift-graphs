@@ -16,6 +16,8 @@ SourceKit can suggest a call that fails to compile. For example, `MultiSourceSea
 
 [SearchFactoryTests](Tests/GraphCompilationTests/SearchFactoryTests.swift) uses the same client twice. First it asks SourceKit which factories appear after the dot. Then it compiles each supported example in isolation, including the stored-weight and explicit-weight forms. When adding a factory, supply its name with labels and a call with concrete arguments. The empty `diagnostics` string requires a clean compile.
 
+[ActorTransferTests](Tests/GraphCompilationTests/ActorTransferTests.swift) compiles Swift 6 clients through SIL generation. A type check alone can miss unsafe transfers between actors. Pair a legal one-way transfer with a client that reads an alias after the call. Check that the compiler points to the transfer and identifies the alias when it can.
+
 [DiagnosticTests](Tests/GraphCompilationTests/DiagnosticTests.swift) checks where the compiler places each error, what it says and whether it emits extra diagnostics. Use the same Swift version as CI when reviewing a change. Keep checks that need only part of a message in `check-public-api` for the wider compiler matrix. The [property macros](../Macros/README.md) have a separate diagnostic suite.
 
 Full also checks parallel edges in DOT and GraphML, breadth-first events on a cycle and the Markdown report for a failed replay. The report snapshot replaces the line containing the revision, toolchain and timestamp. All snapshots run with recording disabled. Review the diff before editing the expected text.
