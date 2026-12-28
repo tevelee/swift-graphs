@@ -37,7 +37,7 @@
         @Test func retriesStartsWithoutLosingEarlierRows() {
             func check(_ strategy: some HamiltonianPathAlgorithm<Input>) {
                 let input = Input([1, 2, 0], [(0, 1), (1, 2), (0, 1)])
-                let path = input.hamiltonianPath(using: strategy)
+                let path = input.hamiltonian.path(using: strategy)
                 #expect(path?.vertices == [0, 1, 2])
                 #expect(path?.edges == [0, 1])
                 #expect(input.listings == 1)
@@ -54,7 +54,7 @@
             let arcs = [(0, 2), (0, 1), (0, 1), (1, 2)]
             let input = Input([0, 1, 2], arcs)
             var examined: [Int] = []
-            let path = input.hamiltonianPath(
+            let path = input.hamiltonian.path(
                 from: 0,
                 to: 2,
                 using: .backtracking().observing(.edgeExamined) { examined.append($0) }
@@ -66,7 +66,7 @@
             #expect(input.reads == [0, 1, 2, 3])
 
             let ordered = Input([0, 1, 2], arcs)
-            let other = ordered.hamiltonianPath(from: 0, using: .backtracking().orderingCandidates(by: <))
+            let other = ordered.hamiltonian.path(from: 0, using: .backtracking().orderingCandidates(by: <))
             #expect(other?.edges == [1, 3])
             #expect(ordered.rows == [0, 1])
         }
@@ -79,7 +79,7 @@
                 edges = []
                 added = []
                 let input = Input([0, 1, 2, 3], arcs)
-                #expect(input.hamiltonianPath(from: 0, using: strategy) == nil)
+                #expect(input.hamiltonian.path(from: 0, using: strategy) == nil)
                 #expect(edges.sorted() == Array(arcs.indices))
                 // Vertex 3 must still be tried under both distinct prefixes.
                 #expect(added.sorted() == [0, 1, 2, 3, 3])
@@ -104,7 +104,7 @@
         @Test func parallelEdgesDoNotRestartAnUnclosableCycle() {
             let input = Input([0, 1, 2], [(0, 1), (0, 1), (1, 2), (1, 2)])
             var added: [Int] = []
-            let cycle = input.hamiltonianCycle(
+            let cycle = input.hamiltonian.cycle(
                 using: BacktrackingHamiltonianPath<Input>().observing(BacktrackingHamiltonianPath<Input>.EventCases.vertexAddedToPath) { added.append($0) }
             )
             #expect(cycle == nil)
@@ -113,7 +113,7 @@
 
         @Test func degreeOrderingStillCountsParallelEdges() {
             let input = Input([0, 1, 2], [(0, 1), (0, 2), (1, 2), (1, 2), (2, 1)])
-            let path = input.hamiltonianPath(from: 0, using: .heuristic())
+            let path = input.hamiltonian.path(from: 0, using: .heuristic())
             #expect(path?.vertices == [0, 2, 1])
             #expect(path?.edges == [1, 4])
         }
@@ -121,13 +121,13 @@
         @Test func keepsTheClosingEdgeOfACycle() {
             func check(_ strategy: some HamiltonianCycleAlgorithm<Input>) {
                 let input = Input([1, 0, 2], [(1, 0), (0, 2), (2, 1), (2, 1)])
-                let cycle = input.hamiltonianCycle(using: strategy)
+                let cycle = input.hamiltonian.cycle(using: strategy)
                 #expect(cycle?.vertices == [1, 0, 2, 1])
                 #expect(cycle?.edges == [0, 1, 2])
                 #expect(input.listings == 1)
                 #expect(input.rows.sorted() == [0, 1, 2])
                 let loop = Input([0], [(0, 0)])
-                #expect(loop.hamiltonianCycle(using: strategy)?.edges == [0])
+                #expect(loop.hamiltonian.cycle(using: strategy)?.edges == [0])
             }
             check(.backtracking())
             check(.heuristic(.degreeBased))
@@ -136,15 +136,15 @@
 
         @Test func fixedEndpointsMustBelongToTheListing() {
             let singleton = Input([0], [])
-            #expect(singleton.hamiltonianPath(from: 7, using: .backtracking()) == nil)
+            #expect(singleton.hamiltonian.path(from: 7, using: .backtracking()) == nil)
             #expect(singleton.rows.isEmpty)
             let graph = Input([0, 1], [(0, 7), (0, 1)])
-            #expect(graph.hamiltonianPath(from: 0, to: 7, using: .heuristic()) == nil)
+            #expect(graph.hamiltonian.path(from: 0, to: 7, using: .heuristic()) == nil)
             #expect(graph.rows.isEmpty)
             let valid = Input([0, 1], [(0, 7), (0, 1)])
-            #expect(valid.hamiltonianPath(from: 0, using: .backtracking())?.edges == [1])
+            #expect(valid.hamiltonian.path(from: 0, using: .backtracking())?.edges == [1])
             let trivial = Input([0], [])
-            #expect(trivial.hamiltonianPath(from: 0, using: .backtracking())?.vertices == [0])
+            #expect(trivial.hamiltonian.path(from: 0, using: .backtracking())?.vertices == [0])
             #expect(trivial.rows.isEmpty)
         }
     }

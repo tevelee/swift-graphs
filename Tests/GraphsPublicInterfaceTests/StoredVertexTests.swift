@@ -82,7 +82,7 @@ struct StoredVertexTests {
         func cancellationStopsBeforeTheNextEqualPair(checkFirst: Bool) async throws {
             try await Task {
                 let factor = Stops(names: Array(repeating: 1, count: 8))
-                let product = factor.cartesianProduct(with: factor)
+                let product = factor.products(with: factor).cartesian()
                 var calls = 0
                 let keep = { (_: Pair<Int, Int>) in
                     calls += 1
@@ -117,10 +117,11 @@ struct StoredVertexTests {
                 #expect(visible.contains(vertex: query))
                 #expect(visited == [22, 23, 32])
             }
-            check(factor.cartesianProduct(with: factor))
-            check(factor.tensorProduct(with: factor))
-            check(factor.strongProduct(with: factor))
-            check(factor.lexicographicProduct(with: factor))
+            let products = factor.products(with: factor)
+            check(products.cartesian())
+            check(products.tensor())
+            check(products.strong())
+            check(products.lexicographic())
         }
     #endif
 }

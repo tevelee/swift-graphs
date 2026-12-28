@@ -38,6 +38,78 @@
             func inDegree(of vertex: Int) -> Int { Array(incomingEdges(of: vertex)).count }
         }
 
+        // Hide incoming edges, even when a caller knows the concrete type.
+        struct Outgoing: IncidenceGraph, VertexListGraph {
+            let input: Input
+            var onDestination: (() -> Void)?
+
+            func vertices() -> [Int] { input.vertices() }
+            func outgoingEdges(of vertex: Int) -> [Int] { input.outgoingEdges(of: vertex) }
+            func source(of edge: Int) -> Int? { input.source(of: edge) }
+            func destination(of edge: Int) -> Int? {
+                onDestination?()
+                return input.destination(of: edge)
+            }
+        }
+
+        @Test(arguments: [false, true])
+        func outgoingRowsMatchNativeIncomingRows(weighted: Bool) {
+            func scores<G: IncidenceGraph & VertexListGraph>(_ graph: G, reads: @escaping (Int) -> Void) -> [Int: Double]
+            where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+                let algorithm = EigenvectorCentrality<G>(maxIterations: 4, tolerance: 0)
+                guard weighted else { return graph.centrality(using: algorithm).values }
+                let strength = CostDefinition<G, Double>.edge { edge in
+                    reads(edge)
+                    return [2, 0, 4, 1, 3, 5][edge]
+                }
+                return graph.centrality(using: algorithm.weighted(by: strength)).values
+            }
+
+            let native = Input()
+            let input = Input()
+            input.order = [2, 3, 2, 0, 1, 0]
+            var reads: [Int] = []
+            let expected = scores(native) { _ in }
+            let actual = scores(Outgoing(input: input)) { reads.append($0) }
+            #expect(actual == expected && actual.count == 4)
+            #expect(native.outgoing.isEmpty && native.incoming == native.order)
+            #expect(input.listings == 1 && input.outgoing == native.order)
+            #expect(reads.sorted() == (weighted ? Array(input.arcs.indices) : []))
+        }
+
+        @Test func outgoingRowsWaitForTheFirstIteration() {
+            let input = Input()
+            let result = Outgoing(input: input).centrality(using: .eigenvector(maxIterations: 0))
+            #expect(result.values.count == 4)
+            #expect(input.outgoing.isEmpty)
+        }
+
+        @Test func cancellationDuringOutgoingIndexingStopsBeforeStrengths() async {
+            await Task {
+                let input = Input()
+                var destinations = 0
+                var strengths = 0
+                let graph = Outgoing(input: input) {
+                    destinations += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                #expect(throws: CancellationError.self) {
+                    try graph.withTaskCancellation { view in
+                        _ = view.centrality(
+                            using: .eigenvector().weighted(
+                                by: .edge { _ in
+                                    strengths += 1
+                                    return 1
+                                }
+                            )
+                        )
+                    }
+                }
+                #expect(destinations == 1 && input.outgoing == [2])
+                #expect(strengths == 0)
+            }.value
+        }
+
         @Test func unweightedAndUnitStrengthStepsAgree() {
             let plain = Input()
             let weighted = Input()

@@ -57,7 +57,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Record the visible descriptors of selected edges without retaining the graph in the result.
     /// Search each destination once, including when many selected edges lead to the same vertex.
     @usableFromInline
-    func membershipDescriptors(for selected: [EdgeDescriptor], retaining probe: FilteredGraphView<Self>? = nil) -> [EdgeDescriptor] {
+    func membershipDescriptors(
+        for selected: [EdgeDescriptor],
+        retaining probe: FilteredGraphView<Self>? = nil,
+        reverseRows: [VertexDescriptor: [EdgeDescriptor]]? = nil
+    ) -> [EdgeDescriptor] {
         guard !selected.isEmpty, let view = self as? any UndirectedIncidenceGraph,
             probe?.selectionIsSymmetric() ?? view.exposesBothIncidences
         else { return selected }
@@ -99,6 +103,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
                     if probe == nil { remaining[key] = count - 1 }
                 }
 
+                if let reverseRows {
+                    cancellation.forEach(reverseRows[vertex] ?? [], include)
+                    continue
+                }
                 if let row = probe?.inputs?.listing?(vertex) ?? probe?.inputs?.row?(vertex) {
                     for edge in cancellation.elements(row) { include(edge) }
                     continue
