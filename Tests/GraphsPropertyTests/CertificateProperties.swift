@@ -355,9 +355,9 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 let source = built.vertices[s]
                 let sink = built.vertices[t]
                 let results = [
-                    ("Ford–Fulkerson", built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: built.capacity))),
-                    ("Edmonds–Karp", built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: built.capacity))),
-                    ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: built.capacity))),
+                    ("Ford–Fulkerson", built.graph.flow(from: source, to: sink).maximum(using: .fordFulkerson(capacity: built.capacity))),
+                    ("Edmonds–Karp", built.graph.flow(from: source, to: sink).maximum(using: .edmondsKarp(capacity: built.capacity))),
+                    ("Dinic", built.graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: built.capacity))),
                 ]
                 for (name, result) in results {
                     #expect(throws: Never.self) {
@@ -384,9 +384,9 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 var both = spec
                 both.arcs += spec.arcs.map { Arc(source: $0.target, target: $0.source, weight: $0.weight) }
                 let results = [
-                    ("Ford–Fulkerson", undirected.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: capacity))),
-                    ("Edmonds–Karp", undirected.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))),
-                    ("Dinic", undirected.maximumFlow(from: source, to: sink, using: .dinic(capacity: capacity))),
+                    ("Ford–Fulkerson", undirected.flow(from: source, to: sink).maximum(using: .fordFulkerson(capacity: capacity))),
+                    ("Edmonds–Karp", undirected.flow(from: source, to: sink).maximum(using: .edmondsKarp(capacity: capacity))),
+                    ("Dinic", undirected.flow(from: source, to: sink).maximum(using: .dinic(capacity: capacity))),
                 ]
                 for (name, result) in results {
                     #expect(throws: Never.self) {
@@ -453,7 +453,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 let doubled = Built(both)
                 var smallest = Int.max
                 for t in 1 ..< spec.vertexCount {
-                    let flow = doubled.graph.maximumFlow(from: doubled.vertices[0], to: doubled.vertices[t], using: .dinic(capacity: doubled.capacity))
+                    let flow = doubled.graph.flow(from: doubled.vertices[0], to: doubled.vertices[t]).maximum(using: .dinic(capacity: doubled.capacity))
                     let flows = doubled.edges.map(flow.flow(through:))
                     let problem = Certificates.maximumFlow(both, from: 0, to: t, flows: flows, value: flow.flowValue)
                     #expect(problem == nil, "Dinic 0→\(t): \(problem ?? "")")

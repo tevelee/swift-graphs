@@ -328,7 +328,7 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
-                _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                 guard let view = graph.bipartiteView() else { return }
                 _ = view.maximumMatching(
                     using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
@@ -342,9 +342,9 @@ struct TraitDiagnosticTests {
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
                     var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
-                    _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                    _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                               ˄
-                              ╰─ error: 'maximumFlow(from:to:capacity:storingEdgeFlowsIn:)' is unavailable: \
+                              ╰─ error: 'flow(from:to:)' is unavailable: \
                 Enable the "Optimization" trait of swift-graphs in Package.swift.
                     guard let view = graph.bipartiteView() else { return }
                     _ = view.maximumMatching(

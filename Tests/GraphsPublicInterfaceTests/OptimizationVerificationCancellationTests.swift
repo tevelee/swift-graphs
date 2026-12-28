@@ -46,7 +46,7 @@ import Testing
                 let sink = Key(id: 1)
                 let missing = Key(id: 2, interrupts: true)
                 let graph = InlineGraph(edges: [(source, sink)])
-                let result = graph.maximumFlow(from: source, to: sink, capacity: .uniform(1))
+                let result = graph.flow(from: source, to: sink).maximum(capacity: .uniform(1))
                 let completed = try? graph.withTaskCancellation { view in
                     #expect(throws: CancellationError.self) {
                         try result.verify(in: view, from: source, to: missing, capacity: .uniform(1))

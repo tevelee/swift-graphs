@@ -81,7 +81,7 @@ struct SendableResultsTests {
                 (0, 1, 5)
                 (1, 2, 3)
             }
-            let flow = pipes.maximumFlow(from: 0, to: 2, capacity: .value)
+            let flow = pipes.flow(from: 0, to: 2).maximum(capacity: .value)
             let residual = flow.residualGraph(in: pipes)
             let arcs = await inAnotherTask(residual) { network in
                 network.edges(from: 1, to: 0).map { network[$0] }

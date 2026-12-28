@@ -75,9 +75,9 @@
         private func check(_ graph: AdjacencyList, from source: Vertex, to sink: Vertex, expected: Double) {
             let capacity = CostDefinition<AdjacencyList, Double>.property(\.weight)
             for (name, result) in [
-                ("Dinic", graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: capacity))),
-                ("Edmonds-Karp", graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))),
-                ("Ford-Fulkerson", graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: capacity))),
+                ("Dinic", graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: capacity))),
+                ("Edmonds-Karp", graph.flow(from: source, to: sink).maximum(using: .edmondsKarp(capacity: capacity))),
+                ("Ford-Fulkerson", graph.flow(from: source, to: sink).maximum(using: .fordFulkerson(capacity: capacity))),
             ] {
                 #expect(result.flowValue == expected, "\(name)")
                 let left = result.sourceSideVertices
@@ -124,9 +124,7 @@
             let at = graph.addEdge(from: a, to: t)!
             graph[at].weight = 3.0
 
-            let result = graph.maximumFlow(
-                from: s,
-                to: t,
+            let result = graph.flow(from: s, to: t).maximum(
                 using: .edmondsKarp(capacity: .property(\.weight))
             )
 
@@ -183,9 +181,7 @@
                 .observing(Cases.flowUpdated) { _ in updFlow2 += 1 }
                 .observing(Cases.pathSearchStarted) { _ in findPath2 += 1 }
 
-            _ = graph.maximumFlow(
-                from: s,
-                to: t,
+            _ = graph.flow(from: s, to: t).maximum(
                 using: algorithm
             )
 
@@ -244,9 +240,7 @@
                 .observing(Cases.pathSearchStarted) { _ in findPath2 += 1 }
                 .observing(Cases.levelAssigned) { _ in levelAssign2 += 1 }
 
-            _ = graph.maximumFlow(
-                from: s,
-                to: t,
+            _ = graph.flow(from: s, to: t).maximum(
                 using: algorithm
             )
 
@@ -306,9 +300,7 @@
                 .observing(Cases.blockingFlowSearchStarted) { blocking2 += 1 }
                 .observing(Cases.flowUpdated) { _ in updFlow2 += 1 }
 
-            _ = graph.maximumFlow(
-                from: s,
-                to: t,
+            _ = graph.flow(from: s, to: t).maximum(
                 using: algorithm
             )
 

@@ -431,5 +431,105 @@
       "func IncidenceGraph.radius(using:) has been removed",
       "func IncidenceGraph.radius(weight:) has been removed"
     ]
+  },
+  {
+    "client": "observedFlows",
+    "traits": [
+      "full"
+    ],
+    "reason": "Selecting the source and sink once groups the maximum and minimum-cost flow overloads on the same pair of endpoints.",
+    "migration": "Use graph.flow(from: source, to: sink).maximum(using: strategy) or .minimumCost(demand: amount, using: strategy). Keep the capacity, cost and edge map arguments on the operation.",
+    "edits": [
+      [
+        "FlowQueries",
+        "",
+        "extension FlowQueries : Swift.Sendable where Base : EdgeListGraph, Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "extension FlowQueries : Swift.SendableMetatype where Base : EdgeListGraph, Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow>"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func minimumCost<Value>(capacity: CostDefinition<Base, Value>, unitCost: CostDefinition<Base, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func minimumCost<Value>(demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct FlowQueries<Base> where Base : EdgeListGraph, Base : IncidenceGraph, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func flow(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor) -> FlowQueries<Self> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Value>, unitCost: CostDefinition<Self, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.maximumFlow(from:to:capacity:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:capacity:storingEdgeFlowsIn:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:storingEdgeFlowsIn:using:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has been renamed to func flow(from:to:)",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has generic signature change from <Self, Flow> to <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has return type change from Graphs.MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> to Graphs.FlowQueries<Self>",
+      "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has been removed",
+      "func IncidenceGraph.minimumCostFlow(from:to:demand:using:) has been removed"
+    ]
   }
 ]

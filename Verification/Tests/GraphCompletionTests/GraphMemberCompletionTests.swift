@@ -45,6 +45,23 @@ struct GraphMemberCompletionTests {
         }
     }
 
+    @Test func flow() {
+        assertCompletions(matching: graphMember) {
+            client("graph.flow(from: 0, to: 1).1️⃣")
+        } matches: {
+            """
+            maximum(capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            maximum(capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
+            maximum(storingEdgeFlowsIn: &MutablePropertyMap, using: MaximumFlowAlgorithm) → AdditiveArithmetic & Comparable
+            maximum(using: MaximumFlowAlgorithm) → MaximumFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
+            minimumCost(capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
+            minimumCost(capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, demand: (Comparable & SignedNumeric)?) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
+            minimumCost(demand: (Comparable & SignedNumeric)?, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
+            minimumCost(using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
+            """
+        }
+    }
+
     @Test func weightedGraph() {
         assertCompletions(matching: graphMember) {
             client("graph.1️⃣")
@@ -125,6 +142,7 @@ struct GraphMemberCompletionTests {
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
+            flow(from: Int, to: Int) → FlowQueries<WeightedGraph<Int, UInt>>
             flowField(toward: Sequence, using: MultiSourceSearchAlgorithm) → FlowField<MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>>
             fromAnyOf(sources: Sequence) → MultiSourceQueries<WeightedGraph<Int, UInt>, Sequence>
             hamiltonian → HamiltonianQueries<WeightedGraph<Int, UInt>>
@@ -166,20 +184,12 @@ struct GraphMemberCompletionTests {
             mapVertexValues(transform: (NoValue) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
             maximalCliques() → AlgorithmResults<[Int], BronKerbosch<WeightedGraph<Int, UInt>>.Event>
             maximalCliques(using: MaximalCliqueSequenceAlgorithm) → AlgorithmResults<[Hashable], MaximalCliqueSequenceAlgorithm.Event>
-            maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaximumFlowAlgorithm) → AdditiveArithmetic & Comparable
-            maximumFlow(from: Hashable, to: Hashable, using: MaximumFlowAlgorithm) → MaximumFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
-            maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
-            maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
             maximumMatching() → GeneralMatchingResult<Int, KeyedEdge<Int>>
             maximumMatching(storingPartnersIn: &MutablePropertyMap) → Int
             maximumMatching(storingPartnersIn: &MutablePropertyMap, using: GeneralMatchingAlgorithm) → Int
             maximumMatching(using: GeneralMatchingAlgorithm) → GeneralMatchingResult<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>
             memoized() → MemoizedGraph<WeightedGraph<Int, UInt>>
             memoized(capacity: Int) → MemoizedGraph<WeightedGraph<Int, UInt>>
-            minimumCostFlow(from: Hashable, to: Hashable, demand: (Comparable & SignedNumeric)?, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
-            minimumCostFlow(from: Hashable, to: Hashable, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
-            minimumCostFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
-            minimumCostFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, demand: (Comparable & SignedNumeric)?) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
             minimumCut(using: MinimumCutAlgorithm) → MinimumCutResult<Hashable, Hashable, AdditiveArithmetic & Comparable>?
             minimumCut(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MinimumCutResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
             minimumSpanningForest(using: MinimumSpanningForestAlgorithm) → MinimumSpanningForest<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>

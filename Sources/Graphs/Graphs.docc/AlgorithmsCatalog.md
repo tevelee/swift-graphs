@@ -8,7 +8,7 @@ The headings below give the SwiftPM trait for each group of examples. Core opera
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 
-Print a result to see its answer. `print(graph.connectedComponents())` lists one component per line, such as `App, Core`, and `print(graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
+Print a result to see its answer. `print(graph.connectedComponents())` lists one component per line, such as `App, Core`, and `print(graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
 
 For an introduction to choosing a strategy, passing a comparison closure and combining algorithms, see <doc:AlgorithmInterfaces>. For rules shared across searches, including edge filters, work limits and event handlers, see <doc:ObservingAlgorithms>.
 
@@ -1295,7 +1295,7 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
+Select the endpoints with `let transfer = graph.flow(from: source, to: sink)`. Each computation starts with the capacities you supply. Call `transfer.maximum(capacity: capacity)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
 
 | What each edge carries | Example using Dinic |
 | --- | --- |
@@ -1309,7 +1309,7 @@ The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to
 Once you have the flow, inspect the saved result without solving the network again.
 
 ```swift
-let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
+let flow = graph.flow(from: source, to: sink).maximum(capacity: capacity)
 let cut = flow.minimumCut
 let full = flow.saturatedEdges(in: graph)
 let residual = flow.residualGraph(in: graph)
@@ -1324,10 +1324,9 @@ Both ``MaximumFlowResult`` and ``MinimumCostFlowResult`` are read-only property 
 On a directed network with distinct edge descriptors, find a low-cost plan for three units. How much could ship from one hub using only the capacity reserved by that plan?
 
 ```swift
-let reserved = graph.minimumCostFlow(
-    from: source, to: sink, capacity: capacity, unitCost: price, demand: 3
+let reserved = graph.flow(from: source, to: sink).minimumCost(capacity: capacity, unitCost: price, demand: 3
 )
-let shipment = graph.maximumFlow(from: hub, to: sink, capacity: .map(reserved))
+let shipment = graph.flow(from: hub, to: sink).maximum(capacity: .map(reserved))
 print(shipment.flowValue)
 ```
 
@@ -1344,9 +1343,7 @@ separate totals. Dinic reports the size of each push.
 The default breadth-first search takes a path with the fewest residual arcs, just as Edmonds–Karp does. For integral capacities you can choose depth-first search to follow one branch at a time. Both searches can undo earlier assignments through reverse arcs.
 
 ```swift
-let maxFlow = graph.maximumFlow(
-    from: source,
-    to: sink,
+let maxFlow = graph.flow(from: source, to: sink).maximum(
     using: .fordFulkerson(capacity: .unit).augmentingPaths(using: .dfs())
 )
 ```
@@ -1358,9 +1355,7 @@ Each search takes O(V + E) time and space. Breadth-first search makes O(V × E) 
 **Best for:** General flow problems
 
 ```swift
-let maxFlow = graph.maximumFlow(
-    from: source,
-    to: sink,
+let maxFlow = graph.flow(from: source, to: sink).maximum(
     using: .edmondsKarp(capacity: .property(\.capacity))
 )
 ```
@@ -1383,9 +1378,7 @@ let maxFlow = graph.maximumFlow(
 **Best for:** Large flow networks
 
 ```swift
-let maxFlow = graph.maximumFlow(
-    from: source,
-    to: sink,
+let maxFlow = graph.flow(from: source, to: sink).maximum(
     using: .dinic(capacity: .property(\.capacity))
 )
 ```
@@ -1419,10 +1412,10 @@ Find the cheapest way to route flow through a network, given per-edge capacities
 **Best for:** General minimum cost flow problems
 
 ```swift
+let transfer = graph.flow(from: source, to: sink)
+
 // Minimum cost maximum flow (push as much flow as possible at minimum cost)
-let result = graph.minimumCostFlow(
-    from: source,
-    to: sink,
+let result = transfer.minimumCost(
     capacity: .property(\.capacity),
     unitCost: .property(\.cost)
 )
@@ -1430,9 +1423,7 @@ print(result.flowValue)   // total flow achieved
 print(result.totalCost)   // minimum cost for that flow
 
 // Minimum cost flow with a demanded amount
-let result2 = graph.minimumCostFlow(
-    from: source,
-    to: sink,
+let result2 = transfer.minimumCost(
     capacity: .property(\.capacity),
     unitCost: .property(\.cost),
     demand: 10.0           // push exactly this much flow
@@ -1440,9 +1431,7 @@ let result2 = graph.minimumCostFlow(
 print(result2.isFeasible) // false if demand exceeds max flow capacity
 
 // Using the algorithm explicitly
-let flow = graph.minimumCostFlow(
-    from: source,
-    to: sink,
+let flow = transfer.minimumCost(
     demand: nil,
     using: .successiveShortestPaths(
         capacity: .property(\.capacity),

@@ -35,7 +35,7 @@
             graph.addEdge(from: "A", to: "B", value: 2)
             let road = graph.undirected()
             for (start, end) in [("A", "B"), ("B", "A")] {
-                let flow = road.maximumFlow(from: start, to: end, capacity: road.costFromBase(.value))
+                let flow = road.flow(from: start, to: end).maximum(capacity: road.costFromBase(.value))
                 let along = try edge(from: start, to: end, in: road)
                 let against = try edge(from: end, to: start, in: road)
                 #expect(flow.flowValue == 2)
@@ -68,7 +68,7 @@
 
         private func checkWholeFlow(_ name: String, _ strategy: some MaximumFlowAlgorithm<Roads, Int>) throws {
             for (start, end) in [("A", "D"), ("D", "A")] {
-                let flow = Self.roads.maximumFlow(from: start, to: end, using: strategy)
+                let flow = Self.roads.flow(from: start, to: end).maximum(using: strategy)
                 #expect(flow.flowValue == 6, "\(name) from \(start) to \(end)")
                 try flow.verify(in: Self.roads, from: start, to: end, capacity: capacity)
                 for edge in Self.roads.edges() {
@@ -79,7 +79,7 @@
                 }
 
                 var stored = DictionaryPropertyMap<Road, Int>(defaultValue: -1)
-                let total = Self.roads.maximumFlow(from: start, to: end, storingEdgeFlowsIn: &stored, using: strategy)
+                let total = Self.roads.flow(from: start, to: end).maximum(storingEdgeFlowsIn: &stored, using: strategy)
                 #expect(total == 6, "\(name) from \(start) to \(end)")
                 #expect(flow.edgeFlows.count == 10, "\(name) reports both directions of each road")
                 for (edge, amount) in flow.edgeFlows { #expect(stored[edge] == amount, "\(name)") }
@@ -91,7 +91,7 @@
             graph.addEdge(from: "B", to: "A", value: 5)
             graph.addEdge(from: "B", to: "C", value: 3)
             let roads = graph.undirected()
-            let flow = roads.maximumFlow(from: "A", to: "C", capacity: roads.costFromBase(.value))
+            let flow = roads.flow(from: "A", to: "C").maximum(capacity: roads.costFromBase(.value))
             let residual = flow.residualGraph(in: roads)
             // Three of the five units are in use. All of them can turn back, and five more can follow.
             #expect(residual.edges(from: "A", to: "B").map { residual[$0].capacity } == [2])
@@ -103,11 +103,11 @@
             typealias Open = FilteredGraphView<Roads>
             let capacity = CostDefinition<Open, Int> { edge, open in open.base.base[edge.base] }
             let open = Self.roads.filterVertices { $0 != "C" }
-            #expect(open.maximumFlow(from: "A", to: "D", capacity: capacity).flowValue == 3)
+            #expect(open.flow(from: "A", to: "D").maximum(capacity: capacity).flowValue == 3)
             // Closing one direction of each road leaves a directed graph.
             let oneWay = Self.roads.filterEdges { !$0.flipped }
-            #expect(oneWay.maximumFlow(from: "A", to: "D", capacity: capacity).flowValue == 0)
-            #expect(oneWay.maximumFlow(from: "D", to: "C", capacity: capacity).flowValue == 8)
+            #expect(oneWay.flow(from: "A", to: "D").maximum(capacity: capacity).flowValue == 0)
+            #expect(oneWay.flow(from: "D", to: "C").maximum(capacity: capacity).flowValue == 8)
         }
 
         /// Each road has one incidence at either end. Equal roads share an identity.
@@ -127,13 +127,13 @@
                 for forward in 0 ... count {
                     let roads = ParallelRoads(listed: (0 ..< count).map { $0 < forward })
                     for start in [false, true] {
-                        let flow = roads.maximumFlow(from: start, to: !start, capacity: .uniform(1))
+                        let flow = roads.flow(from: start, to: !start).maximum(capacity: .uniform(1))
                         #expect(flow.flowValue == count)
                         #expect(flow.cutEdges == Array(repeating: start, count: count))
                         #expect(flow.residualCapacity(of: !start) == count)
                         try flow.verify(in: roads, from: start, to: !start, capacity: .uniform(1))
 
-                        let priced = roads.minimumCostFlow(from: start, to: !start, capacity: .uniform(1), unitCost: .uniform(2))
+                        let priced = roads.flow(from: start, to: !start).minimumCost(capacity: .uniform(1), unitCost: .uniform(2))
                         #expect(priced.flowValue == count && priced.totalCost == 2 * count)
                     }
                 }
@@ -155,7 +155,7 @@
 
         @Test func twoRoadsCannotCertifyThreeUnitsOfFlow() {
             let three = ParallelRoads(listed: [false, false, false])
-            let flow = three.maximumFlow(from: false, to: true, capacity: .uniform(1))
+            let flow = three.flow(from: false, to: true).maximum(capacity: .uniform(1))
             let two = ParallelRoads(listed: [false, true])
             #expect(throws: VerificationError.invalidCapacity) {
                 try flow.verify(in: two, from: false, to: true, capacity: .uniform(1))
@@ -167,7 +167,7 @@
             let capacity = CostDefinition<UndirectedGraphView<IncomingEdgeIndex<InlineGraph<Int, SimpleEdge<Int>>>>, Int> { edge, _ in
                 edge.base.destination == 0 ? 2 : 3
             }
-            let flow = roads.maximumFlow(from: 0, to: 2, capacity: capacity)
+            let flow = roads.flow(from: 0, to: 2).maximum(capacity: capacity)
             #expect(flow.flowValue == 3)
             try flow.verify(in: roads, from: 0, to: 2, capacity: capacity)
             let pair = try edge(from: 0, to: 1, in: roads)
@@ -200,7 +200,7 @@
             let tunnels = Tunnels(ends: [(1, 0), (2, 1), (2, 2), (0, 2), (3, 2), (3, 2)])
             let capacity = CostDefinition<Tunnels, Int> { edge, _ in edge.id + 1 }
             for (start, end) in [(0, 3), (3, 0)] {
-                let flow = tunnels.maximumFlow(from: start, to: end, using: .dinic(capacity: capacity))
+                let flow = tunnels.flow(from: start, to: end).maximum(using: .dinic(capacity: capacity))
                 #expect(flow.flowValue == 5)
                 try flow.verify(in: tunnels, from: start, to: end, capacity: capacity)
                 #expect(Set(flow.cutEdges.map(\.id)) == [0, 3])
@@ -218,9 +218,9 @@
             let capacity = CostDefinition<UndirectedGraphView<Tolls>, Int> { edge, roads in roads.base[edge.base].capacity }
             let price = CostDefinition<UndirectedGraphView<Tolls>, Int> { edge, roads in roads.base[edge.base].price }
             for (start, end) in [("A", "C"), ("C", "A")] {
-                let all = roads.minimumCostFlow(from: start, to: end, capacity: capacity, unitCost: price)
+                let all = roads.flow(from: start, to: end).minimumCost(capacity: capacity, unitCost: price)
                 #expect(all.flowValue == 6 && all.totalCost == 24 && all.isFeasible)
-                let some = roads.minimumCostFlow(from: start, to: end, capacity: capacity, unitCost: price, demand: 3)
+                let some = roads.flow(from: start, to: end).minimumCost(capacity: capacity, unitCost: price, demand: 3)
                 #expect(some.flowValue == 3 && some.totalCost == 9 && some.isFeasible)
                 let detour = try edge(from: start, to: "B", in: roads)
                 let back = try edge(from: "B", to: start, in: roads)

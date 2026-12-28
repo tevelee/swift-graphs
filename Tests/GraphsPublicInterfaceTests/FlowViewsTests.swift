@@ -109,7 +109,7 @@ import Testing
             (0, 1, .seconds(3))
             (1, 2, .seconds(2))
         }
-        let flow = links.maximumFlow(from: 0, to: 2, capacity: .value)
+        let flow = links.flow(from: 0, to: 2).maximum(capacity: .value)
         let cut = flow.minimumCut
         #expect(cut.cutWeight == .seconds(2))
         #expect(cut.partitionA == [0, 1])

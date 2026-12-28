@@ -114,9 +114,9 @@ import Testing
                 { "\(Array(graph.allPaths(from: source, to: target, maxLength: 4)).map { $0.edges.map(built.id) })" }
             ),
             (
-                "maximumFlow(from: source, to: target, using: .dinic(capacity: capacity))",
+                "flow(from: source, to: target).maximum(using: .dinic(capacity: capacity))",
                 {
-                    let flow = graph.maximumFlow(from: source, to: target, using: .dinic(capacity: built.capacity))
+                    let flow = graph.flow(from: source, to: target).maximum(using: .dinic(capacity: built.capacity))
                     return "\(built.edges.map(flow.flow(through:)))"
                 }
             ),

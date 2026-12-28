@@ -37,7 +37,7 @@ On an adjacency list with unindexed ordered or COO edge storage, asking for one 
 
 ## Explain a shortage
 
-You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.maximumFlow(from:to:capacity:)`.
+You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.flow(from: source, to: sink).maximum(capacity: capacity)`.
 
 Verifying a bipartite matching with hashable edge descriptors returns a minimum vertex cover. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
 

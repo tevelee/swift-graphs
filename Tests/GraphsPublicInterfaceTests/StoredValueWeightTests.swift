@@ -224,9 +224,9 @@ struct StoredValueWeightTests {
             (1, 2, "express")
             (0, 2, "direct")
         }
-        #expect(routes.maximumFlow(from: 0, to: 2, using: .dinic(capacity: .unit)).flowValue == 2)
-        #expect(routes.maximumFlow(from: 0, to: 2, using: .edmondsKarp(capacity: .unit)).flowValue == 2)
-        #expect(routes.maximumFlow(from: 0, to: 2, using: .fordFulkerson(capacity: .unit)).flowValue == 2)
+        #expect(routes.flow(from: 0, to: 2).maximum(using: .dinic(capacity: .unit)).flowValue == 2)
+        #expect(routes.flow(from: 0, to: 2).maximum(using: .edmondsKarp(capacity: .unit)).flowValue == 2)
+        #expect(routes.flow(from: 0, to: 2).maximum(using: .fordFulkerson(capacity: .unit)).flowValue == 2)
     }
 
     @Test func flowStrategiesReadTheStoredCapacity() {
@@ -237,8 +237,8 @@ struct StoredValueWeightTests {
             ("a", "t", 2)
             ("b", "t", 3)
         }
-        #expect(pipes.maximumFlow(from: "s", to: "t", using: .dinic()).flowValue == 5)
-        #expect(pipes.maximumFlow(from: "s", to: "t", using: .edmondsKarp()).flowValue == 5)
-        #expect(pipes.maximumFlow(from: "s", to: "t", using: .fordFulkerson()).flowValue == 5)
+        #expect(pipes.flow(from: "s", to: "t").maximum(using: .dinic()).flowValue == 5)
+        #expect(pipes.flow(from: "s", to: "t").maximum(using: .edmondsKarp()).flowValue == 5)
+        #expect(pipes.flow(from: "s", to: "t").maximum(using: .fordFulkerson()).flowValue == 5)
     }
 #endif

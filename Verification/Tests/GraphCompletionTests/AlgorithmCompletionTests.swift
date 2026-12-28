@@ -417,7 +417,7 @@ struct AlgorithmCompletionTests {
 
     @Test func maximumFlow() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("maximumFlow(from: 0, to: 1, using: .1️⃣)")
+            client("flow(from: 0, to: 1).maximum(using: .1️⃣)")
         } matches: {
             """
             dinic() → MaximumFlowAlgorithm
