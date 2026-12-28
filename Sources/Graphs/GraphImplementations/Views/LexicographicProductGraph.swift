@@ -485,6 +485,9 @@
 
     extension LexicographicProductGraph: Sendable where G: Sendable, H: Sendable, H.VertexDescriptor: Sendable {}
 
+    extension LexicographicProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension LexicographicProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension LexicographicProductGraph: TaskCancellationProduct {}
 
     extension LexicographicProductGraph: CustomStringConvertible where G: VertexListGraph {

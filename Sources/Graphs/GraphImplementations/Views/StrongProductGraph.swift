@@ -396,6 +396,9 @@
 
     extension StrongProductGraph: Sendable where G: Sendable, H: Sendable {}
 
+    extension StrongProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension StrongProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension StrongProductGraph: TaskCancellationProduct {}
 
     extension StrongProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
