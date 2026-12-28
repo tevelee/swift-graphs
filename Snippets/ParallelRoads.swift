@@ -19,6 +19,6 @@ print(bridges.edgeCount, bridgeKeys.count)  // 2 2
 // snippet.hide
 precondition(roads.edgeCount == 2 && keys.count == 1)
 precondition(roads.induced(by: [1, 0]).edgeCount == 2)
-precondition(roads.isCyclic() && roads.hasEulerianCycle())
+precondition(roads.isCyclic() && roads.eulerian.hasCycle())
 precondition(bridges.edgeCount == 2 && bridgeKeys.count == 2)
-precondition(bridges.isCyclic() && bridges.hasEulerianCycle())
+precondition(bridges.isCyclic() && bridges.eulerian.hasCycle())

@@ -10,15 +10,16 @@
     /// same weight. Indexed adjacency lists and keyed graphs read both rows as each vertex is expanded.
     /// Other directed inputs need a complete pass to index the incoming edges before the first selection.
     ///
+    /// Prim compares weights and tracks visited vertices. Edge descriptors need no equality operation.
+    /// For directed edges without equality, use the result's `edges()` to identify the selected parallel link.
+    /// Endpoint queries alone can only establish that the ordered pair was selected.
+    ///
     /// - Complexity: O(V + E log(E + 1)) time and O(V + E) space with constant-time endpoint and weight lookups.
     public struct Prim<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >
-    where
-        Graph.VertexDescriptor: Hashable,
-        Graph.EdgeDescriptor: Equatable
-    {
+    where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.

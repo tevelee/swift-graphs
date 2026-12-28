@@ -49,16 +49,27 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Adds incoming rows by scanning each distinct vertex's outgoing edges once, in first appearance order.
     ///
     /// Preserves loops and parallel incidences. Edges without a destination are skipped.
+    /// The index reads outgoing edges from the base. For single-pass rows, use
+    /// `memoized().indexingIncomingEdges()` so later searches can read them again.
     /// Use `indexingIncomingEdges().reversed()` to search toward a fixed destination.
     /// - Complexity: Expected O(V + E) time for linear enumeration.
     ///   Construction uses O(V + E) extra space. The finished index stores O(E) incidences.
     @inlinable
     public func indexingIncomingEdges() -> IncomingEdgeIndex<Self> {
-        var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
         var scanned: Set<VertexDescriptor> = []
+        return indexingIncomingEdges(from: vertices()) { scanned.insert($0).inserted }
+    }
+
+    // Callers with an existing vertex index can skip both a second listing and deduplication.
+    @inlinable
+    func indexingIncomingEdges(
+        from listing: @autoclosure () -> some Sequence<VertexDescriptor>,
+        scanning shouldScan: (VertexDescriptor) -> Bool = { _ in true }
+    ) -> IncomingEdgeIndex<Self> {
+        var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
         let cancellation = GraphCancellation(Self.self)
-        cancellation.forEach(vertices()) { vertex in
-            guard scanned.insert(vertex).inserted else { return }
+        cancellation.forEach(listing()) { vertex in
+            guard shouldScan(vertex) else { return }
             forEachDestination(from: vertex, cancellation: cancellation) { edge, destination in
                 incoming[destination, default: []].append(edge)
             }
