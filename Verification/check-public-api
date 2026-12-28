@@ -380,7 +380,7 @@ _ = routes.search(fromAnyOf: [0, 1], using: .dijkstra())
 ' '_ = routes.search(fromAnyOf: [0, 1], using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
 
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
-    expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
+    expected_diagnostic="is unavailable: Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)'" check_client '
 import Graphs
 struct Road { var miles: Int }
 let graph = WeightedGraph<Int, Double> { (0, 1, 2.5) }
@@ -393,9 +393,13 @@ _ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .unit))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord(weight: .value))
 _ = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
 _ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value(\.miles))))
+_ = graph.search(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+_ = graph.search(fromAnyOf: [0, 1], using: .uniformCostSearch(weight: .nonnegative(.value)))
 ' \
         '_ = graph.shortestPath(from: 0, to: 1, weight: .value)' \
         '_ = graph.shortestDistance(from: 0, to: 1, weight: .value)' \
+        '_ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())' \
+        '_ = graph.search(fromAnyOf: [0, 1], using: .uniformCostSearch(weight: .value))' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra())' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))' \
         '_ = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))' \

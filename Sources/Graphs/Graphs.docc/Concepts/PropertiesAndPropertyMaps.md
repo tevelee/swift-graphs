@@ -131,11 +131,28 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
 When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
-For Dijkstra and related strategies the value must conform to ``NonnegativeWeight``. Store unsigned numbers or validate signed values with `Nonnegative(exactly:)` at ingestion. If negative values are possible, choose `.bellmanFord()`.
-Graph-level helpers keep the label, because `shortestPath(from:to:)` without it counts steps.
-The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
-To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
-For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
+Keep the `weight:` label on graph methods, because `shortestPath(from:to:)` without it counts steps. Field readers also accept closures.
+
+### Choose a search for signed costs
+
+Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
+
+The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
+
+If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with repeatable vertex and edge lists, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+
+```swift
+let fares = WeightedGraph<String, Int> {
+    ("West", "Park", 3)
+    ("East", "Bridge", 4)
+    ("Bridge", "Park", -2)
+}
+let rows = ["West", "East"].map { fares.shortestPaths(from: $0, using: .bellmanFord()) }
+if rows.allSatisfy({ $0.status == .complete }) {
+    let cheapest = rows.compactMap { $0.distance(to: "Park")?.finiteValue }.min()
+    precondition(cheapest == 2)
+}
+```
 
 ## Compose fares from existing maps
 
