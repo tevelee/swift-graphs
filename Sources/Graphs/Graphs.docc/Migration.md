@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Span a network with outgoing edges
+
+Keep existing calls to `.kruskal()`, `.boruvka()` and the weighted tree and forest queries. If a generic helper used `Kruskal<G, Weight>` or `Boruvka<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph`. A graph with an edge list keeps its original order and representatives.
+
 ### Use Bellman–Ford with outgoing edges
 
 Keep existing calls to `.bellmanFord()` and `.bellmanFord(weight:)`. If a helper used `BellmanFord<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` explicitly.

@@ -1126,6 +1126,17 @@ The built-in strategies solve the undirected problem, so an edge joins its endpo
 
 Choose among equally cheap links with `.kruskal(weight: cost).breakingTies { id[$0] < id[$1] }`. Prim and Borůvka accept the same `breakingTies(by:)` modifier. Supply a strict weak ordering of edge descriptors. The comparison only applies to equal weights, so it can change which tree you see while preserving the minimum cost. Prim applies it to the current frontier, including after `startingAt(_:)`.
 
+Kruskal and Borůvka use the graph’s edge list when it has one. On a lazy graph, supply all vertices, including isolated ones. The algorithms read each outgoing row once in vertex order.
+
+```swift
+let lines = LazyIncidenceGraph { (stop: Int) in stop == 0 ? [1, 2] : [] }
+let network = lines.withVertices([0, 1, 2, 3])
+let forest = network.minimumSpanningForest(using: .boruvka(weight: .unit))
+// Two links connect stops 0, 1 and 2. Stop 3 stays isolated.
+```
+
+On a symmetric graph without an edge list, the earlier endpoint supplies the representative for each link. Give both incidences the same weight. Parallel links remain separate candidates. When a filter splits a pair, each surviving directed edge is a candidate.
+
 ### Kruskal's Algorithm
 
 **Best for:** Sparse graphs
@@ -1135,8 +1146,8 @@ let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(E log E)
-- **Space Complexity:** O(V)
+- **Time Complexity:** O(V + E log(E + 1))
+- **Space Complexity:** O(V + E)
 - **Strategy:** Edge-based, greedy
 - **Uses:** Union-Find internally
 - **Optimal:** Yes
@@ -1178,8 +1189,8 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(E log V)
-- **Space Complexity:** O(V)
+- **Time Complexity:** O((V + E) log(V + 1))
+- **Space Complexity:** O(V + E)
 - **Strategy:** Component-based
 - **Parallelizable:** Yes
 - **Optimal:** Yes
