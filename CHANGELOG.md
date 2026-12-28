@@ -28,6 +28,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
 - Find the shortest route from any start to any matching destination with `shortestPath(fromAnyOf:until:)`. Add `weight:` to minimize cost or use `shortestDistance(fromAnyOf:until:weight:)` for the cost alone. Both queries accept `using:` to select a strategy.
+- Call `isPlanar()` on a graph that lists edges and supplies their endpoints, even when it cannot list all vertices. Both `.leftRight()` and `.eulerFormula()` support this input.
 - Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
 - Pass a product graph’s lazy edge sequence to another task when both factors and their vertex descriptors are `Sendable`. Each task can make its own iterator.
 - Share a product graph’s vertex sequence and iterator across tasks when both vertex descriptor types are `Sendable`. The two graphs can stay local.

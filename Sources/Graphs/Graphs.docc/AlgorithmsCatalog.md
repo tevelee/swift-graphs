@@ -2463,6 +2463,17 @@ Can three utilities each reach three houses without crossings? Use the GraphFami
 
 **Best for:** Deciding whether a graph is planar
 
+A decision only needs the edges and their endpoints. If a network lists routes but cannot list every stop, you can still check whether the routes can be drawn without crossings.
+
+```swift
+func canDrawRoutes<G: IncidenceGraph & EdgeListGraph>(_ routes: G) -> Bool
+where G.VertexDescriptor: Hashable {
+    routes.isPlanar()
+}
+```
+
+Without a vertex list, the test reads the edges at most once and ignores loops and repeated connections. An observer of Euler’s bound sees the number of distinct endpoints of non-loop edges. When a vertex list is available, the count includes isolated vertices. The separate `satisfiesPlanarEdgeBound()` query, embeddings and drawings all require that complete vertex set.
+
 ```swift
 // Default planarity test (Left-Right algorithm)
 let planar = graph.isPlanar()

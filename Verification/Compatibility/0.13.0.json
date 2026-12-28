@@ -1064,6 +1064,91 @@
     ]
   },
   {
+    "client": "planarGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A planarity decision depends on edges and their endpoints. Dropping VertexListGraph from the two decision strategies also relaxes the signatures of their nested events, selectors, conformances and factories.",
+    "migration": "Rebuild clients. Existing calls stay valid. Helpers using isPlanar(), leftRight() or eulerFormula() can drop the vertex list requirement. Keep it for embeddings, drawings and the separate planar edge bound.",
+    "edits": [
+      [
+        "EulerFormulaPlanarProperty",
+        "extension EulerFormulaPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EulerFormulaPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EulerFormulaPlanarProperty",
+        "extension EulerFormulaPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EulerFormulaPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct EulerFormulaPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct EulerFormulaPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct LeftRightPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct LeftRightPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func isPlanar() -> Bool where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func isPlanar() -> Bool where Self : EdgeListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "LeftRightPlanarProperty",
+        "extension LeftRightPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension LeftRightPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "LeftRightPlanarProperty",
+        "extension LeftRightPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension LeftRightPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarPropertyAlgorithm",
+        "static func eulerFormula<Graph>() -> Self where Self == EulerFormulaPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func eulerFormula<Graph>() -> Self where Self == EulerFormulaPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarPropertyAlgorithm",
+        "static func leftRight<Graph>() -> Self where Self == LeftRightPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func leftRight<Graph>() -> Self where Self == LeftRightPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor EulerFormulaPlanarProperty.EventCases.eulerBoundViolated.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EulerFormulaPlanarProperty.EventCases.kuratowskiObstructionFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.Event.hashValue.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.EventCases.embeddingFailed.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.EventCases.embeddingStarted.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.EventCases.embeddingSucceeded.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor EulerFormulaPlanarProperty.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor LeftRightPlanarProperty.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EulerFormulaPlanarProperty.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EulerFormulaPlanarProperty.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum LeftRightPlanarProperty.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum LeftRightPlanarProperty.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EulerFormulaPlanarProperty.isPlanar(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.isPlanar() has generic signature change from <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarProperty.Event.__derived_enum_equals(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarProperty.Event.hash(into:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarProperty.isPlanar(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarPropertyAlgorithm.eulerFormula() has generic signature change from <Self, Graph where Self == Graphs.EulerFormulaPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.EulerFormulaPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarPropertyAlgorithm.leftRight() has generic signature change from <Self, Graph where Self == Graphs.LeftRightPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.LeftRightPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EulerFormulaPlanarProperty has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct LeftRightPlanarProperty has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EulerFormulaPlanarProperty.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EulerFormulaPlanarProperty.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EulerFormulaPlanarProperty.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarProperty.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarProperty.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarProperty.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "graphCapabilities",
     "traits": [
       "core",
