@@ -16,7 +16,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// An even-depth vertex was removed from the queue.
             case vertexExamined(Graph.VertexDescriptor)
             /// An odd cycle was contracted to the named base vertex.

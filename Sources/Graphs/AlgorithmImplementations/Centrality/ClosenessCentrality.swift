@@ -31,7 +31,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A source vertex is about to be examined.
             case vertexExamined(Graph.VertexDescriptor)
             /// A shortest-path distance was computed.

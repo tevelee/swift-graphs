@@ -42,8 +42,10 @@ struct NumberRuleTests {
                 ("Ada", "early", 200), ("Ada", "late", 250), ("Ben", "early", 150), ("Ben", "late", 220), ("Cleo", "early", 250), ("Cleo", "night", 255),
             ])
             let shifts = try #require(offers.bipartiteView(partition: { ["early", "late", "night"].contains($0) ? .right : .left }))
-            let cheapest = shifts.maximumMatching(using: .hungarian(minimizing: shifts.costFromBase(.value)))
+            let cheapest = shifts.maximumMatching(using: .hungarian(minimizing: .value))
             #expect(["Ada", "Ben", "Cleo"].map { cheapest.partner(of: $0) } == ["late", "early", "night"])
+            let highest = shifts.maximumMatching(using: .hungarian(maximizing: .value))
+            #expect(["Ada", "Ben", "Cleo"].map { highest.partner(of: $0) } == ["early", "late", "night"])
         }
 
         /// The largest cost for which the sums over nine workers are added as machine words.

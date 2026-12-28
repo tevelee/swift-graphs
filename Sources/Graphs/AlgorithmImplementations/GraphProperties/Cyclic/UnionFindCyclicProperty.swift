@@ -1,7 +1,5 @@
-import OrderedCollections
-
 /// Union-Find-based algorithm for checking if a graph is cyclic.
-public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
     /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edges of the checked graph.
@@ -24,7 +22,10 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
-    public enum Event {
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
         /// An edge is about to be checked.
         case edgeExamined(Edge)
         /// The sets that contain the endpoints of the examined edge were looked up. Equal roots mean that the endpoints are already connected.
@@ -79,15 +80,65 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        let run = Run(graph: graph, observation: observation)
+        if let listed = run as? any ListedCycleCheck { return listed.checkEdges() }
+
+        // Supply the edge listing through the same view that shares a partially
+        // consumed row with DFS. The original vertex list can be single-pass.
         let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return false }
+        let listing = graph.vertices()
+        guard !cancellation.hasRunOut else { return false }
+        let vertices = UniqueElements(cancellation.elements(listing))
+        guard !cancellation.hasRunOut else { return false }
+        return run.check(InducedSubgraph(base: graph, selected: vertices.orderedSet), vertices: vertices)
+    }
+
+    @usableFromInline
+    struct Run {
+        @usableFromInline let graph: Graph
+        @usableFromInline let observation: AlgorithmObservation<Event>?
+
+        @inlinable
+        init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+            self.graph = graph
+            self.observation = observation
+        }
+    }
+}
+
+// Dispatch once so a generic caller also keeps the original edge order and
+// descriptors, and an independent edge list never needs to buffer rows.
+@usableFromInline
+protocol ListedCycleCheck {
+    func checkEdges() -> Bool
+}
+
+extension UnionFindCyclicProperty.Run: ListedCycleCheck where Graph: EdgeListGraph {
+    @inlinable func checkEdges() -> Bool { check(graph) }
+}
+
+extension UnionFindCyclicProperty.Run {
+    @inlinable
+    func check<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        _ graph: G,
+        vertices supplied: UniqueElements<Graph.VertexDescriptor>? = nil
+    ) -> Bool where G.VertexDescriptor == Graph.VertexDescriptor, G.EdgeDescriptor == Graph.EdgeDescriptor {
+        typealias Check = UnionFindCyclicProperty<Graph>
+        let cancellation = GraphCancellation(G.self)
         guard !cancellation.hasRunOut else { return false }
         let selection = graph.selectionForTraversal
         let undirected = selection?.isUndirected ?? graph.isUndirected
         guard !cancellation.hasRunOut else { return false }
-        let listing = graph.vertices()
-        guard !cancellation.hasRunOut else { return false }
-        let vertices = UniqueElements(listing)
-        guard !cancellation.hasRunOut else { return false }
+        let vertices: UniqueElements<Check.Vertex>
+        if let supplied {
+            vertices = supplied
+        } else {
+            let listing = graph.vertices()
+            guard !cancellation.hasRunOut else { return false }
+            vertices = UniqueElements(listing)
+            guard !cancellation.hasRunOut else { return false }
+        }
         var forest = DisjointSetForest(count: vertices.count)
         let edges = selection?.edges() ?? graph.edges()
         guard !cancellation.hasRunOut else { return false }
@@ -104,7 +155,7 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
 
             let rootSource = forest.root(of: start)
             let rootDestination = forest.root(of: end)
-            let roots = RootPair(first: vertices[rootSource], second: vertices[rootDestination])
+            let roots = Check.RootPair(first: vertices[rootSource], second: vertices[rootDestination])
             observation?.receive(.rootsFound(roots))
             guard !cancellation.hasRunOut else { return false }
 
@@ -116,7 +167,7 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
                     return !cancellation.hasRunOut
                 }
                 // The original vertex sequence may be exhausted. The index keeps its order.
-                let closing: (target: Vertex, edge: Edge)?
+                let closing: (target: Check.Vertex, edge: Check.Edge)?
                 if let selection {
                     closing = selection.traversalAfterListing.firstCycleEdge(roots: vertices, firstIncidence: nil)
                 } else {

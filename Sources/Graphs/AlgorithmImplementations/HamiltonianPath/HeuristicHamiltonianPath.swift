@@ -44,7 +44,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A start or a neighbor of the last vertex on the path is about to be tried.
             case vertexExamined(Graph.VertexDescriptor)
             /// An edge leads from the last vertex on the path to the neighbor being tried. Parallel edges are sent one by one.

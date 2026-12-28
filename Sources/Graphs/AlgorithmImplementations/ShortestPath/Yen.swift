@@ -66,7 +66,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// The initial shortest path was found.
             case pathFound(GraphPath<Vertex, Edge>)
             /// A candidate path was added to the priority queue.

@@ -72,7 +72,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// The shortest distance to a vertex is known on one side, and its edges are about to be read.
             case vertexExamined(DirectedVertex)
             /// An edge is about to be compared with the best route to its other end.

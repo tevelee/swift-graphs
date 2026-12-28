@@ -82,7 +82,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A residual arc was examined while building the level graph.
             case edgeExamined(EdgeExamination)
             /// Flow augmentation along a path started.

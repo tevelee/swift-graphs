@@ -33,7 +33,8 @@ where Base: AllPathsAlgorithm, Base.PathSequence: AlgorithmObservationSequence, 
 }
 
 extension IncidenceGraph {
-    /// Finds all paths between two vertices using the specified algorithm.
+    /// Enumerates paths between two vertices. The Pathfinding trait provides
+    /// `.dfs()` for lazy enumeration of simple paths with hashable vertices.
     ///
     /// - Parameters:
     ///   - source: The starting vertex

@@ -31,7 +31,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex was examined during an augmenting-path search.
             case vertexExamined(Vertex)
             /// An edge was examined during an augmenting-path search.

@@ -13,7 +13,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A dequeued vertex was examined.
             case vertexExamined(Vertex)
             /// An outgoing edge was examined.

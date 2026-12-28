@@ -8,7 +8,10 @@ extension BreadthFirstSearch {
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
-    public enum Event {
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
         /// The search reached a vertex for the first time and queued it.
         case vertexDiscovered(Vertex)
         /// A vertex left the queue, and its edges are about to be read.

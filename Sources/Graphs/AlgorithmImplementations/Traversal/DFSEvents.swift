@@ -8,7 +8,10 @@ extension DepthFirstSearch {
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
-    public enum Event {
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
         /// The search reached a vertex for the first time.
         case vertexDiscovered(Vertex)
         /// A vertex is about to supply its outgoing edges. Sent right after its discovery.

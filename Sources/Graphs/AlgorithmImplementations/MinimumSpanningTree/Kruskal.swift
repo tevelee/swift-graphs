@@ -4,9 +4,13 @@
     /// This algorithm finds the MST by sorting edges by weight and adding them
     /// to the MST if they don't create a cycle (using Union-Find data structure).
     ///
-    /// - Complexity: O(E log E) where E is the number of edges
+    /// Uses the graph's edge list when available. Otherwise, visits outgoing edges
+    /// in vertex order and weighs each undirected link at its first endpoint.
+    /// Supply the same weight for both incidences of an undirected edge.
+    ///
+    /// - Complexity: O(V + E log(E + 1)) time and O(V + E) space.
     public struct Kruskal<
-        Graph: EdgeListGraph & IncidenceGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >
     where
@@ -57,7 +61,7 @@
                 edges.append(item.edge)
                 total += RelaxationDistance(item.weight)
             }
-            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, total: total)
+            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, total: total, reverseRows: selection.reverseRows)
         }
 
         @usableFromInline struct Selection {
@@ -65,12 +69,13 @@
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline var components: DisjointSets<Vertex>
             @inlinable var vertices: [Vertex] { components.vertices }
+            @usableFromInline var reverseRows: [Vertex: [Edge]]?
             @usableFromInline var edges: IndexingIterator<[(edge: Edge, source: Int, destination: Int, weight: Weight)]>
 
             @inlinable init(_ strategy: Kruskal, graph: Graph, observation: AlgorithmObservation<Event>?) {
                 self.observation = observation
                 components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
-                var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight)
+                var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight, reverseRows: &reverseRows)
                 let check = cancellation
                 check.sort(&sorted) { first, second in
                     check.prefersSpanningEdge(

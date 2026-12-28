@@ -38,7 +38,10 @@ public struct DepthFirstBipartiteProperty<Graph: IncidenceGraph & VertexListGrap
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
-    public enum Event {
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
         /// A vertex received its color. The first vertex of each component gets color 1.
         case colorAssigned(ColorAssignment)
         /// A colored vertex is about to compare its neighbors.
