@@ -719,7 +719,7 @@ print(local[Degree.self])                  // 0
 print(graphWithDegree[vertex][Degree.self]) // The degree in the graph
 ```
 
-Use `withEdgeProperty(for:)` to derive an edge property in the same way.
+Pass the key to `withEdgeProperty(for:_:)` in the same way. For example, two keys for minutes and fares can both hold integers. The key tells the graph which one to compute.
 For expensive graph-wide measures such as PageRank, compute the scores once
 and look them up in a map. See <doc:PropertiesAndPropertyMaps#Ranking-articles-for-a-particular-audience>.
 

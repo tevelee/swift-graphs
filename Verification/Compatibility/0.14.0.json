@@ -800,5 +800,31 @@
     "warnings": [
       "func IncidenceGraph.shortestPathsForAllPairs(weight:) has been removed"
     ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The closure can return a value shared by several property keys. Naming the key makes each completion usable without a contextual result type.",
+    "migration": "Pass for: Key.self to withVertexProperty or withEdgeProperty, including when the view has a type annotation.",
+    "edits": [
+      [
+        "Graph",
+        "func withEdgeProperty<Property>(for property: Property.Type = Property.self, _ compute: @escaping (Self.EdgeDescriptor, Self) -> Property.Value) -> ComputedEdgePropertyGraph<Self, Property> where Property : EdgeProperty",
+        "func withEdgeProperty<Property>(for property: Property.Type, _ compute: @escaping (Self.EdgeDescriptor, Self) -> Property.Value) -> ComputedEdgePropertyGraph<Self, Property> where Property : EdgeProperty"
+      ],
+      [
+        "Graph",
+        "func withVertexProperty<Property>(for property: Property.Type = Property.self, _ compute: @escaping (Self.VertexDescriptor, Self) -> Property.Value) -> ComputedVertexPropertyGraph<Self, Property> where Property : VertexProperty",
+        "func withVertexProperty<Property>(for property: Property.Type, _ compute: @escaping (Self.VertexDescriptor, Self) -> Property.Value) -> ComputedVertexPropertyGraph<Self, Property> where Property : VertexProperty"
+      ]
+    ],
+    "warnings": [
+      "func Graph.withEdgeProperty(for:_:) has removed default argument from parameter 0",
+      "func Graph.withVertexProperty(for:_:) has removed default argument from parameter 0"
+    ]
   }
 ]

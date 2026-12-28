@@ -90,6 +90,15 @@ Rows still run on demand. A saved table stores all pairs, including entries
 for unreachable destinations. A custom algorithm keeps its
 `shortestPathsForAllPairs(in:observation:)` implementation.
 
+### Name the computed property
+
+Pass the property key directly. Different keys can store the same type of value, so the closure alone cannot tell Swift which key to use.
+
+| 0.14 with a typed result | Replacement |
+| --- | --- |
+| `roads.withEdgeProperty { _, _ in 1 }` | `roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }` |
+| `roads.withVertexProperty { v, g in g.outDegree(of: v) }` | `roads.withVertexProperty(for: Departures.self) { v, g in g.outDegree(of: v) }` |
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

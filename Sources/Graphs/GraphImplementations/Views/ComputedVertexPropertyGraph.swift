@@ -9,7 +9,7 @@ extension Graph {
     /// - Returns: A computed vertex property graph
     @inlinable
     public func withVertexProperty<Property: VertexProperty>(
-        for property: Property.Type = Property.self,
+        for property: Property.Type,
         _ compute: @escaping (VertexDescriptor, Self) -> Property.Value
     ) -> ComputedVertexPropertyGraph<Self, Property> {
         ComputedVertexPropertyGraph(base: self, compute: compute)
