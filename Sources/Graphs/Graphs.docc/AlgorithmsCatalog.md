@@ -1536,28 +1536,29 @@ let matching = bipartiteGraph.maximumMatching(using: .hopcroftKarp())
 
 **Best for:** Assigning people to jobs, drivers to rides, or any two sets where some pairs are better than others
 
-```swift
-var shifts = KeyedGraph<String, NoValue, Int>()
-for name in ["Ada", "Ben", "early", "late"] { shifts.addVertex(name) }
-shifts.addEdge(from: "Ada", to: "early", value: 1)
-shifts.addEdge(from: "Ada", to: "late", value: 2)
-shifts.addEdge(from: "Ben", to: "early", value: 1)
-shifts.addEdge(from: "Ben", to: "late", value: 8)
+Each offer stores the cost of assigning one person to one shift. Check the two sides once with `bipartiteView()`. The view reads the original costs directly with `.value`.
 
-if let shifts = shifts.bipartiteView() {
-    let cost = shifts.costFromBase(.value { $0 })
-    let plan = shifts.maximumMatching(using: .hungarian(minimizing: cost))
-    plan.partner(of: "Ada")  // "late", because Ben would cost much more there
+```swift
+let offers = WeightedGraph<String, UInt8>(edges: [
+    ("Ada", "early", 200), ("Ada", "late", 250),
+    ("Ben", "early", 150), ("Ben", "late", 220),
+])
+
+if let shifts = offers.bipartiteView() {
+    let plan = shifts.maximumMatching(using: .hungarian(minimizing: .value))
+    if let shift = plan.partner(of: "Ada") { print(shift) }  // late
 }
 ```
 
-For preference scores, use `.hungarian(maximizing: score)`. Both objectives choose the largest number of pairs first.
+Giving Ada the late shift costs 250 + 150 = 400 in total. The other assignment costs 200 + 220 = 420. Both totals exceed `UInt8.max`. The algorithm compares fixed-width integer sums exactly and returns the selected pairs.
+
+For preference scores, use `.hungarian(maximizing: .value)`. Both objectives choose the largest number of pairs first.
 
 **Characteristics:**
 - **Time Complexity:** O(V × E log V) at worst
 - **Space Complexity:** O(V + E)
 - **Finds:** A matching with as many pairs as possible, and the least total cost among those
-- Costs can be signed or unsigned. Use `.hungarian(maximizing:)` for scores. Choose a numeric type whose magnitude can hold all intermediate sums and differences, including vertex potentials.
+- Costs can be signed or unsigned and must be finite.
 - The two sets can have different sizes, and pairs without an edge are not allowed
 
 **Use when:**

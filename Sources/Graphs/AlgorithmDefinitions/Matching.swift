@@ -197,7 +197,11 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
 extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
-    /// Finds the maximum matching using the specified algorithm.
+    /// Pairs as many vertices as possible with Hopcroft–Karp or Hungarian assignment.
+    ///
+    /// Choose `.hopcroftKarp()` when every pair is equally good. To break ties between
+    /// maximum matchings, use `.hungarian(minimizing:)` for costs or `.hungarian(maximizing:)`
+    /// for scores. A bipartite view of a weighted graph can read either with `.value`.
     ///
     /// - Parameter algorithm: The strategy to use for the bipartite graph.
     /// - Returns: A maximum matching with the matched edges and each vertex’s partner, if any.

@@ -377,6 +377,33 @@ struct GraphMemberCompletionTests {
         }
     }
 
+    @Test func generalMatching() {
+        assertCompletions(matching: \.isStaticMethod) {
+            client("graph.maximumMatching(using: .1️⃣)")
+        } matches: {
+            """
+            blossom() → GeneralMatchingAlgorithm
+            """
+        }
+    }
+
+    @Test func bipartiteViewOffersEachReaderAndEventOnce() throws {
+        func suggestions(_ strategy: String, named name: String) throws -> [String] {
+            let code = """
+                func match(_ offers: WeightedGraph<Int, UInt>) {
+                    guard let shifts = offers.bipartiteView() else { return }
+                    _ = shifts.maximumMatching(using: \(strategy))
+                }
+                """
+            return try completions(in: code).filter { $0.module == "Graphs" && $0.baseName == name }.map(\.name).sorted()
+        }
+
+        for objective in ["minimizing", "maximizing"] {
+            #expect(try suggestions(".hungarian(\(objective): .1️⃣)", named: "value") == ["value", "value(:)"])
+        }
+        #expect(try suggestions(".hopcroftKarp().observing(.1️⃣) { _ in }", named: "vertexExamined") == ["vertexExamined"])
+    }
+
     @Test func bipartiteMatching() {
         assertCompletions(matching: \.isStaticMethod) {
             "func test(_ graph: BipartiteAdjacencyList) { _ = graph.maximumMatching(using: .1️⃣) }"
