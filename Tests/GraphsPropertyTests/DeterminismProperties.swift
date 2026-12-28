@@ -73,8 +73,8 @@ import Testing
             ("centrality(using: .eigenvector()).values", { perVertex(graph.centrality(using: .eigenvector()).values) }),
             ("centrality(using: .degree()).values", { perVertex(graph.centrality(using: .degree()).values) }),
             ("eulerianPath()?.edges", { "\(graph.eulerianPath()?.edges.map(built.id) ?? [])" }),
-            ("hamiltonianPath(using: .backtracking())?.vertices", { "\(graph.hamiltonianPath(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
-            ("hamiltonianCycle(using: .backtracking())?.vertices", { "\(graph.hamiltonianCycle(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
+            ("hamiltonianPath(using: .backtracking())?.vertices", { "\(graph.hamiltonian.path(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
+            ("hamiltonianCycle(using: .backtracking())?.vertices", { "\(graph.hamiltonian.cycle(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
             (
                 "undirected().minimumSpanningForest(using: .kruskal(weight: costs)).edges()",
                 { "\(undirected.minimumSpanningForest(using: .kruskal(weight: costs)).edges().map { built.id($0.base) })" }

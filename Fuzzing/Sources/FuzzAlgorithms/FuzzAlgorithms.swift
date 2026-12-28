@@ -150,7 +150,7 @@ private func exercise(_ input: GraphInput) {
     _ = graph.eulerianPath()
     _ = graph.planarEmbedding()
     precondition(graph.findIsomorphism(to: graph, using: .vf2()) != nil, "VF2 finds no automorphism")
-    if spec.vertexCount <= 9 { _ = graph.hamiltonianPath(using: .backtracking()) }
+    if spec.vertexCount <= 9 { _ = graph.hamiltonian.path(using: .backtracking()) }
 }
 
 @main

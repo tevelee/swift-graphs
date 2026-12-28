@@ -95,7 +95,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
-                _ = graph.cartesianProduct(with: graph).edges()
+                _ = graph.products(with: graph).cartesian().edges()
             }
             """
         } diagnostics: {
@@ -104,9 +104,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
-                    _ = graph.cartesianProduct(with: graph).edges()
+                    _ = graph.products(with: graph).cartesian().edges()
                               ˄
-                              ╰─ error: 'cartesianProduct(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'products(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -173,6 +173,32 @@ struct TraitDiagnosticTests {
                               ˄
                               ╰─ error: 'coloring(storingIn:)' is unavailable: \
                 Enable the "Analysis" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func hamiltonianEndpoints() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.hamiltonian.path(from: 0, to: 1)
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.hamiltonian.path(from: 0, to: 1)
+                              ˄
+                              ╰─ error: 'hamiltonian' is unavailable: Enable the "Advanced" trait of swift-graphs in Package.swift.
                 }
                 """
             #else

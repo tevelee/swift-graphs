@@ -21,6 +21,32 @@ import Testing
         #expect(graph.shortestPath(from: 0, until: { $0 == 1 }, using: .zeroOneBFS(weight: .value))?.vertices == [0, 2, 1])
     }
 
+    @Test func storedCostsAreReadOnlyUntilTheGoalSettles() {
+        final class Chain: IncidenceGraph, EdgeValuedGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            typealias Payload = UInt8
+
+            var reads: [Int] = []
+
+            func outgoingEdges(of vertex: Int) -> [Int] { vertex < 3 ? [vertex] : [] }
+            func source(of edge: Int) -> Int? { edge }
+            func destination(of edge: Int) -> Int? { edge + 1 }
+
+            subscript(edge: Int) -> UInt8 {
+                reads.append(edge)
+                return edge == 1 ? 1 : 0
+            }
+        }
+
+        for strategy: Dial<Chain> in [.dial(maximumEdgeWeight: 1), .zeroOneBFS()] {
+            let graph = Chain()
+            let distance = graph.shortestDistance(from: 0, to: 2, using: strategy)
+            #expect(distance == 1)
+            #expect(graph.reads == [0, 1])
+        }
+    }
+
     @Test func dialWrapsBucketsAndStopsOnTheFirstGoal() {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, 3)

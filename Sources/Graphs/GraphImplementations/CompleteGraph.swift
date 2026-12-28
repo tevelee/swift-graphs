@@ -310,5 +310,13 @@
     }
 
     extension CompleteGraph: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.OutgoingEdges: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.OutgoingEdges.Iterator: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.IncomingEdges: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.IncomingEdges.Iterator: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.Edges: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.Edges.Iterator: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.AdjacentVertices: Sendable where Vertex: Sendable {}
+    extension CompleteGraph.AdjacentVertices.Iterator: Sendable where Vertex: Sendable {}
 
 #endif
