@@ -53,3 +53,70 @@ import Testing
         }
     }
 #endif
+
+@Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
+struct NumericCostReaderTests {
+    @Test func checkedWeightExplainsTheResultType() throws {
+        let client = """
+            import Graphs
+            func run(_ roads: WeightedGraph<Int, Int>) {
+                _ = roads.costs(.1️⃣)
+            }
+            """
+        let choices = try completions(in: client).filter { $0.baseName == "nonnegative" }
+        #expect(choices.map(\.name) == ["nonnegative(:)"])
+        #expect(choices.first?.documentation?.contains("Nonnegative<Value>") == true)
+    }
+
+    @Test func savedFlowTakesTheCapacityItself() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func verify(_ roads: WeightedGraph<Int, Int>, _ flow: MaximumFlowResult<Int, KeyedEdge<Int>, Int>) throws {
+                let weights = roads.costs(.nonnegative(.value))
+                let _: ComputedPropertyMap<KeyedEdge<Int>, Nonnegative<Int>> = weights
+                try flow.verify(in: roads, from: 0, to: 1, capacity: .value)
+                try flow.verify(in: roads, from: 0, to: 1, capacity: .nonnegative(.value))
+            }
+            """
+        } diagnostics: {
+            """
+            import Graphs
+            func verify(_ roads: WeightedGraph<Int, Int>, _ flow: MaximumFlowResult<Int, KeyedEdge<Int>, Int>) throws {
+                let weights = roads.costs(.nonnegative(.value))
+                let _: ComputedPropertyMap<KeyedEdge<Int>, Nonnegative<Int>> = weights
+                try flow.verify(in: roads, from: 0, to: 1, capacity: .value)
+                try flow.verify(in: roads, from: 0, to: 1, capacity: .nonnegative(.value))
+                                                                      ˄
+                                                                      ╰─ error: 'nonnegative' is unavailable: '.nonnegative(…)' wraps a weight for searches such as Dijkstra. Pass the inner reader directly when the cost or capacity expects the number itself.
+            }
+            """
+        }
+    }
+
+    #if !CORE_COMPLETIONS
+        @Test func bellmanFordTakesTheDistanceItself() async {
+            await assertCompilation {
+                """
+                import Graphs
+                func route(_ roads: WeightedGraph<Int, Int>) {
+                    _ = roads.shortestDistance(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value)))
+                    _ = roads.shortestDistance(from: 0, to: 1, using: .bellmanFord(weight: .value))
+                    _ = roads.shortestDistance(from: 0, to: 1, using: .bellmanFord(weight: .nonnegative(.value)))
+                }
+                """
+            } diagnostics: {
+                """
+                import Graphs
+                func route(_ roads: WeightedGraph<Int, Int>) {
+                    _ = roads.shortestDistance(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value)))
+                    _ = roads.shortestDistance(from: 0, to: 1, using: .bellmanFord(weight: .value))
+                    _ = roads.shortestDistance(from: 0, to: 1, using: .bellmanFord(weight: .nonnegative(.value)))
+                                                                                            ˄
+                                                                                            ╰─ error: 'nonnegative' is unavailable: '.nonnegative(…)' wraps a weight for searches such as Dijkstra. Pass the inner reader directly when the cost or capacity expects the number itself.
+                }
+                """
+            }
+        }
+    #endif
+}

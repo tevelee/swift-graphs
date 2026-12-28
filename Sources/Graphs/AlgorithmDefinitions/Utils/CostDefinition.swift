@@ -57,7 +57,10 @@ extension CostDefinition {
 }
 
 extension CostDefinition {
-    /// Marks costs of a signed type as nonnegative, for strategies that require a ``NonnegativeWeight``.
+    /// Wraps each cost in `Nonnegative<Value>` for strategies such as Dijkstra that require a ``NonnegativeWeight``.
+    ///
+    /// For an `Int` edge value, use `.nonnegative(.value)` with Dijkstra when every value is nonnegative.
+    /// Pass `.value` directly to Bellman–Ford or to a flow that expects an `Int` capacity.
     ///
     /// Choose a reader first, then wrap it here. The check runs when an edge is read.
     ///
@@ -106,5 +109,21 @@ extension CostDefinition where Graph: EdgePropertyGraph {
         .init { edge, graph in
             extract(graph[edge])
         }
+    }
+}
+
+// A numeric cost can be inferred from the reader even when the algorithm leaves its type open.
+extension CostDefinition where Cost: AdditiveArithmetic & Comparable {
+    @_disfavoredOverload
+    @available(
+        *,
+        unavailable,
+        message: """
+            '.nonnegative(…)' wraps a weight for searches such as Dijkstra. \
+            Pass the inner reader directly when the cost or capacity expects the number itself.
+            """
+    )
+    public static func nonnegative(_ cost: Self) -> Self {
+        fatalError("unavailable")
     }
 }

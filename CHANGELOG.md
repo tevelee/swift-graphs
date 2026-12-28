@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When a numeric capacity or cost cannot accept `.nonnegative(…)`, the compiler now suggests passing the inner reader directly. For example, use `.value` for an `Int` capacity stored on the edge.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added
