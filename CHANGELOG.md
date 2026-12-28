@@ -13,6 +13,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
 - Use `KeyedGraph(streets, vertexValue: name, weight: .property(Minutes.self))` to copy selected values into a graph you can share across tasks when its keys and values are `Sendable`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
+- Use Prim to select a tree, forest or sequence of edges even when edge descriptors cannot be compared for equality.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
 - Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
