@@ -166,7 +166,25 @@ frontier priorities while retaining repaired distances. Changes apply only to
 the planner and only in the specified edge direction. Batch overrides before asking
 for the next distance or path. Rebuild the planner if the graph topology changes.
 
-Both planners read incoming and outgoing edges on demand. When the graph can
+Both built-in planners need hashable vertex and edge descriptors and read edges
+in both directions. For a graph with a vertex list and only outgoing edges, build
+an incoming index once and share it across sessions.
+
+```swift
+let stops = InlineGraph(edges: [("Home", "Market"), ("Market", "Office")])
+let network = stops.indexingIncomingEdges()
+let rider = network.planner(from: "Home", to: "Office", using: .dStarLite(weight: .unit))
+let dispatcher = network.planner(from: "Home", to: "Office", using: .lpaStar(weight: .unit))
+rider.moveStart(to: "Market")
+dispatcher.moveGoal(to: "Market")
+// The rider has one leg left to Office. The dispatcher sees one leg from Home.
+```
+
+Indexing scans the outgoing rows. If each row is available only once, use
+`memoized().indexingIncomingEdges()` so both sessions can still read it.
+The index takes expected O(V + E) time and space to build.
+
+On a graph that already provides both directions, pass it directly. When the graph can
 supply each row only once, the planner retains the rows it visits for later
 repairs and endpoint moves. This can take O(V + E) additional space. Cost
 overrides use the original edge descriptors and leave the stored rows intact.

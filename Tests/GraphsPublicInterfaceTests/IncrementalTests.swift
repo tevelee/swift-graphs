@@ -2,6 +2,33 @@
     import Graphs
     import Testing
 
+    @Test func plannersShareSinglePassRowsButKeepTheirOwnChanges() {
+        let local = SimpleEdge(source: 0, destination: 1)
+        let express = SimpleEdge(source: 0, destination: 2)
+        let connection = SimpleEdge(source: 1, destination: 2)
+        var rows = [0: [local, express], 1: [connection], 2: []]
+        var reads: [Int] = []
+        let service = LazyIncidenceGraph(edges: { (stop: Int) in
+            reads.append(stop)
+            return rows.removeValue(forKey: stop) ?? []
+        }).withVertices(0 ... 2)
+        let trains = service.memoized().indexingIncomingEdges()
+        let rider = trains.planner(from: 0, to: 2, using: .dStarLite(weight: .unit))
+        let dispatcher = trains.planner(from: 0, to: 2, using: .lpaStar(weight: .unit))
+        #expect(rider.path()?.edges == [express])
+        #expect(dispatcher.path()?.edges == [express])
+
+        rider.setCost(nil, for: express)
+        #expect(rider.path()?.edges == [local, connection])
+        #expect(dispatcher.path()?.edges == [express])
+
+        rider.moveStart(to: 1)
+        dispatcher.moveGoal(to: 1)
+        #expect(rider.path()?.edges == [connection])
+        #expect(dispatcher.path()?.edges == [local])
+        #expect(reads == [0, 1, 2])
+    }
+
     @Test func plannerRepairsDirectedChangesAndReusesWork() throws {
         let graph = WeightedGraph<Int, UInt> {
             (0, 1, 1)

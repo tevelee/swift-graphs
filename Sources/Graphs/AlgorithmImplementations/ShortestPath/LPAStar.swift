@@ -2,15 +2,21 @@
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncrementalPathAlgorithm {
-    /// Lifelong Planning A* keeps a fixed start. The optional consistent lower bound
-    /// estimates cost from each vertex to the goal, including after cost changes.
+    /// Lifelong Planning A* keeps the start fixed. Use `moveGoal(to:)` on the planner.
+    /// Requires incoming and outgoing edges.
+    ///
+    /// Supply a nonnegative, consistent lower bound from each vertex to the current
+    /// goal. It must be zero at the goal and remain valid after cost changes.
     @inlinable
     public static func lpaStar<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
     where Self == LPAStar<G, W> {
         .init(weight: weight, heuristic: heuristic)
     }
 
-    /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+    /// Uses stored costs and keeps the start fixed. Use `moveGoal(to:)` on the planner.
+    /// Requires incoming and outgoing edges.
+    ///
+    /// Equivalent to passing `weight: .value`.
     @_disfavoredOverload
     @inlinable
     public static func lpaStar<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload.Distance)? = nil) -> Self
