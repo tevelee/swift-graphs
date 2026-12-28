@@ -36,6 +36,17 @@ public protocol MutablePropertyMap<Key, Value>: PropertyMap {
 }
 
 extension MutablePropertyMap {
+    /// Calls `update` once with mutable access to this map and returns the resulting map.
+    ///
+    /// Start with a fresh map to fill it in one expression. A retained value-semantic
+    /// map keeps its original entries. If the map shares mutable storage, writes
+    /// remain visible through other references even when `update` throws.
+    @inlinable
+    public consuming func updating(_ update: (inout Self) throws -> Void) rethrows -> Self {
+        try update(&self)
+        return self
+    }
+
     /// Builds a table by evaluating keys in the supplied dependency order.
     ///
     /// Each step reads seed values and results from earlier steps, then replaces the value for
