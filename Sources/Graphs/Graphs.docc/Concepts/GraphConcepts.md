@@ -72,7 +72,7 @@ both charge the same toll.
 
 - **Directed reachability** follows outgoing edges from a specified start. `reachableVertices(from:)` includes the start.
 - **Weak connectivity** ignores direction while grouping vertices. `isConnected()` considers the empty graph connected. `connectedComponents()` returns zero components for it.
-- **Strong connectivity** groups vertices that can reach one another in both directions. Use `stronglyConnectedComponents(using: .tarjan())` when your graph lists vertices but lacks incoming edges.
+- **Strong connectivity** groups vertices that can reach one another in both directions. On graphs with only outgoing edges, `stronglyConnectedComponents()` uses Tarjan and lists each group after its successors. Choose `.kosaraju()` to list each group before its successors.
 
 Both component queries use the Connectivity trait. Checking weak connectivity leaves subsequent route queries directed. A snapshot of an undirected view records each outgoing incidence as a separate directed edge. Run undirected cycle checks before taking the snapshot.
 
@@ -478,7 +478,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
 | Get components, sort dependencies or call `stronglyConnectedComponents()` | `VertexListGraph` | Connectivity |
-| Call `stronglyConnectedComponents(using: .kosaraju())` | `VertexListGraph` and `BidirectionalGraph` | Connectivity |
+| Call `stronglyConnectedComponents(using: .kosaraju())` | `VertexListGraph` | Connectivity |
 | Search backward with `reversed()` | `BidirectionalGraph` | Core |
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |

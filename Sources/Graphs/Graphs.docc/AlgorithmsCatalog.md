@@ -1001,22 +1001,17 @@ let sccs = graph.stronglyConnectedComponents(using: .tarjan())
 
 ### Kosaraju's Algorithm
 
-**Best for:** Conceptual simplicity
+Choose Kosaraju when you want to process each group before the groups it leads to.
+For example, if an edge points from a prerequisite to a dependent module, the prerequisite's group comes first.
 
 ```swift
 let sccs = graph.stronglyConnectedComponents(using: .kosaraju())
 ```
 
-**Characteristics:**
-- **Time Complexity:** O(V + E)
-- **Space Complexity:** O(V)
-- **Passes:** Two DFS passes
-- **Simpler:** Easier to understand
-
-**Use when:**
-- Learning/teaching
-- Prefer simple implementation
-- Performance difference negligible
+The first depth-first search follows outgoing edges. The second follows incoming edges in the order the graph supplies them.
+If the graph lists only outgoing edges, the first search saves each edge under its destination in traversal order.
+This takes O(V + E) time overall and up to O(V + E) extra space. The vertex list and each outgoing row are read once.
+Use `.tarjan()` if you prefer the reverse component order and a single traversal.
 
 ### Condensation
 
