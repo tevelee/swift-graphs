@@ -1,109 +1,105 @@
 # Adding an Algorithm
 
-Define a new graph algorithm that composes with every graph type in the library.
+Give callers a new strategy for an existing graph operation.
 
-## Overview
+## Start with the call
 
-Algorithms in Swift Graphs live **outside** graph types (strategy pattern): a graph instance does not know which shortest-path algorithm it can run, and an algorithm does not care which concrete graph type it operates on. The two meet through a protocol like ``ShortestPathAlgorithm`` whose `associatedtype Graph` constrains the graph capabilities the algorithm needs.
-
-This indirection is what lets a single ``Dijkstra`` implementation work on ``AdjacencyList``, ``AdjacencyMatrix``, ``GridGraph``, lazy graphs, filtered views, and any user-defined graph that conforms to ``IncidenceGraph``.
-
-Adding a new algorithm is a four-step recipe.
-
-## Step 1 — Define the algorithm struct
-
-Pick the protocol for the operation, such as ``ShortestPathAlgorithm`` or ``TraversalAlgorithm``. Constrain `Graph` to the capabilities the algorithm uses, such as ``IncidenceGraph`` for outgoing edges or ``VertexListGraph`` for enumerating all vertices. Put requirements like `Hashable` on the strategy, overload, or storage type that needs them.
+A train ride from Home to Office costs 9 directly and 7 via Market.
+A passenger might ask for the cheapest route to Office or the cheapest
+ride to any other stop. A single strategy can answer both questions.
 
 ```swift
-public struct MyShortestPath<
-    Graph: IncidenceGraph,
-    Weight: AdditiveArithmetic & Comparable
->: ShortestPathAlgorithm where
-    Graph.VertexDescriptor: Hashable
-{
-    #if hasAttribute(nonexhaustive)
-        @nonexhaustive
-    #endif
-    public enum Event {
-        case vertexExamined(Graph.VertexDescriptor)
-        case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Weight>)
-    }
-
-    @usableFromInline let weight: CostDefinition<Graph, Weight>
-
-    @inlinable
-    public init(weight: CostDefinition<Graph, Weight>) {
-        self.weight = weight
-    }
-}
+let route = trains.shortestPath(from: "Home", to: "Office", using: .scanningDijkstra(weight: .value))
+let nearest = trains.shortestPath(from: "Home", until: { $0 != "Home" }, using: .scanningDijkstra(weight: .value))
 ```
 
-Mark the event enum as nonexhaustive, so a later release can add an event without breaking clients that switch over the current ones. The condition keeps the declaration valid on compilers without the attribute.
+The graph already knows how to ask both questions. Add the choice to
+`using:` so that callers can discover it while choosing a path strategy.
 
-Use ``CostDefinition`` for edge weights instead of taking a raw `KeyPath` or closure — that gives callers `.property(\.weight)`, `.uniform(1)`, or a fully custom closure for free.
+## Choose a protocol
 
-An algorithm that is only correct without negative weights takes an `EdgeWeight: NonnegativeWeight` instead, declares `typealias Weight = EdgeWeight.Distance`, and reads `weight.costToExplore(edge, graph).distance`. Callers then cannot pass an `Int` or `Double` weight unless they mark it. See ``NonnegativeWeight``.
+For a fixed destination, implement ``ShortestPathAlgorithm``. If the search
+can also stop at the cheapest vertex matching a predicate, implement
+``ShortestPathUntilAlgorithm``. It inherits the first protocol and supplies
+the fixed-destination operation when vertices support equality.
 
-## Step 2 — Implement the algorithm's logic
+The example below scans the unsettled vertices for the smallest distance.
+It needs only outgoing edges, so its graph can be any ``IncidenceGraph``,
+including a ``LazyIncidenceGraph``. Its dictionaries and set need hashable
+vertices. Put that requirement on the strategy.
 
-Provide the protocol's required method(s), publishing typed events at the state transitions an observer would care about:
+Run `swift run CustomAlgorithm` from the package root to see the route,
+the nearest stop and the order in which the search examines stops.
+
+@Snippet(path: "Graphs/Snippets/CustomAlgorithm")
+
+## Implement the search
+
+Check the goal when removing the cheapest vertex from `open`. The search
+discovers Office at 9 before it discovers the cheaper connection through
+Market. Stopping at discovery would return the more expensive ride.
+
+Use ``CostDefinition`` so the caller can choose `.value`, `.uniform(1)`,
+a named property or a custom reader. Dijkstra requires a
+``NonnegativeWeight``. This example accumulates fixed-width integer
+distances and skips any candidate that overflows. Adding another
+nonnegative cost cannot make that candidate fit again.
+
+Publish an event when the search examines a vertex. The supplied
+``AlgorithmObservation`` receives the same events for either kind of
+goal. Use `Never` for a strategy without events. When publishing an event
+enum, leave room for new cases with `@nonexhaustive` inside
+`#if hasAttribute(nonexhaustive)`.
+
+If a strategy stores distances or predecessor edges in vertex properties,
+use ``DistanceProperty`` or ``PredecessorEdgeProperty``. For a saved
+single-source result, conform to ``ShortestPathResult`` to share path
+reconstruction.
+
+## Offer one factory
+
+The static factory on ``ShortestPathAlgorithm`` returns `Self` and
+constrains it to `ScanningDijkstra<G, W>`. Swift infers the graph from
+the query and the weight from the reader. Both `to:` and `until:` can
+use that factory. A caller can also save the concrete strategy and
+attach an observer for one call.
+
+When contributing a strategy to the library, make the strategy, its
+initializer, the protocol witnesses and the factory public. Use the same
+feature guard as the other strategies in the family. Try the factory in
+both call sites before adding an overload.
+
+## Check the graph requirements
+
+A one-hop traversal can collect the source and its neighbors without
+comparing vertices. Both calls below work even though `Stop` has no
+equality or hashing conformance.
 
 ```swift
-extension MyShortestPath {
-    public func shortestPath(
-        from source: Graph.VertexDescriptor,
-        to destination: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-        observation?.receive(.vertexExamined(source))
-        fatalError("Implement shortest-path search here")
-    }
-}
-```
+import Graphs
 
-If your result reuses standard sentinels (a per-vertex distance, a predecessor edge per vertex), prefer the shared ``DistanceProperty`` and ``PredecessorEdgeProperty`` rather than declaring private property enums per algorithm.
-
-If your strategy returns a single-source result with distances and predecessor edges, conform that result to ``ShortestPathResult`` to share path reconstruction.
-
-## Step 3 — Add a static factory on the algorithm protocol
-
-This is what makes the call site read naturally. Add a constrained extension on the algorithm protocol so the algorithm shows up as a `.myShortestPath(...)` member:
-
-```swift
-extension ShortestPathAlgorithm {
-    public static func myShortestPath<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(
-        weight: CostDefinition<G, W>
-    ) -> Self where Self == MyShortestPath<G, W>, G.VertexDescriptor: Hashable {
-        .init(weight: weight)
-    }
-}
-```
-
-If the strategy also conforms to ``ShortestPathUntilAlgorithm``, the same
-factory works for a goal predicate. The refinement inherits the factory from
-``ShortestPathAlgorithm``. Check both call sites before adding another overload.
-
-## Step 4 — Use it
-
-The algorithm now works with every graph type that satisfies its constraints:
-
-```swift
-let path = graph.shortestPath(
-    from: a,
-    to: b,
-    using: .myShortestPath(weight: .uniform(1))
-)
-```
-
-A graph can also invoke a client strategy with a vertex descriptor that has no equality or hashing conformance. For example, a one-hop traversal can collect outgoing edges and their destinations directly. Both calls below return the same stops.
-
-```swift
 struct Stop { let id: Int }
+
+struct FirstHop<G: IncidenceGraph>: TraversalAlgorithm {
+    typealias Graph = G
+    typealias Event = Never
+
+    func traverse(
+        from source: G.VertexDescriptor,
+        in graph: G,
+        observation: AlgorithmObservation<Never>?
+    ) -> TraversalResult<G.VertexDescriptor, G.EdgeDescriptor> {
+        let edges = Array(graph.outgoingEdges(of: source))
+        return .init(vertices: [source] + edges.compactMap(graph.destination(of:)), edges: edges)
+    }
+}
+
 let stops = LazyIncidenceGraph { (stop: Stop) in stop.id == 0 ? [Stop(id: 1)] : [] }
 let start = Stop(id: 0)
 let direct = FirstHop().traverse(from: start, in: stops)
 let forwarded = stops.traverse(from: start, using: FirstHop())
+precondition(direct.vertices.map(\.id) == [0, 1])
+precondition(forwarded.vertices.map(\.id) == [0, 1])
 ```
 
 The explicit traversal and path overloads use the supplied strategy’s constraints. The default depth-first traversal needs hashable vertices to track visits.
@@ -115,6 +111,8 @@ should be enough to invoke it. This example works with any connectivity
 strategy, including one that supplies its own finite vertex domain.
 
 ```swift
+import Graphs
+
 func connected<A: ConnectedPropertyAlgorithm>(_ graph: A.Graph, using strategy: A) -> Bool {
     graph.isConnected(using: strategy)
 }
@@ -125,13 +123,15 @@ for every component. Keep that requirement on their factories and on
 `isConnected()`. A client strategy working with an outgoing row generator
 must account for every vertex itself, including isolates.
 
+## Test a library contribution
+
 ### Support long paths
 
 Keep a search's path in an array instead of calling a function once per vertex. A task can run on a thread with a 512 KB stack, which a recursive search overflows on a path of a few hundred vertices. Add the algorithm to `DeepGraphTests`, which runs on a stack of that size.
 
 ### Keep sums exact
 
-An algorithm that adds up weights follows the rules in <doc:NumbersAndOverflow>. Compare candidates as `RelaxationDistance` values, which stay exact when an integer type overflows, and convert only the answer. Add the algorithm to `NarrowWeightProperties`, which compares its answers for `UInt8` and `UInt` weights.
+An algorithm that adds up weights follows the rules in <doc:NumbersAndOverflow>. For signed paths, compare candidates with the library’s internal `RelaxationDistance` values, which stay exact when an integer type overflows, and convert only the answer. Add the algorithm to `NarrowWeightProperties`, which compares its answers for `UInt8` and `UInt` weights.
 
 ### Support cancellation
 

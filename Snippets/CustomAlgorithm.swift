@@ -1,8 +1,8 @@
 import Graphs
 
 /// Dijkstra's algorithm without a queue. It scans for the next vertex, which suits small graphs with many edges.
-struct ScanningDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>: ShortestPathAlgorithm
-where Graph.VertexDescriptor: Hashable {
+struct ScanningDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>: ShortestPathUntilAlgorithm
+where Graph.VertexDescriptor: Hashable, EdgeWeight.Distance: FixedWidthInteger {
     typealias Vertex = Graph.VertexDescriptor
 
     enum Event {
@@ -13,7 +13,7 @@ where Graph.VertexDescriptor: Hashable {
 
     func shortestPath(
         from source: Vertex,
-        to destination: Vertex,
+        until condition: @escaping (Vertex) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> GraphPath<Vertex, Graph.EdgeDescriptor>? {
@@ -25,37 +25,42 @@ where Graph.VertexDescriptor: Hashable {
             open[vertex] = nil
             finished.insert(vertex)
             observation?.receive(.vertexExamined(vertex))
-            if vertex == destination { break }
+            if condition(vertex) {
+                var vertices = [vertex]
+                var edges: [Graph.EdgeDescriptor] = []
+                while let current = vertices.last, let arrival = arrivals[current] {
+                    vertices.append(arrival.previous)
+                    edges.append(arrival.edge)
+                }
+                return GraphPath(source: source, destination: vertex, vertices: vertices.reversed(), edges: edges.reversed())
+            }
 
             for edge in graph.outgoingEdges(of: vertex) {
                 guard let next = graph.destination(of: edge), !finished.contains(next) else { continue }
-                let total = distance + weight.costToExplore(edge, graph).distance
+                let cost = weight.costToExplore(edge, graph).distance
+                let (total, overflow) = distance.addingReportingOverflow(cost)
+                // No later edge can bring a nonnegative sum back into range.
+                if overflow { continue }
                 if let known = open[next], known <= total { continue }
                 open[next] = total
                 arrivals[next] = (edge, vertex)
             }
         }
 
-        guard finished.contains(destination) else { return nil }
-        var vertices = [destination]
-        var edges: [Graph.EdgeDescriptor] = []
-        while let arrival = arrivals[vertices.last!] {
-            vertices.append(arrival.previous)
-            edges.append(arrival.edge)
-        }
-        return GraphPath(source: source, destination: destination, vertices: vertices.reversed(), edges: edges.reversed())
+        return nil
     }
 }
 
 extension ShortestPathAlgorithm {
     static func scanningDijkstra<G: IncidenceGraph, W: NonnegativeWeight>(
         weight: CostDefinition<G, W>
-    ) -> Self where Self == ScanningDijkstra<G, W>, G.VertexDescriptor: Hashable {
+    ) -> Self where Self == ScanningDijkstra<G, W>, G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         .init(weight: weight)
     }
 }
 
-let trains = WeightedGraph<String, UInt> {
+typealias Network = WeightedGraph<String, UInt>
+let trains = Network {
     ("Home", "Office", 9)
     ("Home", "Market", 4)
     ("Market", "Office", 3)
@@ -63,16 +68,32 @@ let trains = WeightedGraph<String, UInt> {
 let route = trains.shortestPath(from: "Home", to: "Office", using: .scanningDijkstra(weight: .value))
 if let route { print(route.vertices) }  // ["Home", "Market", "Office"]
 
-// Observers attach the same way as with the built-in strategies.
+// A saved strategy also accepts a goal predicate.
+let saved: ScanningDijkstra<Network, UInt> = .scanningDijkstra(weight: .value)
+let nearest = trains.shortestPath(from: "Home", until: { $0 != "Home" }, using: saved)
+if let nearest { print(nearest.vertices) }  // ["Home", "Market"]
+
+// Observe a search without changing the strategy.
+var examined: [String] = []
 let sameRoute = trains.shortestPath(
     from: "Home",
     to: "Office",
-    using: .scanningDijkstra(weight: .value).observing { event in
-        if case .vertexExamined(let stop) = event { print(stop) }
+    using: saved.observing { event in
+        if case .vertexExamined(let stop) = event { examined.append(stop) }
     }
 )
+print(examined)  // ["Home", "Market", "Office"]
 // snippet.hide
 precondition(route?.vertices == ["Home", "Market", "Office"] && route?.edges.count == 2)
 precondition(route == sameRoute)
+precondition(examined == ["Home", "Market", "Office"])
+precondition(nearest?.vertices == ["Home", "Market"])
+precondition(trains.shortestPath(from: "Home", until: { _ in false }, using: .scanningDijkstra(weight: .value)) == nil)
+precondition(trains.shortestPath(from: "Home", until: { _ in true }, using: saved)?.vertices == ["Home"])
 precondition(trains.shortestPath(from: "Office", to: "Home", using: .scanningDijkstra(weight: .value)) == nil)
 precondition(trains.shortestPath(from: "Home", to: "Home", using: .scanningDijkstra(weight: .value))?.vertices == ["Home"])
+
+// The first route exceeds UInt8.max. The second fits exactly.
+let fares = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 3, 60), (0, 2, 250), (2, 3, 5), (1, 4, 70)])
+precondition(fares.shortestPath(from: 0, to: 3, using: .scanningDijkstra(weight: .value))?.vertices == [0, 2, 3])
+precondition(fares.shortestPath(from: 0, to: 4, using: .scanningDijkstra(weight: .value)) == nil)
