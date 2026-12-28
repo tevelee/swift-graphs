@@ -1,5 +1,6 @@
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds strongly connected components using the specified algorithm.
+    /// Finds strongly connected components. The Connectivity trait provides
+    /// `.tarjan()` for graphs that list vertices and outgoing edges.
     ///
     /// - Parameter algorithm: The SCC algorithm to use
     /// - Returns: The strongly connected components result
