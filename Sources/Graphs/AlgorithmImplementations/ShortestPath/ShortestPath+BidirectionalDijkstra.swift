@@ -1,9 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension ShortestPathAlgorithm {
-        /// Creates a bidirectional Dijkstra shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A bidirectional Dijkstra shortest path algorithm instance.
+        /// Searches from both ends of a path using outgoing and incoming edges. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
@@ -11,7 +8,10 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Searches from both ends using stored weights. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
+        /// Both outgoing and incoming rows are required.
         @_disfavoredOverload
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph & EdgeValuedGraph>() -> Self

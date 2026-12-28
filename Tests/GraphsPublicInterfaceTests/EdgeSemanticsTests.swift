@@ -202,10 +202,11 @@ extension EdgeSemanticsTests {
                 #expect(product.vertices().reduce(0) { $0 + product.outDegree(of: $1) } == count)
             }
             func checkFactors<G: IncidenceGraph & EdgeListGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
-                check(graph.cartesianProduct(with: graph))
-                check(graph.tensorProduct(with: graph))
-                check(graph.strongProduct(with: graph))
-                check(graph.lexicographicProduct(with: graph))
+                let products = graph.products(with: graph)
+                check(products.cartesian())
+                check(products.tensor())
+                check(products.strong())
+                check(products.lexicographic())
             }
             var roads = AdjacencyList()
             checkFactors(roads.undirected())
@@ -217,7 +218,7 @@ extension EdgeSemanticsTests {
             roads.addEdge(from: b, to: b)
             checkFactors(roads.undirected())
             checkFactors(roads.undirected().filterEdges { $0.flipped })
-            check(roads.cartesianProduct(with: roads.undirected()))
+            check(roads.products(with: roads.undirected()).cartesian())
         }
     }
 #endif

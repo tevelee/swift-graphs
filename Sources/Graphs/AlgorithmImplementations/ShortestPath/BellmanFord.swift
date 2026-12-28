@@ -66,7 +66,7 @@
     /// One run of ``BellmanFord`` over a graph.
     @usableFromInline
     struct BellmanFordRun<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >
     where
@@ -141,18 +141,27 @@
                     else { return }
                     arcs.append((u, edge, v))
                 }
-                if undirected {
-                    // A listed road has one representative. Each orientation can have its own cost.
-                    // Read each distinct row once, excluding any unlisted query source.
+                func addListed(_ edge: Edge) {
+                    guard let from = graph.source(of: edge), !cancellation.hasRunOut, let to = graph.destination(of: edge) else { return }
+                    add(edge, from: from, to: to)
+                }
+                func capture<G: EdgeListGraph>(_ list: G) -> Bool {
+                    // Open the same graph's optional edge list. Match the visitor once per listing.
+                    guard let visit = addListed as? (G.EdgeDescriptor) -> Void else { return false }
+                    cancellation.forEach(list.edges(), visit)
+                    return true
+                }
+                // Directed edge order determines which equal-cost path wins and the order of events.
+                // Undirected listings omit the reverse incidences, which can have different costs.
+                func captureDirectedEdges() -> Bool {
+                    guard !undirected, let list = graph as? any EdgeListGraph else { return false }
+                    return capture(list)
+                }
+                if !captureDirectedEdges() {
                     cancellation.forEach(numbering.vertices.prefix(vertexCount)) { from in
                         cancellation.forEach(graph.outgoingEdges(of: from)) { edge in
                             if let to = graph.destination(of: edge) { add(edge, from: from, to: to) }
                         }
-                    }
-                } else {
-                    cancellation.forEach(graph.edges()) { edge in
-                        guard let from = graph.source(of: edge), !cancellation.hasRunOut, let to = graph.destination(of: edge) else { return }
-                        add(edge, from: from, to: to)
                     }
                 }
                 if !cancellation.hasRunOut { listing?.topology = (numbering, arcs) }

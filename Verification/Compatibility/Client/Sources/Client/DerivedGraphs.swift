@@ -9,11 +9,12 @@ func derivedGraphs() {
     }
     precondition(grid.shortestDistance(from: start, to: Pair(2, 2), using: .bfs()) == 4)
     #if !CORE
-        precondition(line.cartesianProduct(with: line).shortestDistance(from: start, to: Pair(2, 2), using: .bfs()) == 4)
-        precondition(line.strongProduct(with: line).shortestDistance(from: start, to: Pair(2, 2), using: .bfs()) == 2)
-        precondition(line.tensorProduct(with: line).edgeCount == 4)
-        precondition(CartesianProductGraph(left: line, right: line).edgeCount == 12)
-        precondition(line.lexicographicProduct(with: line).outDegree(of: start) == 4)
+        let cartesian = CartesianProductGraph(left: line, right: line)
+        precondition(cartesian.shortestDistance(from: start, to: Pair(2, 2), using: .bfs()) == 4)
+        precondition(StrongProductGraph(left: line, right: line).shortestDistance(from: start, to: Pair(2, 2), using: .bfs()) == 2)
+        precondition(TensorProductGraph(left: line, right: line).edgeCount == 4)
+        precondition(cartesian.edgeCount == 12)
+        precondition(LexicographicProductGraph(left: line, right: line).outDegree(of: start) == 4)
         var matrix = AdjacencyMatrix()
         let a = matrix.addVertex()
         let b = matrix.addVertex()

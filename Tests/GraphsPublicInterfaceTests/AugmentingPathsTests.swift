@@ -23,6 +23,17 @@
             }
         )
         #expect(breadth == [2, 2] && baseline.flowValue == flow.flowValue)
+
+        var defaultLengths: [Int] = []
+        let unitFlow = graph.maximumFlow(
+            from: 0,
+            to: 3,
+            using: .fordFulkerson(capacity: .unit).observing { event in
+                if case .pathAugmentationStarted(let path) = event { defaultLengths.append(path.edges.count) }
+            }
+        )
+        #expect(defaultLengths == breadth)
+        #expect(unitFlow.flowValue == 2)
     }
 
     @Test func depthFirstFlowMatchesAllFourVertexCuts() {

@@ -1,7 +1,7 @@
 import Graphs
 import Testing
 
-/// A graph or a result can be handed to another task when its vertices, edges and costs can.
+/// Exercise shared results and one-way transfers of locally built graphs.
 struct SendableResultsTests {
     private func inAnotherTask<Value: Sendable, Answer: Sendable>(
         _ value: Value,
@@ -10,14 +10,13 @@ struct SendableResultsTests {
         await Task.detached { read(value) }.value
     }
 
-    // The property values of a graph are Sendable from Swift 6.2.
     #if compiler(>=6.2)
         @Test func anAdjacencyMatrixCrossesTasks() async {
             var matrix = AdjacencyMatrix()
             let first = matrix.addVertex()
             let second = matrix.addVertex()
             matrix.addEdge(from: first, to: second)
-            let isConnected = await inAnotherTask(matrix) { $0.edge(from: first, to: second) != nil }
+            let isConnected = await Task.detached { matrix.edge(from: first, to: second) != nil }.value
             #expect(isConnected)
         }
 
@@ -27,7 +26,7 @@ struct SendableResultsTests {
                 let worker = jobs.addVertex(to: .left)
                 let task = jobs.addVertex(to: .right)
                 jobs.addEdge(from: worker, to: task)
-                let partition = await inAnotherTask(jobs) { $0.partition(of: task) }
+                let partition = await Task.detached { jobs.partition(of: task) }.value
                 #expect(partition == .right)
             }
         #endif

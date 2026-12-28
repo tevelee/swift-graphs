@@ -14,8 +14,9 @@
         ///
         /// Tarjan and Kosaraju read the vertex list and each outgoing row once. Each source
         /// contributes its crossing edges on first appearance, in row order, including parallel edges.
-        /// Kosaraju also reads incoming rows. A custom algorithm receives this graph directly,
-        /// so its vertex list and outgoing rows must remain available for the grouping pass.
+        /// Kosaraju uses the graph's incoming rows when available and builds them during
+        /// the first pass otherwise. A custom algorithm receives this graph directly, so its
+        /// vertex list and outgoing rows must remain available for the grouping pass.
         ///
         /// - Parameter algorithm: The algorithm that finds the components.
         /// - Returns: A graph keyed by the index of each component in the algorithm's result. The value of a vertex holds

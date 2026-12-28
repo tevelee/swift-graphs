@@ -1,4 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension CostDefinition where Graph: EdgeValuedGraph, Graph.Payload: BinaryInteger, Cost == Int {
+        // Every valid cost fits the frontier's Int bound. Convert only the edge being relaxed.
+        @inlinable
+        static var integerValue: Self { .value { Int($0) } }
+    }
+
     extension ShortestDistancesAlgorithm {
         /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
         @inlinable
@@ -7,11 +13,11 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored integers in `0...maximumEdgeWeight` as costs. Distances are `Int`.
         @_disfavoredOverload
         @inlinable
-        public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph.Payload == Int {
-            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph.Payload: BinaryInteger {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .integerValue)
         }
     }
 
@@ -22,11 +28,11 @@
             .init(binaryWeight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored zeros and ones as costs. Distances are `Int`.
         @_disfavoredOverload
         @inlinable
-        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == Dial<G>, G.Payload == Int {
-            .init(binaryWeight: .value)
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == Dial<G>, G.Payload: BinaryInteger {
+            .init(binaryWeight: .integerValue)
         }
     }
 

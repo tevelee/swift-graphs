@@ -4,13 +4,30 @@
     @testable import Graphs
 
     struct ProductOperationCountTests {
+        @Test func onlyLexicographicConstructionListsTheRightVertices() {
+            let left = CountedGraph(vertices: 2, arcs: [(0, 1)])
+            let right = CountedGraph(vertices: 3, arcs: [(0, 1), (1, 2)])
+            let products = left.products(with: right)
+            _ = products.cartesian()
+            _ = products.tensor()
+            _ = products.strong()
+            #expect(left.localOnly && right.localOnly)
+
+            _ = products.lexicographic()
+            #expect(left.localOnly)
+            #expect(right.listings.count == 1)
+            #expect(right.listings.first?.consumedOnce == true)
+            #expect(left.rows.isEmpty && right.rows.isEmpty)
+            #expect(left.incomingRows.isEmpty && right.incomingRows.isEmpty)
+        }
+
         // Regression budget. Once either row is known empty, the product is empty,
         // even if the other factor can keep generating incidences indefinitely.
         @Test(arguments: [1, 2, 128])
         func emptyRightRowStopsTensorProduct(size: Int) {
             let left = GraphFamily.parallel.make(size: size).graph
             let right = CountedGraph(vertices: 1, arcs: [])
-            let product = left.tensorProduct(with: right)
+            let product = left.products(with: right).tensor()
             #expect(Array(product.outgoingEdges(of: .init(0, 0))).isEmpty)
             #expect(Array(product.incomingEdges(of: .init(1, 0))).isEmpty)
             #expect(left.sequences.first?.pulls == 1)
@@ -25,7 +42,7 @@
         func tensorReplaysOnlyConsumedIncidences(size: Int) {
             let left = GraphFamily.parallel.make(size: size).graph
             let right = GraphFamily.star.make(size: size).graph
-            let product = left.tensorProduct(with: right)
+            let product = left.products(with: right).tensor()
             var row = product.outgoingEdges(of: .init(0, 0)).makeIterator()
             let first = row.next()
             #expect(first?.destination == .init(1, 1))
@@ -47,7 +64,7 @@
         func strongProductStopsItsTensorPhase(size: Int) {
             let left = GraphFamily.parallel.make(size: size).graph
             let right = CountedGraph(vertices: 1, arcs: [])
-            let product = left.strongProduct(with: right)
+            let product = left.products(with: right).strong()
             #expect(Array(product.outgoingEdges(of: .init(0, 0))).count == size)
             #expect(Array(product.incomingEdges(of: .init(1, 0))).count == size)
             #expect(left.sequences.count == 1 && left.sequences.first?.consumedOnce == true)
@@ -86,7 +103,7 @@
         @Test func memoizedFactorsShareSinglePassRowsAcrossProductVertices() {
             let left = SinglePass([1])
             let right = SinglePass([2])
-            let product = left.memoized().cartesianProduct(with: right.memoized())
+            let product = left.memoized().products(with: right.memoized()).cartesian()
             let first = [Pair(1, 0), Pair(0, 2)]
             #expect(product.outgoingEdges(of: .init(0, 0)).map(\.destination) == first)
             #expect(product.incomingEdges(of: .init(0, 0)).map(\.source) == first)
@@ -105,7 +122,7 @@
             let y = Array(0 ..< rightCount)
             let left = SinglePass(x)
             let right = SinglePass(y)
-            let product = left.strongProduct(with: right)
+            let product = left.products(with: right).strong()
             let singles = x.map { Pair($0, 0) } + y.map { Pair(0, $0) }
             let simultaneous = x.flatMap { u in y.map { Pair(u, $0) } }
             let origin = Pair(0, 0)
@@ -118,7 +135,7 @@
         @Test func strongProductRetainsEveryMoveFromSinglePassRows() {
             let left = SinglePass([1, 1, 0])
             let right = SinglePass([2, 3])
-            let product = left.strongProduct(with: right)
+            let product = left.products(with: right).strong()
             let expected = [
                 Pair(1, 0), Pair(1, 0), Pair(0, 0),
                 Pair(0, 2), Pair(0, 3),
@@ -133,8 +150,8 @@
         @Test func oneSinglePassFactorOnEitherSide() {
             let collection = InlineGraph(edges: [(0, 1), (0, 2)])
             let from = Pair(0, 0)
-            let left = SinglePass([3]).strongProduct(with: collection)
-            let right = collection.strongProduct(with: SinglePass([3]))
+            let left = SinglePass([3]).products(with: collection).strong()
+            let right = collection.products(with: SinglePass([3])).strong()
             #expect(left.outgoingEdges(of: from).map(\.destination) == [Pair(3, 0), Pair(0, 1), Pair(0, 2), Pair(3, 1), Pair(3, 2)])
             #expect(right.outgoingEdges(of: from).map(\.destination) == [Pair(1, 0), Pair(2, 0), Pair(0, 3), Pair(1, 3), Pair(2, 3)])
         }
@@ -144,7 +161,7 @@
             let right = SinglePass([2])
             let start = Pair(0, 0)
             let end = Pair(1, 2)
-            let graph = left.strongProduct(with: right).filtered(includeVertex: { $0 == start || $0 == end }).memoized()
+            let graph = left.products(with: right).strong().filtered(includeVertex: { $0 == start || $0 == end }).memoized()
             for _ in 0 ..< 2 {
                 #expect(graph.shortestPath(from: start, to: end, using: .bfs())?.edges.count == 1)
                 #expect(graph.reversed().shortestPath(from: start, to: end, using: .bfs())?.edges.count == 1)
@@ -157,7 +174,7 @@
         func strongProductReadsEachFactorRowOnce(size: Int) {
             let left = GraphFamily.parallel.make(size: size).graph
             let right = GraphFamily.parallel.make(size: size).graph
-            let product = left.strongProduct(with: right)
+            let product = left.products(with: right).strong()
             var row = product.outgoingEdges(of: .init(0, 0)).makeIterator()
             #expect(left.edgePulls == 0 && right.edgePulls == 0)
             #expect(row.next()?.destination == .init(1, 0))
@@ -216,7 +233,7 @@
         @Test func cartesianLeftMovesDoNotOpenTheRightRow() {
             let left = CountedGraph(vertices: 2, arcs: [(0, 1)])
             let right = CountedGraph(vertices: 2, arcs: [(0, 1)])
-            let product = left.cartesianProduct(with: right)
+            let product = left.products(with: right).cartesian()
             var outward = product.outgoingEdges(of: .init(0, 0)).makeIterator()
             var inward = product.incomingEdges(of: .init(1, 1)).makeIterator()
             #expect(outward.next()?.destination == .init(1, 0))
@@ -231,7 +248,7 @@
         @Test func lexicographicFanOutDoesNotRequestTheSecondRow() {
             let left = CountedGraph(vertices: 2, arcs: [(0, 1)])
             let right = CountedGraph(vertices: 2, arcs: [(0, 1)])
-            let product = left.lexicographicProduct(with: right)
+            let product = left.products(with: right).lexicographic()
             var outward = product.outgoingEdges(of: .init(0, 0)).makeIterator()
             var inward = product.incomingEdges(of: .init(1, 1)).makeIterator()
             #expect(outward.next()?.destination == .init(1, 0))
@@ -267,7 +284,7 @@
         func aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size: Int) {
             let left = GraphFamily.parallel.make(size: size).graph
             let right = Removed()
-            let product = left.tensorProduct(with: right)
+            let product = left.products(with: right).tensor()
             #expect(Array(product.outgoingEdges(of: .init(0, 0))).isEmpty)
             #expect(Array(product.incomingEdges(of: .init(1, 1))).isEmpty)
             #expect(left.sequences.first?.pulls == 1)

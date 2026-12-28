@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     /// Orders vertices stably, emitting each vertex in its final position.
-    public struct SortedVertexOrdering<Graph: BidirectionalGraph & VertexListGraph>: VertexOrderingAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct SortedVertexOrdering<Graph: IncidenceGraph & VertexListGraph>: VertexOrderingAlgorithm where Graph.VertexDescriptor: Hashable {
         public typealias Event = Graph.VertexDescriptor
         @usableFromInline let precedes: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
 
@@ -10,7 +10,7 @@
         /// Returns the ordered vertices. Equivalent vertices retain vertex-list order.
         @inlinable
         public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
-            orderRows(in: graph, observation: observation)
+            orderGraph(graph, observation: observation)
         }
     }
 

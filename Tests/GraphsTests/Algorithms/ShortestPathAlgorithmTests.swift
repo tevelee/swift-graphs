@@ -681,8 +681,7 @@
         }
 
         @Test func bellmanFordChoosesNegativeWeightPath_allBackends() {
-            // BellmanFord additionally requires EdgeListGraph; both AdjacencyList and AdjacencyMatrix satisfy it.
-            func check<G: TestablePropertyGraph & EdgeListGraph>(_ graph: inout G, _ backend: String)
+            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
             where
                 G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
                 G.VertexDescriptor: Hashable
