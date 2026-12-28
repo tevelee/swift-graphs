@@ -367,7 +367,9 @@ In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best ord
 
 For costs of zero or one, `.zeroOneBFS()` uses a deque. For costs in `0...maximumEdgeWeight`, `.dial(maximumEdgeWeight:)` uses a circular array of buckets. Keep the bound small because Dial allocates one bucket for each possible cost.
 
-Both strategies read stored `BinaryInteger` values as they visit edges. Distances use `Int` even when the graph stores a narrower type such as `UInt8`. Every distance must fit in `Int`. To compute a cost yourself, pass a ``CostDefinition`` returning `Int` with `weight:`.
+With stored `BinaryInteger` costs, both strategies return `Int` distances even when the graph stores a narrower type such as `UInt8`. Every distance must fit in `Int`.
+
+For edge labels or records, pass a ``CostDefinition`` returning `Int` with `weight:`. The road network below has two routes from West to East. Counting tolls selects the free route through the park. Minimizing minutes selects the direct toll road. Dial’s bound applies to each road, so a four-minute bound allows a six-minute route.
 
 Both strategies support lazy visits, resumable paths, goal queries and complete trees. Use `settledPaths()` to share a search between destinations.
 

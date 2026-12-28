@@ -6,14 +6,14 @@
     }
 
     extension ShortestDistancesAlgorithm {
-        /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
+        /// Assign each edge an `Int` cost in `0...maximumEdgeWeight`, for example `.value(\.minutes)`.
         @inlinable
         public static func dial<Graph>(maximumEdgeWeight: Int, weight: CostDefinition<Graph, Int>) -> Self
         where Self == Dial<Graph> {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
-        /// Uses stored integers in `0...maximumEdgeWeight` as costs. Distances are `Int`.
+        /// Reads stored integers in `0...maximumEdgeWeight`. For labels or records, use `.dial(maximumEdgeWeight:weight:)`. Distances are `Int`.
         @_disfavoredOverload
         @inlinable
         public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph.Payload: BinaryInteger {
@@ -22,13 +22,13 @@
     }
 
     extension ShortestDistancesAlgorithm {
-        /// Uses a deque for costs restricted to zero and one.
+        /// Assign each edge an `Int` cost of zero or one, for example `.value { $0 == "toll" ? 1 : 0 }`.
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == Dial<G> {
             .init(binaryWeight: weight)
         }
 
-        /// Uses stored zeros and ones as costs. Distances are `Int`.
+        /// Reads stored integer zeros and ones. For labels or records, use `.zeroOneBFS(weight:)`. Distances are `Int`.
         @_disfavoredOverload
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == Dial<G>, G.Payload: BinaryInteger {

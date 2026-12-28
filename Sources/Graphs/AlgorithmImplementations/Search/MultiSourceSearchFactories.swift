@@ -51,7 +51,7 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
             Dijkstra(weight: .value).skippingSettledDestinations()
         }
 
-        /// Uses distance buckets for integer edge costs in the specified range.
+        /// Assign each edge an `Int` cost in `0...maximumEdgeWeight`, for example `.value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self
@@ -59,7 +59,7 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
-        /// Uses a deque when every edge costs zero or one.
+        /// Assign each edge an `Int` cost of zero or one, for example `.value { $0 == "toll" ? 1 : 0 }`.
         @_disfavoredOverload
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
@@ -67,7 +67,7 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
             .init(binaryWeight: weight)
         }
 
-        /// Uses stored integers in `0...maximumEdgeWeight` as costs. Distances are `Int`.
+        /// Reads stored integers in `0...maximumEdgeWeight`. For labels or records, use `.dial(maximumEdgeWeight:weight:)`. Distances are `Int`.
         @_disfavoredOverload
         @inlinable
         public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
@@ -75,7 +75,7 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: .integerValue)
         }
 
-        /// Uses stored zeros and ones as costs. Distances are `Int`.
+        /// Reads stored integer zeros and ones. For labels or records, use `.zeroOneBFS(weight:)`. Distances are `Int`.
         @_disfavoredOverload
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
