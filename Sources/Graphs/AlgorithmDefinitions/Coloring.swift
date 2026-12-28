@@ -83,6 +83,16 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     // A dictionary iterates in a different order in every process. Listings follow this order instead.
     @usableFromInline let vertices: [Vertex]
 
+    /// The vertices in the result's listing order, including those without a color.
+    ///
+    /// Built-in algorithms record each vertex the first time they write its color slot,
+    /// even when the slot is cleared first. This order can differ from the order of
+    /// assignment events. When you supply only a dictionary, the order is unspecified
+    /// and includes only its keys.
+    /// - Complexity: O(1).
+    @inlinable
+    public var orderedVertices: [Vertex] { vertices }
+
     /// Creates a coloring that lists only the keys of `vertexColors`, in unspecified order.
     /// Use `init(vertexColors:vertices:isProper:)` to include uncolored vertices when
     /// copying the result to a caller-owned map.
@@ -122,8 +132,7 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     /// Gets all vertices that are assigned a specific color.
     ///
     /// - Parameter color: The color to find vertices for.
-    /// - Returns: The vertices with the specified color, in the order the algorithm colored them.
-    ///   Greedy coloring follows the order of the graph.
+    /// - Returns: The vertices with the specified color, in the same order as ``orderedVertices``.
     @inlinable
     public func vertices(with color: Color) -> [Vertex] {
         vertices.filter { vertexColors[$0] == color }
