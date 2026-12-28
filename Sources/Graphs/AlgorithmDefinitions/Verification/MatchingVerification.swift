@@ -49,10 +49,16 @@ extension MatchingResult where Edge: Equatable {
             guard (onLeft ? right : left).contains(next) else { throw VerificationError.invalidPartition }
             try cancellation.check()
             let (a, b) = onLeft ? (vertex, next) : (next, vertex)
-            if !coversLeft { neighbors[a, default: []].append(b) }
-            if let index = matching.positions[a], !found[index], matching.positions[b] == index, matchingEdges[index] == edge {
-                found[index] = true
+            if !coversLeft {
+                neighbors[a, default: []].append(b)
+                try cancellation.check()
             }
+            // Either endpoint lookup can cancel inside a caller's hash or equality check.
+            guard let index = matching.positions[a], !found[index] else { return }
+            try cancellation.check()
+            guard matching.positions[b] == index else { return }
+            try cancellation.check()
+            if matchingEdges[index] == edge { found[index] = true }
         }
 
         if let scan = graph.storedEdgeScan {

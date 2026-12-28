@@ -14,6 +14,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
 
+### Fixed
+
+- When a saved endpoint lookup cancels a task inside `withTaskCancellation`, `matching.verify(in:)` stops before comparing the offer.
+
 ### Performance
 
 - Verify a saved matching that covers every left vertex using extra space proportional to the vertex count, even with many parallel offers.
