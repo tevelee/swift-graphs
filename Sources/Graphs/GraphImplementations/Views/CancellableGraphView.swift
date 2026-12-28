@@ -265,6 +265,17 @@ private protocol CancellableReads {
     func checkingReads() -> Self
 }
 
+// Only a directly wrapped producer can be resumed here. Views with their
+// own cancellation logic can instead return a partial computed result.
+extension CancellableGraphView.Elements: DirectRowInput {
+    static var retainsCursor: Bool {
+        // A provider can hand out even an array just once. Only skip known
+        // repeatable storage and views with their own retry policy.
+        !(Base.self is any RepeatableIncidenceRows.Type)
+            && !(Base.self is any CancellableReads.Type) && !GraphCancellation(Base.self).enabled
+    }
+}
+
 extension FilteredGraphView: CancellableReads {
     fileprivate func checkingReads() -> Self { checkingPredicates() }
 
