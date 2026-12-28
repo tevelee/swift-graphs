@@ -109,7 +109,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Choose an assignment objective with `.hungarian(minimizing: cost)` or `.hungarian(maximizing: score)`. The two-step `.hungarian()` shorthand has been removed.
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
-- In generic helpers requiring both `EdgePropertyGraph` and `EdgeValuedGraph`, `let properties = graph[edge]` now prefers named properties. Use `graph.costs(.value)[edge]` for the [stored value](Sources/Graphs/Graphs.docc/Migration.md#read-a-stored-edge-value-alongside-named-properties).
+- In generic helpers requiring both `EdgePropertyGraph` and `EdgeValuedGraph`, `let properties = graph[edge]` now prefers named properties. Use `graph.costs(.value)[edge]` for the [stored value](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#read-a-stored-edge-value-alongside-named-properties).
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
 
