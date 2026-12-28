@@ -31,7 +31,7 @@
         /// Built-in strategies share the vertex listing and incidence rows with the move pass.
         /// Custom strategies receive the original graph and must support repeatable reads.
         @inlinable
-        public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: BidirectionalGraph {
+        public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self {
             // Open the strategy before casting the bound method for older runtimes.
             func prepare<Order: IncidenceOrdering>(_ order: Order) -> LouvainCommunityDetectionRun<Graph>.Ordering? {
                 // Swift 6.0 and 6.1 diagnose the direct tuple-returning cast as unrelated.

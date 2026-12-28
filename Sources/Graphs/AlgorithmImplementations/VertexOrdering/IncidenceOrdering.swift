@@ -15,7 +15,39 @@
     @usableFromInline
     func hasPairedIncidences(_ graph: some Graph) -> Bool { graph is any PairedIncidenceSource }
 
+    // Keep the concrete graph and its degree implementations when both directions are available.
+    @usableFromInline
+    protocol BidirectionalOrdering: IncidenceOrdering where Graph: BidirectionalGraph {}
+
+    extension SmallestLastVertexOrdering: BidirectionalOrdering where Graph: BidirectionalGraph {}
+    extension ReverseCuthillMcKee: BidirectionalOrdering where Graph: BidirectionalGraph {}
+    extension SortedVertexOrdering: BidirectionalOrdering where Graph: BidirectionalGraph {}
+    extension ObservedAlgorithm: BidirectionalOrdering where Base: BidirectionalOrdering {}
+
+    extension BidirectionalOrdering {
+        @inlinable
+        func nativeOrder(_ graph: Graph, reusingRows: Bool, _ observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
+            if reusingRows && !(Graph.self is any StoredIncidences.Type) {
+                return orderRows(in: graph.memoized(), observation: observation)
+            }
+            return orderRows(in: graph, observation: observation)
+        }
+    }
+
     extension IncidenceOrdering {
+        @inlinable
+        func orderGraph(_ graph: Graph, reusingRows: Bool = false, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
+            // Open the strategy before casting the method for runtimes without constrained existentials.
+            typealias Run = (Graph, Bool, AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor]
+            func open<Order: BidirectionalOrdering>(_ ordering: Order) -> Run? {
+                ordering.nativeOrder as? Run
+            }
+            if let ordering = self as? any BidirectionalOrdering, let run = open(ordering) {
+                return run(graph, reusingRows, observation)
+            }
+            return orderPreparedRows(in: OrderingRows(graph), observation: observation)
+        }
+
         @inlinable
         func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,

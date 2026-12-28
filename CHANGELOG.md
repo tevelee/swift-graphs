@@ -64,6 +64,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Use minimum cuts, articulation point results and topological generations as dictionary keys when their values are `Hashable`. Cut keys count repeated edges and ignore edge order.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
+- Choose a vertex order directly on graphs that list vertices and outgoing edges. Greedy coloring and Louvain community detection share a single pass over those edges with built-in orderings.
 - Compute `.eigenvector()` centrality on graphs that list vertices and outgoing edges. The first iteration reads each outgoing row once when incoming edges are unavailable.
 - Custom `PageRankAlgorithm` strategies can implement just the score writer. The default `centrality(in:observation:)` collects the ranking without rereading the graph.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
