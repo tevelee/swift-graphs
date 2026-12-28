@@ -98,6 +98,14 @@ extension UndirectedGraphView {
 extension UndirectedGraphView: Sendable where Base: Sendable {}
 extension UndirectedGraphView.EdgeDescriptor: Sendable where Base.EdgeDescriptor: Sendable {}
 
+// A listing stores only the base sequence and a pairing flag. A row also
+// keeps the graph and vertex to open its second half on demand.
+extension UndirectedGraphView.Edges: Sendable where Base.Edges: Sendable {}
+extension UndirectedGraphView.Edges.Iterator: Sendable where Base.Edges.Iterator: Sendable {}
+extension UndirectedGraphView.OutgoingEdges: Sendable where Base: Sendable, Base.VertexDescriptor: Sendable {}
+extension UndirectedGraphView.OutgoingEdges.Iterator: Sendable
+where Base: Sendable, Base.VertexDescriptor: Sendable, Base.OutgoingEdges.Iterator: Sendable, Base.IncomingEdges.Iterator: Sendable {}
+
 extension UndirectedGraphView: VertexListGraph where Base: VertexListGraph {
     public typealias Vertices = Base.Vertices
     @inlinable
@@ -234,8 +242,10 @@ extension UndirectedGraphView: IncidenceGraph {
             init(_ edges: OutgoingEdges) {
                 incoming = edges.incoming
                 paired = !UndirectedGraphView.directedStorage && edges.paired
-                guard !cancellation.hasRunOut else { return }
-                outIt = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
+                // Opening the first half can cancel the task. Do not leave
+                // the other half available when a different task resumes.
+                guard let row = cancellation.checkedRead(edges.base.outgoingEdges(of: edges.vertex).makeIterator()) else { return }
+                outIt = row
                 pending = paired ? nil : edges
             }
 
