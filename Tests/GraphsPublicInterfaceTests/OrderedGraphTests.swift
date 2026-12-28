@@ -31,6 +31,24 @@ struct OrderedGraphTests {
         }
     }
 
+    @Test func validatesSavedOrderAgainstTheSuppliedGraph() throws {
+        let saved = TopologicalSortResult(sortedVertices: [0, 2, 1])
+        let graph = WeightedGraph<Int, Int>(vertices: [2, 1, 0]) {
+            (0, 1, -3)
+            (0, 1, 8)
+        }
+        let dag = try #require(saved.acyclicView(in: graph))
+        #expect(order(dag) == [0, 2, 1])
+        #expect(Array(dag.vertices()) == [2, 1, 0])
+        #expect(dag.edges().map { dag[$0] } == [-3, 8])
+        #expect(order(dag.reversed()) == [1, 2, 0])
+        #expect(saved.acyclicView(in: InlineGraph(edges: [(0, 1), (1, 2)])) == nil)
+        #expect(TopologicalSortResult(sortedVertices: [0, 2, 1], hasCycle: true).acyclicView(in: graph) == nil)
+        for invalid in [[0, 1], [1, 0, 2], [0, 0, 1], [0, 1, 3]] {
+            #expect(TopologicalSortResult(sortedVertices: invalid).acyclicView(in: graph) == nil)
+        }
+    }
+
     @Test func restrictionAndReversalCompose() throws {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, 1)
@@ -85,6 +103,16 @@ struct OrderedGraphTests {
             #expect(seen.sorted() == [0, 1, 2])
         }
 
+        @Test func savedOrderChecksEachOutgoingRowOnce() throws {
+            let graph = Input()
+            graph.lost = []
+            let saved = TopologicalSortResult(sortedVertices: [0, 1, 2, 3])
+            let dag = try #require(saved.acyclicView(in: graph))
+            #expect(dag.topologicalOrder == saved.sortedVertices)
+            #expect(graph.listings == 1)
+            #expect(graph.opened == [2, 0, 3, 1])
+        }
+
         @Test func aSnapshotKeepsSinglePassDependenciesForValidationAndQueries() throws {
             let graph = Input()
             graph.singlePassListing = true
@@ -113,6 +141,7 @@ struct OrderedGraphTests {
             let result = graph.topologicalSort(using: .kahn())
             let other = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3]) { (0, 2, 1) }
             try result.verify(in: other)
+            #expect(result.acyclicView(in: other)?.topologicalOrder == result.sortedVertices)
             let order = SavedOrder<WeightedGraph<Int, Int>>(result: result)
             #expect(other.acyclicView(using: order)?.topologicalOrder == result.sortedVertices)
         }

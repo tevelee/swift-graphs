@@ -1,8 +1,9 @@
 /// A directed acyclic graph paired with a validated topological order.
 ///
-/// Construct this view with `acyclicView()` or `acyclicView(using:)`. It retains the
-/// base graph and its descriptors. Recreate it after changing shared topology or
-/// a filter predicate. Vertex enumeration keeps the base order.
+/// Use `graph.acyclicView()`, `graph.acyclicView(using:)` or a saved order’s
+/// `acyclicView(in:)`. The view retains the base graph and its descriptors.
+/// Recreate it after changing shared topology or a filter predicate.
+/// Vertex enumeration keeps the base order.
 public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrderedGraph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
@@ -37,6 +38,27 @@ public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrde
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
 }
 
+extension TopologicalSortResult {
+    /// Checks this order against the supplied graph and returns a view without sorting again.
+    ///
+    /// The graph can have different edges if the order still covers its vertices exactly
+    /// once and every edge points forward. Validation and later queries need repeatable
+    /// vertices and outgoing edges. For single-pass input, take a snapshot first.
+    ///
+    /// - Returns: A checked view, or nil for a cycle, an invalid order or cancellation.
+    /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
+    @inlinable
+    public func acyclicView<G: IncidenceGraph & VertexListGraph>(in graph: G) -> DAGView<G>? where G.VertexDescriptor == Vertex {
+        acyclicView(in: graph, expectedIncidences: nil)
+    }
+
+    @inlinable
+    func acyclicView<G: IncidenceGraph & VertexListGraph>(in graph: G, expectedIncidences: Int?) -> DAGView<G>? where G.VertexDescriptor == Vertex {
+        guard isValid, graph.respectsTopologicalOrder(sortedVertices, expectedIncidences: expectedIncidences), !graph.hasRunOut else { return nil }
+        return DAGView(base: graph, topologicalOrder: sortedVertices)
+    }
+}
+
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Sorts once and checks that every edge points forward in the supplied order.
     /// The Connectivity trait provides `.kahn()` for the sort.
@@ -49,10 +71,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     public func acyclicView(using algorithm: some TopologicalSortAlgorithm<Self>) -> DAGView<Self>? {
         guard !hasRunOut else { return nil }
         let result = topologicalSort(using: algorithm)
-        let order = result.sortedVertices
         let expected = algorithm is any ScansTopologicalInput ? result.scannedIncidences : nil
-        guard result.isValid, respectsTopologicalOrder(order, expectedIncidences: expected) else { return nil }
-        return hasRunOut ? nil : DAGView(base: self, topologicalOrder: order)
+        return result.acyclicView(in: self, expectedIncidences: expected)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
