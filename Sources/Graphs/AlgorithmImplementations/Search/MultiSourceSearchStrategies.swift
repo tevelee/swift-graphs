@@ -1,6 +1,6 @@
 import HashTreeCollections
 
-extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistance == Distance {
+extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm, SearchSequence.Element.SettledDistance == Distance {
     // Defer both observation and seeding until iteration. Every pass owns a fresh frontier.
     @inlinable
     func seededVisits(
@@ -121,7 +121,7 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> MultiSourceVisits<SearchSequence, Weight> {
+        ) -> MultiSourceVisits<ObservedAlgorithm<UniformCostSearchVisits<Graph, EdgeWeight>>, Weight> {
             seededVisits(
                 from: sources,
                 in: graph,

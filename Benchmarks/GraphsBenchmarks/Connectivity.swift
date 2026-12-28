@@ -95,7 +95,7 @@ func registerConnectivityBenchmarks() {
         }
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.hasEulerianCycle())
+            blackHole(graph.eulerian.hasCycle())
         }
     }
 }
