@@ -18,6 +18,8 @@ public struct DescriptorIndex<Descriptor: Hashable>: PropertyMap {
     public subscript(descriptor: Descriptor) -> Int? { descriptors.firstIndex(of: descriptor) }
 
     /// Creates independent array-backed storage with one slot per distinct descriptor.
+    /// For parallel searches, share the index when its descriptors are `Sendable`
+    /// and create a separate map in each task.
     /// - Precondition: Access the resulting map only with descriptors in this index.
     /// - Complexity: O(n) time and space for n distinct descriptors.
     @inlinable

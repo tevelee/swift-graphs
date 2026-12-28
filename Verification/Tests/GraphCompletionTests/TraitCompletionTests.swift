@@ -25,6 +25,30 @@ struct TraitCompletionTests {
         try check("func test(_ graph: WeightedGraph<Int, UInt>)", on: "graph.filterEdges { _ in true }")
     }
 
+    @Test func graphProducts() throws {
+        func choices(_ expression: String, right: String = "IncidenceGraph") throws -> Set<String> {
+            let client = """
+            func test<L: IncidenceGraph, R: \(right)>(_ left: L, _ right: R)
+            where L.VertexDescriptor == Int, R.VertexDescriptor == String {
+                _ = \(expression)
+            }
+            """
+            return Set(try completions(in: client).filter { $0.module == "Graphs" }.map(\.baseName))
+        }
+
+        let graph = try choices("left.1️⃣")
+        #expect(graph.isDisjoint(with: ["cartesianProduct", "tensorProduct", "strongProduct", "lexicographicProduct"]))
+        #if CORE_COMPLETIONS
+            #expect(!graph.contains("products"))
+        #else
+            #expect(graph.contains("products"))
+            let expression = "left.products(with: right).1️⃣"
+            let basic: Set<String> = ["cartesian", "strong", "tensor"]
+            #expect(try choices(expression) == basic)
+            #expect(try choices(expression, right: "IncidenceGraph & VertexListGraph") == basic.union(["lexicographic"]))
+        #endif
+    }
+
     @Test func modifiers() throws {
         func observe<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> Bool where G.VertexDescriptor == Int {
             var receivedEvent = false

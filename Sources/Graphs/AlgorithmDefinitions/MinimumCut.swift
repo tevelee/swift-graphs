@@ -159,7 +159,7 @@ extension ObservedAlgorithm: MinimumCutAlgorithm where Base: MinimumCutAlgorithm
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph {
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
     /// Computes the global minimum cut using the specified algorithm.
     ///
     /// - Parameter algorithm: The minimum cut algorithm to use

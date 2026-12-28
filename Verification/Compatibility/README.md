@@ -101,7 +101,9 @@ argument labels, including adapters for traversals, tied paths and all pairs.
 For Dial, 0–1 BFS and routing, it calls the saved functions with explicit
 weights to catch a change in the inferred argument list. For all-pairs queries,
 the saved Dial factory finds the two-edge route of cost five. The saved 0–1 BFS
-factory assigns unit weights and finds the direct edge in one hop.
+factory assigns unit weights and finds the direct edge in one hop. It also checks
+that saving the Dial and 0–1 BFS factories for a graph storing `UInt8` still
+selects the versions that accept an explicit cost.
 
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
@@ -141,8 +143,9 @@ drawing, which need the Planarity trait after 0.12.0.
 [Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
 implements the Dirac and Ore protocols and runs the strategy directly in every
 configuration. The Full client also checks the built-in conditions, which need
-the Advanced trait after 0.12.0, and passes a search to `hasHamiltonianCycle(using:)`
-and `hasHamiltonianPath(using:)`.
+the Advanced trait after 0.12.0, and passes a search to `hamiltonian.hasCycle(using:)`
+and `hamiltonian.hasPath(using:)`. The release adapter delegates these queries
+to the graph methods in 0.12.0 and 0.13.0.
 
 [Search routes](Client/Sources/Client/SearchRoutes.swift) reads how a search
 reached a vertex. An optional variable accepts the predecessor of both releases.
@@ -186,6 +189,11 @@ that a caller-owned property map agrees with the result on every edge, including
 an unused edge. A minimum-cost flow on the same network reroutes half a unit.
 The client checks the flow on the original edge and the running cost after
 each augmentation.
+
+[Optimization queries](Client/Sources/Client/OptimizationQueries.swift) takes
+the graph type from each strategy. The Full client checks both maximum flow
+overloads, minimum-cost flow, a global cut and the spanning tree edge stream
+without repeating the graph capabilities in the generic helpers.
 
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
