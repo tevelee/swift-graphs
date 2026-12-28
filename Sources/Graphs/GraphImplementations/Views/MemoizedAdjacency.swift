@@ -98,8 +98,8 @@ protocol CheckedIncidenceRow {
 
 extension CancellableGraphView.Elements: CheckedIncidenceRow {
     var underlyingRow: Any? {
-        if let nested = source as? any CheckedIncidenceRow { return nested.underlyingRow }
-        return source
+        if let nested = retainedSource as? any CheckedIncidenceRow { return nested.underlyingRow }
+        return retainedSource
     }
 }
 
