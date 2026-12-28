@@ -106,7 +106,8 @@ where Base.VertexDescriptor: Hashable {
         vertices: some Sequence<VertexDescriptor>,
         edges: [EdgeDescriptor],
         total: RelaxationDistance<Weight>,
-        reverseEdges: [EdgeDescriptor]? = nil
+        reverseEdges: [EdgeDescriptor]? = nil,
+        reverseRows: [VertexDescriptor: [EdgeDescriptor]]? = nil
     ) {
         base = graph
         let cancellation = GraphCancellation(Base.self)
@@ -119,7 +120,7 @@ where Base.VertexDescriptor: Hashable {
             }
         }
         var incidences: [Pair<VertexDescriptor, VertexDescriptor>: EdgeDescriptor] = [:]
-        let members = cancellation.hasRunOut ? [] : reverseEdges.map { edges + $0 } ?? graph.membershipDescriptors(for: edges)
+        let members = cancellation.hasRunOut ? [] : reverseEdges.map { edges + $0 } ?? graph.membershipDescriptors(for: edges, reverseRows: reverseRows)
         incidences.reserveCapacity(members.count)
         for edge in members {
             guard !cancellation.hasRunOut else { break }

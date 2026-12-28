@@ -1,6 +1,12 @@
 /// A search that puts all its starting vertices in one frontier at distance zero.
-public protocol MultiSourceSearchAlgorithm<Graph, Distance>: SearchAlgorithm, ShortestDistancesAlgorithm
-where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, SearchSequence.Event == Event {
+public protocol MultiSourceSearchAlgorithm<Graph, Distance>: AlgorithmObserving {
+    /// The graph shared by the starting vertices.
+    associatedtype Graph: IncidenceGraph
+    /// The cost of reaching a vertex from its nearest source.
+    associatedtype Distance
+    /// The settling search that supplies the visits and their origins.
+    associatedtype SearchSequence: SettledSearch where SearchSequence.SearchedGraph == Graph, SearchSequence.Event == Event
+
     /// Seeds a single lazy search with the given roots.
     /// Strategies that can stop early must supply a completion check when creating the visits.
     func search(
@@ -220,6 +226,17 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 }
 
 extension ObservedAlgorithm: MultiSourceSearchAlgorithm where Base: MultiSourceSearchAlgorithm {
+    // swift-format-ignore
+    /// The cost of reaching a vertex from the winning origin.
+    /// Generic callers can use `MultiSourceSearchAlgorithm.Distance`.
+    @_implements(MultiSourceSearchAlgorithm, Distance)
+    public typealias OriginDistance = Base.Distance
+
+    // swift-format-ignore
+    /// The settling search shared by the starting vertices.
+    @_implements(MultiSourceSearchAlgorithm, SearchSequence)
+    public typealias OriginSearchSequence = Base.SearchSequence
+
     /// Carries the observer into each independent iteration.
     @inlinable
     public func search(

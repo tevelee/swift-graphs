@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
     /// Left-Right Planarity Test algorithm for planar graph detection.
     /// Tests whether the underlying simple graph admits a planar embedding.
-    public struct LeftRightPlanarProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    public struct LeftRightPlanarProperty<Graph: IncidenceGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertices of the checked graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edges of the checked graph.
@@ -66,14 +66,13 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
-            // Graphs on four or fewer vertices are always planar; embedding
-            // events only fire once the real test runs (matching prior observable behavior).
-            let input = PlanarityCore.Input(graph)
+            var started = false
+            let planar = PlanarityCore.decision(graph) {
+                started = true
+                observation?.receive(.embeddingStarted)
+            }.isPlanar
             guard !graph.hasRunOut else { return false }
-            guard input.count > 4 else { return true }
-            observation?.receive(.embeddingStarted)
-            let planar = PlanarityCore.decision(input).isPlanar
-            guard !graph.hasRunOut else { return false }
+            guard started else { return planar }
             if planar {
                 observation?.receive(.embeddingSucceeded)
             } else {

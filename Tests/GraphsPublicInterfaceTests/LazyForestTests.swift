@@ -12,6 +12,7 @@
         #expect(Array(edges) == g.minimumSpanningForest(using: .prim(weight: .value)).edges())
         #expect(Array(g.spanningTreeEdges(using: .prim(weight: .value, startVertex: 3))).count == 1)
         #expect(Array(g.spanningTreeEdges(using: .kruskal(weight: .value))) == g.minimumSpanningForest(using: .kruskal(weight: .value)).edges())
+        #expect(Array(g.spanningTreeEdges(using: .boruvka(weight: .value))) == g.minimumSpanningForest(using: .boruvka(weight: .value)).edges())
     }
 
     @Test func edgeSelectionForwardsEventsInOrder() {
@@ -67,6 +68,7 @@
             let graph = InlineGraph(vertices: vertices) { _ in [Int]() }
             #expect(Array(graph.spanningTreeEdges(using: .prim(weight: .unit))).isEmpty)
             #expect(Array(graph.spanningTreeEdges(using: .kruskal(weight: .unit))).isEmpty)
+            #expect(Array(graph.spanningTreeEdges(using: .boruvka(weight: .unit))).isEmpty)
         }
     }
 #endif

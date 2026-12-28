@@ -3,9 +3,11 @@
 /// Dijkstra's algorithm and the strategies built on it settle a vertex once, when no cheaper route to it can remain. A negative
 /// weight breaks that rule and leads to wrong routes, so these strategies accept only types that conform to this protocol.
 ///
-/// Unsigned integers conform. Types that can hold negative values, such as `Int` and `Double`, do not. Mark their weights with
-/// ``CostDefinition/nonnegative(_:)``, or choose a strategy that supports negative weights, such as `.bellmanFord`, `.spfa` or
-/// `.johnson`:
+/// Unsigned integers conform. For signed types such as `Int` and `Double`, use ``CostDefinition/nonnegative(_:)``
+/// only when every cost is nonnegative. It checks each cost as the algorithm reads it.
+///
+/// If costs can be negative, choose a query that supports them. For example, on a graph with vertex and edge lists,
+/// Bellman–Ford can find a route from one source. It cannot serve as the strategy for `search(fromAnyOf:using:)`.
 ///
 /// ```swift
 /// graph.shortestPath(from: home, to: office, using: .dijkstra(weight: .nonnegative(.property(\.minutes))))
@@ -42,43 +44,43 @@ extension UInt64: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Int: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Int8: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Int16: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Int32: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Int64: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Float: NonnegativeWeight {}
 @available(
     *,
     unavailable,
-    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+    message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Double: NonnegativeWeight {}
 
@@ -99,7 +101,7 @@ public struct Nonnegative<Value: AdditiveArithmetic & Comparable>: NonnegativeWe
     /// - Precondition: `value` is zero or more. This excludes a floating-point value that is not a number.
     @inlinable
     public init(_ value: Value) {
-        precondition(value >= .zero, "\(value) is not zero or more. Bellman-Ford, SPFA and Johnson's algorithm support negative weights.")
+        precondition(value >= .zero, "Expected a nonnegative value, got \(value).")
         self.value = value
     }
 

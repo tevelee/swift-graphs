@@ -10,6 +10,9 @@ public struct Vertex<Value> {
         self.destinations = destinations
     }
 }
+
+extension Vertex: Sendable where Value: Sendable {}
+
 extension InlineGraph where Edge == SimpleEdge<VertexDescriptor> {
     /// Lists declared vertices first, then destination-only vertices. Repeated rows append edges in order.
     @inlinable

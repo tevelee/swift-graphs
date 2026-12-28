@@ -1,8 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
-        /// Checks if the graph has a Hamiltonian cycle using a hybrid approach:
-        /// 1. First tries quick theorem checks (Dirac/Ore)
-        /// 2. Falls back to more expensive algorithms if theorems don't apply
+    extension HamiltonianQueries where Base: VertexListGraph & BidirectionalGraph {
+        /// Tests the degree conditions before searching for a Hamiltonian cycle.
+        /// A heuristic search can miss a cycle when neither condition holds.
         ///
         /// The standard checks and built-in searches share one listing and reuse the incidence rows.
         /// Custom strategies run on the original graph and must support repeatable reads.
@@ -11,20 +10,20 @@
         ///   - cycleAlgorithm: The search to run if neither test settles the question.
         ///   - diracAlgorithm: The strategy for Dirac's test of each degree.
         ///   - oreAlgorithm: The strategy for Ore's test of each pair of vertices without an edge.
-        /// - Returns: `true` if the graph has a Hamiltonian cycle, `false` otherwise
+        /// - Returns: Whether a condition or the supplied search establishes that a cycle exists.
         @inlinable
-        public func hasHamiltonianCycle(
-            using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>,
-            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
-            oreAlgorithm: some OrePropertyAlgorithm<Self>
+        public func hasCycle(
+            using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Base>,
+            oreAlgorithm: some OrePropertyAlgorithm<Base>
         ) -> Bool {
-            checkHamiltonianConditions(
+            graph.checkHamiltonianConditions(
                 closed: true,
                 dirac: diracAlgorithm,
                 ore: oreAlgorithm,
                 fallback: cycleAlgorithm
             ) {
-                cycleAlgorithm.hamiltonianCycle(in: self, observation: nil) != nil
+                cycleAlgorithm.hamiltonianCycle(in: graph, observation: nil) != nil
             }
         }
 
@@ -33,23 +32,22 @@
         /// - Parameter cycleAlgorithm: The search to run.
         /// - Returns: `true` if the search or a test finds that the graph has a Hamiltonian cycle, `false` otherwise
         @inlinable
-        public func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool {
-            hasHamiltonianCycle(using: cycleAlgorithm, diracAlgorithm: .standard(), oreAlgorithm: .standard())
+        public func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool {
+            hasCycle(using: cycleAlgorithm, diracAlgorithm: .standard(), oreAlgorithm: .standard())
         }
 
         /// Checks if the graph has a Hamiltonian cycle with Dirac's test, Ore's test and then backtracking.
         ///
         /// - Returns: `true` if the graph has a Hamiltonian cycle, `false` otherwise
         @inlinable
-        public func hasHamiltonianCycle() -> Bool {
-            checkStandardHamiltonianConditions(closed: true)
+        public func hasCycle() -> Bool {
+            graph.checkStandardHamiltonianConditions(closed: true)
         }
     }
 
-    extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
-        /// Checks if the graph has a Hamiltonian path using a hybrid approach:
-        /// 1. First tries quick theorem checks (Dirac/Ore) - if satisfied, cycle exists, so path exists
-        /// 2. Falls back to more expensive algorithms if theorems don't apply
+    extension HamiltonianQueries where Base: VertexListGraph & BidirectionalGraph {
+        /// Tests the degree conditions before searching for a Hamiltonian path.
+        /// A heuristic search can miss a path when neither condition holds.
         ///
         /// The standard checks and built-in searches share one listing and reuse the incidence rows.
         /// Custom strategies run on the original graph and must support repeatable reads.
@@ -58,20 +56,20 @@
         ///   - pathAlgorithm: The search to run if neither test settles the question.
         ///   - diracAlgorithm: The strategy for Dirac's test of each degree.
         ///   - oreAlgorithm: The strategy for Ore's test of each pair of vertices without an edge.
-        /// - Returns: `true` if the graph has a Hamiltonian path, `false` otherwise
+        /// - Returns: Whether a condition or the supplied search establishes that a path exists.
         @inlinable
-        public func hasHamiltonianPath(
-            using pathAlgorithm: some HamiltonianPathAlgorithm<Self>,
-            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
-            oreAlgorithm: some OrePropertyAlgorithm<Self>
+        public func hasPath(
+            using pathAlgorithm: some HamiltonianPathAlgorithm<Base>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Base>,
+            oreAlgorithm: some OrePropertyAlgorithm<Base>
         ) -> Bool {
-            checkHamiltonianConditions(
+            graph.checkHamiltonianConditions(
                 closed: false,
                 dirac: diracAlgorithm,
                 ore: oreAlgorithm,
                 fallback: pathAlgorithm
             ) {
-                pathAlgorithm.hamiltonianPath(in: self, observation: nil) != nil
+                pathAlgorithm.hamiltonianPath(in: graph, observation: nil) != nil
             }
         }
 
@@ -80,33 +78,30 @@
         /// - Parameter pathAlgorithm: The search to run.
         /// - Returns: `true` if the search or a test finds that the graph has a Hamiltonian path, `false` otherwise
         @inlinable
-        public func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool {
-            hasHamiltonianPath(using: pathAlgorithm, diracAlgorithm: .standard(), oreAlgorithm: .standard())
+        public func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool {
+            hasPath(using: pathAlgorithm, diracAlgorithm: .standard(), oreAlgorithm: .standard())
         }
 
         /// Checks if the graph has a Hamiltonian path with Dirac's test, Ore's test and then backtracking.
         ///
         /// - Returns: `true` if the graph has a Hamiltonian path, `false` otherwise
         @inlinable
-        public func hasHamiltonianPath() -> Bool {
-            checkStandardHamiltonianConditions(closed: false)
+        public func hasPath() -> Bool {
+            graph.checkStandardHamiltonianConditions(closed: false)
         }
     }
 #endif
 
-#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-#endif
-extension IncidenceGraph where Self: BidirectionalGraph, VertexDescriptor: Hashable {
+extension HamiltonianQueries where Base: BidirectionalGraph {
     /// Checks if the graph satisfies Dirac's theorem using the specified algorithm.
     ///
     /// - Parameter algorithm: The Dirac property algorithm to use
     /// - Returns: `true` if the graph satisfies Dirac's theorem, `false` otherwise
     @inlinable
     public func satisfiesDirac(
-        using algorithm: some DiracPropertyAlgorithm<Self>
+        using algorithm: some DiracPropertyAlgorithm<Base>
     ) -> Bool {
-        algorithm.satisfiesDirac(in: self, observation: nil)
+        algorithm.satisfiesDirac(in: graph, observation: nil)
     }
 
     /// Checks if the graph satisfies Ore's theorem using the specified algorithm.
@@ -115,16 +110,16 @@ extension IncidenceGraph where Self: BidirectionalGraph, VertexDescriptor: Hasha
     /// - Returns: `true` if the graph satisfies Ore's theorem, `false` otherwise
     @inlinable
     public func satisfiesOre(
-        using algorithm: some OrePropertyAlgorithm<Self>
+        using algorithm: some OrePropertyAlgorithm<Base>
     ) -> Bool {
-        algorithm.satisfiesOre(in: self, observation: nil)
+        algorithm.satisfiesOre(in: graph, observation: nil)
     }
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+    extension HamiltonianQueries where Base: VertexListGraph & BidirectionalGraph {
         /// Checks if the graph satisfies Dirac's theorem using standard algorithm as the default.
         /// This is the most commonly used algorithm for checking Dirac's condition.
         ///
