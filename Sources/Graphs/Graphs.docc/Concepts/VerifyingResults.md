@@ -68,9 +68,10 @@ Here two parallel edges can carry a total of six units to vertex 1. Only three u
 ```swift
 import Graphs
 
-let network = InlineGraph(edges: [(0, 1), (0, 1), (1, 2)])
-let first = network.edges()[0]
-let last = network.edges()[2]
+let connections = [[1, 1], [2], []]
+let network = LazyIncidenceGraph(neighbors: { connections[$0] }).withVertices(connections.indices)
+let first = SimpleEdge(source: 0, destination: 1)
+let last = SimpleEdge(source: 1, destination: 2)
 let flow = MaximumFlowResult(
     flowValue: 3,
     edgeFlows: [first: 3, last: 3],
@@ -83,8 +84,12 @@ try flow.verify(in: network, from: 0, to: 2, capacity: .uniform(3))
 print(flow.flowValue)  // 3
 ```
 
-Each occurrence in the edge list contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
+The verifier uses the edge list when the network provides one. Otherwise, it reads each distinct vertex's outgoing edges once. List every vertex, including isolated pumps, and supply all the pipes so the verifier can detect changes since the flow was saved.
+
+Each occurrence contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
 
 An undirected road can carry flow in either direction. A saved result that sends positive flow both ways on the same road throws ``VerificationError/invalidFlow``, even if the two amounts cancel at each vertex. Two distinct parallel roads can carry flow in opposite directions.
+
+An undirected loop has two incidences in the same row and contributes capacity once. Without an edge list, use the first incidence of each loop pair as its descriptor when saving the flow.
 
 All these checks run only when requested. Keep the graph, its descriptors and the supplied costs stable while checking. A failed check throws a ``VerificationError``. When using `withTaskCancellation`, cancellation throws `CancellationError`.

@@ -16,6 +16,12 @@
             let result = graph.maximumFlow(from: 0, to: 3, using: strategy)
             precondition(result.flowValue == 2 && result.flow(through: crossEdge) == 0)
             precondition(result.cutEdges.count == 2 && result.cutEdges.allSatisfy(result.isCutEdge))
+            let verify: (Network, Int, Int, CostDefinition<Network, Int>) throws -> Void = result.verify(in:from:to:capacity:)
+            do {
+                try verify(graph, 0, 3, .uniform(1))
+            } catch {
+                preconditionFailure("Expected a maximum flow, got \(error)")
+            }
             var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: -1)
             let total = graph.maximumFlow(from: 0, to: 3, storingEdgeFlowsIn: &flows, using: strategy)
             precondition(total == result.flowValue)

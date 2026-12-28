@@ -1,0 +1,116 @@
+import Graphs
+import Testing
+
+struct FlowRowVerificationTests {
+    private final class Rows: IncidenceGraph, VertexListGraph {
+        let listing = AnyIterator([0, 1, 0, 2].makeIterator())
+        var opened: [Int] = []
+        var row = [0, 0]
+        var vertexCount: Int { 3 }
+        func vertices() -> AnyIterator<Int> { listing }
+        func outDegree(of vertex: Int) -> Int { vertex == 0 ? row.count : 0 }
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+            opened.append(vertex)
+            return AnyIterator((vertex == 0 ? row : []).makeIterator())
+        }
+        func source(of edge: Int) -> Int? { edge == 2 ? 1 : 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+    }
+
+    private let saved = MaximumFlowResult(
+        flowValue: 6,
+        edgeFlows: [0: 6],
+        residualCapacities: [0: 0],
+        cutEdges: [0, 0],
+        sourceSideVertices: [0, 2],
+        sinkSideVertices: [1]
+    )
+
+    @Test func rowsIncludeParallelPipesAndIsolatedPumps() throws {
+        let pipes = Rows()
+        try saved.verify(in: pipes, from: 0, to: 1, capacity: .uniform(3))
+        #expect(pipes.opened.sorted() == [0, 1, 2])
+        let edits: [([Int], VerificationError)] = [([0], .invalidCapacity), ([0, 0, 1], .invalidFlow), ([0, 0, 2], .invalidFlow)]
+        for (row, error) in edits {
+            let changed = Rows()
+            changed.row = row
+            #expect(throws: error) {
+                try saved.verify(in: changed, from: 0, to: 1, capacity: .uniform(3))
+            }
+        }
+    }
+
+    private struct Listed: IncidenceGraph, VertexListGraph, EdgeListGraph {
+        func vertices() -> [Int] { [0, 1, 2] }
+        func edges() -> [Int] { [0, 0] }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            Issue.record("Use the edge list")
+            return []
+        }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+    }
+
+    @Test func genericCallStillPrefersTheEdgeList() throws {
+        func check<G: IncidenceGraph<Int, Int> & VertexListGraph>(_ graph: G) throws {
+            let verify: (G, Int, Int, CostDefinition<G, Int>) throws -> Void = saved.verify(in:from:to:capacity:)
+            try verify(graph, 0, 1, .uniform(3))
+        }
+        try check(Listed())
+        try check(Rows())
+    }
+
+    private struct Roads: UndirectedIncidenceGraph, VertexListGraph {
+        var exposesBothIncidences = true
+        func vertices() -> [Int] { [0, 1, 2] }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            [[0, 0, 2], [1, 1], [3, 4, 4, 4, 4]][vertex]
+        }
+        func source(of edge: Int) -> Int? { [0, 1, 0, 2, 2][edge] }
+        func destination(of edge: Int) -> Int? { [1, 0, 2, 0, 2][edge] }
+        func edgeIdentity(of edge: Int) -> Int { edge / 2 }
+    }
+
+    @Test func bothDirectionsContributeButLoopsCountOncePerPair() throws {
+        func flow(_ circulation: Int, loopCapacity: Int = 6) -> MaximumFlowResult<Int, Int, Int> {
+            MaximumFlowResult(
+                flowValue: 6,
+                edgeFlows: [0: 6, 1: 0, 2: circulation, 3: circulation, 4: 0],
+                residualCapacities: [0: 0, 1: 6, 2: 3 - circulation, 3: 3 - circulation, 4: loopCapacity],
+                cutEdges: [0, 0],
+                sourceSideVertices: [0, 2],
+                sinkSideVertices: [1]
+            )
+        }
+        try flow(0).verify(in: Roads(), from: 0, to: 1, capacity: .uniform(3))
+        #expect(throws: VerificationError.invalidFlow) {
+            try flow(1).verify(in: Roads(), from: 0, to: 1, capacity: .uniform(3))
+        }
+        // A view that breaks pairs exposes independent directed arcs.
+        try flow(1, loopCapacity: 12).verify(in: Roads(exposesBothIncidences: false), from: 0, to: 1, capacity: .uniform(3))
+    }
+
+    @Test func cancellationStopsBeforeTheNextOccurrence() async {
+        let saved = saved
+        await Task {
+            let pipes = Rows()
+            var reads = 0
+            #expect(throws: CancellationError.self) {
+                try pipes.withTaskCancellation { graph in
+                    try saved.verify(
+                        in: graph,
+                        from: 0,
+                        to: 1,
+                        capacity: .edge { _ in
+                            reads += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return 3
+                        }
+                    )
+                }
+            }
+            #expect(reads == 1)
+            #expect(pipes.opened.last == 0)
+        }.value
+    }
+}
