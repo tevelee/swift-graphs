@@ -139,6 +139,7 @@ precondition(trains["B"] == "Park" && trains[from: "B", to: "A"] == nil)
 Choose the copy by the data you need to keep.
 
 - `KeyedGraph(copying: view)` keeps both stored values, including optional values.
+- `KeyedGraph(view, vertexValue: name, weight: .unit)` computes both values. See <doc:PropertiesAndPropertyMaps#Plan-a-route-while-editing-the-street-map> for a copy you can share across tasks.
 - `WeightedGraph(view)` keeps edge values only. Use `WeightedGraph(view, weight: .unit)` to assign a cost to each edge instead.
 - `InlineGraph(view)` keeps only the structure.
 

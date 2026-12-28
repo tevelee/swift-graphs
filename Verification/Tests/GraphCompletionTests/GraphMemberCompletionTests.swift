@@ -19,11 +19,11 @@ struct GraphMemberCompletionTests {
             costs(cost: CostDefinition<Graph, Value>) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             edgeMap(read: (G.EdgeDescriptor) -> Value) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             vertexMap(read: (G.VertexDescriptor) -> Value) → ComputedPropertyMap<G.VertexDescriptor, Value>
-            withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
-            withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
+            withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
+            withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<Graph>) throws -> Result) throws → Result
-            withVertexProperty(compute: (G.VertexDescriptor, Graph) -> Sendable) → ComputedVertexPropertyGraph<Graph, VertexProperty>
-            withVertexProperty(for: VertexProperty.Type, compute: (G.VertexDescriptor, Graph) -> Sendable) → ComputedVertexPropertyGraph<Graph, VertexProperty>
+            withVertexProperty(compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
+            withVertexProperty(for: VertexProperty.Type, compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
             """
         }
     }
@@ -330,11 +330,11 @@ struct GraphMemberCompletionTests {
             weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : UniqueElements<Int>]
             weakNeighbors(of: Int) → UniqueElements<Int>
-            withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
-            withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
+            withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
+            withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<WeightedGraph<Int, UInt>>) throws -> Result) throws → Result
-            withVertexProperty(compute: (Int, WeightedGraph<Int, UInt>) -> Sendable) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
-            withVertexProperty(for: VertexProperty.Type, compute: (Int, WeightedGraph<Int, UInt>) -> Sendable) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
+            withVertexProperty(compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
+            withVertexProperty(for: VertexProperty.Type, compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
             """
         }
     }
@@ -344,32 +344,16 @@ struct GraphMemberCompletionTests {
             client("graph.search(fromAnyOf: [0, 1], using: .1️⃣)")
         } matches: {
             """
-            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
-            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → MultiSourceSearchAlgorithm
-            aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
-            aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → MultiSourceSearchAlgorithm
-            bellmanFord() → MultiSourceSearchAlgorithm
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
-            bfs() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            breadthFirst() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            dag() → MultiSourceSearchAlgorithm
-            dag(weight: CostDefinition<TopologicallyOrderedGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
-            depthFirst() → MultiSourceSearchAlgorithm
-            depthFirst(order: DepthFirstOrder<IncidenceGraph>) → MultiSourceSearchAlgorithm
-            dfs() → MultiSourceSearchAlgorithm
-            dfs(order: DepthFirstOrder<IncidenceGraph>) → MultiSourceSearchAlgorithm
-            dial(maximumEdgeWeight: Int) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            dijkstra() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            iterativelyDeepeningDFS() → MultiSourceSearchAlgorithm
-            iterativelyDeepeningDFS(maxDepth: Int?) → MultiSourceSearchAlgorithm
-            spfa() → MultiSourceSearchAlgorithm
-            spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
-            uniformCostSearch() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            zeroOneBFS() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
-            zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
+            bfs() → MultiSourceSearchAlgorithm
+            breadthFirst() → MultiSourceSearchAlgorithm
+            dial(maximumEdgeWeight: Int) → MultiSourceSearchAlgorithm
+            dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm
+            dijkstra() → MultiSourceSearchAlgorithm
+            dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → MultiSourceSearchAlgorithm
+            uniformCostSearch() → MultiSourceSearchAlgorithm
+            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → MultiSourceSearchAlgorithm
+            zeroOneBFS() → MultiSourceSearchAlgorithm
+            zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm
             """
         }
     }
@@ -496,12 +480,12 @@ struct GraphMemberCompletionTests {
             map(values: PropertyMap) → [Value]
             max(by: any PropertyMap<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit, Comparable>) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
             min(by: any PropertyMap<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit, Comparable>) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
-            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
-            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
-            observing(observation: AlgorithmObservation<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event>) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
-            observing(receiveEvent: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.SearchSequence>
+            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.SearchSequence>
+            observing(observation: AlgorithmObservation<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event>) → ObservedAlgorithm<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.SearchSequence>
+            observing(receiveEvent: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event) -> Void) → ObservedAlgorithm<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.SearchSequence>
             searchedGraph → KeyedGraph<Int, NoValue, UInt>
-            settledPaths() → SettledPaths<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            settledPaths() → SettledPaths<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.SearchSequence>
             sorted(by: PropertyMap) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]
             sum(of: PropertyMap) → AdditiveArithmetic
             withObservation(later: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>?, run: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>, AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>) throws -> Result) rethrows → Result

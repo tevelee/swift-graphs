@@ -10,7 +10,7 @@
     // A weighted search needs visits carrying the selected distance type.
     // Keep that diagnostic separate from the published EmptyCollection result.
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    public struct DisabledSearch<Graph: IncidenceGraph, Distance>: MultiSourceSearchAlgorithm
+    public struct DisabledSearch<Graph: IncidenceGraph, Distance>: MultiSourceSearchAlgorithm, SearchAlgorithm, ShortestDistancesAlgorithm
     where Graph.VertexDescriptor: Hashable {
         public typealias Visits = MultiSourceVisits<BreadthFirstSearchVisits<Graph>, Distance>
         public typealias Event = Visits.Event
@@ -82,6 +82,38 @@
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledSearch<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledSearch<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDistancesAlgorithm, Graph.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public static func dial<G: IncidenceGraph>(
+            maximumEdgeWeight: Int,
+            weight: CostDefinition<G, Int>
+        ) -> Self where Self == DisabledSearch<G, Int> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledSearch<G, Int>, G.Payload == Int { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func zeroOneBFS<G: IncidenceGraph>(
+            weight: CostDefinition<G, Int>
+        ) -> Self where Self == DisabledSearch<G, Int> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == DisabledSearch<G, Int>, G.Payload == Int { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledSearch<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>

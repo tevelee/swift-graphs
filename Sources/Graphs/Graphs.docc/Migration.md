@@ -4,6 +4,24 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Share selected values from an adjacency graph
+
+On Swift 6.2 and later, `VertexPropertyValues`, `EdgePropertyValues`,
+`AdjacencyList`, `AdjacencyMatrix` and `BipartiteAdjacencyList` no longer
+conform to `Sendable`. A generic property can carry a mutable reference across
+actors even when a graph copy has independent storage.
+
+If both tasks need the graph, give the reader a snapshot when it only needs
+topology. Replace `let input = graph` with `let input = graph.snapshot()` before
+starting the task. This requires sendable descriptors and copies outgoing
+incidences, including both directions of an undirected edge. When only the
+receiver needs the graph, Swift 6 can transfer a fresh graph once if the sender
+keeps no aliases to its mutable state.
+
+`GraphProperty` now accepts actor-local values on every compiler. Add
+`where P.Value: Sendable` to generic helpers that share a value from a property
+key `P`. See <doc:PropertiesAndPropertyMaps#Sharing-property-values-across-actors>.
+
 ### Choose an assignment objective
 
 Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
@@ -32,6 +50,14 @@ Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that
 ### Add edges by vertex label
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
+
+### Choose the search operations a strategy supports
+
+Keep calls such as `graph.search(fromAnyOf: starts, using: .bfs())`. A custom ``MultiSourceSearchAlgorithm`` now needs only `search(fromAnyOf:in:observation:)`. The graph uses that search to answer nearest-source distance and path queries too.
+
+If your strategy also handles a single source, list ``SearchAlgorithm`` for visits and ``ShortestDistancesAlgorithm`` for distance maps in its conformance list. Apply the same rule to generic constraints. For example, a helper that compares a single start with several starts can use `A: MultiSourceSearchAlgorithm & ShortestDistancesAlgorithm` when it reads only distances.
+
+For an observed strategy constrained only to `A: MultiSourceSearchAlgorithm`, use `A.Distance` and `A.SearchSequence` to name its associated types. On `ObservedAlgorithm<A>` these are `OriginDistance` and `OriginSearchSequence`. The single-source conformances keep their original names.
 
 ### Check distances from several sources
 
