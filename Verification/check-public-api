@@ -315,6 +315,7 @@ if CommandLine.arguments.last != "1" {
     check("weighted", weighted, ["dijkstra()", "dijkstra(weight: .value)", "uniformCostSearch()", "uniformCostSearch(weight: .value)"])
     print("typealias Binary = WeightedGraph<Int, Int>")
     check("stored", operations("Int", graph: "Binary"), ["dial(maximumEdgeWeight: 1)", "zeroOneBFS()"])
+    check("unsignedStored", integer, ["dial(maximumEdgeWeight: 1)", "zeroOneBFS()"])
     // Unapplied references still select the factory taking an explicit weight.
     print("let dijkstra = Dijkstra<G, UInt>.dijkstra")
     print("let uniform = UniformCostSearch<G, UInt>.uniformCostSearch")
@@ -493,6 +494,7 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
 ' '
 _ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 })
 _ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
@@ -519,6 +521,8 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
+        '_ = binary.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1))' \
+        '_ = binary.search(fromAnyOf: [0], using: .zeroOneBFS())' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \

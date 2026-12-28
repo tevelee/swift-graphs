@@ -51,6 +51,15 @@ struct SearchFactoryTests {
             ])
         }
 
+        @Test func unsignedBoundedWeights() async throws {
+            try await check("UInt", factories: [
+                ("dial(maximumEdgeWeight:)", "dial(maximumEdgeWeight: 1)"),
+                ("zeroOneBFS()", "zeroOneBFS()"),
+                ("dial(maximumEdgeWeight:weight:)", "dial(maximumEdgeWeight: 1, weight: .uniform(1))"),
+                ("zeroOneBFS(weight:)", "zeroOneBFS(weight: .uniform(1))"),
+            ])
+        }
+
         @Test func boundedWeights() async throws {
             try await check("Int", factories: [
                 ("dial(maximumEdgeWeight:)", "dial(maximumEdgeWeight: 1)"),

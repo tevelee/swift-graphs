@@ -38,6 +38,12 @@ If your custom strategy can stop early, pass an `isComplete` closure when constr
 
 Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.
 
+### Read small integer costs
+
+Keep your existing Dial and 0–1 BFS calls. Rebuild clients for the wider generic constraints on `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()`. Both can now read any stored `BinaryInteger` within the strategy’s cost range. Distances still use `Int`.
+
+For example, if each edge stores a `UInt8` cost of zero or one, replace `.zeroOneBFS(weight: .value { Int($0) })` with `.zeroOneBFS()`. Keep the explicit conversion if you also support 0.13.
+
 ### Share saved shortest-path labels
 
 Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths. Both getters now return a read-only ``SavedPathMap`` in place of `some PropertyMap`. Generic helpers can keep accepting `PropertyMap`. Rebuild clients that use the previous getter signatures.
