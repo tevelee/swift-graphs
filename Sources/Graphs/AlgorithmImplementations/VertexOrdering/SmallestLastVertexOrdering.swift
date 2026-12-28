@@ -13,14 +13,17 @@
     ///
     /// - Complexity: O((V + E) log(V + E)) time and O(V + E) space.
     public struct SmallestLastVertexOrdering<
-        Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
+        Graph: IncidenceGraph & VertexListGraph
     >: Sendable where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while smallest-last vertex ordering advances.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex was examined.
             case vertexExamined(Graph.VertexDescriptor)
             /// A vertex was removed with its current degree.
@@ -65,13 +68,8 @@
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
         public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
-            if Graph.self is any StoredIncidences.Type {
-                // Both directions are already stored. Calling the removal loop
-                // directly lets a client specialize it for the concrete graph.
-                return orderPreparedRows(in: graph, observation: observation)
-            }
-            // Counting a degree may consume the very row needed at removal.
-            return orderRows(in: graph.memoized(), observation: observation)
+            // Computing the initial degree may consume the row needed at removal.
+            orderGraph(graph, reusingRows: true, observation: observation)
         }
 
         @inlinable

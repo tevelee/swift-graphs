@@ -21,7 +21,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex was added.
             case vertexAdded(Vertex)
             /// A ring-lattice edge was created.

@@ -160,4 +160,34 @@ extension SettledPathMemoizationTests {
         }
         #expect(reads == 4)
     }
+
+    @Test(arguments: [nil, 1, 3] as [Int?])
+    func projectingACostRetriesTemporaryMisses(capacity: Int?) throws {
+        var inspect: (() -> Void)?
+        let roads = InlineGraph(edges: [(0, 1), (1, 2)]).indexingIncomingEdges()
+        let routes = roads.search(
+            from: 0,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                if vertex == 1 { inspect?() }
+            }
+        ).settledPaths()
+
+        var reads = 0
+        let hops = routes.pullback { (edge: SimpleEdge<Int>) in edge.destination }
+            .mapValues { $0 ?? 99 }
+            .observingReads { _, _ in reads += 1 }
+        let walk = roads.undirected()
+        let back = try #require(walk.outgoingEdges(of: 2).first { _ in true })
+        let projected = walk.costFromBase(.map(hops))
+        let costs = walk.costs(projected).memoized(capacity: capacity)
+        inspect = { [weak costs] in
+            #expect(costs?[back] == 99)
+        }
+
+        #expect(routes[2] == 2)
+        #expect(reads == 1)
+        #expect(costs[back] == 2)
+        #expect(costs[back] == 2)
+        #expect(reads == 2)
+    }
 }

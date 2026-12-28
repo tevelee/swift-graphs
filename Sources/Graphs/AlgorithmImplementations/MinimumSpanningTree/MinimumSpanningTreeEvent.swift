@@ -2,7 +2,10 @@
 #if hasAttribute(nonexhaustive)
     @nonexhaustive
 #endif
-public enum MinimumSpanningTreeEvent<Vertex, Edge, Weight> {
+public enum MinimumSpanningTreeEvent<Vertex, Edge, Weight>: HasEventCases {
+    /// The selectors shared by the minimum spanning tree and forest strategies.
+    public typealias Cases = MinimumSpanningTreeEventCases<Vertex, Edge, Weight>
+
     /// A vertex is about to be examined.
     case vertexExamined(Vertex)
     /// An edge is about to be examined.

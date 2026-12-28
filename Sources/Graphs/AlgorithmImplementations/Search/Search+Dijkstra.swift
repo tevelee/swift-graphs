@@ -1,9 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension SearchAlgorithm {
-        /// Creates a Dijkstra search algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Dijkstra search algorithm instance.
+        /// Visits vertices in order of nondecreasing cost. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
@@ -13,7 +10,9 @@
     }
 
     extension SearchAlgorithm where Self: ShortestDistancesAlgorithm {
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored weights such as `UInt`. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
@@ -49,7 +48,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex was removed from the priority queue for examination.
             case vertexExamined(Vertex)
             /// An outgoing edge was examined.

@@ -5,7 +5,13 @@
 #if hasAttribute(nonexhaustive)
     @nonexhaustive
 #endif
-public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
+public enum RouteSearchEvent<Vertex>: VertexExaminedEvent, HasEventCases {
+    /// Selectors shared by route searches and incremental repairs.
+    public enum Cases {
+        /// Selects each examination, including repeated visits.
+        public static var vertexExamined: AlgorithmEventCase<RouteSearchEvent, Vertex> { .vertexExamined }
+    }
+
     /// The search examined this vertex. A vertex may be examined more than once.
     case vertexExamined(Vertex)
 

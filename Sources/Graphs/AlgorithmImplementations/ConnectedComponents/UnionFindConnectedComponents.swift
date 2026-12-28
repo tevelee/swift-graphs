@@ -9,7 +9,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex is about to supply its outgoing edges.
             case vertexDiscovered(Vertex)
             /// An outgoing edge is about to join the components of its endpoints.

@@ -90,7 +90,21 @@ extension ObservedAlgorithm: OrbitAlgorithm where Base: OrbitAlgorithm {
 #if hasAttribute(nonexhaustive)
     @nonexhaustive
 #endif
-public enum OrbitEvent<Vertex>: VertexDiscoveredEvent {
+public enum OrbitEvent<Vertex>: VertexDiscoveredEvent, HasEventCases {
+    /// Selectors shared by the orbit strategies.
+    public enum Cases {
+        /// Selects distinct vertices in walk order.
+        public static var vertexDiscovered: AlgorithmEventCase<OrbitEvent, Vertex> { .vertexDiscovered }
+
+        /// Selects the start index and period of the first cycle.
+        public static var cycleDetected: AlgorithmEventCase<OrbitEvent, (start: Int, period: Int)> {
+            .init {
+                guard case .cycleDetected(let start, let period) = $0 else { return nil }
+                return (start, period)
+            }
+        }
+    }
+
     /// A distinct vertex was recorded in the result, in walk order.
     case vertexDiscovered(Vertex)
     /// The walk closed after its initial path and one full lap.

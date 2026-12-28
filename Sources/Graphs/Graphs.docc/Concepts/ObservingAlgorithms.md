@@ -82,24 +82,57 @@ of the two.
 
 ### Select a strategy-specific event
 
-Use the strategy’s `EventCases` when you need more detail than a shared
-selector provides. For example, with the Routing trait, `.vertexExamined`
-reports each stop as the timetable search settles it. The `settled` selector
-also gives you its earliest arrival time.
+Type `.cases().` inside `observing` to see the selectors for the current event
+stream. The strategy supplies the event type, even after you attach another
+observer. For example, with the Routing trait, `.vertexExamined` reports a
+stop. The timetable search’s `.cases().settled` reports both the stop and its
+earliest arrival time.
 
 ```swift
 import Graphs
 
-typealias Line = WeightedGraph<String, Int>
-let line = Line(edges: [("Pier", "Park", 4), ("Park", "Museum", 3)])
-let settled = TimeDependentDijkstra<Line, Int>.EventCases.settled
+let line = WeightedGraph<String, Int>(edges: [("Pier", "Park", 4), ("Park", "Museum", 3)])
 var arrivals: [String: Int] = [:]
 let trip = line.earliestArrival(
     from: "Pier", to: "Museum",
     using: .timeDependentDijkstra(departingAt: 10, arrival: { edge, time in time + line[edge] })
-        .observing(settled) { arrivals[$0.vertex] = $0.time }
+        .observing(.cases().settled) { arrivals[$0.vertex] = $0.time }
 )
 precondition(arrivals["Park"] == 14 && trip?.time == 17)
+```
+
+Use a shared selector such as `.vertexExamined` when a generic helper knows
+only that the event conforms to ``VertexExaminedEvent``. To save a selector
+without a strategy at the call site, use the full name, such as
+`TimeDependentDijkstra<WeightedGraph<String, Int>, Int>.EventCases.settled`.
+
+### Give a custom event its own menu
+
+Conform your event to ``HasEventCases``. Each static property on `Cases`
+returns an ``AlgorithmEventCase`` that extracts a payload or returns `nil`
+for other events. If your strategy already groups selectors in `EventCases`,
+write `typealias Cases = EventCases` inside the event.
+
+```swift
+import Graphs
+
+enum Delivery: HasEventCases {
+    case arrived(String)
+    case finished
+
+    enum Cases {
+        static var arrived: AlgorithmEventCase<Delivery, String> {
+            .init {
+                guard case .arrived(let stop) = $0 else { return nil }
+                return stop
+            }
+        }
+    }
+}
+
+func logStops<A: AlgorithmObserving>(_ strategy: A) -> ObservedAlgorithm<A> where A.Event == Delivery {
+    strategy.observing(.cases().arrived) { print($0) }
+}
 ```
 
 ### Forward events to another task

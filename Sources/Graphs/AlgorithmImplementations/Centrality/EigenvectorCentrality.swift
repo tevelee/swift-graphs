@@ -8,11 +8,12 @@
     /// This creates a recursive definition of importance.
     ///
     /// The algorithm uses power iteration to converge to the principal eigenvector of
-    /// the adjacency matrix. Vertices with no incoming edges (isolated vertices) have
-    /// an eigenvector centrality of 0.
+    /// the adjacency matrix. The first iteration caches incoming links. If the graph
+    /// only provides outgoing edges, it builds the incoming rows from one scan of
+    /// each listed vertex's outgoing edges. Subsequent iterations reuse the rows.
     ///
     /// - Complexity: O(k × (V + E)) where k is the number of iterations until convergence
-    public struct EigenvectorCentrality<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: CentralityAlgorithm
+    public struct EigenvectorCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// The maximum number of iterations.
         ///
@@ -59,6 +60,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
+            guard !graph.hasRunOut else { return .incomplete }
             var eigenvector = EigenvectorCentralityRun(on: graph, maxIterations: maxIterations, tolerance: tolerance)
             eigenvector.strength = strength
             return eigenvector.compute(observation: observation)
@@ -85,7 +87,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// An iteration is about to start. The first start precedes incoming link and strength reads.
             case iterationStarted(Int)
             /// An iteration completed with new values.
@@ -125,14 +130,31 @@
     extension EigenvectorCentrality.IterationSnapshot: Sendable where Graph.VertexDescriptor: Sendable {}
     extension EigenvectorCentrality.Event: Sendable where Graph.VertexDescriptor: Sendable {}
 
+    @usableFromInline
+    typealias EigenvectorRows = (rows: CentralityRows, weights: [Double], safeSteps: Int)
+
+    // Preserve native incoming rows even when the caller only requires outgoing edges.
+    @usableFromInline
+    protocol NativeEigenvectorInput {
+        func nativeRows() -> EigenvectorRows?
+    }
+
+    extension EigenvectorCentralityRun: NativeEigenvectorInput where Graph: BidirectionalGraph {
+        @inlinable
+        func nativeRows() -> EigenvectorRows? {
+            incomingRows(in: graph)
+        }
+    }
+
     /// One run of ``EigenvectorCentrality`` over a graph.
     @usableFromInline
-    struct EigenvectorCentralityRun<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
+    struct EigenvectorCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         @usableFromInline typealias IterationSnapshot = EigenvectorCentrality<Graph>.IterationSnapshot
         @usableFromInline typealias Event = EigenvectorCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph
+        @usableFromInline let index: DescriptorIndex<Graph.VertexDescriptor>
         @usableFromInline var strength: CostDefinition<Graph, Double>?
         @usableFromInline
         let maxIterations: Int
@@ -142,17 +164,25 @@
         @inlinable
         init(on graph: Graph, maxIterations: Int, tolerance: Double) {
             self.graph = graph
+            index = graph.vertexIndex()
             self.maxIterations = maxIterations
             self.tolerance = tolerance
         }
 
+        @inlinable
+        func incomingRows() -> EigenvectorRows? {
+            if let native = self as? any NativeEigenvectorInput { return native.nativeRows() }
+            // The listing can be single-pass. The index already has each vertex exactly once.
+            return incomingRows(in: graph.indexingIncomingEdges(from: index.descriptors))
+        }
+
         /// Cache positive incoming strengths once, keeping parallel incidences separate.
         @inlinable
-        func incomingRows(_ index: DescriptorIndex<Graph.VertexDescriptor>) -> (rows: CentralityRows, weights: [Double], safeSteps: Int)? {
+        func incomingRows(in input: some BidirectionalGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> EigenvectorRows? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
             guard let strength else {
-                return (CentralityRows(graph.reversed(), index: index), [], 1 - Double.leastNormalMagnitude.exponent)
+                return (CentralityRows(input.reversed(), index: index), [], 1 - Double.leastNormalMagnitude.exponent)
             }
             var offsets = [0]
             offsets.reserveCapacity(index.descriptors.count + 1)
@@ -162,7 +192,7 @@
             var largest = 0.0
             for vertex in index.descriptors {
                 guard !cancellation.hasRunOut else { return nil }
-                for edge in graph.incomingEdges(of: vertex) {
+                for edge in input.incomingEdges(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
                     guard let source = graph.source(of: edge) else { continue }
                     guard !cancellation.hasRunOut else { return nil }
@@ -204,13 +234,12 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return .incomplete }
-            let index = graph.vertexIndex()
             let vertices = index.descriptors
             guard !cancellation.hasRunOut else { return .incomplete }
             var scores = Array(repeating: 1.0, count: vertices.count)
             guard vertices.count > 1, maxIterations > 0 else { return index.centralityResult(scores, cancellation: cancellation) }
             observation?.receive(.iterationStarted(0))
-            guard let (rows, weights, safeSteps) = incomingRows(index), !cancellation.hasRunOut else { return .incomplete }
+            guard let (rows, weights, safeSteps) = incomingRows(), !cancellation.hasRunOut else { return .incomplete }
             var next = Array(repeating: 0.0, count: vertices.count)
             var power = EigenvectorIteration(safeSteps: safeSteps)
             for iteration in 0 ..< maxIterations {

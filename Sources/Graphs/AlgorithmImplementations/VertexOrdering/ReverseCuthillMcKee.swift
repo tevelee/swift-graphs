@@ -13,14 +13,17 @@
     ///
     /// - Complexity: O(V + E log D), where D is the largest number of neighbors of a vertex.
     public struct ReverseCuthillMcKee<
-        Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
+        Graph: IncidenceGraph & VertexListGraph
     >: Sendable where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while Reverse Cuthill-McKee ordering advances.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// Ordering of a connected component started from a vertex.
             case componentStarted(Graph.VertexDescriptor)
             /// A vertex was examined.
@@ -75,7 +78,7 @@
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
         public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
-            orderRows(in: graph, observation: observation)
+            orderGraph(graph, observation: observation)
         }
 
         @inlinable

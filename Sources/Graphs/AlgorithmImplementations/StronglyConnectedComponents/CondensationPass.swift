@@ -94,21 +94,16 @@
             _ graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]> {
-            let pass = CondensationPass(graph)
-            let result = KosarajuRun(on: pass).stronglyConnectedComponents(
-                observation: observation.map { downstream in
-                    .init { event in
-                        switch event {
-                            case .vertexDiscovered(let v): downstream.receive(.vertexDiscovered(v))
-                            case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
-                            case .vertexFinished(let v): downstream.receive(.vertexFinished(v))
-                            case .componentStarted(let v): downstream.receive(.componentStarted(v))
-                            case .componentFinished(let group): downstream.receive(.componentFinished(group))
-                        }
-                    }
-                }
-            )
-            return pass.collapse(result)
+            let run = KosarajuRun(on: graph)
+            func collect<Rows: IncidenceGraph & VertexListGraph>(_ rows: Rows) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]>
+            where Rows.VertexDescriptor == Graph.VertexDescriptor, Rows.EdgeDescriptor == Graph.EdgeDescriptor {
+                let pass = CondensationPass(rows)
+                let result = run.components(in: pass, observation: observation)
+                return pass.collapse(result)
+            }
+            // Choose the shared input before wrapping the graph to record quotient edges.
+            if run.sharesInput { return collect(graph.memoized()) }
+            return collect(graph)
         }
     }
 

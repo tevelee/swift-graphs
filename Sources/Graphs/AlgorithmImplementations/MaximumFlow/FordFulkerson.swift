@@ -1,11 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     /// Ford-Fulkerson algorithm for computing maximum flow.
     ///
-    /// This algorithm finds the maximum flow in a flow network by repeatedly finding
-    /// augmenting paths and increasing the flow along them until no more augmenting
-    /// paths exist.
+    /// The default breadth-first search uses the same shortest augmenting paths as Edmonds–Karp.
+    /// For integral capacities, `augmentingPaths(using: .dfs())` lets the search follow one branch at a time.
     ///
-    /// - Complexity: O(E * max_flow) where E is the number of edges
+    /// - Complexity: Each search takes O(V + E) time and space. Breadth-first search needs at most
+    ///   O(V × E) augmentations. Depth-first search needs at most F augmentations for a maximum
+    ///   flow of F units. Both policies finish with one unsuccessful search.
     public struct FordFulkerson<
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
@@ -83,7 +84,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A residual edge was examined.
             case edgeExamined(EdgeExamination)
             /// Flow augmentation along a path started.

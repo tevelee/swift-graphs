@@ -9,7 +9,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A phase started.
             case phaseStarted(Int)
             /// A vertex moved to another community. When a whole community joins another, each of its vertices moves.
@@ -97,7 +100,7 @@
 
     /// One run of ``Louvain`` over a graph.
     @usableFromInline
-    struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
+    struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph>
     where Graph.VertexDescriptor: Hashable {
         @usableFromInline typealias Vertex = Louvain<Graph>.Vertex
         @usableFromInline typealias Edge = Louvain<Graph>.Edge
