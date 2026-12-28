@@ -1099,7 +1099,11 @@ When writing a strategy, use `ArticulationPointsResult(in: graph, cutVertices: c
 
 Uses the **Optimization** trait.
 
-Both `minimumSpanningTree(weight:)` and `minimumSpanningForest(weight:)` use Kruskal. The tree query returns nil for empty or disconnected graphs. The forest query keeps all components. To process accepted edges as they become available, pass `.kruskal(weight:)` or `.prim(weight:)` to `spanningTreeEdges(using:)`. Kruskal sorts the edges on the first request. Prim yields each accepted edge before expanding its destination.
+Both `minimumSpanningTree(weight:)` and `minimumSpanningForest(weight:)` use Kruskal. The tree query returns nil for empty or disconnected graphs. The forest query keeps all components. To process one accepted edge at a time, use `spanningTreeEdges(using:)`. The work before the first edge depends on the strategy.
+
+- `.prim(weight:)` expands a root and yields each accepted edge before expanding its destination.
+- `.kruskal(weight:)` sorts the edges on the first request.
+- `.boruvka(weight:)` weighs the edges once. Each round scans those weights for the cheapest link out of each component, then yields one accepted edge per request.
 
 The built-in strategies solve the undirected problem, so an edge joins its endpoints whichever way it points. To follow the links of the result in both directions, call `undirected()` before solving. The forest spans every component, including isolated vertices. Both results preserve the original descriptors and total weight.
 

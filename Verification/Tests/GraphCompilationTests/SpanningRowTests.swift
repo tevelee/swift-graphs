@@ -6,11 +6,12 @@ import Testing
 #if FULL_COMPLETIONS
     @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
     struct SpanningRowTests {
-        @Test func supplyVerticesOnce() async throws {
+        @Test(arguments: ["minimumSpanningForest", "spanningTreeEdges"])
+        func supplyVerticesOnce(query: String) async throws {
             let client = """
                 import Graphs
                 func plan<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ graph: G) where G.VertexDescriptor: Hashable, G.Payload == Int {
-                    _ = graph.minimumSpanningForest(using: .1️⃣)
+                    _ = graph.\(query)(using: .1️⃣)
                 }
                 """
             let choices = try completions(in: client)

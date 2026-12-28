@@ -53,39 +53,76 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MinimumSpanningForest<Graph, Weight> {
-            let cancellation = GraphCancellation(Graph.self)
-            var components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
-
-            var mstEdges: [Edge] = []
+            var selection = Selection(self, graph: graph, observation: observation)
+            var edges: [Edge] = []
             var total = RelaxationDistance<Weight>.zero
-
-            var reverseRows: [Vertex: [Edge]]?
-            let allEdges = components.weightedEdges(in: graph, weight: edgeWeight, reverseRows: &reverseRows) {
-                observation?.receive(.edgeExamined($0))
+            while let edge = selection.next(accumulating: { total += RelaxationDistance($0) }) {
+                edges.append(edge)
             }
-            var iteration = 0
+            return MinimumSpanningForest(
+                unchecked: graph,
+                vertices: selection.components.vertices,
+                edges: edges,
+                total: total,
+                reverseRows: selection.reverseRows
+            )
+        }
 
-            // Two components can choose the same edge, and a later round finds each rejected edge again.
-            // Observers hear about every edge once.
-            var isUndecided = observation == nil ? [] : [Bool](repeating: true, count: allEdges.count)
-            func skip(_ index: Int) {
+        @usableFromInline struct Selection {
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+            @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
+            @usableFromInline var components: DisjointSets<Vertex>
+            @usableFromInline var reverseRows: [Vertex: [Edge]]?
+            @usableFromInline let edges: [(edge: Edge, source: Int, destination: Int, weight: Weight)]
+            @usableFromInline var isUndecided: [Bool]
+            @usableFromInline var candidates = [Int]().makeIterator()
+            @usableFromInline var previousCount = 0
+            @usableFromInline var iteration = 0
+
+            @inlinable init(_ strategy: Boruvka, graph: Graph, observation: AlgorithmObservation<Event>?) {
+                self.observation = observation
+                tieBreak = strategy.tieBreak
+                components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
+                edges = components.weightedEdges(in: graph, weight: strategy.edgeWeight, reverseRows: &reverseRows) {
+                    observation?.receive(.edgeExamined($0))
+                }
+                isUndecided = observation == nil ? [] : [Bool](repeating: true, count: edges.count)
+            }
+
+            // Two components can choose the same edge. Report its fate just once across all rounds.
+            @inlinable mutating func skip(_ index: Int) {
                 guard let observation, isUndecided[index] else { return }
                 isUndecided[index] = false
-                observation.receive(.edgeSkipped(allEdges[index].edge, reason: "Vertices already in same component"))
+                observation.receive(.edgeSkipped(edges[index].edge, reason: "Vertices already in same component"))
             }
 
-            rounds: while components.componentCount > 1 && !allEdges.isEmpty && !cancellation.hasRunOut {
-                var cheapest = [Int?](repeating: nil, count: components.vertices.count)
-                func prefers(_ index: Int, over current: Int?) -> Bool {
-                    guard let current else { return true }
-                    let a = allEdges[index]
-                    let b = allEdges[current]
-                    return cancellation.prefersSpanningEdge(a.edge, weight: a.weight, over: b.edge, weight: b.weight, breakingTiesBy: tieBreak)
+            @inlinable func prefers(_ index: Int, over current: Int) -> Bool {
+                guard current >= 0 else { return true }
+                let a = edges[index]
+                let b = edges[current]
+                return cancellation.prefersSpanningEdge(a.edge, weight: a.weight, over: b.edge, weight: b.weight, breakingTiesBy: tieBreak)
+            }
+
+            // Freeze the choices for the entire round before joining any components.
+            @inlinable mutating func beginRound() {
+                previousCount = components.componentCount
+                // Roots stay fixed during the scan. Cache them when links outnumber
+                // vertices, but avoid walking every isolate in a sparse forest.
+                var roots: [Int] = []
+                if edges.count > components.vertices.count {
+                    roots.reserveCapacity(components.vertices.count)
+                    for vertex in components.vertices.indices {
+                        guard !cancellation.hasRunOut else { return }
+                        roots.append(components.forest.root(of: vertex))
+                    }
                 }
-                for (index, item) in allEdges.enumerated() {
-                    guard !cancellation.hasRunOut else { break rounds }
-                    let source = components.forest.root(of: item.source)
-                    let destination = components.forest.root(of: item.destination)
+                // A negative index marks a component without a crossing edge.
+                var cheapest = [Int](repeating: -1, count: components.vertices.count)
+                for (index, item) in edges.enumerated() {
+                    guard !cancellation.hasRunOut else { return }
+                    let source = roots.isEmpty ? components.forest.root(of: item.source) : roots[item.source]
+                    let destination = roots.isEmpty ? components.forest.root(of: item.destination) : roots[item.destination]
                     guard source != destination else {
                         skip(index)
                         continue
@@ -93,42 +130,62 @@
                     if prefers(index, over: cheapest[source]) {
                         cheapest[source] = index
                     }
-                    guard !cancellation.hasRunOut else { break rounds }
+                    guard !cancellation.hasRunOut else { return }
                     if prefers(index, over: cheapest[destination]) {
                         cheapest[destination] = index
                     }
                 }
+                candidates = cheapest.makeIterator()
+            }
 
-                let previousCount = components.componentCount
-                for case let index? in cheapest {
-                    guard !cancellation.hasRunOut else { break rounds }
-                    let item = allEdges[index]
-                    let source = components.forest.root(of: item.source)
-                    let destination = components.forest.root(of: item.destination)
-                    guard source != destination else {
-                        skip(index)
-                        continue
+            @inlinable mutating func next(accumulating addWeight: (Weight) -> Void) -> Edge? {
+                while !cancellation.hasRunOut {
+                    while let index = candidates.next() {
+                        guard index >= 0 else { continue }
+                        guard !cancellation.hasRunOut else { return nil }
+                        let item = edges[index]
+                        let source = components.forest.root(of: item.source)
+                        let destination = components.forest.root(of: item.destination)
+                        guard source != destination else {
+                            skip(index)
+                            continue
+                        }
+                        if observation != nil { isUndecided[index] = false }
+                        components.forest.joinRoots(source, destination)
+                        addWeight(item.weight)
+                        guard !cancellation.hasRunOut else { return nil }
+                        observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                        guard !cancellation.hasRunOut else { return nil }
+                        observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
+                        return cancellation.hasRunOut ? nil : item.edge
                     }
-                    if observation != nil { isUndecided[index] = false }
-                    components.forest.joinRoots(source, destination)
-                    mstEdges.append(item.edge)
-                    total += RelaxationDistance(item.weight)
-                    guard !cancellation.hasRunOut else { break rounds }
-                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
-                    guard !cancellation.hasRunOut else { break rounds }
-                    observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
+                    guard !cancellation.hasRunOut else { return nil }
+                    if previousCount > 0 {
+                        observation?.receive(.componentMergeFinished(iteration))
+                        iteration += 1
+                        guard !cancellation.hasRunOut else { return nil }
+                        if components.componentCount == previousCount { break }
+                    }
+                    guard components.componentCount > 1, !edges.isEmpty else { break }
+                    beginRound()
                 }
-                guard !cancellation.hasRunOut else { break }
-                observation?.receive(.componentMergeFinished(iteration))
-                iteration += 1
-                if components.componentCount == previousCount { break }
+                for index in isUndecided.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    skip(index)
+                }
+                return nil
             }
-            for index in isUndecided.indices {
-                guard !cancellation.hasRunOut else { break }
-                skip(index)
-            }
+        }
+    }
 
-            return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, total: total, reverseRows: reverseRows)
+    extension Boruvka: SpanningTreeEdgesAlgorithm {
+        /// Weighs all edges on the first request. Each round finds the cheapest edge
+        /// for every component, then yields one accepted edge per request.
+        @inlinable public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+            AlgorithmResults { observation in
+                var selection = Selection(self, graph: graph, observation: observation)
+                return AnyIterator { selection.next(accumulating: { _ in }) }
+            }
         }
     }
 
