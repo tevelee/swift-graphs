@@ -12,13 +12,14 @@
             // in order, and only retain a raw edge while its callbacks are pending.
             var unopened: Base.OutgoingEdges?
             var iterator: Base.OutgoingEdges.Iterator?
+            var retained: AnyIterator<Base.EdgeDescriptor>?
             var pending: Base.EdgeDescriptor?
             var steps: [EdgeDescriptor] = []
             var exhausted = false
 
             func advance(_ cancellation: GraphCancellation) -> Bool {
                 guard !exhausted, !cancellation.hasRunOut else { return false }
-                if iterator == nil {
+                if iterator == nil, retained == nil {
                     let row = unopened ?? base.outgoingEdges(of: vertex.vertex)
                     if cancellation.hasRunOut {
                         // A single-pass provider can cancel while handing us its only
@@ -30,10 +31,15 @@
                         return false
                     }
                     unopened = nil
-                    iterator = row.makeIterator()
+                    // A checked public iterator discards the edge that interrupted
+                    // the task. Save it here so the next attempt can retry its step.
+                    retained = IncidencePrefix<Base.OutgoingEdges.Iterator>.retainedIterator(row)
+                    if retained == nil { iterator = row.makeIterator() }
                 }
                 while !cancellation.hasRunOut {
-                    guard let edge = pending ?? iterator?.next() else {
+                    guard let edge = pending ?? iterator?.next() ?? retained?.next() else {
+                        if retained != nil, cancellation.hasRunOut { return false }
+                        retained = nil
                         iterator = nil
                         if cancellation.hasRunOut {
                             // A checked input may itself have stopped mid-row.

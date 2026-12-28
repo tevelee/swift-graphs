@@ -293,7 +293,7 @@ isolated vertices. Kruskal, Borůvka and Prim without a start vertex support
 both queries. The default tree query runs the forest selection once and
 returns nil unless the graph has exactly one component.
 
-Both forms of Prim and Kruskal conform to ``SpanningTreeEdgesAlgorithm``.
+Kruskal, Borůvka and both forms of Prim conform to ``SpanningTreeEdgesAlgorithm``.
 Use `spanningTreeEdges(using:)` to consume one accepted edge at a time.
 
 ### Minimum Cut Algorithms

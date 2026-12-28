@@ -41,7 +41,7 @@ func graphSequences() {
         let roads = InlineGraph(edges: [(0, 1), (1, 2)])
         let rails = InlineGraph(edges: [("a", "b")])
 
-        let grid = roads.cartesianProduct(with: rails)
+        let grid = CartesianProductGraph(left: roads, right: rails)
         var corners = grid.vertices().makeIterator()
         let start = corners.next()!
         precondition(Array(grid.vertices()).count == 6 && Array(grid.edges()).count == 7)

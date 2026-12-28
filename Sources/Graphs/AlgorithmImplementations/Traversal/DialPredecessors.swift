@@ -35,31 +35,35 @@
     }
 
     extension AllShortestPathsAlgorithm {
-        /// Configures Dial before selecting `recordingAllPredecessors()`.
+        /// Assign each edge an `Int` cost in `0...maximumEdgeWeight`, for example `.value(\.minutes)`.
+        /// Append `.recordingAllPredecessors()` to keep tied routes.
         @inlinable
         public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Dial<G>
         where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored integers in `0...maximumEdgeWeight`. For labels or records, use `.dial(maximumEdgeWeight:weight:)`.
+        /// Append `.recordingAllPredecessors()` to keep tied routes.
         @_disfavoredOverload
         @inlinable
         public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Dial<G>
-        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
-            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable, G.Payload: BinaryInteger {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .integerValue)
         }
-        /// Configures a binary deque before selecting `recordingAllPredecessors()`.
+        /// Assign each edge an `Int` cost of zero or one, for example `.value { $0 == "toll" ? 1 : 0 }`.
+        /// Append `.recordingAllPredecessors()` to keep tied routes.
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Dial<G>
         where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable { .init(binaryWeight: weight) }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored integer zeros and ones. For labels or records, use `.zeroOneBFS(weight:)`.
+        /// Append `.recordingAllPredecessors()` to keep tied routes.
         @_disfavoredOverload
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Dial<G>
-        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
-            .init(binaryWeight: .value)
+        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable, G.Payload: BinaryInteger {
+            .init(binaryWeight: .integerValue)
         }
     }
 

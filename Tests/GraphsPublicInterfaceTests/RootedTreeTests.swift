@@ -26,6 +26,22 @@ struct RootedTreeTests {
         #expect(root.parent(of: 1) == nil)
     }
 
+    @Test func leafPredicateCanBePassedDirectlyToFilter() throws {
+        func leaves<G: RootedForest & BidirectionalGraph & VertexListGraph>(in forest: G) -> [G.VertexDescriptor] {
+            let isLeaf = forest.isLeaf
+            return forest.vertices().filter(isLeaf)
+        }
+
+        let chain = InlineGraph(edges: [(0, 1), (1, 2)])
+        let tree = try #require(chain.rooted(at: 0))
+        #expect(tree.vertices().filter(tree.isLeaf) == [2])
+        #expect(leaves(in: tree) == [2])
+        #expect(leaves(in: tree.filterVertices { $0 != 1 }) == [0, 2])
+
+        let unrooted = chain.indexingIncomingEdges()
+        #expect(unrooted.vertices().filter(unrooted.isLeaf) == [0, 2])
+    }
+
     @Test func bothSpellingsOfLeafAgreeInARootedTree() throws {
         // Generic code cannot see that the graph has a root.
         func leaves<G: BidirectionalGraph & VertexListGraph>(of graph: G) -> [Int] where G.VertexDescriptor == Int {

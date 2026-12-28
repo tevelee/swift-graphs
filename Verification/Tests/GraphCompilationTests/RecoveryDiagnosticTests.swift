@@ -59,6 +59,7 @@ struct RecoveryDiagnosticTests {
                 func run() {
                     let graph = WeightedGraph<Int, Int> { (0, 1, 2) }
                     _ = graph.shortestDistance(from: 0, to: 1, weight: .value)
+                    let _: Int? = graph.shortestDistance(fromAnyOf: [0], to: 1, weight: .value)
                 }
                 """
             } diagnostics: {
@@ -69,7 +70,11 @@ struct RecoveryDiagnosticTests {
                     _ = graph.shortestDistance(from: 0, to: 1, weight: .value)
                               ˄
                               ╰─ error: conformance of 'Int' to 'NonnegativeWeight' is unavailable: Weights of this type can be negative. \
-                If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'.
+                Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights.
+                    let _: Int? = graph.shortestDistance(fromAnyOf: [0], to: 1, weight: .value)
+                                        ˄
+                                        ╰─ error: conformance of 'Int' to 'NonnegativeWeight' is unavailable: Weights of this type can be negative. \
+                Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights.
                 }
                 """
             }
