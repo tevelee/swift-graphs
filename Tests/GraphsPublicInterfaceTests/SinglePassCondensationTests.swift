@@ -134,6 +134,43 @@
             try check(graph, result, groups: groups, reversed: false)
         }
 
+        @Test func bothPassesShareUndirectedInputs() {
+            let input = Input([(0, 1), (1, 2)])
+            let groups = input.undirected().stronglyConnectedComponents().components
+            #expect(groups == [[4], [3], [0, 1, 2]])
+            #expect(input.listings == 1)
+            #expect(input.opened.sorted() == Array(0 ..< 5))
+            #expect(input.reversedRows.sorted() == Array(0 ..< 5))
+        }
+
+        @Test func splitDirectionsKeepTheOriginalComponentsAndCrossingEdges() throws {
+            // The forward projection is the original directed graph. A transpose must
+            // recover the incoming rows even though the view already read both directions.
+            let expected = Input().stronglyConnectedComponents(using: .kosaraju()).components
+            let input = Input()
+            let view = input.undirected().filterEdges { !$0.flipped }
+            var completed: [[Int]] = []
+            var examined: [Int] = []
+            let result = view.condensation(
+                using: .kosaraju().observing { event in
+                    switch event {
+                        case .componentFinished(let group): completed.append(group)
+                        case .edgeExamined(let edge): examined.append(edge.base)
+                        default: break
+                    }
+                }
+            )
+            #expect(completed == expected)
+            #expect(result.vertices().compactMap { result[$0] } == expected)
+            #expect(result.edgeCount == 1)
+            let crossing = try #require(result.edges().first)
+            #expect(result[crossing].map(\.base) == [4, 3, 5])
+            #expect(examined.sorted() == (Array(input.links.indices) + Array(input.links.indices)).sorted())
+            #expect(input.listings == 1)
+            #expect(input.opened.sorted() == Array(0 ..< 5))
+            #expect(input.reversedRows.sorted() == Array(0 ..< 5))
+        }
+
         @Test func kosarajuKeepsBothPassesAndParallelEdges() throws {
             let graph = Input()
             var events: [String] = []

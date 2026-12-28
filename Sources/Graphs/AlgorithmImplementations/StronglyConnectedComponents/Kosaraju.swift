@@ -71,14 +71,26 @@
             self.graph = graph
         }
 
-        /// Finds strongly connected components in the graph.
-        ///
-        /// - Parameter observation: An optional observation of the algorithm's progress.
-        /// - Returns: The strongly connected components result.
+        // A transpose can read the very producers consumed by the first
+        // pass. Keep independent and repeatable rows on the direct path.
         @inlinable
-        func stronglyConnectedComponents(
-            observation: AlgorithmObservation<Event>? = nil
-        ) -> StronglyConnectedComponentsResult<Vertex> {
+        var sharesInput: Bool {
+            needsIncidenceCapture(Graph.self)
+                || (Graph.self is any ReversibleIncidenceRows.Type && !(Graph.self is any RepeatableIncidenceRows.Type))
+        }
+
+        @inlinable
+        func stronglyConnectedComponents(observation: AlgorithmObservation<Event>?) -> StronglyConnectedComponentsResult<Vertex> {
+            if sharesInput { return components(in: graph.memoized(), observation: observation) }
+            return components(in: graph, observation: observation)
+        }
+
+        // Keep the original event type when running on retained or recording rows.
+        @inlinable
+        func components<Rows: BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            observation: AlgorithmObservation<Event>?
+        ) -> StronglyConnectedComponentsResult<Vertex> where Rows.VertexDescriptor == Vertex, Rows.EdgeDescriptor == Edge {
             func passObservation<Pass: IncidenceGraph>(for _: Pass.Type) -> AlgorithmObservation<DepthFirstSearch<Pass>.Event>?
             where Pass.VertexDescriptor == Vertex, Pass.EdgeDescriptor == Edge {
                 observation.map { downstream in
@@ -93,12 +105,12 @@
                 }
             }
 
-            let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Graph.self))
+            let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Rows.self))
 
             let transpose = graph.reversed()
-            var secondPass = DepthFirstSearchVisits<ReversedGraphView<Graph>>.Forest(
+            var secondPass = DepthFirstSearchVisits<ReversedGraphView<Rows>>.Forest(
                 graph: transpose,
-                observation: passObservation(for: ReversedGraphView<Graph>.self)
+                observation: passObservation(for: ReversedGraphView<Rows>.self)
             )
             secondPass.reserveVisitCapacity(finishOrder.count)
             var components: [[Vertex]] = []
