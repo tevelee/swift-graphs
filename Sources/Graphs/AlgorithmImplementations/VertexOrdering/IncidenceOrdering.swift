@@ -40,7 +40,8 @@
             // Open the strategy before casting the method for runtimes without constrained existentials.
             typealias Run = (Graph, Bool, AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor]
             func open<Order: BidirectionalOrdering>(_ ordering: Order) -> Run? {
-                ordering.nativeOrder as? Run
+                // Swift 6.0 and 6.1 reject a direct cast between the opened and original associated types.
+                (ordering.nativeOrder as Any) as? Run
             }
             if let ordering = self as? any BidirectionalOrdering, let run = open(ordering) {
                 return run(graph, reusingRows, observation)
