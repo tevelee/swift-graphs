@@ -98,6 +98,35 @@ struct SinglePassRowRetryTests {
         #expect(line.opened == 1)
     }
 
+    @MainActor
+    @Test func aProviderCanCancelWhileReturningItsOnlyArray() async throws {
+        final class Line: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            var opened = 0
+
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                opened += 1
+                guard opened == 1 else { return [] }
+                withUnsafeCurrentTask { $0?.cancel() }
+                return [1, 2, 3]
+            }
+
+            func outDegree(of vertex: Int) -> Int { 3 }
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? { edge }
+        }
+
+        let line = Line()
+        let cached = try line.withTaskCancellation { $0.memoized() }
+        await Task { @MainActor in
+            #expect(cached.outgoingEdges(of: 0).isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(cached.outgoingEdges(of: 0) == [1, 2, 3])
+        #expect(line.opened == 1)
+    }
+
     enum Expiration: CaseIterable, Sendable { case disabled, eviction, invalidation, duringRead }
 
     @MainActor

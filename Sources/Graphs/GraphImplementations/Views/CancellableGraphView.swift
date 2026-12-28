@@ -256,9 +256,9 @@ private protocol CancellableReads {
 // own cancellation logic can instead return a partial computed result.
 extension CancellableGraphView.Elements: DirectRowInput {
     static var retainsCursor: Bool {
-        // Collections can hide a lazy reader behind type erasure. Only skip
-        // known repeatable storage and already materialized arrays.
-        Source.self != [Source.Element].self && !(Base.self is any RepeatableIncidenceRows.Type)
+        // A provider can hand out even an array just once. Only skip known
+        // repeatable storage and views with their own retry policy.
+        !(Base.self is any RepeatableIncidenceRows.Type)
             && !(Base.self is any CancellableReads.Type) && !GraphCancellation(Base.self).enabled
     }
 }
