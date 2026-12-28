@@ -26,6 +26,9 @@
 
         /// Creates a new lexicographic product graph from two factor graphs.
         ///
+        /// If either factor opts into task cancellation and construction starts
+        /// in a cancelled task, this view stays empty. Construct a new view to retry.
+        ///
         /// - Parameters:
         ///   - left: The first factor graph (G)
         ///   - right: The second factor graph (H)
@@ -83,12 +86,12 @@
         /// Returns a sequence of all vertices in the lexicographic product.
         @inlinable
         public func vertices() -> Vertices {
-            Vertices(leftVertices: Self.factorVertices(left), rightVertices: rightVertices)
+            Vertices(leftVertices: rightVertices.isEmpty ? [] : Self.factorVertices(left), rightVertices: rightVertices)
         }
 
         /// The total number of vertices, equal to |V(G)| × |V(H)|.
         @inlinable public var vertexCount: Int {
-            guard let leftCount = cancellation.readCount(left.vertexCount) else { return 0 }
+            guard !rightVertices.isEmpty, let leftCount = cancellation.readCount(left.vertexCount) else { return 0 }
             return leftCount * rightVertices.count
         }
     }
@@ -134,7 +137,7 @@
                 right = product.right
                 cancellation = product.cancellation
                 hAllVertices = product.rightVertices
-                leftOutgoing = cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
+                leftOutgoing = hAllVertices.isEmpty ? nil : cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 rightOutgoing = nil
             }
 
@@ -249,7 +252,8 @@
 
         /// The out-degree equals G.outDegree(u) × H.vertexCount + H.outDegree(v).
         @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-            cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
+            guard !rightVertices.isEmpty else { return 0 }
+            return cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
         }
     }
 
@@ -292,7 +296,7 @@
                 right = product.right
                 cancellation = product.cancellation
                 hAllVertices = product.rightVertices
-                leftIncoming = cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
+                leftIncoming = hAllVertices.isEmpty ? nil : cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 rightIncoming = nil
             }
 
@@ -399,7 +403,8 @@
 
         /// The in-degree equals G.inDegree(u) × H.vertexCount + H.inDegree(v).
         @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-            cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
+            guard !rightVertices.isEmpty else { return 0 }
+            return cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
         }
     }
 
@@ -477,7 +482,7 @@
         /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
         @inlinable public var edgeCount: Int {
             let hv = rightVertices.count
-            guard let ge = cancellation.productStepCount(left),
+            guard hv > 0, let ge = cancellation.productStepCount(left),
                 let gv = cancellation.readCount(left.vertexCount),
                 let he = cancellation.productStepCount(right)
             else { return 0 }
