@@ -2,6 +2,7 @@
     /// A rectangular grid whose cells are connected to their neighbors.
     @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
     public struct GridGraph: IncidenceGraph {
+        public typealias Directions = UniqueElements<GridDirection>
         public struct Vertex: Hashable {}
         public struct Edge: Hashable {}
         public typealias VertexDescriptor = Vertex

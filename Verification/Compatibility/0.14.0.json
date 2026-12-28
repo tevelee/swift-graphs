@@ -105,5 +105,39 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "storedCollections",
+    "traits": [
+      "full"
+    ],
+    "reason": "GridGraph.Directions gives grid moves a name at the point where a client declares, stores or passes a movement rule.",
+    "migration": "Keep .orthogonal, array literals and UniqueElements<GridDirection> arguments. GridGraph.Directions is a type alias for the same ordered collection.",
+    "edits": [
+      [
+        "GridGraph",
+        "init(width: Int, height: Int, allowedDirections: UniqueElements<GridDirection> = .orthogonal)",
+        "init(width: Int, height: Int, allowedDirections: GridGraph.Directions = .orthogonal)"
+      ],
+      [
+        "GridGraph",
+        "let allowedDirections: UniqueElements<GridDirection>",
+        "let allowedDirections: GridGraph.Directions"
+      ],
+      [
+        "GridGraph",
+        "static func cells<Rows>(in rows: Rows, allowedDirections: UniqueElements<GridDirection> = .orthogonal, where includeCell: @escaping (Rows.Element.Element) -> Bool) -> FilteredGraphView<GridGraph> where Rows : Sequence, Rows.Element : Sequence",
+        "static func cells<Rows>(in rows: Rows, allowedDirections: GridGraph.Directions = .orthogonal, where includeCell: @escaping (Rows.Element.Element) -> Bool) -> FilteredGraphView<GridGraph> where Rows : Sequence, Rows.Element : Sequence"
+      ],
+      [
+        "GridGraph",
+        "",
+        "typealias Directions = UniqueElements<GridDirection>"
+      ]
+    ],
+    "warnings": [
+      "constructor GridGraph.init(width:height:allowedDirections:) has parameter 2 type change from Graphs.UniqueElements<Graphs.GridDirection> to Graphs.GridGraph.Directions",
+      "func GridGraph.cells(in:allowedDirections:where:) has parameter 1 type change from Graphs.UniqueElements<Graphs.GridDirection> to Graphs.GridGraph.Directions"
+    ]
   }
 ]
