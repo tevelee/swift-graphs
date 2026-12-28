@@ -221,7 +221,7 @@ stop after expanding Center and Junction, the cost to Junction is final.
 Airport and Island both show `.infinite` because neither has a settled
 distance. Only a completed search can tell you that Island is unreachable.
 The bound result’s `tree()` returns `nil` for an incomplete search, and
-`allPairs()` discards the table if any row is incomplete.
+`allPairs.shortestPaths(repeating:)` discards the table if any row is incomplete.
 
 For costs alone, pass an empty property map by reference. With a budget of
 two expansions the search settles Center and Junction. The return value
@@ -280,7 +280,7 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
 | `shortestPathSequence(from:to:)` or `shortestPathSequence(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
-| `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
+| `allPairs.distanceRows(using:)` or `allPairs.shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
 | `components.weakSequence()` | One weak component | Index incoming edges and explore the first component |
 | `components.strongSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
@@ -329,7 +329,7 @@ it takes two trips to reach the Pier. No shuttle leaves the Pier.
 import Graphs
 
 let routes = InlineGraph(edges: [("Hub", "Pier"), ("Hub", "Park"), ("Park", "Hub")])
-let table = routes.shortestPathsForAllPairs(using: .bfs().allPairs())
+let table = routes.allPairs.shortestPaths(repeating: .bfs())
 let reach = table.eccentricities()
 
 precondition(reach.center == ["Hub"] && reach.radius == .finite(1))
@@ -369,7 +369,7 @@ precondition(direct?.vertices == ["Junction", "Airport"])
 precondition(connection?.vertices == ["Center", "Junction", "Airport"])
 ```
 
-Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
+Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `allPairs.shortestPaths(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
 
 ## Find a stop on the way
 

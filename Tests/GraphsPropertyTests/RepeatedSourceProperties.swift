@@ -29,12 +29,12 @@ struct RepeatedSourceProperties {
                 arcs: spec.arcs.map { Arc(source: $0.source, target: $0.target, weight: 1) }
             )
             let bfs = SinglePassGraph(unit)
-            check(bfs.shortestPathsForAllPairs(using: .bfs().allPairs()), in: bfs, expected: unit.hops)
+            check(bfs.allPairs.shortestPaths(using: .bfs().allPairs()), in: bfs, expected: unit.hops)
 
             #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                 let weighted = SinglePassGraph(spec)
                 let strategy = Dijkstra<SinglePassGraph, Nonnegative<Int>>(weight: .edge { Nonnegative(spec.arcs[$0].weight) })
-                check(weighted.shortestPathsForAllPairs(using: strategy.allPairs()), in: weighted, expected: spec.distances)
+                check(weighted.allPairs.shortestPaths(using: strategy.allPairs()), in: weighted, expected: spec.distances)
             #endif
         }
     }

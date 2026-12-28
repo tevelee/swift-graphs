@@ -98,7 +98,7 @@ struct SavedRouteLookupTests {
             let graph = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(root, end)])
             let single = graph.shortestPaths(from: root, using: .bfs())
             let saved = graph.shortestPaths(from: root, using: .bfs().recordingAllPredecessors())
-            let pairs = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
+            let pairs = graph.allPairs.shortestPaths(using: .bfs().allPairs())
             let view = try graph.withTaskCancellation { $0 }
             let routes = saved.paths(to: end, in: view)
             var reads = 0

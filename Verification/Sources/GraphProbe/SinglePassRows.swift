@@ -39,7 +39,7 @@ final class SinglePassRows: VertexListGraph, EdgeListGraph, IncidenceGraph {
     }
 
     private func distances(using strategy: some SingleSourceShortestPathAlgorithm<SinglePassRows, Int>) throws -> [[Int?]] {
-        let rows = shortestPathRows(using: strategy)
+        let rows = allPairs.shortestPathRows(using: strategy)
         guard listings == 0 else { throw Usage("eager vertex listing") }
         let results = Array(rows)
         guard listings == 1, results.map(\.source) == input.order else { throw Usage("incorrect source listing") }

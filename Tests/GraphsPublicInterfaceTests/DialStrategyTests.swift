@@ -64,7 +64,7 @@ import Testing
         #expect(distance == 2)
         #expect(seen == [0, 2, 1])
         #expect(graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 3, weight: .value))[4] == 8)
-        #expect(graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 3, weight: .value).allPairs()).distance(from: 0, to: 4) == .finite(8))
+        #expect(graph.allPairs.shortestPaths(using: .dial(maximumEdgeWeight: 3, weight: .value).allPairs()).distance(from: 0, to: 4) == .finite(8))
     }
 #endif
 

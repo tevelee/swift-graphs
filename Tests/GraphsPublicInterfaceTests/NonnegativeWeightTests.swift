@@ -88,7 +88,7 @@
         @Test func floydWarshallSkipsOverflowingCycles() {
             let graph = Self.network([("a", "b", 200), ("b", "a", 200)])
             let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
-            let distances = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            let distances = graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
             #expect(distances.distance(from: "a", to: "a") == .finite(0))
             #expect(distances.distance(from: "a", to: "b") == .finite(200))
             #expect(distances.distance(from: "b", to: "a") == .finite(200))
@@ -117,7 +117,7 @@
             let isolated = graph.shortestPaths(from: "x", using: .bellmanFord(weight: weight))
             #expect(!isolated.hasNegativeCycle)
             #expect(isolated.distance(to: "y") == .finite(.min))
-            #expect(graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distances.isEmpty)
+            #expect(graph.allPairs.shortestPaths(using: .johnson(weight: weight)).distances.isEmpty)
         }
 
         @Test func bellmanFordPreservesPredecessorsAcrossOutOfRangePrefixes() {
@@ -143,7 +143,7 @@
         func floydWarshallCombinesOutOfRangeSubpaths(_ sign: Int) {
             let graph = Self.network([("s", "a", sign * 100), ("a", "b", sign * 50), ("b", "t", -sign * 100)])
             let weight = CostDefinition<Network, Int8>.value { Int8($0) }
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            let result = graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
             #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
             #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
         }
@@ -152,7 +152,7 @@
         func johnsonRestoresDistancesAcrossOutOfRangePotentials(_ sign: Int) {
             let graph = Self.network([("s", "a", sign * 100), ("a", "b", sign * 50), ("b", "t", -sign * 100)])
             let weight = CostDefinition<Network, Int8>.value { Int8($0) }
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+            let result = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
             #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
             #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
         }
@@ -215,8 +215,8 @@
             ]
             for edges in examples {
                 let graph = Self.network(edges)
-                let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
-                let reference = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value { $0 }))
+                let result = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
+                let reference = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value { $0 }))
                 for source in graph.vertices() {
                     for target in graph.vertices() {
                         let expected = reference.distance(from: source, to: target)
@@ -235,9 +235,9 @@
 
         @Test func johnsonAcceptsNegativeWeights() {
             let graph = Self.network([("a", "b", 5), ("b", "c", -4), ("a", "c", 2)])
-            let distances = graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 }))
+            let distances = graph.allPairs.shortestPaths(using: .johnson(weight: .value { $0 }))
             #expect(distances.distance(from: "a", to: "c") == .finite(1))
-            #expect(graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 })).path(from: "a", to: "c", in: graph)?.vertices == ["a", "b", "c"])
+            #expect(graph.allPairs.shortestPaths(using: .johnson(weight: .value { $0 })).path(from: "a", to: "c", in: graph)?.vertices == ["a", "b", "c"])
         }
 
         /// These weights are not exact in binary. Adjusting them in another order gives some a value just below zero.
@@ -257,7 +257,7 @@
                         graph.addEdge(from: source, to: destination, value: Double(random(below: 90)) / 10 - 3)
                     }
                 }
-                let all = graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 }))
+                let all = graph.allPairs.shortestPaths(using: .johnson(weight: .value { $0 }))
                 let reference = graph.shortestPaths(from: 0, using: .bellmanFord(weight: .value { $0 }))
                 for vertex in 0 ..< 8 {
                     switch (all.distance(from: 0, to: vertex), reference.distance(to: vertex)) {

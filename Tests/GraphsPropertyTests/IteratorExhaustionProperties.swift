@@ -11,7 +11,7 @@ struct IteratorExhaustionProperties {
             let graph = try input.withTaskCancellation { $0 }
             let vertices = graph.filterVertices { $0.isMultiple(of: 2) }.vertices()
             try await check(vertices, count: spec.vertices.filter { $0.isMultiple(of: 2) }.count, context: "filter, \(spec.testDescription)")
-            try await check(graph.distanceRows(using: .bfs()), count: spec.vertices.count, context: "rows, \(spec.testDescription)")
+            try await check(graph.allPairs.distanceRows(using: .bfs()), count: spec.vertices.count, context: "rows, \(spec.testDescription)")
 
             for source in spec.vertices {
                 let reachable = spec.hops(from: source).compactMap { $0 }.count

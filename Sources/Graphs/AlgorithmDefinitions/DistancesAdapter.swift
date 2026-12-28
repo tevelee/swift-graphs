@@ -60,7 +60,7 @@ extension DistanceProjection: RowListingStrategy where Base: RowListingStrategy 
 
 extension SingleSourceShortestPathAlgorithm {
     /// Uses an existing single-source strategy with `shortestDistances(from:storingIn:using:)`.
-    /// When the strategy can read sources one at a time, `distanceRows(using:)`
+    /// When the strategy can read sources one at a time, `allPairs.distanceRows(using:)`
     /// keeps that behavior through the projection.
     @inlinable
     public func distancesOnly() -> DistanceProjection<Self> { .init(base: self) }

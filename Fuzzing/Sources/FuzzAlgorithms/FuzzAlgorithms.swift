@@ -35,8 +35,8 @@ private func exercise(_ input: GraphInput) {
     let dijkstra = graph.shortestDistances(from: s, using: .dijkstra(weight: .nonnegative(weight)))
     let bellman = graph.shortestPaths(from: s, using: .bellmanFord(weight: weight))
     let spfa = graph.shortestPaths(from: s, using: .spfa(weight: weight))
-    let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
-    let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+    let floyd = graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
+    let johnson = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
     let hierarchy = graph.contractionHierarchy(weight: .nonnegative(weight))
     for (index, v) in vertices.enumerated() {
         let expected = reference[index].map(Double.init)

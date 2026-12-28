@@ -135,7 +135,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPathsForAllPairs() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestPathsForAllPairs(using: .1️⃣)")
+            client("allPairs.shortestPaths(using: .1️⃣)")
         } matches: {
             """
             bellmanFord() → BellmanFord<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>

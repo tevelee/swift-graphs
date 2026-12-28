@@ -83,8 +83,8 @@ extension Fixture {
             case ("distance", "floydWarshall"), ("distance", "johnson"):
                 let result =
                     strategy == "johnson"
-                    ? graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
-                    : graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+                    ? graph.allPairs.shortestPaths(using: .johnson(weight: weight))
+                    : graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
                 return vertices.map { a in
                     vertices.map { b -> DistanceAndPath in
                         let cost: Double? = if case .finite(let d) = result.distance(from: a, to: b) { d } else { nil }

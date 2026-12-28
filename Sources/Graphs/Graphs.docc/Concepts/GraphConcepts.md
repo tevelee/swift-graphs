@@ -537,6 +537,11 @@ For connected components, `graph.components.` offers `weak(using:)` and
 domain. With ``VertexListGraph`` and Connectivity, you can also call `weak()`
 or `strong()` and stream groups with `weakSequence()` or `strongSequence()`.
 
+A vertex list also makes `graph.allPairs` available. Use
+`shortestPaths(repeating: .bfs())` there to save a table of hop counts and
+predecessors. For just the costs, `distanceRows(using: .bfs())` starts each
+search as you request the next source.
+
 Even with all traits enabled, `distanceMetrics` needs a list of vertices
 to account for unreachable stops. Add ``VertexListGraph`` when you need
 that information. For `flow(from:to:)`, the network must also list its

@@ -704,5 +704,101 @@
       "func IncidenceGraph.stronglyConnectedComponents() has been removed",
       "func IncidenceGraph.weakComponentSequence() has been removed"
     ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Selecting all listed sources puts a complete table alongside the two streaming row formats. A single-source strategy can be repeated directly.",
+    "migration": "Use graph.allPairs.shortestPaths(using: algorithm) for an all-pairs algorithm or shortestPaths(repeating: search) for a single-source search. Call distanceRows(using:) and shortestPathRows(using:) on graph.allPairs.",
+    "edits": [
+      [
+        "AllPairsQueries",
+        "",
+        "extension AllPairsQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "extension AllPairsQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Base.VertexDescriptor, D>>\n"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPathRows<W>(using strategy: some SingleSourceShortestPathAlgorithm) -> some Sequence<SingleSourceShortestPaths<(some SingleSourceShortestPathAlgorithm).Graph.VertexDescriptor, (some SingleSourceShortestPathAlgorithm).Graph.EdgeDescriptor, W>>\n"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPaths<Weight>(repeating strategy: some SingleSourceShortestPathAlgorithm) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPaths<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct AllPairsQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var allPairs: AllPairsQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathRows<W>(using strategy: some SingleSourceShortestPathAlgorithm) -> some Sequence<SingleSourceShortestPaths<(some SingleSourceShortestPathAlgorithm).Graph.VertexDescriptor, (some SingleSourceShortestPathAlgorithm).Graph.EdgeDescriptor, W>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.distanceRows(using:) has been removed",
+      "func IncidenceGraph.shortestPathRows(using:) has been removed",
+      "func IncidenceGraph.shortestPathsForAllPairs(using:) has been removed"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The Pathfinding weight shortcut builds the same table as the explicit Floyd-Warshall strategy on the all-pairs query.",
+    "migration": "Use graph.allPairs.shortestPaths(weight: cost).",
+    "edits": [
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPaths<Weight>(weight: CostDefinition<Base, Weight>) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> where Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(weight: CostDefinition<Self, Weight>) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathsForAllPairs(weight:) has been removed"
+    ]
   }
 ]

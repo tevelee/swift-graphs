@@ -492,8 +492,8 @@ struct ExhaustiveRepresentationChecks {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "distances") { spec in
                 let built = Built(spec)
                 let expected = spec.vertices.map { spec.distances(from: $0).map { $0.map(Double.init) } }
-                let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
-                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
+                let floyd = built.graph.allPairs.shortestPaths(using: .floydWarshall(weight: built.weight))
+                let johnson = built.graph.allPairs.shortestPaths(using: .johnson(weight: built.weight))
                 for s in spec.vertices {
                     let source = built.vertices[s]
                     let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))

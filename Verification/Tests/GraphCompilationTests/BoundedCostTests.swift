@@ -12,7 +12,7 @@ import Testing
             "shortestDistances(from: 0, ",
             "shortestPaths(from: 0, ",
             "allShortestPaths(from: 0, to: 1, ",
-            "shortestPathsForAllPairs(",
+            "allPairs.shortestPaths(",
             "search(from: 0, ",
             "fromAnyOf([0]).search(",
         ])
@@ -31,7 +31,7 @@ import Testing
             let adapter =
                 query.hasPrefix("allShortestPaths")
                 ? ".recordingAllPredecessors()"
-                : query.hasPrefix("shortestPathsForAllPairs") ? ".allPairs()" : ""
+                : query.hasPrefix("allPairs.shortestPaths") ? ".allPairs()" : ""
 
             for (name, call) in [
                 ("zeroOneBFS(weight:)", #"zeroOneBFS(weight: .value { $0.kind == "toll" ? 1 : 0 })"#),

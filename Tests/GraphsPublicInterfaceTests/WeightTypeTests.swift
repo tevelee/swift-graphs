@@ -31,11 +31,11 @@
             #expect(graph.shortestPath(from: "a", to: "d", using: .bellmanFord(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
             #expect(graph.shortestPaths(from: "a", using: .spfa(weight: weight)).path(to: "d", in: graph)?.vertices == best, sourceLocation: sourceLocation)
             #expect(
-                graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
+                graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
                 sourceLocation: sourceLocation
             )
             #expect(
-                graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
+                graph.allPairs.shortestPaths(using: .johnson(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
                 sourceLocation: sourceLocation
             )
             #expect(
@@ -57,7 +57,7 @@
                 sourceLocation: sourceLocation
             )
 
-            let distances = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+            let distances = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
             #expect(distances.distance(from: "a", to: "d") == .finite(convert(5)), sourceLocation: sourceLocation)
             let order = graph.search(from: "a", using: .uniformCostSearch(weight: .nonnegative(weight))).map(\.currentVertex)
             #expect(order == ["a", "b", "c", "d"], sourceLocation: sourceLocation)

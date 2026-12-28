@@ -265,7 +265,7 @@
                         default: break
                     }
                 }
-            _ = graph.shortestPathsForAllPairs(using: algorithm)
+            _ = graph.allPairs.shortestPaths(using: algorithm)
 
             #expect(examined1 >= 1)  // each vertex examined as intermediate
             #expect(examined2 >= 1)

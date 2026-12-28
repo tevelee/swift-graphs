@@ -7,7 +7,7 @@ struct RepeatedDistanceListingTests {
             vertex < 2 ? [vertex + 1] : []
         }.withVertices([2, 0, 1, 0, 3, 2])
         let paths = graph.shortestPaths(from: 0, using: .bfs())
-        let row = try #require(graph.shortestPathRows(using: .bfs()).first { $0.source == 0 })
+        let row = try #require(graph.allPairs.shortestPathRows(using: .bfs()).first { $0.source == 0 })
         for saved in [paths, row] {
             #expect(saved.isComplete)
             #expect(saved.distances == [0: .finite(0), 1: .finite(1), 2: .finite(2), 3: .infinite])
@@ -29,8 +29,8 @@ struct RepeatedDistanceListingTests {
             }.withVertices([2, 0, 1, 0, 3, 2])
             let table =
                 johnson
-                ? graph.shortestPathsForAllPairs(using: .johnson(weight: .uniform(1)))
-                : graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .uniform(1)))
+                ? graph.allPairs.shortestPaths(using: .johnson(weight: .uniform(1)))
+                : graph.allPairs.shortestPaths(using: .floydWarshall(weight: .uniform(1)))
             #expect(opened == [2, 0, 1, 3])
             #expect(table.distances.count == 4)
             for source in 0 ... 3 {

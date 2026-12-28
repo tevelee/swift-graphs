@@ -7,7 +7,7 @@ struct AllPairsEccentricityTests {
     @Test func aSavedTableNeedsNoFurtherSearch() {
         let routes = InlineGraph<Int?, SimpleEdge<Int?>>(edges: [(nil, 1), (1, 2)])
         var examined = 0
-        let table = routes.shortestPathsForAllPairs(using: .bfs().allPairs().observing(.vertexExamined) { _ in examined += 1 })
+        let table = routes.allPairs.shortestPaths(using: .bfs().allPairs().observing(.vertexExamined) { _ in examined += 1 })
         let before = examined
         let reach: Eccentricities<Int?, Int> = table.eccentricities()
         #expect(reach.isComplete)
@@ -25,7 +25,7 @@ struct AllPairsEccentricityTests {
         let empty = Table(status: .complete).eccentricities()
         #expect(empty.isComplete && empty.radius == nil && empty.diameter == nil)
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-        let partial = graph.shortestPathsForAllPairs(using: .bfs().stoppingAfterExpanding(1).allPairs())
+        let partial = graph.allPairs.shortestPaths(using: .bfs().stoppingAfterExpanding(1).allPairs())
         #expect(!partial.eccentricities().isComplete)
         #expect(!Table(status: .negativeCycle).eccentricities().isComplete)
     }
@@ -47,9 +47,9 @@ struct AllPairsEccentricityTests {
         @Test func signedCostsIncludeTheZeroLengthTrip() {
             let graph = WeightedGraph<Int, Int>(edges: [(0, 1, -3), (1, 0, 4)])
             for table in [
-                graph.shortestPathsForAllPairs(using: .johnson(weight: .value)),
-                graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value)),
-                graph.shortestPathsForAllPairs(using: .bellmanFord(weight: .value).allPairs()),
+                graph.allPairs.shortestPaths(using: .johnson(weight: .value)),
+                graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value)),
+                graph.allPairs.shortestPaths(using: .bellmanFord(weight: .value).allPairs()),
             ] {
                 let reach = table.eccentricities()
                 #expect(reach.values == [0: .finite(0), 1: .finite(4)])
@@ -63,7 +63,7 @@ struct AllPairsEccentricityTests {
             for mask in 0 ..< 64 {
                 let links = edges.indices.filter { mask & (1 << $0) != 0 }.map { edges[$0] }
                 let graph = InlineGraph(vertices: [0, 1, 2], edges: links)
-                let saved = graph.shortestPathsForAllPairs(using: .bfs().allPairs()).eccentricities()
+                let saved = graph.allPairs.shortestPaths(using: .bfs().allPairs()).eccentricities()
                 let fresh = graph.distanceMetrics.eccentricities(using: .bfs())
                 #expect(saved.isComplete && saved.values == fresh.values, "Edges: \(links)")
             }

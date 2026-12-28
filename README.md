@@ -410,8 +410,9 @@ Suppose a toll costs one cent per mile with a 150-cent credit on each leg. The 1
 let tolls = CostDefinition<Network, Int>.value { Int($0) - 150 }
 let cheapest = roads.shortestPath(from: "SF", to: "Denver", using: .bellmanFord(weight: tolls))
 let prices = roads.shortestPaths(from: "SF", using: .spfa(weight: tolls))
-let sparse = roads.shortestPathsForAllPairs(using: .johnson(weight: tolls))
-let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
+let pairs = roads.allPairs
+let sparse = pairs.shortestPaths(using: .johnson(weight: tolls))
+let dense = pairs.shortestPaths(using: .floydWarshall(weight: tolls))
 print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 ```
 

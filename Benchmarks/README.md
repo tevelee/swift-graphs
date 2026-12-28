@@ -1120,6 +1120,10 @@ rounded up.
 
 ### Building all-pairs tables with repeated BFS
 
+`graph.allPairs.shortestPaths(repeating: .bfs())` builds the complete table.
+For consumers that stop early, the `Results/Rows` and `Results/PathRows` cases
+measure `distanceRows(using:)` and `shortestPathRows(using:)` on the same query.
+
 ```sh
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'AllPairs/RepeatedBFS/.*'
 ```

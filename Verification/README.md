@@ -4,6 +4,10 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
+[All-pairs calls](Tests/GraphCompilationTests/StrategyDiagnosticTests.swift)
+distinguish a table algorithm passed to `using:` from a single-source strategy
+passed to `repeating:`. The positive and negative examples use the same search.
+
 [Component queries](Tests/GraphCompletionTests/ComponentCompletionTests.swift) check that
 `graph.components` offers only operations supported by the graph and enabled traits.
 The [dispatch tests](../Tests/GraphsPublicInterfaceTests/ComponentDispatchTests.swift)

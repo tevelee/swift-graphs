@@ -738,11 +738,14 @@
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight.Distance> { disabledTrait() }
+    }
 
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension AllPairsQueries {
         @_alwaysEmitIntoClient
-        public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
-            weight: CostDefinition<Self, Weight>
-        ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
+        public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Base, Weight>
+        ) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")

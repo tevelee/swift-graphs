@@ -30,9 +30,9 @@
         }
 
         @Test func laterSourcesSeeTheSameEdges() {
-            let table = Line().shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(1)).allPairs())
+            let table = Line().allPairs.shortestPaths(repeating: .bellmanFord(weight: .uniform(1)))
             #expect(table.distance(from: 1, to: 0) == .finite(1))
-            let rows = Array(Line().undirected().shortestPathRows(using: .bellmanFord(weight: .uniform(1))))
+            let rows = Array(Line().undirected().allPairs.shortestPathRows(using: .bellmanFord(weight: .uniform(1))))
             #expect(rows.first?.distance(to: 1) == .finite(1))
             #expect(rows.last?.distance(to: 0) == .finite(1))
         }
@@ -45,7 +45,7 @@
                 orientations.append(edge.flipped)
                 return edge.flipped ? 3 : 1
             }
-            let rows = Array(line.undirected().shortestPathRows(using: .bellmanFord(weight: weight)))
+            let rows = Array(line.undirected().allPairs.shortestPathRows(using: .bellmanFord(weight: weight)))
             #expect(rows.map(\.source) == line.vertexList)
             #expect(rows.map { $0.distance(to: 1) } == [.finite(3), .finite(0), .finite(3), .infinite])
             #expect(rows[1].distance(to: 0) == .finite(1))
@@ -56,7 +56,7 @@
         @Test func laterNegativeCycleInvalidatesTheTable() {
             let graph = Line()
             graph.target = 1
-            let table = graph.shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(-1)).allPairs())
+            let table = graph.allPairs.shortestPaths(repeating: .bellmanFord(weight: .uniform(-1)))
             #expect(table.distances.isEmpty && table.predecessors.isEmpty)
         }
 
@@ -65,7 +65,7 @@
                 let graph = Line()
                 graph.cancelAtSource = true
                 _ = try? graph.withTaskCancellation { view in
-                    let table = view.shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(1)).allPairs())
+                    let table = view.allPairs.shortestPaths(repeating: .bellmanFord(weight: .uniform(1)))
                     #expect(table.distances.isEmpty)
                 }
                 #expect(Task.isCancelled && graph.destinations == 0)
