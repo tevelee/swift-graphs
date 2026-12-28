@@ -171,6 +171,53 @@
             #expect(input.reversedRows.sorted() == Array(0 ..< 5))
         }
 
+        private struct Outgoing: IncidenceGraph, VertexListGraph {
+            let input: Input
+            var vertexCount: Int { input.vertexCount }
+            func vertices() -> AnyIterator<Int> { input.vertices() }
+            func outgoingEdges(of vertex: Int) -> AnyIterator<Int> { input.outgoingEdges(of: vertex) }
+            func outDegree(of vertex: Int) -> Int { input.outDegree(of: vertex) }
+            func source(of edge: Int) -> Int? { input.source(of: edge) }
+            func destination(of edge: Int) -> Int? { input.destination(of: edge) }
+        }
+
+        @Test func kosarajuBuildsMissingRowsDuringTheFirstPass() throws {
+            let input = Input()
+            var events: [String] = []
+            let algorithm = Kosaraju<Outgoing>().observing { events.append(String(describing: $0)) }
+            let groups = Outgoing(input: input).stronglyConnectedComponents(using: algorithm).components
+            #expect(groups == [[4], [0, 1, 2], [3]])
+            #expect(input.listings == 1)
+            #expect(input.opened.sorted() == Array(0 ..< 5))
+            #expect(input.destinations.sorted() == Array(input.links.indices))
+            let expected = events
+            events.removeAll()
+            let other = Input()
+            let result = Outgoing(input: other).condensation(using: algorithm)
+            #expect(events == expected)
+            try check(other, result, groups: groups, reversed: false)
+        }
+
+        @Test func kosarajuKeepsNativeIncomingOrderEvenThroughAGenericQuery() {
+            func groups<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> [[Int]] where G.VertexDescriptor == Int {
+                graph.stronglyConnectedComponents(using: .kosaraju()).components
+            }
+            // The input lists 2 → 0 before 1 → 0. Forward DFS encounters 1 → 0 first.
+            let links = [(0, 1), (0, 2), (2, 0), (1, 0)]
+            let native = Input(links)
+            #expect(groups(native) == [[4], [3], [0, 2, 1]])
+            #expect(native.reversedRows.sorted() == Array(0 ..< 5))
+            #expect(groups(Outgoing(input: Input(links))) == [[4], [3], [0, 1, 2]])
+        }
+
+        @Test func outgoingGraphsKeepTarjanAsTheDefault() {
+            let links = [(0, 1), (1, 2), (2, 3), (3, 4)]
+            let forward = Outgoing(input: Input(links)).stronglyConnectedComponents(using: .kosaraju())
+            let backward = Outgoing(input: Input(links)).stronglyConnectedComponents()
+            #expect(forward.components == [[0], [1], [2], [3], [4]])
+            #expect(backward.components == [[4], [3], [2], [1], [0]])
+        }
+
         @Test func kosarajuKeepsBothPassesAndParallelEdges() throws {
             let graph = Input()
             var events: [String] = []

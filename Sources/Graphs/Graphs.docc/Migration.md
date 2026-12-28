@@ -38,6 +38,10 @@ Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths
 
 Keep existing `graph.addEdge(edge)` calls. Generic helpers that only insert edges into an `InlineGraph` can drop `Edge: Equatable`. Keep that constraint for `contains(edge:)` and `remove(edge:)`.
 
+### Choose the order of strong components
+
+Keep existing calls to `.kosaraju()`. If a generic helper previously inferred `BidirectionalGraph` from `Kosaraju<G>` and also calls `incomingEdges(of:)` itself, declare `G: BidirectionalGraph` explicitly. Outgoing-only graphs still use Tarjan by default.
+
 ## Update from 0.12
 
 Code that only calls graph operations and picks strategies by their factory, as in `using: .dijkstra(weight: .value)`, often needs no change.

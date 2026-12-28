@@ -95,7 +95,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]> {
             let run = KosarajuRun(on: graph)
-            func collect<Rows: BidirectionalGraph & VertexListGraph>(_ rows: Rows) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]>
+            func collect<Rows: IncidenceGraph & VertexListGraph>(_ rows: Rows) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]>
             where Rows.VertexDescriptor == Graph.VertexDescriptor, Rows.EdgeDescriptor == Graph.EdgeDescriptor {
                 let pass = CondensationPass(rows)
                 let result = run.components(in: pass, observation: observation)

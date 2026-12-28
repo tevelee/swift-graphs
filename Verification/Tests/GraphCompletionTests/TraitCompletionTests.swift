@@ -4,6 +4,23 @@ import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct TraitCompletionTests {
+    #if !CORE_COMPLETIONS
+        @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
+            let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
+            for operation in ["stronglyConnectedComponents", "condensation"] {
+                let menu = try completions(in: "\(declaration) { _ = graph.\(operation)(using: .1️⃣) }")
+                #expect(Set(menu.filter(\.isStaticMethod).map(\.name)) == ["kosaraju()", "tarjan()"])
+            }
+            func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+                _ = graph.stronglyConnectedComponents(using: .kosaraju())
+                _ = graph.stronglyConnectedComponents(using: .tarjan())
+                _ = graph.condensation(using: .kosaraju())
+                _ = graph.condensation(using: .tarjan())
+            }
+            use(InlineGraph(edges: [(0, 1), (1, 0)]))
+        }
+    #endif
+
     private func check(_ declaration: String, on graph: String = "graph") throws {
         let source = "\(declaration) { _ = \(graph).shortestPath(from: 0, to: 1, using: .1️⃣) }"
         let choices = try completions(in: source).filter(\.isStaticMethod).map(\.baseName)

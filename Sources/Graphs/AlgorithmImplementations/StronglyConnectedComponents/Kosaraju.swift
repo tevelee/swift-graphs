@@ -54,7 +54,7 @@
 
     /// One run of ``Kosaraju`` over a graph.
     @usableFromInline
-    struct KosarajuRun<Graph: BidirectionalGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    struct KosarajuRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         @usableFromInline typealias Vertex = Kosaraju<Graph>.Vertex
         @usableFromInline typealias Edge = Kosaraju<Graph>.Edge
         @usableFromInline typealias Event = Kosaraju<Graph>.Event
@@ -87,12 +87,40 @@
 
         // Keep the original event type when running on retained or recording rows.
         @inlinable
-        func components<Rows: BidirectionalGraph & VertexListGraph>(
+        func components<Rows: IncidenceGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> StronglyConnectedComponentsResult<Vertex> where Rows.VertexDescriptor == Vertex, Rows.EdgeDescriptor == Edge {
-            func passObservation<Pass: IncidenceGraph>(for _: Pass.Type) -> AlgorithmObservation<DepthFirstSearch<Pass>.Event>?
-            where Pass.VertexDescriptor == Vertex, Pass.EdgeDescriptor == Edge {
+            let pass = Pass(graph: graph, observation: observation)
+            // Open the conditional conformance once, before reading any rows.
+            func open<Native: NativeKosarajuPass>(_ native: Native) -> (() -> StronglyConnectedComponentsResult<Vertex>)? {
+                native.run as? () -> StronglyConnectedComponentsResult<Vertex>
+            }
+            if let native = pass as? any NativeKosarajuPass, let run = open(native) {
+                return run()
+            }
+            var incoming: [Vertex: [Edge]] = [:]
+            let order = graph.depthFirstFinishOrder(
+                observation: pass.observer(for: Rows.self),
+                onDestination: { edge, destination in incoming[destination, default: []].append(edge) }
+            )
+            return pass.collect(order, in: IncomingEdgeIndex(base: graph, incoming: incoming).reversed())
+        }
+
+        @usableFromInline
+        struct Pass<Rows: IncidenceGraph & VertexListGraph> where Rows.VertexDescriptor == Vertex, Rows.EdgeDescriptor == Edge {
+            @usableFromInline let graph: Rows
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+
+            @inlinable
+            init(graph: Rows, observation: AlgorithmObservation<Event>?) {
+                self.graph = graph
+                self.observation = observation
+            }
+
+            @inlinable
+            func observer<Traversal: IncidenceGraph>(for _: Traversal.Type) -> AlgorithmObservation<DepthFirstSearch<Traversal>.Event>?
+            where Traversal.VertexDescriptor == Vertex, Traversal.EdgeDescriptor == Edge {
                 observation.map { downstream in
                     .init { event in
                         switch event {
@@ -105,29 +133,41 @@
                 }
             }
 
-            let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Rows.self))
-
-            let transpose = graph.reversed()
-            var secondPass = DepthFirstSearchVisits<ReversedGraphView<Rows>>.Forest(
-                graph: transpose,
-                observation: passObservation(for: ReversedGraphView<Rows>.self)
-            )
-            secondPass.reserveVisitCapacity(finishOrder.count)
-            var components: [[Vertex]] = []
-            for root in finishOrder.reversed() {
-                guard !secondPass.cancellation.hasRunOut else { break }
-                guard secondPass.startTree(at: root) else { continue }
-                observation?.receive(.componentStarted(root))
-                var component: [Vertex] = []
-                while let step = secondPass.advance(allowing: { _, _, _ in true }) {
-                    if case .discovered(let vertex, _, _) = step { component.append(vertex) }
+            @inlinable
+            func collect<Transpose: IncidenceGraph>(_ finishOrder: [Vertex], in transpose: Transpose) -> StronglyConnectedComponentsResult<Vertex>
+            where Transpose.VertexDescriptor == Vertex, Transpose.EdgeDescriptor == Edge {
+                var secondPass = DepthFirstSearchVisits<Transpose>.Forest(graph: transpose, observation: observer(for: Transpose.self))
+                secondPass.reserveVisitCapacity(finishOrder.count)
+                var components: [[Vertex]] = []
+                for root in finishOrder.reversed() {
+                    guard !secondPass.cancellation.hasRunOut else { break }
+                    guard secondPass.startTree(at: root) else { continue }
+                    observation?.receive(.componentStarted(root))
+                    var component: [Vertex] = []
+                    while let step = secondPass.advance(allowing: { _, _, _ in true }) {
+                        if case .discovered(let vertex, _, _) = step { component.append(vertex) }
+                    }
+                    guard !secondPass.cancellation.hasRunOut else { break }
+                    components.append(component)
+                    observation?.receive(.componentFinished(component))
                 }
-                guard !secondPass.cancellation.hasRunOut else { break }
-                components.append(component)
-                observation?.receive(.componentFinished(component))
-            }
 
-            return StronglyConnectedComponentsResult(components: components, cancellation: secondPass.cancellation)
+                return StronglyConnectedComponentsResult(components: components, cancellation: secondPass.cancellation)
+            }
+        }
+    }
+
+    @usableFromInline
+    protocol NativeKosarajuPass {
+        associatedtype Output
+        func run() -> Output
+    }
+
+    extension KosarajuRun.Pass: NativeKosarajuPass where Rows: BidirectionalGraph {
+        @inlinable
+        func run() -> StronglyConnectedComponentsResult<Graph.VertexDescriptor> {
+            let order = graph.depthFirstFinishOrder(observation: observer(for: Rows.self))
+            return collect(order, in: graph.reversed())
         }
     }
 #endif

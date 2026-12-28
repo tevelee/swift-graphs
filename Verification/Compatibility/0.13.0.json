@@ -200,6 +200,67 @@
     ]
   },
   {
+    "client": "strategyEvents",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Kosaraju builds missing incoming rows during the first traversal. The strategy and its events require only an incidence graph with a vertex list and hashable vertices.",
+    "migration": "Keep existing calls. Add G: BidirectionalGraph to a generic helper that relied on Kosaraju<G> to infer that constraint and also reads incoming edges itself.",
+    "edits": [
+      [
+        "Graphs",
+        "struct Kosaraju<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct Kosaraju<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Kosaraju.Event",
+        "extension Kosaraju.Event : EdgeExaminedEvent where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension Kosaraju.Event : EdgeExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Kosaraju.Event",
+        "extension Kosaraju.Event : VertexDiscoveredEvent where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension Kosaraju.Event : VertexDiscoveredEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Kosaraju.Event",
+        "static func discoveredVertex(from event: Kosaraju<Graph>.Event) -> Graph.VertexDescriptor? where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func discoveredVertex(from event: Kosaraju<Graph>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Kosaraju.Event",
+        "static func examinedEdge(from event: Kosaraju<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func examinedEdge(from event: Kosaraju<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "StronglyConnectedComponentsAlgorithm",
+        "static func kosaraju<Graph>() -> Self where Self == Kosaraju<Graph>, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func kosaraju<Graph>() -> Self where Self == Kosaraju<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor Kosaraju.EventCases.componentFinished.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Kosaraju.EventCases.componentStarted.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Kosaraju.EventCases.edgeExamined.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Kosaraju.EventCases.vertexDiscovered.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Kosaraju.EventCases.vertexFinished.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor Kosaraju.init() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum Kosaraju.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum Kosaraju.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Kosaraju.Event.discoveredVertex(from:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Kosaraju.Event.examinedEdge(from:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Kosaraju.stronglyConnectedComponents(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func StronglyConnectedComponentsAlgorithm.kosaraju() has generic signature change from <Self, Graph where Self == Graphs.Kosaraju<Graph>, Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Kosaraju<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Kosaraju has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kosaraju.Edge has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kosaraju.Event.DiscoveredVertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kosaraju.Event.ExaminedEdge has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kosaraju.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Kosaraju.Vertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "labeledEdges",
     "traits": [
       "core",
