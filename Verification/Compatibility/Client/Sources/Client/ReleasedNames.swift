@@ -1,8 +1,8 @@
+import Graphs
+
 // 0.12.0 spells these types differently. The other files use the current names, so this list is the whole
 // change that a client needs. Later releases have the current names. Give their old names a block of their own.
 #if RELEASED_0_12_0
-    import Graphs
-
     typealias BreadthFirstSearch<Graph: IncidenceGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
     typealias BreadthFirstSearchVisits<Graph: IncidenceGraph> = Graphs.BreadthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
     typealias DepthFirstSearch<Graph: IncidenceGraph> = DFSSearch<Graph> where Graph.VertexDescriptor: Hashable
@@ -185,4 +185,34 @@
             init(weight: CostDefinition<Graph, Weight>) { self.init(edgeWeight: weight) }
         }
     #endif
+#endif
+
+// Earlier releases put each operation directly on the graph.
+#if FULL && (RELEASED_0_13_0 || RELEASED_0_12_0)
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        var hamiltonian: ReleasedHamiltonianQueries<Self> { .init(graph: self) }
+    }
+
+    struct ReleasedHamiltonianQueries<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
+        let graph: G
+
+        func path(from source: G.VertexDescriptor, using strategy: some HamiltonianPathAlgorithm<G>) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
+            graph.hamiltonianPath(from: source, using: strategy)
+        }
+
+        func cycle(using strategy: some HamiltonianCycleAlgorithm<G>) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
+            graph.hamiltonianCycle(using: strategy)
+        }
+    }
+
+    extension ReleasedHamiltonianQueries where G: BidirectionalGraph {
+        func satisfiesDirac() -> Bool { graph.satisfiesDirac() }
+        func satisfiesOre() -> Bool { graph.satisfiesOre() }
+        func satisfiesDirac(using strategy: some DiracPropertyAlgorithm<G>) -> Bool { graph.satisfiesDirac(using: strategy) }
+        func satisfiesOre(using strategy: some OrePropertyAlgorithm<G>) -> Bool { graph.satisfiesOre(using: strategy) }
+        func hasPath() -> Bool { graph.hasHamiltonianPath() }
+        func hasCycle() -> Bool { graph.hasHamiltonianCycle() }
+        func hasPath(using strategy: some HamiltonianPathAlgorithm<G>) -> Bool { graph.hasHamiltonianPath(using: strategy) }
+        func hasCycle(using strategy: some HamiltonianCycleAlgorithm<G>) -> Bool { graph.hasHamiltonianCycle(using: strategy) }
+    }
 #endif

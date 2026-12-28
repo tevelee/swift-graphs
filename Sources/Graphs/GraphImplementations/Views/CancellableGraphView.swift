@@ -20,18 +20,29 @@ public struct CancellableGraphView<Base: Graph>: Graph {
     }
 
     /// A sequence that ends early once the current task is cancelled.
+    ///
+    /// The sequence and its iterator can each cross tasks when the corresponding
+    /// source value is `Sendable`. Cancellation during creation leaves that sequence
+    /// or iterator empty. An iterator stopped by cancellation stays exhausted
+    /// even when another task continues the work.
     public struct Elements<Source: Sequence>: Sequence {
-        @usableFromInline let source: Source?
+        // A memoized view can retry a single-pass row even when the provider
+        // cancelled while returning it. Public readers must discard that result.
+        @usableFromInline let retainedSource: Source?
+        @usableFromInline let interrupted: Bool
+        @inlinable var source: Source? { interrupted ? nil : retainedSource }
 
         // Each stage may run user code that cancels the task, even before the first element.
         @inlinable
         init(_ source: @autoclosure () -> Source) {
-            self.source = Task.isCancelled ? nil : source()
+            retainedSource = Task.isCancelled ? nil : source()
+            interrupted = Task.isCancelled
         }
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(Task.isCancelled ? nil : source?.makeIterator())
+            guard let source else { return Iterator(nil) }
+            return Iterator(GraphCancellation(enabled: true).checkedRead(source.makeIterator()))
         }
 
         // `contains(_:)` asks for this shortcut before it reads the elements, so a hashed base stays fast behind the view.
@@ -98,8 +109,11 @@ extension Graph {
     ///
     /// - Parameter body: The work to perform on the view. Adapt a cost for the original graph with
     ///   ``CancellableGraphView/costFromBase(_:)``.
-    /// - Returns: The result of `body`, which is complete.
-    /// - Throws: `CancellationError` when the task was cancelled before `body` finished, or the error that `body` throws.
+    /// - Returns: The result of `body`. A search can still stop at a work limit.
+    ///   Check the search's completion flag before treating a missing distance as unreachable.
+    /// - Throws: `CancellationError` if the task is already cancelled on entry or cancellation is
+    ///   detected when `body` returns or throws. Otherwise, any error thrown by `body` propagates.
+    ///   Writes to caller-owned maps and effects of observers can survive cancellation.
     @inlinable
     public func withTaskCancellation<Result>(_ body: (CancellableGraphView<Self>) throws -> Result) throws -> Result {
         try GraphCancellation(enabled: true).checking { try body(CancellableGraphView(base: self)) }
@@ -107,6 +121,8 @@ extension Graph {
 }
 
 extension CancellableGraphView: Sendable where Base: Sendable {}
+extension CancellableGraphView.Elements: Sendable where Source: Sendable {}
+extension CancellableGraphView.Elements.Iterator: Sendable where Source.Iterator: Sendable {}
 
 extension CancellableGraphView: VertexListGraph where Base: VertexListGraph {
     @inlinable
@@ -249,6 +265,17 @@ private protocol CancellableReads {
     func checkingReads() -> Self
 }
 
+// Only a directly wrapped producer can be resumed here. Views with their
+// own cancellation logic can instead return a partial computed result.
+extension CancellableGraphView.Elements: DirectRowInput {
+    static var retainsCursor: Bool {
+        // A provider can hand out even an array just once. Only skip known
+        // repeatable storage and views with their own retry policy.
+        !(Base.self is any RepeatableIncidenceRows.Type)
+            && !(Base.self is any CancellableReads.Type) && !GraphCancellation(Base.self).enabled
+    }
+}
+
 extension FilteredGraphView: CancellableReads {
     fileprivate func checkingReads() -> Self { checkingPredicates() }
 
@@ -298,10 +325,16 @@ extension OrderedIncidences: CancellableReads {
     }
 }
 
-extension MemoizedGraph: CancellableReads where Base: CancellableReads {
+extension MemoizedGraph.Cache {
+    // When the input has its own checked view, that view owns any interrupted
+    // cursor. Its empty result on cancellation is never a row to replay.
+    var inputChecksCancellation: Bool { Base.self is any CancellableReads.Type }
+}
+
+extension MemoizedGraph: CancellableReads {
     fileprivate func checkingReads() -> Self {
         var copy = self
-        copy.checked = CheckedReads.checking(base)
+        copy.checked = CheckedReads(checkedInput(base) ?? base)
         return copy
     }
 }
@@ -358,7 +391,7 @@ private func checkedInput<Base>(_ base: Base) -> Base? {
 final class CheckedReads<Base> {
     @usableFromInline let value: Base
 
-    private init(_ value: Base) { self.value = value }
+    fileprivate init(_ value: Base) { self.value = value }
 
     @usableFromInline
     static func checking(_ base: Base) -> CheckedReads? {
@@ -371,6 +404,9 @@ extension CheckedReads: Sendable where Base: Sendable {}
 extension MemoizedGraph {
     @usableFromInline
     func checkedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
+        // Direct inputs use the normal cache lookup. Probing twice can run
+        // a vertex's hash or equality callback twice on a miss.
+        guard cache.capture == .paired || Base.self is any RowLookup.Type else { return nil }
         let policy = GraphCancellation(enabled: true)
         guard !policy.hasRunOut else { return [] }
         let revision = cache.revision

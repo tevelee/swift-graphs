@@ -91,7 +91,7 @@ struct CompositionCancellationProperties {
                         var result = -1
                         do {
                             try left.withTaskCancellation { view in
-                                result = view.strongProduct(with: right).outDegree(of: .init(0, 0))
+                                result = view.products(with: right).strong().outDegree(of: .init(0, 0))
                             }
                             return (result, false)
                         } catch {

@@ -21,10 +21,10 @@ import Testing
             let c = graph.addVertex()
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: c)
-            #expect(graph.hamiltonianPath(using: strategy)?.vertices == [a, b, c])
-            #expect(graph.hamiltonianCycle(using: strategy) == nil)
+            #expect(graph.hamiltonian.path(using: strategy)?.vertices == [a, b, c])
+            #expect(graph.hamiltonian.cycle(using: strategy) == nil)
             graph.addEdge(from: c, to: a)
-            #expect(graph.hamiltonianCycle(using: strategy)?.edges.count == 3)
+            #expect(graph.hamiltonian.cycle(using: strategy)?.edges.count == 3)
         }
 
         @Test func pathsAndCycles() {

@@ -150,11 +150,28 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
 When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
-For Dijkstra and related strategies the value must conform to ``NonnegativeWeight``. Store unsigned numbers or validate signed values with `Nonnegative(exactly:)` at ingestion. If negative values are possible, choose `.bellmanFord()`.
-Graph-level helpers keep the label, because `shortestPath(from:to:)` without it counts steps.
-The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
-To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
-For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
+Keep the `weight:` label on graph methods, because `shortestPath(from:to:)` without it counts steps. Field readers also accept closures.
+
+### Choose a search for signed costs
+
+Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
+
+The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
+
+If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with repeatable vertex and edge lists, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+
+```swift
+let fares = WeightedGraph<String, Int> {
+    ("West", "Park", 3)
+    ("East", "Bridge", 4)
+    ("Bridge", "Park", -2)
+}
+let rows = ["West", "East"].map { fares.shortestPaths(from: $0, using: .bellmanFord()) }
+if rows.allSatisfy({ $0.status == .complete }) {
+    let cheapest = rows.compactMap { $0.distance(to: "Park")?.finiteValue }.min()
+    precondition(cheapest == 2)
+}
+```
 
 ## Compose fares from existing maps
 
@@ -195,6 +212,12 @@ let layers = lines.vertices().grouped(by: hops)
 the first stop. Only use a dense map with keys in its index. Rebuild the
 index when the descriptors change.
 
+To share the result with another task, read `hops.values`. The array contains
+one entry per slot in `stops.descriptors` order, including `nil` for unreachable
+stops. The worker can use `zip(stops.descriptors, values)` to read each stop
+alongside its result. For a custom index, the array includes unused slots
+and reads no keys. The index function stays on the owning task.
+
 To reuse an indexed map for a second search, fill every slot with `nil`.
 This takes one pass over the stored values and skips descriptor lookups.
 A copy of the map keeps its earlier results.
@@ -203,17 +226,21 @@ A copy of the map keeps its earlier results.
 import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
-var hops = routes.vertexIndex().map(repeating: Int?.none)
+let stops = routes.vertexIndex()
+var hops = stops.map(repeating: Int?.none)
 routes.unweightedDistances(from: "Depot", storingIn: &hops)
-precondition(hops["School"] == 2)
+let values = hops.values
 
 hops.fill(with: nil)
 routes.unweightedDistances(from: "Park", storingIn: &hops)
 precondition(hops["Depot"] == nil && hops["School"] == 1)
+precondition(values == [0, 1, 2])
 ```
 
-A grid vertex map also supports `fill(with:)`. It updates the whole grid,
-including cells hidden by a filtered view.
+Reading `values` takes constant time. The array shares storage until a write
+requires a copy. Reference elements still refer to the same objects.
+A grid vertex map exposes `values` in row-major order. Both `values` and
+`fill(with:)` cover the whole grid, including cells hidden by a filtered view.
 
 An index reuses a listing that already supports constant-time lookup. If
 removals left gaps in the descriptor numbers, building the index creates
@@ -498,6 +525,11 @@ precondition(paths[start] == 2)
 Choose the order and storage independently. For a grid, `grid.vertexMap(repeating:)` stores
 the same recurrence in a dense array. Tabulation follows the order supplied by the caller.
 
+To keep the seed table for another run, use a map with value semantics such as
+``DictionaryPropertyMap``. Calling `tabulating(_:_:)` on a class instance updates that
+same instance. A struct that shares a mutable buffer can also expose those writes
+through the original map. If a step throws, earlier writes to shared storage remain visible.
+
 Use `tabulate(_:_:)` to update an existing map in place. For example, a scheduler
 can pass just the affected jobs in dependency order. Each lookup sees the latest
 finish time, including those of jobs outside the update. If evaluation throws,
@@ -559,6 +591,23 @@ Run `swift run EdgeMinutes` with the default traits. The fastest route follows O
 If you also define a computed property for dot syntax, both readers use the same
 storage. For example, a `minutes` getter that reads `self[Minutes.self]` lets you
 write `.property(\.minutes)` as well.
+
+### Plan a route while editing the street map
+
+Keep the editable graph on its owning actor. To calculate a route in another
+task, copy just the stop names and travel times into a ``KeyedGraph``. Run
+`swift run ShareRoutes` with the default traits.
+
+@Snippet(path: "Graphs/Snippets/ShareRoutes")
+
+The copy uses the same vertex keys, so the planner can start at `home` and
+finish at `school`. It assigns new edge descriptors. Both computations finish
+before the task starts. The planner sees “Park” even if the name changes
+before it reads that stop.
+
+The keys, names and times are all `Sendable`. Selecting a class instance
+would keep the same reference. If the task needs just one field of a local
+object, read that field when building the copy.
 
 ### Generate field accessors
 

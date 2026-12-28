@@ -365,7 +365,11 @@ In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best ord
 
 ### Small integer costs
 
-For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
+For costs of zero or one, `.zeroOneBFS()` uses a deque. For costs in `0...maximumEdgeWeight`, `.dial(maximumEdgeWeight:)` uses a circular array of buckets. Keep the bound small because Dial allocates one bucket for each possible cost.
+
+Both strategies read stored `BinaryInteger` values as they visit edges. Distances use `Int` even when the graph stores a narrower type such as `UInt8`. Every distance must fit in `Int`. To compute a cost yourself, pass a ``CostDefinition`` returning `Int` with `weight:`.
+
+Both strategies support lazy visits, resumable paths, goal queries and complete trees. Use `settledPaths()` to share a search between destinations.
 
 @Snippet(path: "Graphs/Snippets/BoundedCosts")
 
@@ -1876,19 +1880,27 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 
 Uses the **Advanced** trait.
 
-Visit every vertex exactly once.
+Use ``HamiltonianQueries`` to visit every vertex exactly once. A graph with a vertex list offers path and cycle searches. A bidirectional graph can run custom Dirac and Ore tests. A graph with both capabilities also offers the standard tests and existence checks.
+
+```swift
+let routes = graph.hamiltonian
+let path = routes.path(from: start, to: end)
+let cycle = routes.cycle()
+```
+
+Accessing `hamiltonian` reads no vertices or edges. Each call starts a separate query. If you need the route, call `path()` or `cycle()` directly to avoid searching twice.
 
 ### Backtracking Algorithm
 
 **Best for:** Small graphs
 
 ```swift
-if let path = graph.hamiltonianPath(using: .backtracking()) {
+if let path = graph.hamiltonian.path(using: .backtracking()) {
     print("Found Hamiltonian path")
 }
 ```
 
-Both `hamiltonianPath(using:)` and `hamiltonianCycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
+Both `hamiltonian.path(using:)` and `hamiltonian.cycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
 
 | Candidate order | Effect |
 | --- | --- |
@@ -1913,12 +1925,12 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 ### Testing for a Hamiltonian path or cycle
 
-On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
+On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `hamiltonian.satisfiesDirac()` and `hamiltonian.satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
-The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
+The `hamiltonian.hasCycle()` and `hamiltonian.hasPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
 
 ```swift
-let hasTour = graph.hasHamiltonianCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
+let hasTour = graph.hamiltonian.hasCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
 ```
 
 ## Path Enumeration
@@ -2609,8 +2621,8 @@ let ordering = graph.vertexOrder(using: .reverseCuthillMcKee())
 
 Cancellation is core. The betweenness example uses Analysis.
 
-Algorithms are synchronous, so cancelling a task has no effect on one that is running. Run it through
-`withTaskCancellation` to let the cancellation stop it.
+Use `withTaskCancellation` to let a synchronous algorithm stop when you cancel its task.
+Pass the graph view that the closure receives to the algorithm.
 
 ```swift
 let ranking = Task {
@@ -2618,18 +2630,49 @@ let ranking = Task {
         network.centrality(using: .betweenness())
     }
 }
-ranking.cancel()  // The task throws CancellationError soon after.
+ranking.cancel()
 ```
 
-This works with every algorithm, including your own. The closure receives a view of the graph whose vertices and edges run
-out once the task is cancelled. The function then throws instead of returning an incomplete result. Adapt a cost for the
-original graph with `costFromBase`, as with other views. Return finished results from the closure, not lazy sequences that
-read the view later.
+If the task is already cancelled, the closure never runs. During the closure, the view stops
+supplying vertices and edges. An in-progress call to `next()` can finish. Searches, reachability
+queries, unweighted distance queries and incidence snapshots also stop reading their roots.
+If the task is cancelled when the closure returns or throws, `withTaskCancellation` throws
+`CancellationError` even if the closure threw a different error.
 
-When a search, reachability query, unweighted distance calculation or incidence snapshot takes several roots,
-cancellation also stops reading the root sequence. This matters when computing the next root takes work.
-An in-progress call to `next()` can finish. If you supply a distance map with `storingIn: &distances`,
-writes made before cancellation remain in the map. Start a new query with an empty map.
+Consume lazy sequences inside the closure. A custom algorithm that copies the graph and then
+works only on the copy needs its own cancellation checks. Use `costFromBase` to adapt a cost
+defined on the original graph.
+
+### Check whether a search finished
+
+A successful return from `withTaskCancellation` can still carry a partial answer.
+Here the search reaches its expansion limit before it can settle vertex 1.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(edges: [(0, 1), (1, 2)])
+var hops: [Int: Int] = [:]
+let complete = try roads.withTaskCancellation { graph in
+    graph.shortestDistances(
+        fromAnyOf: [0], storingIn: &hops.propertyMap,
+        using: .bfs().stoppingAfterExpanding(1)
+    )
+}
+precondition(!complete)
+precondition(hops == [0: 0])
+```
+
+The stored distance to vertex 0 is final. A missing entry for vertex 1 leaves its distance
+unknown. Start a fresh query with an empty map.
+
+### Decide when to publish writes
+
+Cancellation can leave earlier writes in a caller-owned map. For example, a matching can
+write one partner before the reverse assignment. Observer callbacks can also have lasting
+effects. If callers need a complete result, build a fresh map inside the closure and publish
+it only after the closure returns successfully and the algorithm reports completion.
+See <doc:PropertiesAndPropertyMaps> for the behavior of individual operations.
 
 ## Algorithm Selection Guide
 
