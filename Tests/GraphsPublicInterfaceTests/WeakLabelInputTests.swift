@@ -10,6 +10,8 @@
             var listings = 0
             var forward: [Int] = []
             var backward: [Int] = []
+            var sources: [Int] = []
+            var destinations: [Int] = []
 
             func vertices() -> AnyIterator<Int> {
                 listings += 1
@@ -35,8 +37,15 @@
                 return links.indices.filter { links[$0].1 == v }
             }
 
-            func source(of edge: Int) -> Int? { links[edge].0 }
-            func destination(of edge: Int) -> Int? { links[edge].1 }
+            func source(of edge: Int) -> Int? {
+                sources.append(edge)
+                return links[edge].0
+            }
+
+            func destination(of edge: Int) -> Int? {
+                destinations.append(edge)
+                return links[edge].1
+            }
         }
 
         private func checkRoads<G: BidirectionalGraph & VertexListGraph>(
@@ -51,6 +60,13 @@
             #expect(input.listings == 1)
             #expect(input.forward.sorted() == [0, 1, 2, 3])
             #expect(input.backward.sorted() == [0, 1, 2, 3])
+        }
+
+        @Test func labelingReusesTheEndpointsCheckedByAVertexFilter() {
+            let input = Input()
+            checkRoads(input.filterVertices { _ in true }, input: input, index: { $0 })
+            #expect(input.sources.sorted() == Array(input.links.indices))
+            #expect(input.destinations.sorted() == Array(input.links.indices))
         }
 
         @Test func undirectedRowsSupplyBothDirectionsOnce() {
@@ -113,6 +129,22 @@
                     values[key] = newValue
                 }
             }
+        }
+
+        @Test func cancellingOnASuccessorLeavesTheIncomingRowUnopened() async {
+            await Task {
+                let input = Input()
+                var labels = Labels {
+                    // The loop at 0 is the first outgoing neighbor in listing order.
+                    if input.forward.last == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                let count = try? input.withTaskCancellation { graph in
+                    graph.components.weak(storingLabelsIn: &labels)
+                }
+                #expect(count == nil)
+                #expect(input.forward == [3, 0])
+                #expect(input.backward == [3])
+            }.value
         }
 
         @Test func cancellingDuringALabelReadDoesNotWriteAnotherLabel() async {

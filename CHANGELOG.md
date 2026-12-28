@@ -14,7 +14,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
 - Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
 - Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
-- Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`.
+- Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`. Cancelling while reading successors skips the incoming row.
 
 ### Fixed
 

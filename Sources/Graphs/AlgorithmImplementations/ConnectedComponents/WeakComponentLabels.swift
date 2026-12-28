@@ -50,11 +50,19 @@
             let paired = graph.weakComponentRows()
             guard !cancellation.hasRunOut else { return 0 }
             let roots = Array(vertices())
-            if let paired {
-                return graph.visitWeakComponents(roots: roots, storingIn: &labels, neighbors: paired.successors)
-            }
-            return graph.visitWeakComponents(roots: roots, storingIn: &labels) {
-                JoinedSequences(graph.successors(of: $0), graph.predecessors(of: $0))
+            let rows = paired ?? graph
+            let outgoing = IncidenceVertices<Base.OutgoingEdges, Base.VertexDescriptor>.Endpoints(in: Base.self, endpoint: rows.destination)
+            let incoming =
+                paired == nil
+                ? IncidenceVertices<Base.IncomingEdges, Base.VertexDescriptor>.Endpoints(in: Base.self, endpoint: graph.source)
+                : nil
+            return graph.visitWeakComponents(roots: roots, storingIn: &labels) { vertex, discover in
+                cancellation.forEach(outgoing.vertices(in: rows.outgoingEdges(of: vertex)), discover)
+                // A paired row already covers both directions. Otherwise open the
+                // incoming row only if discovery finished without cancellation.
+                if let incoming {
+                    cancellation.forEach(incoming.vertices(in: graph.incomingEdges(of: vertex)), discover)
+                }
             }
         }
     }
@@ -124,10 +132,10 @@
         /// so that parallel edges can never put the same vertex on the stack twice.
         @inlinable
         @discardableResult
-        func visitWeakComponents<Neighbors: Sequence<VertexDescriptor>>(
+        func visitWeakComponents(
             roots: [VertexDescriptor],
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>,
-            neighbors: (VertexDescriptor) -> Neighbors
+            forEachNeighbor: (VertexDescriptor, (VertexDescriptor) -> Void) -> Void
         ) -> Int {
             var count = 0
             var pending: [VertexDescriptor] = []
@@ -140,19 +148,19 @@
                 guard !cancellation.hasRunOut else { break }
                 guard labels[root] == nil else { continue }
                 guard !cancellation.hasRunOut else { break }
-                visitWeakComponent(from: root, index: count, storingIn: &labels, pending: &pending, neighbors: neighbors, visit: { _ in })
+                visitWeakComponent(from: root, index: count, storingIn: &labels, pending: &pending, forEachNeighbor: forEachNeighbor, visit: { _ in })
                 count += 1
             }
             return cancellation.hasRunOut ? 0 : count
         }
 
         @inlinable
-        func visitWeakComponent<Key, Neighbors: Sequence<Key>>(
+        func visitWeakComponent<Key>(
             from root: Key,
             index: Int,
             storingIn labels: inout some MutablePropertyMap<Key, Int?>,
             pending: inout [Key],
-            neighbors: (Key) -> Neighbors,
+            forEachNeighbor: (Key, (Key) -> Void) -> Void,
             visit: (Key) -> Void
         ) {
             labels[root] = index
@@ -160,12 +168,9 @@
             let cancellation = GraphCancellation(Self.self)
             while !cancellation.hasRunOut, let vertex = pending.popLast() {
                 visit(vertex)
-                // Incoming incidences may already be buffered before a visit cancels.
                 guard !cancellation.hasRunOut else { return }
-                for neighbor in neighbors(vertex) {
-                    guard !cancellation.hasRunOut else { return }
-                    guard labels[neighbor] == nil else { continue }
-                    guard !cancellation.hasRunOut else { return }
+                forEachNeighbor(vertex) { neighbor in
+                    guard !cancellation.hasRunOut, labels[neighbor] == nil, !cancellation.hasRunOut else { return }
                     labels[neighbor] = index
                     pending.append(neighbor)
                 }
