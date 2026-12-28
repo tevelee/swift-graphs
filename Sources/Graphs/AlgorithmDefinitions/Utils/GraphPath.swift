@@ -40,6 +40,7 @@ extension GraphPath where Vertex: Equatable {
     /// An empty sequence makes a path at the source. A missing endpoint or a step that
     /// does not start where the last one ended returns nil. Supply live descriptors:
     /// graphs that read endpoints directly from an edge cannot verify membership.
+    /// To check a saved route against a finite graph after an edit, use `path.verify(in: graph)`.
     /// - Complexity: One pass over the edges, with two endpoint lookups per step.
     @inlinable
     public init?<G: IncidenceGraph<Vertex, Edge>>(from source: Vertex, edges: some Sequence<Edge>, in graph: G) {

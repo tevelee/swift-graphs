@@ -508,6 +508,7 @@ struct GraphMemberCompletionTests {
             source → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor
             steps → Sequence<(source: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, edge: KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor, destination: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor)>
             total(using: PropertyMap) → AdditiveArithmetic
+            verify(in: IncidenceGraph & VertexListGraph) throws → Void
             vertices → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor]
             """
         }

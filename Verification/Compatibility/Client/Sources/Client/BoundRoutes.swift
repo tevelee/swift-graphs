@@ -38,5 +38,16 @@ func boundRoutes() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 3)])
     check(graph)
     try graph.withTaskCancellation { check($0) }
+
+    // A caller can distinguish a bad cycle and propagate other verification failures.
+    do {
+        try graph.verifyOddCycle([0])
+        preconditionFailure("There is no loop at 0")
+    } catch let error as VerificationError {
+        switch error {
+            case .invalidCycle: break
+            default: throw error
+        }
+    }
     print("Verified \(#function)")
 }

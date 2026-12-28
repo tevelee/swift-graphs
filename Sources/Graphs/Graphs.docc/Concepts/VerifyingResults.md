@@ -2,6 +2,30 @@
 
 Check a saved answer against a finite graph without running its solver again.
 
+## Check a saved route after a closure
+
+After the direct road closes, a detour still connects the same towns. Check the original trip before displaying it again.
+
+```swift
+import Graphs
+
+var roads = InlineGraph(edges: [("A", "B"), ("B", "C"), ("A", "C")])
+let direct = roads.edges().first { $0.destination == "C" && $0.source == "A" }!
+let trip = GraphPath(from: "A", edges: [direct], in: roads)!
+try trip.verify(in: roads)
+
+roads.remove(edge: direct)
+do {
+    try trip.verify(in: roads)
+} catch VerificationError.invalidPath {
+    print("Find a new route")  // A to C is still reachable via B.
+}
+```
+
+A path records the specific edge for each step. A different parallel road cannot stand in for the one you chose. With inline edges, include an identifier in the edge value to distinguish lanes that share endpoints. Equal descriptors with the same endpoints are indistinguishable, even if a storage slot has been reused.
+
+The check accepts repeated steps and requires every vertex to be listed, including the starting vertex of a trip with no edges. It checks whether you can still follow the route. If travel times changed, run a new search to find the fastest route.
+
 ## Check the claim a result makes
 
 A successful topological sort must contain every vertex exactly once and put every prerequisite first. When a cycle prevents a complete order, the cycle itself proves that no such order exists.

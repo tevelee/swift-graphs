@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Handle a missing path step
+
+If you switch exhaustively over ``VerificationError``, add a case for ``VerificationError/invalidPath``. When a saved route fails this check, a new search may still find another route. A switch that already handles other errors with `default` needs no change.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
