@@ -19,6 +19,20 @@
             }
         }
 
+        @Test func socketsOpenTowardTheDestination() {
+            let socket = ArrowSettings(shape: .halfCircle)
+            let tip = CGPoint(x: 20, y: 20)
+            for (dx, dy): (CGFloat, CGFloat) in [(12, 0), (0, -8), (-3, 0), (3, 4)] {
+                let base = CGPoint(x: tip.x - dx, y: tip.y - dy)
+                let head = socket.path(tip: tip, base: base)
+                #expect(head.contains(socket.join(tip: tip, base: base)))
+                #expect(!head.contains(CGPoint(x: tip.x - dx * 0.1, y: tip.y - dy * 0.1)))
+                for side: CGFloat in [-0.4, 0.4] {
+                    #expect(head.contains(CGPoint(x: tip.x - dx * 0.1 + dy * side, y: tip.y - dy * 0.1 - dx * side)))
+                }
+            }
+        }
+
         @Test func curvesJoinTheCenterOfTheArrowBase() throws {
             let frame = CGRect(x: 0, y: 0, width: 40, height: 40)
             for axis in [Axis.vertical, .horizontal] {

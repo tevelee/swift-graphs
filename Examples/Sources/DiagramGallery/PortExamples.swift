@@ -72,6 +72,7 @@
                     relationship("Grouped in", "Report", "Collection", .hollowDiamond)
                     relationship("Published at", "Dataset", "Endpoint", .circle)
                     relationship("Provides", "Service", "Query API", .hollowCircle)
+                    relationship("Requires", "Dashboard", "Query API", .halfCircle)
                     relationship("Related to", "Chart", "Metric", .none)
                 }
             }

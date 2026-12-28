@@ -72,6 +72,7 @@ extension GraphArrowhead {
             case .hollowDiamond: "Hollow diamond"
             case .circle: "Filled circle"
             case .hollowCircle: "Hollow circle"
+            case .halfCircle: "Half circle"
             case .none: "None"
         }
     }

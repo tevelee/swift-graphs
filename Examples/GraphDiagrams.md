@@ -140,11 +140,13 @@ struct Mixer: View {
 
 A port is relative to the measured vertex frame, starting at its top leading corner. Return `nil` for an edge to use the layout’s ports. Leave a point unspecified to route to the vertex outline. Use `GraphGrid(.lines)` for graph paper or `GraphGrid(.dots)` for a lighter guide.
 
-For UML inheritance, use `.graphArrowhead(.hollowTriangle)` on an edge from the subclass to the superclass. For aggregation, use `.graphArrowhead(.hollowDiamond)` from the part to the whole. Use `.graphArrowhead(.hollowCircle)` to show an interface a component provides. All three outlines let the background show through. The `.open` arrow has two strokes and no base.
+For UML inheritance, use `.graphArrowhead(.hollowTriangle)` on an edge from the subclass to the superclass. For aggregation, use `.graphArrowhead(.hollowDiamond)` from the part to the whole.
+
+Use `.graphArrowhead(.hollowCircle)` for an interface a component provides and `.graphArrowhead(.halfCircle)` for one it requires. The semicircular socket opens toward the destination. All four outlines let the background show through. The `.open` arrow has two strokes and no base.
 
 Other choices are `.filled`, `.chevron`, `.diamond`, `.circle` and `.none`. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](Sources/DiagramGallery/PortExamples.swift).
 
-<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Nine endpoint styles, including a hollow triangle for inheritance, a hollow diamond for aggregation and a hollow circle for a provided interface">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Ten endpoint styles, including a circle and a semicircular socket for components that provide and require the Query API">
 
 ## Choose a layout
 
