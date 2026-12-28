@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Keep both directions when filtering vertices
+
+Keep using `filtered()` or `filtered(includeVertex:)`. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. Omit the edge predicate when you only need a vertex rule. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
+
 ### Create sparse maps for several properties
 
 Pass an empty property container as the default. The map type, descriptor keys

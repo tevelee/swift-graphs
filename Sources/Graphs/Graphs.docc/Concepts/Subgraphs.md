@@ -16,6 +16,11 @@ if every other link closes. Each question needs a different subgraph.
 | A rule on vertices | `filterVertices(where:)` | Vertices passing the rule | Every edge with both ends passing |
 | A rule on incidences | `filterEdges(where:)` | Every original vertex | Incidences passing the rule |
 
+When you have both rules, use `filtered(includeVertex:includeEdge:)`.
+For a single rule, prefer `filterVertices` or `filterEdges`. A lone trailing
+closure on `filtered` can match different parameters in Swift 5 and Swift 6
+language modes when vertices and edges have the same type.
+
 A selection of whole edges preserves a forest. For example, remove the
 expensive links from a minimum spanning tree and count the remaining regions
 with `network.retainingEdges(affordableLinks).treeCount`. A station with no

@@ -89,9 +89,10 @@ A symmetric filter lists one representative per stored edge. When a filter keeps
 direction of any pair, `edges()` lists every surviving direction, including both directions of
 intact pairs. Use `filterVertices(where:)` to restrict the vertices of a symmetric graph.
 It keeps both incidences together without scanning the graph, even on a lazy graph with
-no vertex or edge list. The general `filtered(includeVertex:includeEdge:)` and
-`filterEdges(where:)` operations can inspect the whole graph to check symmetry.
-Without either list they conservatively use directed semantics.
+no vertex or edge list. The same holds for `filtered()` and `filtered(includeVertex:)`.
+An explicit edge predicate in `filtered(includeVertex:includeEdge:)` or
+`filterEdges(where:)` can split a pair. These operations can inspect the whole
+graph to check symmetry. Without either list they conservatively use directed semantics.
 
 Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 
