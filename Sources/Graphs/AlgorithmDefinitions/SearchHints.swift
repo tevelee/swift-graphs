@@ -63,3 +63,39 @@ extension ContextualBreadthFirstSearch {
         fatalError("unavailable")
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    // Use the forward strategies only to diagnose calls missing incoming edges
+    // or a weight. The available overloads still construct two-way searches.
+    extension ShortestPathAlgorithm {
+        @_disfavoredOverload
+        @available(
+            *,
+            unavailable,
+            message: "Use '.bfs()' for outgoing edges only. With a vertex list, call 'indexingIncomingEdges()' to search from both ends."
+        )
+        public static func bidirectionalBFS<G>() -> Self where Self == BreadthFirstSearch<G> {
+            fatalError("unavailable")
+        }
+
+        @_disfavoredOverload
+        @available(
+            *,
+            unavailable,
+            message: "Use '.dijkstra(weight:)' for outgoing edges only. With a vertex list, call 'indexingIncomingEdges()' to search from both ends."
+        )
+        public static func bidirectionalDijkstra<G, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self where Self == Dijkstra<G, W> {
+            fatalError("unavailable")
+        }
+
+        @_disfavoredOverload
+        @available(
+            *,
+            unavailable,
+            message: "Supply nonnegative costs with '.bidirectionalDijkstra(weight:)'. For outgoing edges only, use '.dijkstra(weight:)'."
+        )
+        public static func bidirectionalDijkstra<G>() -> Self where Self == Dijkstra<G, UInt> {
+            fatalError("unavailable")
+        }
+    }
+#endif
