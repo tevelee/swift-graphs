@@ -64,6 +64,38 @@
     "warnings": []
   },
   {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "DAGPaths already answers both point queries. Stating its path conformances on the factory extensions lets Swift choose one dag() overload when a caller requests several operations.",
+    "migration": "Keep existing dag(weight:) calls and factory references. Rebuild clients to use dag() with a saved strategy or a helper that combines path queries. Distance maps still require a topologically ordered graph.",
+    "edits": [
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : TopologicallyOrderedGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : TopologicallyOrderedGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : TopologicallyOrderedGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : TopologicallyOrderedGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : IncidenceGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable",
+        "static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : IncidenceGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "hopMaps",
     "traits": [
       "core",
