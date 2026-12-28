@@ -365,7 +365,11 @@ In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best ord
 
 ### Small integer costs
 
-For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
+For costs of zero or one, `.zeroOneBFS()` uses a deque. For costs in `0...maximumEdgeWeight`, `.dial(maximumEdgeWeight:)` uses a circular array of buckets. Keep the bound small because Dial allocates one bucket for each possible cost.
+
+Both strategies read stored `BinaryInteger` values as they visit edges. Distances use `Int` even when the graph stores a narrower type such as `UInt8`. Every distance must fit in `Int`. To compute a cost yourself, pass a ``CostDefinition`` returning `Int` with `weight:`.
+
+Both strategies support lazy visits, resumable paths, goal queries and complete trees. Use `settledPaths()` to share a search between destinations.
 
 @Snippet(path: "Graphs/Snippets/BoundedCosts")
 
@@ -1165,7 +1169,18 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` for another strategy. When the flow is already computed, inspect the saved result without solving the network again.
+Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
+
+| What each edge carries | Example using Dinic |
+| --- | --- |
+| A number giving its capacity | `.dinic()` reads the whole stored value, just like `.dinic(capacity: .value)` |
+| A record with a capacity field | `.dinic(capacity: .value(\.capacity))` |
+| A label or no stored value, with one unit allowed per edge | `.dinic(capacity: .unit)` |
+| A capacity kept in a separate property map | `.dinic(capacity: .map(capacities))` |
+
+The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to `AdditiveArithmetic` and `Comparable`. Choose a type large enough for the total flow. The constant `.unit` uses `UInt`. To write unit flows into an `Int` map, pass `.uniform(1)`.
+
+Once you have the flow, inspect the saved result without solving the network again.
 
 ```swift
 let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
@@ -1200,28 +1215,17 @@ separate totals. Dinic reports the size of each push.
 
 ### Ford-Fulkerson Method
 
-**Best for:** Simple flow networks
+The default breadth-first search takes a path with the fewest residual arcs, just as Edmonds–Karp does. For integral capacities you can choose depth-first search to follow one branch at a time. Both searches can undo earlier assignments through reverse arcs.
 
 ```swift
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .fordFulkerson(capacity: .property(\.capacity))
+    using: .fordFulkerson(capacity: .unit).augmentingPaths(using: .dfs())
 )
 ```
 
-The default `.augmentingPaths(using: .bfs())` follows the fewest residual arcs. Choose `.fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())` to follow one branch at a time. DFS requires integral capacities so each augmentation increases the flow by at least one. Both policies can undo earlier assignments along reverse arcs.
-
-**Characteristics:**
-- **Time Complexity:** O(E × maxFlow)
-- **Space Complexity:** O(V + E)
-- **Strategy:** Augmenting paths
-- **Not polynomial:** Time depends on flow value
-
-**Use when:**
-- Small flow values
-- Simple networks
-- Educational purposes
+Each search takes O(V + E) time and space. Breadth-first search makes O(V × E) augmentations in the worst case. With depth-first search, each augmentation adds at least one unit, so a maximum flow of F units takes at most F augmentations. Both searches need one final pass to rule out another path.
 
 ### Edmonds-Karp Algorithm
 
@@ -1397,7 +1401,7 @@ let coloring = graph.coloring(using: .greedy())
 
 The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
 
-Greedy coloring depends on which vertex goes first. On a bidirectional graph, choose an ordering strategy or supply a comparison. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
+Greedy coloring depends on which vertex goes first. Choose an ordering strategy or supply a comparison. The graph only needs to list vertices and outgoing edges. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 
 ```swift
 let busiest = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst()))
@@ -1837,21 +1841,16 @@ The decision is core. Building a trail uses the **Advanced** trait.
 
 An Eulerian trail visits every stored edge exactly once. On a directed graph, degree balance determines the start of an open trail. On an undirected view, either endpoint of odd degree can be the start. All vertices incident to an edge must belong to one connected region. Isolated vertices can be skipped. A nonempty edgeless graph has a zero-edge trail at its first vertex, and an empty graph has no trail.
 
-Use the core predicates `hasEulerianPath()` and `hasEulerianCycle()` when you only need a decision. Their `using:` forms accept a connectivity strategy such as `.bfs()` or `.dfs()` to check the vertices incident to edges. Enable Advanced to construct the trail with Hierholzer.
+Use `graph.eulerian.hasPath()` or `graph.eulerian.hasCycle()` for a decision. Pass a connectivity strategy such as `.bfs()` or `.dfs()` to check the vertices incident to an edge. A custom connectivity strategy can require repeatable reads.
 
 ### Hierholzer's Algorithm
 
-**Best for:** Finding Eulerian paths/cycles
+If you need a route, ask for it directly. Each query makes its own pass over the graph. The default `path()` and `cycle()` calls use Hierholzer’s algorithm.
 
 ```swift
-// Eulerian cycle
-if let cycle = graph.eulerianCycle(using: .hierholzer()) {
-    print("Found Eulerian cycle")
-}
-
-// Eulerian path
-if let path = graph.eulerianPath(using: .hierholzer()) {
-    print("Found Eulerian path")
+let streets = InlineGraph(edges: [("Depot", "Park"), ("Park", "Depot")]).indexingIncomingEdges()
+if let circuit = streets.eulerian.cycle(using: .hierholzer()) {
+    print(circuit.vertices)
 }
 ```
 
@@ -1871,19 +1870,27 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 
 Uses the **Advanced** trait.
 
-Visit every vertex exactly once.
+Use ``HamiltonianQueries`` to visit every vertex exactly once. A graph with a vertex list offers path and cycle searches. A bidirectional graph can run custom Dirac and Ore tests. A graph with both capabilities also offers the standard tests and existence checks.
+
+```swift
+let routes = graph.hamiltonian
+let path = routes.path(from: start, to: end)
+let cycle = routes.cycle()
+```
+
+Accessing `hamiltonian` reads no vertices or edges. Each call starts a separate query. If you need the route, call `path()` or `cycle()` directly to avoid searching twice.
 
 ### Backtracking Algorithm
 
 **Best for:** Small graphs
 
 ```swift
-if let path = graph.hamiltonianPath(using: .backtracking()) {
+if let path = graph.hamiltonian.path(using: .backtracking()) {
     print("Found Hamiltonian path")
 }
 ```
 
-Both `hamiltonianPath(using:)` and `hamiltonianCycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
+Both `hamiltonian.path(using:)` and `hamiltonian.cycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
 
 | Candidate order | Effect |
 | --- | --- |
@@ -1908,12 +1915,12 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 ### Testing for a Hamiltonian path or cycle
 
-On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
+On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `hamiltonian.satisfiesDirac()` and `hamiltonian.satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
-The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
+The `hamiltonian.hasCycle()` and `hamiltonian.hasPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
 
 ```swift
-let hasTour = graph.hasHamiltonianCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
+let hasTour = graph.hamiltonian.hasCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
 ```
 
 ## Path Enumeration
@@ -2228,14 +2235,16 @@ Identify densely connected groups.
 **Best for:** Large networks
 
 ```swift
-let communities = graph.communities(using: .louvain())
+let communities = graph.communities()
 ```
+
+Louvain reads the vertex list and the outgoing edges of each distinct vertex once. You can use it directly on a graph that generates those rows on demand. Vertices without links still belong to the partition.
 
 Louvain first moves single vertices between neighboring groups. Once that stops helping, whole groups join, and this repeats until no two groups gain from it. Groups never split again, so a single vertex can end up in a group that it would now leave. An observer sees each vertex of a joining group in a `vertexMoved` event.
 
 The default resolution is 1. Use `.louvain(resolution: 1.5)` or `.louvain().withResolution(1.5)` to adjust it. Higher values tend to favor smaller communities. Compare the returned partitions to see which groups split.
 
-For a bidirectional graph, choose which vertices get the first chance to move. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.
+Choose which vertices get the first chance to move, even when the graph has no incoming rows. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.
 
 ```swift
 let groups = network.communities(
@@ -2410,27 +2419,21 @@ A work limit can leave reachable destinations unsettled. If that happens, `eccen
 
 ### Eigenvector Centrality
 
-**Best for:** Importance based on neighbors' importance
+A link from one page to another contributes the source page’s score to the destination. A link from a highly ranked page therefore carries more influence.
 
 ```swift
-let centrality = graph.centrality(using: .eigenvector())
+let links = InlineGraph(edges: [("Index", "Help"), ("Help", "Index"), ("About", "Help")])
+let scores = links.centrality(using: .eigenvector())
+print(scores["Help"])
 ```
+
+The graph must list vertices and outgoing edges. The first iteration uses incoming edges directly when available. Otherwise it collects incoming links from one scan of each distinct vertex’s outgoing edges. Even a single-pass graph can support many iterations.
 
 Use `.eigenvector().weighted(by: .edge { endorsements[$0] })` to multiply each incoming neighbor’s contribution by the link strength. Values must be finite nonnegative `Double`s. A zero link contributes nothing. The weighted query caches incoming strengths in O(V + E) space and keeps them when you change the tolerance.
 
 Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, tolerance: 1e-8)`. The defaults are 100 iterations and a tolerance of `1e-6`. Use `.converging(to:)` to adjust the tolerance while retaining the iteration budget.
 
-**Characteristics:**
-- **Time Complexity:** O(k × (V + E)) where k is iterations until convergence
-- **Space Complexity:** O(V)
-- **Measures:** Recursive importance (important if connected to important vertices)
-- **Requires:** BidirectionalGraph (needs incoming edges)
-
-**Use when:**
-- Social influence analysis
-- Power structures
-- Collaborative networks
-- Recursive importance needed
+For k iterations, the algorithm takes O(k × (V + E)) time with linear incidence enumeration and O(V + E) auxiliary space. With a nonpositive iteration limit it returns the initial scores without reading edges.
 
 ## Planarity
 
@@ -2445,6 +2448,17 @@ Can three utilities each reach three houses without crossings? Use the GraphFami
 @Snippet(path: "Graphs/Snippets/UtilityGraph")
 
 **Best for:** Deciding whether a graph is planar
+
+A decision only needs the edges and their endpoints. If a network lists routes but cannot list every stop, you can still check whether the routes can be drawn without crossings.
+
+```swift
+func canDrawRoutes<G: IncidenceGraph & EdgeListGraph>(_ routes: G) -> Bool
+where G.VertexDescriptor: Hashable {
+    routes.isPlanar()
+}
+```
+
+Without a vertex list, the test reads the edges at most once and ignores loops and repeated connections. An observer of Euler’s bound sees the number of distinct endpoints of non-loop edges. When a vertex list is available, the count includes isolated vertices. The separate `satisfiesPlanarEdgeBound()` query, embeddings and drawings all require that complete vertex set.
 
 ```swift
 // Default planarity test (Left-Right algorithm)
@@ -2522,7 +2536,7 @@ let drawing2 = graph.planarDrawing(using: .chrobakPayne())
 
 The `.straightLine()` factory selects the same Chrobak–Payne algorithm.
 
-To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection.
+To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection. A custom strategy can return a rotation that belongs to another graph. In that case the drawing returns `nil` and observers receive only `.started`. The `.nonPlanarFound` event means the embedding strategy reported a nonplanar graph.
 
 When you have already computed an embedding, draw its rotation system directly. This checks the neighbor lists and face walks for each component and returns `nil` for an invalid planar rotation. It skips another planarity search.
 
@@ -2547,7 +2561,11 @@ if let saved = graph.planarEmbedding().embedding {
 
 Uses the **Analysis** trait.
 
-Compute a linear ordering of vertices to optimize downstream algorithms.
+Choose which vertices to visit first. For example, schedule the classes with the most conflicts first so they have more time slots to choose from.
+
+If the graph lists only outgoing edges, the built-in degree and bandwidth orderings build incoming rows in vertex-list order. They scan each distinct vertex once and use O(V + E) extra space. The order of neighbors can break ties in Reverse Cuthill–McKee. A graph with incoming edges keeps its own row order. A comparison supplied to `.sorted(by:)` needs only the vertex list.
+
+On single-pass inputs, pass the strategy directly to `.greedy().ordered(using:)` to share those rows with coloring. A separate `vertexOrder()` query consumes its own input.
 
 ### Sort by an application priority
 

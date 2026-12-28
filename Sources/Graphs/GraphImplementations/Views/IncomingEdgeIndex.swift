@@ -54,11 +54,20 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ///   Construction uses O(V + E) extra space. The finished index stores O(E) incidences.
     @inlinable
     public func indexingIncomingEdges() -> IncomingEdgeIndex<Self> {
-        var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
         var scanned: Set<VertexDescriptor> = []
+        return indexingIncomingEdges(from: vertices()) { scanned.insert($0).inserted }
+    }
+
+    // Callers with an existing vertex index can skip both a second listing and deduplication.
+    @inlinable
+    func indexingIncomingEdges(
+        from listing: @autoclosure () -> some Sequence<VertexDescriptor>,
+        scanning shouldScan: (VertexDescriptor) -> Bool = { _ in true }
+    ) -> IncomingEdgeIndex<Self> {
+        var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
         let cancellation = GraphCancellation(Self.self)
-        cancellation.forEach(vertices()) { vertex in
-            guard scanned.insert(vertex).inserted else { return }
+        cancellation.forEach(listing()) { vertex in
+            guard shouldScan(vertex) else { return }
             forEachDestination(from: vertex, cancellation: cancellation) { edge, destination in
                 incoming[destination, default: []].append(edge)
             }

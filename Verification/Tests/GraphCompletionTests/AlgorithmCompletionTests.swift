@@ -294,7 +294,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianPath(using: .1️⃣)")
+            client("eulerian.path(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianPathAlgorithm
@@ -304,7 +304,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianCycle(using: .1️⃣)")
+            client("eulerian.cycle(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianCycleAlgorithm
@@ -314,7 +314,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonianPath(using: .1️⃣)")
+            client("hamiltonian.path(using: .1️⃣)")
         } matches: {
             """
             backtracking() → HamiltonianPathAlgorithm
@@ -326,7 +326,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonianCycle(using: .1️⃣)")
+            client("hamiltonian.cycle(using: .1️⃣)")
         } matches: {
             """
             backtracking() → HamiltonianCycleAlgorithm

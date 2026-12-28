@@ -2,7 +2,7 @@ import Graphs
 import VerificationModel
 
 /// The graph listing differs from the visit order. Each listing and row can be consumed only once.
-private final class CommunityInput: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+private final class CommunityInput: BidirectionalGraph, VertexListGraph {
     let fixture: Fixture
     var listings = 0
     var incoming: [Int]
@@ -19,8 +19,6 @@ private final class CommunityInput: BidirectionalGraph, VertexListGraph, EdgeLis
         let ranks = fixture.input.order
         return listings == 1 ? ranks.indices.sorted { ranks[$0] < ranks[$1] }.map { fixture.vertices[$0] } : []
     }
-
-    func edges() -> [Edge] { fixture.edges }
 
     func outgoingEdges(of vertex: Vertex) -> [Edge] {
         let id = fixture.vertex(vertex)

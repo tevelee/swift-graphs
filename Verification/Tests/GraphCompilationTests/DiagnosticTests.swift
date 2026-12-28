@@ -102,7 +102,7 @@ struct DiagnosticTests {
                 func test(_ graph: WeightedGraph<Int, Double>) {
                     _ = graph.shortestPath(from: 0, to: 1, weight: .value)
                               ˄
-                              ╰─ error: conformance of 'Double' to 'NonnegativeWeight' is unavailable: Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'.
+                              ╰─ error: conformance of 'Double' to 'NonnegativeWeight' is unavailable: Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights.
                 }
                 """
             }
