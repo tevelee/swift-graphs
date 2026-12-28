@@ -160,7 +160,9 @@ extension MatchingResult {
 
     @inlinable
     init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
-        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: pairs.map { ($0.left, $0.right, $0.edge) })
+        // Start with the larger partition so only the smaller one needs inserting.
+        let vertices = left.count >= right.count ? left.union(right) : right.union(left)
+        let matching = GeneralMatchingResult(vertices: vertices, pairs: pairs.map { ($0.left, $0.right, $0.edge) })
         let matched = matching.matchedVertices
         self.matching = matching
         matchedVertices = matched
