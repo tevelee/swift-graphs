@@ -23,42 +23,70 @@ extension KeyedGraph: VertexValuedGraph {
     }
 }
 
-// Views that preserve vertex descriptors read values only for the vertices they expose.
-// Keep the shared witness visible to clients that import a textual Swift interface.
-@usableFromInline
-protocol VertexValueView: VertexValuedGraph {
-    // Swift 5.9 and 5.10 can reuse a less visible Base witness from another view protocol.
-    associatedtype ValueSource: VertexValuedGraph where ValueSource.VertexDescriptor == VertexDescriptor
-    var base: ValueSource { get }
+// Keep the witnesses on the public conformances. SourceKit omits the reader
+// on concrete views when an internal protocol supplies a shared default.
+extension FilteredGraphView: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
 }
-
-extension VertexValueView {
-    @inlinable
-    public func storedValue(of vertex: VertexDescriptor) -> ValueSource.VertexPayload { base.storedValue(of: vertex) }
+extension ReversedGraphView: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
 }
-
-extension FilteredGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension ReversedGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension OrderedIncidences: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension MemoizedGraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension IncomingEdgeIndex: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension InducedSubgraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension SelectedEdges: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension UndirectedGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension BipartiteGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension CancellableGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension ComputedVertexPropertyGraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension ComputedEdgePropertyGraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension DAGView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension MinimumSpanningForest: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension MinimumSpanningTree: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension ForestIndex: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension IndexedRootedTree: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension IndexedTree: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
-extension MirroredBinaryForest: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+extension OrderedIncidences: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension MemoizedGraph: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension IncomingEdgeIndex: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension InducedSubgraph: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension SelectedEdges: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension UndirectedGraphView: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension BipartiteGraphView: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension CancellableGraphView: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension ComputedVertexPropertyGraph: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension ComputedEdgePropertyGraph: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension DAGView: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension MinimumSpanningForest: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension MinimumSpanningTree: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension ForestIndex: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension IndexedRootedTree: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension IndexedTree: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
+extension MirroredBinaryForest: VertexValuedGraph where Base: VertexValuedGraph {
+    @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+}
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
-    extension ComplementGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension ComplementGraphView: VertexValuedGraph where Base: VertexValuedGraph {
+        @inlinable public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+    }
 
     extension StateExpandedGraphView: VertexValuedGraph where Base: VertexValuedGraph {
         /// Every state at a location shares its stored vertex value.
