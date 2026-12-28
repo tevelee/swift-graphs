@@ -122,11 +122,15 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+    extension ComponentQueries where Base: VertexListGraph {
         @_alwaysEmitIntoClient
         public func weak(
             storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
         ) -> Int { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func weakSequence() -> AlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
