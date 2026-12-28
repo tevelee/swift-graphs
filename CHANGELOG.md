@@ -44,6 +44,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
 - Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
+- Build an `IndexedRootedTree(root:edges:in:)` from the parent edges chosen by a custom search, even on a graph without a vertex list.
 - Pass indexed trees, forests and minimum spanning results to `AdjacencyGraph` clients. Neighbor queries follow the result’s outgoing edges.
 - Pass a diagram’s `GraphClusterProjection` to an `AdjacencyGraph` client to read the visible neighbors of a group summary or expanded member.
 - Use custom diagram layouts with clustered vertices when the original vertices and group keys are `Sendable`. A projection can cross tasks when its base graph is also `Sendable`, and an edit history can cross tasks when its state is `Sendable`.
