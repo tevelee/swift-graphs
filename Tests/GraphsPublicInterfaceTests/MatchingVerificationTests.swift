@@ -38,6 +38,15 @@ struct MatchingVerificationTests {
         #expect(throws: VerificationError.augmentingPath) { try partial.verify(in: changed) }
     }
 
+    @Test func twoUnmatchedWorkersExposeDifferentShortages() throws {
+        let input = InlineGraph(edges: [(5, 0), (1, 6), (7, 2), (3, 5), (6, 4), (5, 3)])
+        let jobs = try #require(input.bipartiteView { $0 < 5 ? .left : .right })
+        let selected = input.edges().filter { $0.source < 3 || $0.destination < 3 }
+        let saved = try #require(MatchingResult(matchingEdges: selected, in: jobs))
+        // Workers 3 and 4 reach different jobs. Worker 2 has job 7 to themselves.
+        #expect(try saved.verify(in: jobs) == [2, 5, 6])
+    }
+
     @Test func aSurvivingParallelEdgeCannotCertifyARemovedEdge() throws {
         var graph = KeyedGraph<Int, NoValue, Int>()
         graph.addVertex(0)
