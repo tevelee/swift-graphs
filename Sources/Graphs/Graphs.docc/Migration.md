@@ -126,6 +126,12 @@ Keep calls to `graph.centrality(using: .eigenvector())`. A graph that lists vert
 
 A generic helper taking `EigenvectorCentrality<G>` previously inferred that `G` had incoming edges. If the helper also calls `incomingEdges(of:)` or `reversed()`, declare `G: BidirectionalGraph` explicitly.
 
+### Choose a vertex order on outgoing edges
+
+Keep existing calls to `vertexOrder(using:)`, `.greedy().ordered(using:)`, `.sequential(orderUsing:)` and `.louvain().ordered(using:)`. You can drop `indexingIncomingEdges()` when you only built the index to order vertices for one of these queries.
+
+A helper constrained to `Order: VertexOrderingAlgorithm` can now receive an ordering for a graph with only outgoing edges. If the helper also needs incoming edges, add `where Order.Graph: BidirectionalGraph`. The same applies to helpers that inferred this capability from a concrete ordering or `SequentialColoring`.
+
 ### Insert a custom inline edge
 
 Keep existing `graph.addEdge(edge)` calls. Generic helpers that only insert edges into an `InlineGraph` can drop `Edge: Equatable`. Keep that constraint for `contains(edge:)` and `remove(edge:)`.

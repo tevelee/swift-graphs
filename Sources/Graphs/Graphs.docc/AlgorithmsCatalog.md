@@ -1406,7 +1406,7 @@ let coloring = graph.coloring(using: .greedy())
 
 The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
 
-Greedy coloring depends on which vertex goes first. On a bidirectional graph, choose an ordering strategy or supply a comparison. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
+Greedy coloring depends on which vertex goes first. Choose an ordering strategy or supply a comparison. The graph only needs to list vertices and outgoing edges. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 
 ```swift
 let busiest = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst()))
@@ -2247,7 +2247,7 @@ Louvain first moves single vertices between neighboring groups. Once that stops 
 
 The default resolution is 1. Use `.louvain(resolution: 1.5)` or `.louvain().withResolution(1.5)` to adjust it. Higher values tend to favor smaller communities. Compare the returned partitions to see which groups split.
 
-For a bidirectional graph, choose which vertices get the first chance to move. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.
+Choose which vertices get the first chance to move, even when the graph has no incoming rows. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.
 
 ```swift
 let groups = network.communities(
@@ -2564,7 +2564,11 @@ if let saved = graph.planarEmbedding().embedding {
 
 Uses the **Analysis** trait.
 
-Compute a linear ordering of vertices to optimize downstream algorithms.
+Choose which vertices to visit first. For example, schedule the classes with the most conflicts first so they have more time slots to choose from.
+
+If the graph lists only outgoing edges, the built-in degree and bandwidth orderings build incoming rows in vertex-list order. They scan each distinct vertex once and use O(V + E) extra space. The order of neighbors can break ties in Reverse Cuthill–McKee. A graph with incoming edges keeps its own row order. A comparison supplied to `.sorted(by:)` needs only the vertex list.
+
+On single-pass inputs, pass the strategy directly to `.greedy().ordered(using:)` to share those rows with coloring. A separate `vertexOrder()` query consumes its own input.
 
 ### Sort by an application priority
 

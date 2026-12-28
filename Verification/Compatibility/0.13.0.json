@@ -1309,6 +1309,204 @@
     "warnings": []
   },
   {
+    "client": "queryNames",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A vertex ordering can operate on a graph that lists vertices and outgoing edges. Custom strategies may still require incoming edges.",
+    "migration": "Keep existing conformances. In a generic helper that reads incoming edges, add Order.Graph: BidirectionalGraph.",
+    "edits": [
+      [
+        "VertexOrderingAlgorithm",
+        "associatedtype Graph : BidirectionalGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "protocol VertexOrderingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.BidirectionalGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "full"
+    ],
+    "reason": "Built-in vertex orderings and sequential coloring accept outgoing rows. This relaxes the graph constraint on their types, factories, methods and event payloads.",
+    "migration": "Rebuild clients. Existing bidirectional calls keep their spellings. Declare BidirectionalGraph in helpers that also read incoming edges.",
+    "edits": [
+      [
+        "Graphs",
+        "struct ReverseCuthillMcKee<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct ReverseCuthillMcKee<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SequentialColoring<Graph, Color> where Graph : BidirectionalGraph, Graph : VertexListGraph, Color : IntegerBasedColor, Graph.VertexDescriptor : Hashable",
+        "struct SequentialColoring<Graph, Color> where Graph : IncidenceGraph, Graph : VertexListGraph, Color : IntegerBasedColor, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SmallestLastVertexOrdering<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct SmallestLastVertexOrdering<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SortedVertexOrdering<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct SortedVertexOrdering<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "GreedyColoring",
+        "func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> SequentialColoring<Graph, Color> where Graph : BidirectionalGraph",
+        "func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> SequentialColoring<Graph, Color>"
+      ],
+      [
+        "GreedyColoring",
+        "func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> SequentialColoring<Graph, Color> where Graph : BidirectionalGraph",
+        "func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> SequentialColoring<Graph, Color>"
+      ],
+      [
+        "IncidenceGraph",
+        "func vertexOrder() -> VertexOrdering<Self.VertexDescriptor> where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func vertexOrder() -> VertexOrdering<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func vertexOrder<Algorithm>(using algorithm: Algorithm) -> VertexOrdering<Self.VertexDescriptor> where Self == Algorithm.Graph, Algorithm : VertexOrderingAlgorithm, Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func vertexOrder<Algorithm>(using algorithm: Algorithm) -> VertexOrdering<Self.VertexDescriptor> where Self == Algorithm.Graph, Algorithm : VertexOrderingAlgorithm, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "ReverseCuthillMcKee",
+        "extension ReverseCuthillMcKee : AlgorithmObserving where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension ReverseCuthillMcKee : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ReverseCuthillMcKee",
+        "extension ReverseCuthillMcKee : VertexOrderingAlgorithm where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension ReverseCuthillMcKee : VertexOrderingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ReverseCuthillMcKee.Event",
+        "extension ReverseCuthillMcKee.Event : VertexExaminedEvent where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension ReverseCuthillMcKee.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring",
+        "extension SequentialColoring : AlgorithmObserving where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring : AlgorithmObserving where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring",
+        "extension SequentialColoring : ColoringAlgorithm where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring : ColoringAlgorithm where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring.Event",
+        "extension SequentialColoring.Event : ColorAssignedEvent where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring.Event : ColorAssignedEvent where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring.Event",
+        "extension SequentialColoring.Event : EdgeExaminedEvent where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring.Event : EdgeExaminedEvent where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring.Event",
+        "extension SequentialColoring.Event : VertexExaminedEvent where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring.Event : VertexExaminedEvent where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SmallestLastVertexOrdering",
+        "extension SmallestLastVertexOrdering : AlgorithmObserving where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SmallestLastVertexOrdering : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SmallestLastVertexOrdering",
+        "extension SmallestLastVertexOrdering : VertexOrderingAlgorithm where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SmallestLastVertexOrdering : VertexOrderingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SmallestLastVertexOrdering.Event",
+        "extension SmallestLastVertexOrdering.Event : VertexExaminedEvent where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SmallestLastVertexOrdering.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func reverseCuthillMcKee<G>() -> Self where Self == ReverseCuthillMcKee<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func reverseCuthillMcKee<G>() -> Self where Self == ReverseCuthillMcKee<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func smallestLastVertex<G>() -> Self where Self == SmallestLastVertexOrdering<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func smallestLastVertex<G>() -> Self where Self == SmallestLastVertexOrdering<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor ReverseCuthillMcKee.EventCases.componentStarted.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ReverseCuthillMcKee.EventCases.vertexDequeued.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ReverseCuthillMcKee.EventCases.vertexEnqueued.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ReverseCuthillMcKee.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.colorAssigned.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.edgeExamined.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.orderingSelected.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.vertexExamined.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SmallestLastVertexOrdering.EventCases.degreeUpdated.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SmallestLastVertexOrdering.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SmallestLastVertexOrdering.EventCases.vertexRemoved.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor ReverseCuthillMcKee.init() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor SmallestLastVertexOrdering.init() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum ReverseCuthillMcKee.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum ReverseCuthillMcKee.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SequentialColoring.Event has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SequentialColoring.EventCases has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SmallestLastVertexOrdering.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SmallestLastVertexOrdering.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func GreedyColoring.ordered(by:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.vertexOrder() has generic signature change from <Self where Self : Graphs.BidirectionalGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func ReverseCuthillMcKee.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func ReverseCuthillMcKee.vertexOrder(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.Event.colorAssignment(from:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.Event.examinedEdge(from:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.Event.examinedVertex(from:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.coloring(in:observation:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.coloring(in:storingIn:observation:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SmallestLastVertexOrdering.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SmallestLastVertexOrdering.vertexOrder(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SortedVertexOrdering.vertexOrder(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.largestDegreeFirst() has generic signature change from <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.reverseCuthillMcKee() has generic signature change from <Self, G where Self == Graphs.ReverseCuthillMcKee<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.ReverseCuthillMcKee<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.smallestLastVertex() has generic signature change from <Self, G where Self == Graphs.SmallestLastVertexOrdering<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.SmallestLastVertexOrdering<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.sorted(by:) has generic signature change from <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "struct ReverseCuthillMcKee has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SequentialColoring has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SmallestLastVertexOrdering has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SortedVertexOrdering has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ReverseCuthillMcKee.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ReverseCuthillMcKee.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Color has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.AssignedColor has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.ColoredVertex has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.ExaminedEdge has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.ExaminedVertex has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Graph has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SmallestLastVertexOrdering.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SmallestLastVertexOrdering.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SortedVertexOrdering.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SortedVertexOrdering.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "strategyEvents",
     "traits": [
       "full"
