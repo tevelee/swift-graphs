@@ -17,7 +17,9 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDistancesAlgorithm & ShortestDistanceAlgorithm & ShortestPathAlgorithm {
-        /// Seeds Dijkstra’s priority queue with all sources at zero cost.
+        /// Starts every source at zero cost. Read an unsigned field with `.value(\.minutes)`.
+        ///
+        /// For an edge label, map it to a cost with `.value { $0 == "express" ? UInt(3) : 7 }`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
@@ -26,7 +28,9 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
             .init(weight: weight)
         }
 
-        /// Uses each edge’s stored value as the weight.
+        /// Reads stored nonnegative weights. To choose the cost of each edge, use `.dijkstra(weight:)`.
+        ///
+        /// For signed weights known to be nonnegative, pass `weight: .nonnegative(.value)`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
@@ -35,6 +39,8 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
         }
 
         /// Skips weight reads for edges into vertices already settled from any source.
+        ///
+        /// Use `.value(\.fare)` for an unsigned fare or `.nonnegative(.value(\.fare))` for a signed fare known to be nonnegative.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
@@ -43,7 +49,9 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
             Dijkstra(weight: weight).skippingSettledDestinations()
         }
 
-        /// Uses each edge’s stored value as the weight.
+        /// Reads stored nonnegative weights. To choose the cost of each edge, use `.uniformCostSearch(weight:)`.
+        ///
+        /// For signed weights known to be nonnegative, pass `weight: .nonnegative(.value)`.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self

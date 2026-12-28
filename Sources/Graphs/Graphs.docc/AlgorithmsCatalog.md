@@ -257,7 +257,37 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 ### Nearest sources and tied routes
 
-A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the fewest hops, use `unweightedDistance(fromAnyOf:to:)`. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
+Which station is closest to School? The answer depends on what each edge costs. West offers a direct trip for two dollars. East gets you there in four minutes for three dollars.
+
+```swift
+import Graphs
+
+struct Trip {
+    let minutes: UInt
+    let fare: UInt
+}
+
+let lines = WeightedGraph<String, Trip> {
+    ("West", "School", Trip(minutes: 7, fare: 2))
+    ("East", "Park", Trip(minutes: 3, fare: 3))
+    ("Park", "School", Trip(minutes: 1, fare: 0))
+}
+
+let stations = ["West", "East"]
+let fastest = lines.search(fromAnyOf: stations, using: .dijkstra(weight: .value(\.minutes))).settledPaths()
+let cheapest = lines.search(fromAnyOf: stations, using: .uniformCostSearch(weight: .value(\.fare))).settledPaths()
+
+precondition(fastest.origin(of: "School") == "East")
+precondition(fastest.distance(to: "School") == 4)
+precondition(cheapest.origin(of: "School") == "West")
+precondition(cheapest.distance(to: "School") == 2)
+```
+
+Both strategies minimize the sum of the weights you choose. Switching the field changes the winning station. Uniform-cost search skips reading weights for edges into already settled vertices.
+
+Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept.
+
+For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the fewest hops, use `unweightedDistance(fromAnyOf:to:)`. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
 
 When any open stop will do, use `shortestPath(fromAnyOf:until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `shortestDistance(fromAnyOf:until:weight:)`. Both queries accept `using:` to choose a strategy.
 
