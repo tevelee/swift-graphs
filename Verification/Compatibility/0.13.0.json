@@ -112,6 +112,88 @@
     "warnings": []
   },
   {
+    "client": "observedDistances",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift pairs older inferred Distance witnesses with the goal and nearest-source aliases. Distinct names keep Distance unambiguous for single-source rows. All four conformances still forward Base.Distance.",
+    "migration": "Use A.Distance in generic code. Observed strategies expose Distance for rows, GoalDistance for goals, OriginDistance for nearest-source queries and SolutionDistance for anytime solutions.",
+    "edits": [
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
+      ]
+    ],
+    "warnings": [
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias OriginDistance",
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.MultiSourceSearchAlgorithm>",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>"
+    ]
+  },
+  {
+    "client": "adjacencyStorage",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A property bag can retain a mutable object through a generic key. Only the selected value can prove that it is safe to share. Default adjacency lists also lose their conditional conformance when their property stores are local.",
+    "migration": "Keep each property bag on its owner. Share graph.snapshot() for directed incidences, add P.Value: Sendable to generic property readers that transfer a label, or transfer an unaliased graph once.",
+    "edits": [
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.Sendable",
+        ""
+      ],
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "GraphProperty",
+        "associatedtype Value : Sendable",
+        "associatedtype Value"
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.SendableMetatype",
+        ""
+      ]
+    ],
+    "warnings": [
+      "protocol GraphProperty has generic signature change from <Self.Value : Swift.Sendable> to ",
+      "struct AdjacencyMatrix has removed conformance to Sendable",
+      "struct AdjacencyMatrix has removed conformance to SendableMetatype",
+      "struct EdgePropertyValues has removed conformance to Sendable",
+      "struct EdgePropertyValues has removed conformance to SendableMetatype",
+      "struct VertexPropertyValues has removed conformance to Sendable",
+      "struct VertexPropertyValues has removed conformance to SendableMetatype"
+    ]
+  },
+  {
     "client": "assignmentObjectives",
     "traits": [
       "full"
@@ -212,32 +294,6 @@
     ],
     "warnings": [
       "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance"
-    ]
-  },
-  {
-    "client": "observedDistances",
-    "traits": [
-      "full"
-    ],
-    "reason": "Swift pairs older inferred Distance witnesses with the goal and nearest-source aliases. Distinct names keep Distance unambiguous for single-source rows. All four conformances still forward Base.Distance.",
-    "migration": "Use A.Distance in generic code. Observed strategies expose Distance for rows, GoalDistance for goals, OriginDistance for nearest-source queries and SolutionDistance for anytime solutions.",
-    "edits": [
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
-      ],
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
-      ]
-    ],
-    "warnings": [
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias OriginDistance",
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.MultiSourceSearchAlgorithm>",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>"
     ]
   },
   {
