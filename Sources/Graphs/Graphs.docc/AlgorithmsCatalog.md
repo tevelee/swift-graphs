@@ -1842,21 +1842,16 @@ The decision is core. Building a trail uses the **Advanced** trait.
 
 An Eulerian trail visits every stored edge exactly once. On a directed graph, degree balance determines the start of an open trail. On an undirected view, either endpoint of odd degree can be the start. All vertices incident to an edge must belong to one connected region. Isolated vertices can be skipped. A nonempty edgeless graph has a zero-edge trail at its first vertex, and an empty graph has no trail.
 
-Use the core predicates `hasEulerianPath()` and `hasEulerianCycle()` when you only need a decision. Their `using:` forms accept a connectivity strategy such as `.bfs()` or `.dfs()` to check the vertices incident to edges. Enable Advanced to construct the trail with Hierholzer.
+Use `graph.eulerian.hasPath()` or `graph.eulerian.hasCycle()` for a decision. Pass a connectivity strategy such as `.bfs()` or `.dfs()` to check the vertices incident to an edge. A custom connectivity strategy can require repeatable reads.
 
 ### Hierholzer's Algorithm
 
-**Best for:** Finding Eulerian paths/cycles
+If you need a route, ask for it directly. Each query makes its own pass over the graph. The default `path()` and `cycle()` calls use Hierholzer’s algorithm.
 
 ```swift
-// Eulerian cycle
-if let cycle = graph.eulerianCycle(using: .hierholzer()) {
-    print("Found Eulerian cycle")
-}
-
-// Eulerian path
-if let path = graph.eulerianPath(using: .hierholzer()) {
-    print("Found Eulerian path")
+let streets = InlineGraph(edges: [("Depot", "Park"), ("Park", "Depot")]).indexingIncomingEdges()
+if let circuit = streets.eulerian.cycle(using: .hierholzer()) {
+    print(circuit.vertices)
 }
 ```
 

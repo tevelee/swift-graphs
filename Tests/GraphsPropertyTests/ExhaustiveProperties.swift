@@ -102,10 +102,10 @@ struct ExhaustiveRepresentationChecks {
                 let incident = components.filter { group in group.contains { degree[$0] > 0 } }
                 let connected = spec.vertexCount > 0 && incident.count <= 1
                 let odd = degree.filter { !$0.isMultiple(of: 2) }.count
-                let path = graph.eulerianPath()
+                let path = graph.eulerian.path()
                 if (path != nil) != (connected && odd <= 2) { return "Eulerian path" }
                 if let path, path.edges.count != spec.arcs.count { return "Eulerian coverage" }
-                if (graph.eulerianCycle() != nil) != (connected && odd == 0) { return "Eulerian cycle" }
+                if (graph.eulerian.cycle() != nil) != (connected && odd == 0) { return "Eulerian cycle" }
             #endif
             return nil
         }

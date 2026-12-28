@@ -105,10 +105,7 @@ struct GraphMemberCompletionTests {
             edgesBreakingCycles() → [KeyedEdge<Int>]
             edgesBreakingCycles(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [KeyedEdge<Int>]
             encode(to: any Encoder) throws → Void
-            eulerianCycle() → GraphPath<Int, KeyedEdge<Int>>?
-            eulerianCycle(using: EulerianCycleAlgorithm) → GraphPath<Hashable, (BidirectionalGraph & VertexListGraph).EdgeDescriptor>?
-            eulerianPath() → GraphPath<Int, KeyedEdge<Int>>?
-            eulerianPath(using: EulerianPathAlgorithm) → GraphPath<Hashable, (BidirectionalGraph & VertexListGraph).EdgeDescriptor>?
+            eulerian → EulerianQueries<WeightedGraph<Int, UInt>>
             expanded(initialState: State, transition: (State, KeyedEdge<Int>) -> State?) → StateExpandedGraphView<WeightedGraph<Int, UInt>, State>
             filterEdges(where: (KeyedEdge<Int>) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
             filterVertices(where: (Int) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
@@ -119,10 +116,6 @@ struct GraphMemberCompletionTests {
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
             flowField(toward: Sequence, using: MultiSourceSearchAlgorithm) → FlowField<MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>>
             hamiltonian → HamiltonianQueries<WeightedGraph<Int, UInt>>
-            hasEulerianCycle() → Bool
-            hasEulerianCycle(using: ConnectedPropertyAlgorithm) → Bool
-            hasEulerianPath() → Bool
-            hasEulerianPath(using: ConnectedPropertyAlgorithm) → Bool
             hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
             incomingEdges(of: Int) → [KeyedEdge<Int>]

@@ -8,10 +8,10 @@ import Testing
             let a = graph.addVertex()
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
-            #expect(graph.eulerianPath(using: strategy)?.vertices == [a, b])
-            #expect(graph.eulerianCycle(using: strategy) == nil)
+            #expect(graph.eulerian.path(using: strategy)?.vertices == [a, b])
+            #expect(graph.eulerian.cycle(using: strategy) == nil)
             graph.addEdge(from: b, to: a)
-            #expect(graph.eulerianCycle(using: strategy)?.edges.count == 2)
+            #expect(graph.eulerian.cycle(using: strategy)?.edges.count == 2)
         }
 
         private func hamiltonian<A: HamiltonianPathAlgorithm<AdjacencyList> & HamiltonianCycleAlgorithm>(_ strategy: A) {

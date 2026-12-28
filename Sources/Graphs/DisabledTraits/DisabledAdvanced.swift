@@ -213,10 +213,10 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension EulerianQueries {
         @_alwaysEmitIntoClient
-        public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
     }
 #endif
