@@ -325,10 +325,16 @@ extension OrderedIncidences: CancellableReads {
     }
 }
 
-extension MemoizedGraph: CancellableReads where Base: CancellableReads {
+extension MemoizedGraph.Cache {
+    // When the input has its own checked view, that view owns any interrupted
+    // cursor. Its empty result on cancellation is never a row to replay.
+    var inputChecksCancellation: Bool { Base.self is any CancellableReads.Type }
+}
+
+extension MemoizedGraph: CancellableReads {
     fileprivate func checkingReads() -> Self {
         var copy = self
-        copy.checked = CheckedReads.checking(base)
+        copy.checked = CheckedReads(checkedInput(base) ?? base)
         return copy
     }
 }
@@ -385,7 +391,7 @@ private func checkedInput<Base>(_ base: Base) -> Base? {
 final class CheckedReads<Base> {
     @usableFromInline let value: Base
 
-    private init(_ value: Base) { self.value = value }
+    fileprivate init(_ value: Base) { self.value = value }
 
     @usableFromInline
     static func checking(_ base: Base) -> CheckedReads? {
@@ -398,6 +404,9 @@ extension CheckedReads: Sendable where Base: Sendable {}
 extension MemoizedGraph {
     @usableFromInline
     func checkedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
+        // Direct inputs use the normal cache lookup. Probing twice can run
+        // a vertex's hash or equality callback twice on a miss.
+        guard cache.capture == .paired || Base.self is any RowLookup.Type else { return nil }
         let policy = GraphCancellation(enabled: true)
         guard !policy.hasRunOut else { return [] }
         let revision = cache.revision

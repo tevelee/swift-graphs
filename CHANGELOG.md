@@ -126,6 +126,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A sequence or iterator interrupted during creation on a cancellation-aware view stays empty in another task. Memoized state expansions preserve a single-pass input for retry, including an edge that interrupted its own read. You can share either one when its underlying sequence or iterator is `Sendable`.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
+- Calling `withTaskCancellation` on an existing cache now stops between pulls of a directly supplied row. The original graph can resume the same input without opting into cancellation.
 - A memoized cancellation-aware graph can resume a directly supplied single-pass sequence of incoming edges, outgoing edges or neighbors after an interrupted read. The input stays available until its vertex is evicted or the cache is invalidated.
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.

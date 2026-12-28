@@ -146,10 +146,11 @@ extension MemoizedGraph {
         // Open the base's optional conformance on runtimes predating constrained existential casts.
         func neighbors<G: AdjacencyGraph>(_ graph: G) -> [VertexDescriptor]? {
             guard let query = vertex as? G.VertexDescriptor else { return nil }
-            if cache.cancellation.enabled {
+            if rowCancellation.enabled || !cache.unfinished.isEmpty {
                 return cache.collect(
                     at: vertex,
                     revision: revision,
+                    policy: rowCancellation,
                     in: \.adjacent,
                     reading: graph.adjacentVertices(of: query),
                     convert: { $0 as? [VertexDescriptor] ?? [] }
@@ -157,7 +158,7 @@ extension MemoizedGraph {
             }
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
-        if !cache.projectsAdjacency, let graph = base as? any AdjacencyGraph, let neighbors = neighbors(graph) {
+        if !cache.projectsAdjacency, let graph = readingBase as? any AdjacencyGraph, let neighbors = neighbors(graph) {
             return saveNeighbors(neighbors, of: vertex, revision: revision)
         }
         // Retain the edges before borrowing a projection. Each cache
