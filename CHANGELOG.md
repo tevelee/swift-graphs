@@ -15,6 +15,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
