@@ -24,7 +24,7 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func roundedSumAtLimitIsIncluded() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-        let visits = graph.search(from: 0, using: .dijkstra(weight: .nonnegativeEdge { $0.source == 0 ? 0.8 : 0.2 }).withinCost(1.0))
+        let visits = graph.search(from: 0, using: .dijkstra(weight: .nonnegative(.edge { $0.source == 0 ? 0.8 : 0.2 })).withinCost(1.0))
         #expect(visits.map(\.currentVertex) == [0, 1, 2])
     }
 #endif

@@ -6,12 +6,12 @@ struct UndirectedMultiplicityTests {
         let roads = InlineGraph(edges: [(0, 1), (0, 1)]).indexingIncomingEdges().undirected()
         #expect(roads.isCyclic(using: .unionFind()))
         #expect(roads.isCyclic())
-        #expect(roads.hasEulerianCycle())
+        #expect(roads.eulerian.hasCycle())
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
             #expect(roads.findCycle()?.vertices == [0, 1, 0])
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-            let cycle = try #require(roads.eulerianCycle())
+            let cycle = try #require(roads.eulerian.cycle())
             #expect(cycle.vertices == [0, 1, 0])
             #expect(cycle.edges.map(\.flipped) == [false, true])
         #endif
@@ -25,7 +25,7 @@ struct UndirectedMultiplicityTests {
         #expect(!region.isTree())
         #expect(region.isCyclic(using: .unionFind()))
         #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-            #expect(region.eulerianCycle()?.edges.count == 4)
+            #expect(region.eulerian.cycle()?.edges.count == 4)
         #endif
     }
 
@@ -35,7 +35,7 @@ struct UndirectedMultiplicityTests {
         #expect(!oneWay.exposesBothIncidences)
         #expect(!oneWay.induced(by: [0, 1]).exposesBothIncidences)
         #expect(!oneWay.induced(by: [1]).exposesBothIncidences)
-        #expect(!oneWay.hasEulerianCycle())
+        #expect(!oneWay.eulerian.hasCycle())
         #expect(oneWay.undirected().outDegree(of: 1) == 6)
     }
 

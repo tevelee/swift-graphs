@@ -255,7 +255,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
-    extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func minimumSpanningTree<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>

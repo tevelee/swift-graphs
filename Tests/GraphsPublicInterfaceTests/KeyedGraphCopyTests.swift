@@ -34,6 +34,36 @@ struct KeyedGraphCopyTests {
         #expect(weights[from: "B", to: "A"] == .some(7))
     }
 
+    @Test func projectedValuesOutliveTheirSource() async {
+        weak var source: Records?
+        let copy: KeyedGraph<Int, String, Int>
+        do {
+            let input = Records()
+            source = input
+            copy = KeyedGraph(input, vertexValue: { "Stop " + input.storedValue(of: $0) }, weight: .value { $0 * 2 })
+            #expect(input.listings == 1)
+            #expect(input.values == [2, 0, 1])
+            #expect(input.rows == [2, 0, 1])
+            #expect(input.edgeReads == 2)
+        }
+
+        #expect(source == nil)
+        let names = await Task.detached {
+            copy.vertices().map(copy.storedValue(of:))
+        }.value
+        #expect(names == ["Stop 2", "Stop 0", "Stop 1"])
+        #expect(copy[from: 0, to: 1] == 20)
+        #expect(copy[from: 1, to: 0] == 22)
+    }
+
+    @Test func projectingAReferenceKeepsItsIdentity() {
+        let local = Records()
+        let input = InlineGraph(edges: [(0, 1)])
+        let copy = KeyedGraph(input, vertexValue: { _ in local }, weight: .unit)
+        #expect(copy[0] === local)
+        #expect(copy[1] === local)
+    }
+
     @Test func readsEachDistinctVertexAndItsRowOnce() {
         let input = Records()
         let copy = KeyedGraph(copying: input)

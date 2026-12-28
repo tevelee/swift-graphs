@@ -287,17 +287,58 @@
             }
         }
 
-        @Test(arguments: [Strategy.kruskal, .prim])
+        @Test func boruvkaPausesBetweenJoinsAndResumesAcrossRounds() {
+            let input = Input()
+            var reads: [Int] = []
+            let cost = CostDefinition<Input, Int>.edge { edge in
+                reads.append(edge)
+                return input.links[edge / 2].2
+            }
+            var accepted: [Int] = []
+            var skipped: [Int] = []
+            var rounds: [Int] = []
+            var joins = 0
+            let strategy = Boruvka(weight: cost).breakingTies(by: >).observing { event in
+                if case .edgeAdded(let edge, _) = event { accepted.append(edge) }
+            }
+            let stream = input.spanningTreeEdges(using: strategy).observing { event in
+                switch event {
+                    case .edgeSkipped(let edge, _): skipped.append(edge)
+                    case .verticesJoined: joins += 1
+                    case .componentMergeFinished(let iteration): rounds.append(iteration)
+                    default: break
+                }
+            }
+            let iterator = stream.makeIterator()
+            #expect(input.listings == 0 && reads.isEmpty)
+            #expect(iterator.next() == 2)
+            #expect(reads == [0, 2, 4, 6, 8, 10])
+            #expect(accepted == [2] && joins == 1 && rounds.isEmpty)
+            #expect(skipped == [10])
+            #expect(iterator.next() == 4)
+            #expect(accepted == [2, 4] && joins == 2 && rounds.isEmpty)
+            #expect(iterator.next() == 8)
+            #expect(accepted == [2, 4, 8] && joins == 3 && rounds == [0])
+            #expect(skipped == [10, 0])
+            #expect(iterator.next() == nil)
+            #expect(iterator.next() == nil)
+            #expect(rounds == [0, 1] && skipped == [10, 0, 6])
+            #expect(input.listings == 1 && reads.count == 6)
+        }
+
+        @Test(arguments: Strategy.allCases)
         func cancellationDuringAcceptanceDoesNotYieldAnotherEdge(_ strategy: Strategy) async {
             await Task {
                 let input = Input()
                 var accepted = 0
                 var delivered: [Int] = []
                 try? input.withTaskCancellation { graph in
-                    let edges =
-                        strategy == .prim
-                        ? graph.spanningTreeEdges(using: .prim(weight: .uniform(1)))
-                        : graph.spanningTreeEdges(using: .kruskal(weight: .uniform(1)))
+                    let edges: AlgorithmResults<Int, Event>
+                    switch strategy {
+                        case .prim: edges = graph.spanningTreeEdges(using: .prim(weight: .uniform(1)))
+                        case .kruskal: edges = graph.spanningTreeEdges(using: .kruskal(weight: .uniform(1)))
+                        case .boruvka: edges = graph.spanningTreeEdges(using: .boruvka(weight: .uniform(1)))
+                    }
                     for edge in edges.observing({ event in
                         if case .edgeAdded = event {
                             accepted += 1
