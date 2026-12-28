@@ -1,5 +1,6 @@
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Performs topological sort using the specified algorithm.
+    /// Orders vertices by dependency. The Connectivity trait provides `.kahn()`
+    /// for graphs that list their vertices.
     ///
     /// - Parameter algorithm: The algorithm to use for topological sorting.
     /// - Returns: The topological sort result.

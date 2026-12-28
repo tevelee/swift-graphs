@@ -109,6 +109,9 @@ func graphProperties() {
     precondition(graph.isBipartite(using: .dfs()))
     precondition(graph.isTree(using: .dfs()))
     precondition(graph.bipartition(using: .bfs()) != nil)
+    let trail = graph.indexingIncomingEdges().eulerian
+    precondition(trail.hasPath() && !trail.hasCycle())
+    precondition(trail.hasPath(using: .bfs()) && !trail.hasCycle(using: .dfs()))
 
     // Results can be read without the names that were removed.
     let coloring = GraphColoring(vertexColors: ["a": 0, "b": 1, "c": 0], isProper: true)
@@ -157,6 +160,14 @@ func inducedCuts() {
 func visitProperties() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let visit = graph.search(from: 0, using: .dfs()).first { $0.currentVertex == 2 }!
+    enum Traversed: EdgeProperty { static let defaultValue = false }
+    var vertices = graph.makeVertexMap(default: VertexPropertyValues())
+    var edges = graph.makeEdgeMap(default: EdgePropertyValues())
+    vertices[2][visit.depthProperty] = visit.depth()
+    let last = visit.predecessorEdge(of: 2)!
+    edges[last][Traversed.self] = true
+    precondition(vertices[2][visit.depthProperty] == 2 && vertices[1][visit.depthProperty] == nil)
+    precondition(edges[last][Traversed.self] && !edges[SimpleEdge(source: 0, destination: 1)][Traversed.self])
     precondition(visit.propertyMap[2][visit.depthProperty] == visit.depth())
     print("Verified \(#function)")
 }
@@ -222,6 +233,7 @@ hamiltonianConditions()
 searchRoutes()
 vertexQueries()
 queryNames()
+costReaders()
 hopCounts()
 minimumCuts()
 costLiterals()
@@ -235,16 +247,20 @@ costLiterals()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
         graph.addEdge(from: c, to: a)
-        precondition(graph.eulerianCycle(using: .hierholzer()) != nil)
-        precondition(graph.hamiltonianPath(from: a, using: .backtracking()) != nil)
-        precondition(graph.hamiltonianCycle(using: .backtracking()) != nil)
-        precondition(graph.hamiltonianCycle(using: .heuristic()) != nil)
+        let trails = graph.eulerian
+        precondition(trails.path()?.edges.count == 3 && trails.cycle()?.edges.count == 3)
+        precondition(trails.path(using: .hierholzer())?.edges.count == 3)
+        precondition(trails.cycle(using: .hierholzer())?.edges.count == 3)
+        precondition(graph.hamiltonian.path(from: a, using: .backtracking()) != nil)
+        precondition(graph.hamiltonian.cycle(using: .backtracking()) != nil)
+        precondition(graph.hamiltonian.cycle(using: .heuristic()) != nil)
         print("Verified \(#function)")
     }
 
     assignmentObjectives()
     tourFactories()
     observedFlows()
+    optimizationQueries()
     scaleFreeGraphs()
     randomModels()
     graphFamilies()

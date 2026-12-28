@@ -1,12 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension AllShortestPathsAlgorithm {
-        /// Creates a backtracking Dijkstra algorithm for finding all shortest paths.
+        /// Finds all vertex-simple paths of minimum cost. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         ///
-        /// This algorithm finds all paths between two vertices that share the optimal (minimum) cost.
-        /// One Dijkstra search records every optimal predecessor, then enumerates the vertex-simple paths.
-        ///
-        /// - Parameter weight: The cost definition for edge weights
-        /// - Returns: A backtracking Dijkstra algorithm instance
+        /// One search records every optimal predecessor before enumerating paths.
         @inlinable
         public static func backtrackingDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
@@ -18,7 +14,10 @@
             Dijkstra<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Finds all minimum-cost paths using stored weights. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
+        /// The search enumerates only vertex-simple paths.
         @_disfavoredOverload
         @inlinable
         public static func backtrackingDijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
@@ -128,14 +127,16 @@
     }
 
     extension AllShortestPathsAlgorithm {
-        /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
+        /// Append `.recordingAllPredecessors()` to keep equally cheap routes. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Dijkstra<G, W>
         where Self == BacktrackingDijkstra<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Append `.recordingAllPredecessors()` to keep equally cheap routes. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Dijkstra<G, G.Payload>

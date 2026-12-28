@@ -16,6 +16,11 @@ if every other link closes. Each question needs a different subgraph.
 | A rule on vertices | `filterVertices(where:)` | Vertices passing the rule | Every edge with both ends passing |
 | A rule on incidences | `filterEdges(where:)` | Every original vertex | Incidences passing the rule |
 
+When you have both rules, use `filtered(includeVertex:includeEdge:)`.
+For a single rule, prefer `filterVertices` or `filterEdges`. A lone trailing
+closure on `filtered` can match different parameters in Swift 5 and Swift 6
+language modes when vertices and edges have the same type.
+
 A selection of whole edges preserves a forest. For example, remove the
 expensive links from a minimum spanning tree and count the remaining regions
 with `network.retainingEdges(affordableLinks).treeCount`. A station with no
@@ -81,6 +86,15 @@ the selected vertices needs no outgoing rows. To enumerate edges, each
 selected row must terminate. A predicate filter can restrict an implicit
 graph but cannot by itself tell you which vertices to enumerate.
 
+The last selection keeps the edge from 0 to 1. Reaching 4 requires an
+intermediate vertex outside the selection, so 4 is isolated. The call
+to `isConnected()` checks just the three selected vertices.
+
+When you know **every** vertex of a finite lazy graph, you can instead
+call `withVertices(_:)`. Include each vertex once, even isolated ones.
+That view forwards all outgoing edges. Passing only the stops above
+would leave edges to unlisted vertices, including 0 → 2.
+
 ## Inspect the boundary
 
 The six-vertex window has three outgoing cut edges. These are 4 → 6,
@@ -112,6 +126,42 @@ base already retains only the selected edges. To inspect all links
 crossing a route's stops, take the cut of the vertex-induced region on
 the original graph.
 
+## Share the result of a filter
+
+A filtered view keeps its base graph and predicates. Passing a method such as
+`schedule.isOpen` keeps the schedule alive for as long as the view needs it.
+If the schedule also stores the view, that creates a reference cycle.
+Capture just the set of closed stops instead, or take a snapshot while
+the schedule is available.
+
+```swift
+import Graphs
+
+final class Schedule {
+    var closed: Set<String> = ["Park"]
+
+    func isOpen(_ stop: String) -> Bool { !closed.contains(stop) }
+}
+
+let routes = InlineGraph(edges: [("Depot", "Park"), ("Depot", "School")])
+let schedule = Schedule()
+let morning = routes.filterVertices(where: schedule.isOpen).snapshot()
+schedule.closed.removeAll()
+
+let worker = Task.detached { Array(morning.successors(of: "Depot")) }
+let stops = await worker.value
+precondition(stops == ["School"])
+```
+
+The snapshot stores the selected incidences. It can cross tasks when its
+vertex and edge descriptors are `Sendable`. A descriptor that refers to an
+object still points to that same object.
+
+Use `memoized()` to reuse rows while the rules are stable. Calling
+`invalidate()` clears cached results and keeps the view and its predicates
+available for the next read. Release all copies of the view and any saved
+readers to let go of their captures.
+
 ## Edit a selection
 
 Use `KeyedGraph(copying:)` to edit a selection that has stored values on
@@ -139,6 +189,7 @@ precondition(trains["B"] == "Park" && trains[from: "B", to: "A"] == nil)
 Choose the copy by the data you need to keep.
 
 - `KeyedGraph(copying: view)` keeps both stored values, including optional values.
+- `KeyedGraph(view, vertexValue: name, weight: .unit)` computes both values. See <doc:PropertiesAndPropertyMaps#Plan-a-route-while-editing-the-street-map> for a copy you can share across tasks.
 - `WeightedGraph(view)` keeps edge values only. Use `WeightedGraph(view, weight: .unit)` to assign a cost to each edge instead.
 - `InlineGraph(view)` keeps only the structure.
 

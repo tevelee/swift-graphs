@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension MinimumSpanningTreeAlgorithm {
-        /// Creates Prim's algorithm for the whole graph.
+        /// Spans every component with Prim using the supplied weights, including costs read from edge labels or records.
         @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph, Weight>(
             weight: CostDefinition<Graph, Weight>
@@ -8,7 +8,7 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Spans every component using stored numeric weights. For labels or records, use `.prim(weight:)`.
         @_disfavoredOverload
         @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
@@ -16,7 +16,7 @@
             .init(weight: .value)
         }
 
-        /// Spans just the component containing the start vertex.
+        /// Spans only the start vertex’s component. For a forest, omit `startVertex` and use `.prim(weight:)`.
         @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph, Weight>(
             weight: CostDefinition<Graph, Weight>,
@@ -25,7 +25,7 @@
             Prim(weight: weight).startingAt(startVertex)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Spans only the start vertex’s component using stored weights. For a forest, use `.prim()`.
         @_disfavoredOverload
         @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(startVertex: Graph.VertexDescriptor) -> Self

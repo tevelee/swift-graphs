@@ -46,7 +46,7 @@
 
     extension LadderGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the ladder graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline let source: Int
             @usableFromInline let n: Int
 
@@ -60,7 +60,7 @@
             public func makeIterator() -> Iterator { Iterator(source: source, n: n) }
 
             /// An iterator over outgoing edges from a vertex in the ladder graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let source: Int
                 @usableFromInline let n: Int
                 // phase 0: path edge, phase 1: rung edge
@@ -122,7 +122,7 @@
 
     extension LadderGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the ladder graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline let destination: Int
             @usableFromInline let n: Int
 
@@ -136,7 +136,7 @@
             public func makeIterator() -> Iterator { Iterator(destination: destination, n: n) }
 
             /// An iterator over incoming edges to a vertex in the ladder graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let destination: Int
                 @usableFromInline let n: Int
                 // phase 0: rung (bottom vertices only), phase 1: path predecessor
@@ -195,7 +195,7 @@
 
     extension LadderGraph: EdgeListGraph {
         /// A sequence of all 3n-2 directed edges: top path, bottom path, then rungs.
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @usableFromInline let n: Int
 
             @inlinable
@@ -211,7 +211,7 @@
             public func makeIterator() -> Iterator { Iterator(n: n) }
 
             /// An iterator over all edges in the ladder graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let n: Int
                 // Each section has its own offset so iteration never needs the total edge count.
                 @usableFromInline var top: Int = 0
@@ -251,7 +251,7 @@
 
     extension LadderGraph: AdjacencyGraph {
         /// A sequence of adjacent (successor) vertices to a given vertex in the ladder graph.
-        public struct AdjacentVertices: Sequence {
+        public struct AdjacentVertices: Sequence, Sendable {
             @usableFromInline let vertex: Int
             @usableFromInline let n: Int
 
@@ -265,7 +265,7 @@
             public func makeIterator() -> Iterator { Iterator(vertex: vertex, n: n) }
 
             /// An iterator over adjacent vertices in the ladder graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline var edges: OutgoingEdges.Iterator
 
                 @inlinable

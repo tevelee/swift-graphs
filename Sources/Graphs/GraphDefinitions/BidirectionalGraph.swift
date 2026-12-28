@@ -98,6 +98,7 @@ extension BidirectionalGraph {
         rowIsEmpty(incomingEdges(of: vertex), degree: inDegree(of: vertex))
     }
 
+    // Prefer the rooted forest predicate when passing tree.isLeaf to filter.
     /// Determines whether the specified vertex is a leaf.
     ///
     /// In a ``RootedForest``, which includes every rooted tree, a leaf is a vertex without children. The answer is the
@@ -106,6 +107,7 @@ extension BidirectionalGraph {
     ///
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex is a leaf, `false` otherwise
+    @_disfavoredOverload
     @inlinable
     public func isLeaf(vertex: VertexDescriptor) -> Bool {
         self is any RootedForest ? isSink(vertex: vertex) : degree(of: vertex) == 1

@@ -147,10 +147,10 @@ private func exercise(_ input: GraphInput) {
     _ = graph.centrality(using: .betweenness(normalized: false))
     _ = graph.centrality(using: .closeness())
     _ = graph.centrality(using: .pageRank(maxIterations: 200, tolerance: 1e-9))
-    _ = graph.eulerianPath()
+    _ = graph.eulerian.path()
     _ = graph.planarEmbedding()
     precondition(graph.findIsomorphism(to: graph, using: .vf2()) != nil, "VF2 finds no automorphism")
-    if spec.vertexCount <= 9 { _ = graph.hamiltonianPath(using: .backtracking()) }
+    if spec.vertexCount <= 9 { _ = graph.hamiltonian.path(using: .backtracking()) }
 }
 
 @main

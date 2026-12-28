@@ -38,7 +38,7 @@
             let b = graph.addVertex()
             let addedEdge = graph.addEdge(from: a, to: b)
             let edge = try #require(addedEdge)
-            var properties = graph.makeVertexPropertyMap()
+            var properties = graph.makeVertexMap(default: VertexPropertyValues())
             properties[b][CustomDistance.self] = .finite(7)
             properties[b][CustomPredecessor.self] = edge
 

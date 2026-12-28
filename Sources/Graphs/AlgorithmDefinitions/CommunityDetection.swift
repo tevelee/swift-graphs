@@ -17,9 +17,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-        /// Detects communities using Louvain algorithm as the default.
-        /// This is a fast and widely-used algorithm for community detection.
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        /// Groups vertices with Louvain using unit strength for each outgoing incidence.
+        ///
+        /// The graph supplies its vertex list and each distinct vertex's outgoing edges once.
+        /// Isolated vertices remain in the partition.
         ///
         /// - Returns: The community detection result
         @inlinable

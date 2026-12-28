@@ -105,7 +105,7 @@ struct GraphViewCostTests {
     let edge = try #require(inbound.outgoingEdges(of: "B").first { _ in true })
     #expect(inbound.costs(.value(\.minutes))[edge] == 7)
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-        #expect(inbound.shortestDistance(from: "B", to: "A", using: .dijkstra(weight: .nonnegativeValue(\.minutes))) == 7)
+        #expect(inbound.shortestDistance(from: "B", to: "A", using: .dijkstra(weight: .nonnegative(.value(\.minutes)))) == 7)
     #endif
 }
 
