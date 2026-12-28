@@ -295,6 +295,11 @@ import Graphs
             unweightedDistances(from: source, storingIn: &map)
         }
 
+        func shortestDistance(from source: VertexDescriptor, until isGoal: (VertexDescriptor) -> Bool) -> Int?
+        where VertexDescriptor: Hashable {
+            shortestDistance(from: source, until: isGoal, using: .bfs())
+        }
+
         func fromAnyOf(_ sources: [VertexDescriptor]) -> ReleasedMultiSourceQueries<Self> {
             .init(graph: self, sources: sources)
         }
@@ -306,6 +311,15 @@ import Graphs
 
         func search<A: MultiSourceSearchAlgorithm>(using strategy: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == G {
             graph.search(fromAnyOf: sources, using: strategy)
+        }
+
+        func shortestDistance<A: MultiSourceSearchAlgorithm>(to destination: G.VertexDescriptor, using strategy: A) -> A.Distance?
+        where A.Graph == G {
+            graph.shortestDistance(fromAnyOf: sources, to: destination, using: strategy)
+        }
+
+        func shortestDistance(until isGoal: (G.VertexDescriptor) -> Bool) -> Int? where G.VertexDescriptor: Hashable {
+            graph.shortestDistance(fromAnyOf: sources, until: isGoal, using: .bfs())
         }
 
         func shortestDistances<A: MultiSourceSearchAlgorithm>(using strategy: A) -> [G.VertexDescriptor: A.Distance]

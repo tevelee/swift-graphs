@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Count hops to the nearest matching vertex with `shortestDistance(from:until:)` or `fromAnyOf(_:).shortestDistance(until:)`. Both stop at the first match, even on a graph with stored weights.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
 
 ### Changed

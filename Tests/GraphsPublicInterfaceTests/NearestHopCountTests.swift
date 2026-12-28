@@ -2,6 +2,69 @@ import Graphs
 import Testing
 
 struct NearestHopCountTests {
+    @Test func predicateGoalsCountHopsEvenWhenRoadsHaveCosts() {
+        let roads = WeightedGraph<Int, UInt> {
+            (0, 1, 9)
+            (0, 2, 1)
+            (2, 3, 1)
+        }
+        let clinic = { (stop: Int) in stop == 1 || stop == 3 }
+        let single: (Int, (Int) -> Bool) -> Int? = roads.shortestDistance(from:until:)
+        let nearest: ((Int) -> Bool) -> Int? = roads.fromAnyOf([0, 2]).shortestDistance(until:)
+        #expect(single(0, clinic) == 1)
+        #expect(nearest(clinic) == 1)
+        #expect(roads.shortestDistance(from: 1, until: clinic) == 0)
+        #expect(roads.shortestDistance(from: 0, until: { $0 == 4 }) == nil)
+        #expect(roads.fromAnyOf([]).shortestDistance(until: clinic) == nil)
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            #expect(roads.shortestDistance(from: 0, until: clinic, weight: .value) == 2)
+        #endif
+    }
+
+    @Test func predicateStopsBeforeLaterSourcesOrEdges() {
+        var reads: [Int] = []
+        var goals: [Int] = []
+        func read(_ vertex: Int) -> Int {
+            reads.append(vertex)
+            return vertex
+        }
+        func matches(_ vertex: Int) -> Bool {
+            goals.append(vertex)
+            return vertex == 2
+        }
+        let graph = LazyIncidenceGraph { (_: Int) in [1, 1, 2, 3].lazy.map(read) }
+        let starts = AnyIterator([0, 0, 2, 3].lazy.map(read).makeIterator())
+        #expect(graph.fromAnyOf(starts).shortestDistance(until: matches) == 0)
+        #expect(reads == [0, 0, 2])
+        #expect(goals == [0, 2])
+        reads.removeAll()
+        goals.removeAll()
+        #expect(graph.shortestDistance(from: 0, until: matches) == 1)
+        #expect(reads == [1, 1, 2])
+        #expect(goals == [0, 1, 2])
+    }
+
+    @Test(arguments: [false, true])
+    func cancellingAMatchingPredicateDiscardsItsDistance(severalSources: Bool) async throws {
+        try await Task {
+            let roads = try InlineGraph(edges: [(0, 1), (0, 2), (3, 1)]).withTaskCancellation { $0 }
+            var tested: [Int] = []
+            func matches(_ vertex: Int) -> Bool {
+                tested.append(vertex)
+                guard vertex == 1 else { return false }
+                withUnsafeCurrentTask { $0?.cancel() }
+                return true
+            }
+            if severalSources {
+                #expect(roads.fromAnyOf([0, 3]).shortestDistance(until: matches) == nil)
+                #expect(tested == [0, 3, 1])
+            } else {
+                #expect(roads.shortestDistance(from: 0, until: matches) == nil)
+                #expect(tested == [0, 1])
+            }
+        }.value
+    }
+
     @Test func repeatableSourcesStartIndependentSearches() {
         var reads: [Int] = []
         let roots = [0, 3].lazy.map { vertex in

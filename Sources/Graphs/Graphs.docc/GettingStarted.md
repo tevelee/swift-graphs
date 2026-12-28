@@ -52,6 +52,19 @@ The first route goes straight to the airport. The faster route prints `Center â†
 - **Least time** uses Dijkstra from the Pathfinding trait. `.value { $0 }` uses each trainâ€™s travel time as its cost. The search stops when Dijkstra visits the airport. That visit gives you both the route and its total time.
 - **Only the distance** uses `shortestDistance(from:to:)` for steps or `shortestDistance(from:to:weight:)` for the minimum cost.
 
+If several stops would work, pass a predicate instead of a destination.
+Omitting the weight still counts rides. You can also choose several starting stations.
+
+```swift
+import Graphs
+
+let line = InlineGraph(edges: [("Center", "Junction"), ("Junction", "Airport"), ("Harbor", "Terminal")])
+let terminals: Set<String> = ["Airport", "Terminal"]
+let rides = line.shortestDistance(from: "Center", until: terminals.contains)
+let best = line.fromAnyOf(["Center", "Harbor"]).shortestDistance(until: terminals.contains)
+precondition(rides == 2 && best == 1)
+```
+
 ## Choose the result you need
 
 | You want | Start with |
