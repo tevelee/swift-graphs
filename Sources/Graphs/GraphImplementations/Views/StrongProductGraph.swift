@@ -65,12 +65,12 @@
                 @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
                 @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
-                    self.cursor = cursor
+                    self.cursor = cancellation.hasRunOut ? .init(pairs: .explicit([])) : cursor
                 }
 
                 @inlinable
                 init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                    cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
+                    self.init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator())
                 }
 
                 @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
@@ -124,7 +124,7 @@
             @inlinable @inline(__always) init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftOutgoing1 = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing1 = product.cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 supplied = nil
             }
 
@@ -240,7 +240,7 @@
             @inlinable @inline(__always) init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftIncoming1 = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming1 = product.cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 supplied = nil
             }
 
@@ -334,6 +334,9 @@
 
     extension StrongProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph & VertexListGraph {
         /// A sequence of all edges in the strong product graph.
+        ///
+        /// The sequence retains both graphs and their vertex descriptors. When
+        /// all four types are Sendable, each task can create its own iterator.
         public struct Edges: Sequence {
             @usableFromInline let product: StrongProductGraph<G, H>
             @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
@@ -396,25 +399,15 @@
 
     extension StrongProductGraph: Sendable where G: Sendable, H: Sendable {}
 
+    extension StrongProductGraph.Edges: Sendable where G: Sendable, H: Sendable, G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
+    extension StrongProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension StrongProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension StrongProductGraph: TaskCancellationProduct {}
 
     extension StrongProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
-    }
-
-    // MARK: - Convenience
-
-    extension IncidenceGraph where VertexDescriptor: Hashable {
-        /// Returns a lazy view of the strong product of this graph with another.
-        ///
-        /// In G ⊠ H, vertex (u,v) connects to (u',v') when either or both components move, including loops.
-        /// On simple loopless graphs this equals the union of the Cartesian and tensor products.
-        /// - Complexity: O(1) to create; O(G.outDegree(u) + H.outDegree(v) + G.outDegree(u) × H.outDegree(v)) per `outgoingEdges(of:)`.
-        @inlinable
-        public func strongProduct<H: IncidenceGraph>(with h: H) -> StrongProductGraph<Self, H>
-        where H.VertexDescriptor: Hashable {
-            StrongProductGraph(left: self, right: h)
-        }
     }
 #endif

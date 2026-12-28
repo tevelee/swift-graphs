@@ -50,7 +50,7 @@ struct StoredValueWeightTests {
     }
 
     private func bounded<G: IncidenceGraph & EdgeValuedGraph>(_ graph: G)
-    where G.VertexDescriptor == Int, G.Payload == Int {
+    where G.VertexDescriptor == Int, G.Payload: BinaryInteger {
         let goal = { (vertex: Int) in vertex == 2 }
         let buckets = graph.shortestPath(from: 0, until: goal, using: .dial(maximumEdgeWeight: 1))
         #expect(buckets?.vertices == [0, 1, 2])
@@ -98,6 +98,29 @@ struct StoredValueWeightTests {
                     (1, 2, 1)
                 }
             )
+        }
+
+        @Test func storedBinaryCostsWorkWithUnsignedEdges() {
+            let graph = WeightedGraph<Int, UInt>(vertices: [3]) {
+                (0, 1, 0)
+                (1, 2, 1)
+            }
+            bounded(graph)
+            let row: [Int: Int] = graph.shortestDistances(from: 0, using: .zeroOneBFS())
+            #expect(row == [0: 0, 1: 0, 2: 1])
+            let paths = graph.shortestPaths(from: 0, using: .zeroOneBFS().recordingAllPredecessors())
+            #expect(paths.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+        }
+
+        @Test func storedCostsCanBeNarrowerThanTheirSum() {
+            let graph = WeightedGraph<Int, UInt8> {
+                (0, 1, 255)
+                (1, 2, 1)
+            }
+            let distance: Int? = graph.shortestDistance(from: 0, to: 2, using: .dial(maximumEdgeWeight: 255))
+            #expect(distance == 256)
+            let rows = graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 255).allPairs())
+            #expect(rows.distance(from: 0, to: 2) == .finite(256))
         }
 
         @Test func pathStrategiesReadTheStoredValue() {
@@ -193,6 +216,17 @@ struct StoredValueWeightTests {
         #expect(roads.minimumSpanningForest(using: .boruvka()).edges().count == explicit.count)
         #expect(Array(roads.spanningTreeEdges(using: .prim(startVertex: 3))).count == 3)
         #expect(roads.minimumCut(using: .stoerWagner())?.cutWeight == roads.minimumCut(using: .stoerWagner(weight: .value))?.cutWeight)
+    }
+
+    @Test func flowStrategiesCanIgnoreStoredLabels() {
+        let routes = WeightedGraph<Int, String> {
+            (0, 1, "local")
+            (1, 2, "express")
+            (0, 2, "direct")
+        }
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .dinic(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .edmondsKarp(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .fordFulkerson(capacity: .unit)).flowValue == 2)
     }
 
     @Test func flowStrategiesReadTheStoredCapacity() {

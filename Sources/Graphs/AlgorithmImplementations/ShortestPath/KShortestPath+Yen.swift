@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension KShortestPathsAlgorithm where Weight: AdditiveArithmetic {
+    extension KShortestPathsAlgorithm where Self: AllPathsAlgorithm, Weight: AdditiveArithmetic {
         /// Creates a Yen k-shortest paths algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.

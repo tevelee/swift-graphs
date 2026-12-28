@@ -54,7 +54,7 @@
             }
 
             let right = Once()
-            let product = ListedOnce().tensorProduct(with: right)
+            let product = ListedOnce().products(with: right).tensor()
             #expect(product.outDegree(of: .init(2, 0)) == 0)
             #expect(product.inDegree(of: .init(2, 1)) == 0)
             #expect(right.outgoing.isEmpty && right.incoming.isEmpty)
@@ -72,7 +72,7 @@
 
         @Test func lexicographicCountsReuseTheRightVertexList() {
             let right = ListedOnce()
-            let product = star().lexicographicProduct(with: right)
+            let product = star().products(with: right).lexicographic()
             #expect(product.vertexCount == Array(product.vertices()).count)
             #expect(product.edgeCount == Array(product.edges()).count)
             let origin = Pair(0, 0)

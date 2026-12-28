@@ -6,6 +6,9 @@
     /// Grid graphs are useful for pathfinding in 2D environments like game maps,
     /// image processing, or any scenario where movement is constrained to a grid.
     /// Each vertex represents a grid cell, and edges connect adjacent cells.
+    ///
+    /// The vertex, edge and incidence sequences are `Sendable`. Each iterator
+    /// copy resumes independently at its saved position.
     public struct GridGraph: Graph {
         /// A vertex in the grid graph representing a grid cell.
         public struct Vertex: Hashable {
@@ -112,7 +115,7 @@
 
     extension GridGraph: VertexListGraph {
         /// A collection of vertices in the grid graph.
-        public struct Vertices: Sequence {
+        public struct Vertices: Sequence, Sendable {
             @usableFromInline
             let width: Int
             @usableFromInline
@@ -135,7 +138,7 @@
                 element.isInside(width: width, height: height)
             }
 
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline
                 let width: Int
                 @usableFromInline
@@ -177,7 +180,7 @@
 
     extension GridGraph: IncidenceGraph {
         /// A collection of outgoing edges from a vertex in the grid graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline
             let vertex: GridGraph.Vertex
             @usableFromInline
@@ -200,7 +203,7 @@
                 Iterator(vertex: vertex, width: width, height: height, directions: directions)
             }
 
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline
                 let vertex: GridGraph.Vertex
                 @usableFromInline
@@ -281,7 +284,7 @@
 
     extension GridGraph: BidirectionalGraph {
         /// A collection of incoming edges to a vertex in the grid graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline
             let vertex: GridGraph.Vertex
             @usableFromInline
@@ -302,7 +305,7 @@
             @inlinable
             public func makeIterator() -> Iterator { Iterator(vertex: vertex, width: width, height: height, directions: directions) }
 
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline
                 let vertex: GridGraph.Vertex
                 @usableFromInline
@@ -371,7 +374,7 @@
         /// The sequence of all directed edges in the grid.
         ///
         /// Checking `contains(_:)` takes O(1) time for any grid size.
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @usableFromInline
             let width: Int
             @usableFromInline
@@ -396,7 +399,7 @@
             @inlinable
             public func makeIterator() -> Iterator { Iterator(width: width, height: height, directions: directions) }
 
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline
                 let width: Int
                 @usableFromInline
