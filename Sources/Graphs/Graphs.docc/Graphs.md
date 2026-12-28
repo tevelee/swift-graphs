@@ -126,7 +126,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 ### Special Paths
 
 - **Eulerian Paths** - Visit every edge exactly once
-- **Hamiltonian Paths** - Visit every vertex exactly once
+- ``HamiltonianQueries`` - Visit every vertex exactly once
 - **K-Shortest Paths** - Yen’s algorithm for simple paths in cost order
 - **All Paths** - Enumerate every simple path between two vertices
 

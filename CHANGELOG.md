@@ -119,6 +119,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Choose graph products with `left.products(with: right)` followed by `cartesian()`, `tensor()`, `strong()` or `lexicographic()`. These replace the four individual product methods. The concrete graph initializers remain available.
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
+- Use `graph.hamiltonian` for path and cycle searches, existence checks and the Dirac and Ore conditions. With Advanced enabled, `graph.hamiltonian.path(from: start, to: end)` now works without an explicit strategy. See the [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#group-hamiltonian-queries).
 
 ### Fixed
 

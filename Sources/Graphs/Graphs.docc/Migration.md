@@ -47,6 +47,21 @@ Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
 
+### Group Hamiltonian queries
+
+With the Advanced trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.
+
+| In 0.13 | Now |
+| --- | --- |
+| `graph.hamiltonianPath(from: start, using: search)` | `graph.hamiltonian.path(from: start, using: search)` |
+| `graph.hamiltonianCycle()` | `graph.hamiltonian.cycle()` |
+| `graph.hasHamiltonianPath()` | `graph.hamiltonian.hasPath()` |
+| `graph.hasHamiltonianCycle(using: search)` | `graph.hamiltonian.hasCycle(using: search)` |
+| `graph.satisfiesDirac()` | `graph.hamiltonian.satisfiesDirac()` |
+| `graph.satisfiesOre()` | `graph.hamiltonian.satisfiesOre()` |
+
+When you know both endpoints, `graph.hamiltonian.path(from: start, to: end)` uses backtracking. You can still supply your own search with `using:`. The strategy protocols and calls on strategies themselves are unchanged.
+
 ### Add edges by vertex label
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.

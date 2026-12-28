@@ -117,23 +117,11 @@ struct GraphMemberCompletionTests {
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
             flowField(toward: Sequence, using: MultiSourceSearchAlgorithm) → FlowField<MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>>
-            hamiltonianCycle() → GraphPath<Int, KeyedEdge<Int>>?
-            hamiltonianCycle(using: HamiltonianCycleAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
-            hamiltonianPath() → GraphPath<Int, KeyedEdge<Int>>?
-            hamiltonianPath(from: Hashable, to: Hashable, using: HamiltonianPathAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
-            hamiltonianPath(from: Hashable, using: HamiltonianPathAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
-            hamiltonianPath(from: Int) → GraphPath<Int, KeyedEdge<Int>>?
-            hamiltonianPath(using: HamiltonianPathAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
+            hamiltonian → HamiltonianQueries<WeightedGraph<Int, UInt>>
             hasEulerianCycle() → Bool
             hasEulerianCycle(using: ConnectedPropertyAlgorithm) → Bool
             hasEulerianPath() → Bool
             hasEulerianPath(using: ConnectedPropertyAlgorithm) → Bool
-            hasHamiltonianCycle() → Bool
-            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm) → Bool
-            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
-            hasHamiltonianPath() → Bool
-            hasHamiltonianPath(using: HamiltonianPathAlgorithm) → Bool
-            hasHamiltonianPath(using: HamiltonianPathAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
             hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
             incomingEdges(of: Int) → [KeyedEdge<Int>]
@@ -225,10 +213,6 @@ struct GraphMemberCompletionTests {
             reversed() → ReversedGraphView<WeightedGraph<Int, UInt>>
             rooted(at: Int) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
             rootedForest() → IndexedRootedForest<WeightedGraph<Int, UInt>>?
-            satisfiesDirac() → Bool
-            satisfiesDirac(using: DiracPropertyAlgorithm) → Bool
-            satisfiesOre() → Bool
-            satisfiesOre(using: OrePropertyAlgorithm) → Bool
             satisfiesPlanarEdgeBound() → Bool
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
