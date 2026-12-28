@@ -28,7 +28,7 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
     // A public cancellation iterator drops the element that cancelled the
     // task. A cache needs to save it first. Its reader checks cancellation
     // before each pull and before passing the element to the client.
-    static func memoizing<Edges: Sequence>(_ edges: Edges) -> IncidencePrefix where Edges.Iterator == Iterator {
+    static func retainedIterator<Edges: Sequence>(_ edges: Edges) -> AnyIterator<Iterator.Element>? where Edges.Iterator == Iterator {
         func cursor<Row: Sequence>(_ row: Row) -> AnyIterator<Iterator.Element>? {
             // The provider may have cancelled while handing out its only
             // sequence. Open that sequence on the first active pull.
@@ -45,12 +45,12 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
                 return edge
             } as? AnyIterator<Iterator.Element>
         }
-        if let checked = edges as? any CheckedIncidenceRow,
-            let source = checked.underlyingRow as? any Sequence,
-            let raw = cursor(source)
-        {
-            return IncidencePrefix(projected: raw)
-        }
+        guard let checked = edges as? any CheckedIncidenceRow, let source = checked.underlyingRow as? any Sequence else { return nil }
+        return cursor(source)
+    }
+
+    static func memoizing<Edges: Sequence>(_ edges: Edges) -> IncidencePrefix where Edges.Iterator == Iterator {
+        if let raw = retainedIterator(edges) { return IncidencePrefix(projected: raw) }
         return IncidencePrefix(edges: edges)
     }
 

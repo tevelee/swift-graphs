@@ -1,5 +1,6 @@
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Computes a planar embedding of the graph using the specified algorithm.
+    /// Finds a planar embedding or a certificate of nonplanarity.
+    /// The Planarity trait provides `.leftRight()`.
     ///
     /// - Parameter algorithm: The planar embedding algorithm to use.
     /// - Returns: `.planar` with a combinatorial embedding (rotation system) if the graph is

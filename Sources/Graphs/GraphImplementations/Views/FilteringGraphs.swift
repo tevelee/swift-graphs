@@ -1,5 +1,9 @@
 extension IncidenceGraph {
-    /// Returns a filtered view of this graph based on vertex and edge predicates.
+    /// Keeps vertices and edges that pass the supplied predicates.
+    ///
+    /// Omitting the edge predicate preserves both incidences of an undirected edge
+    /// whenever both endpoints pass, even without a vertex list or edge list.
+    /// For a single rule, use `filterVertices(where:)` or `filterEdges(where:)`.
     ///
     /// - Parameters:
     ///   - includeVertex: Predicate to determine which vertices to include
@@ -8,9 +12,10 @@ extension IncidenceGraph {
     @inlinable
     public func filtered(
         includeVertex: @escaping (VertexDescriptor) -> Bool = { _ in true },
-        includeEdge: @escaping (EdgeDescriptor) -> Bool = { _ in true }
+        includeEdge: ((EdgeDescriptor) -> Bool)? = nil
     ) -> FilteredGraphView<Self> {
-        FilteredGraphView(base: self, includeVertex: includeVertex, includeEdge: includeEdge)
+        guard let includeEdge else { return filterVertices(where: includeVertex) }
+        return FilteredGraphView(base: self, includeVertex: includeVertex, includeEdge: includeEdge)
     }
 
     /// Returns a view containing only vertices that satisfy the given predicate.
@@ -21,7 +26,7 @@ extension IncidenceGraph {
     /// - Returns: A `FilteredGraphView` with only the specified vertices
     @inlinable
     public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Self> {
-        var view = filtered(includeVertex: predicate)
+        var view = FilteredGraphView(base: self, includeVertex: predicate, includeEdge: { _ in true })
         view.filtersEdges = false
         return view
     }

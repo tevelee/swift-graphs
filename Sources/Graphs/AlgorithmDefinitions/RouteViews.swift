@@ -1,6 +1,7 @@
 /// A shared reverse search. Each lookup advances just far enough to settle its start.
 /// Keep the graph stable and use traversal rules that depend only on the current edge.
-/// Concurrent readers must synchronize access.
+/// Copies advance the same search. Keep the field in one task or on one actor
+/// and share completed distances or paths when their contents are sendable.
 public struct FlowField<Search: SettledSearch> {
     /// Vertex in the original graph.
     public typealias Vertex = Search.Element.Vertex

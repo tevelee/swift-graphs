@@ -65,6 +65,66 @@ struct SinglePassCycleTests {
         }
     }
 
+    private struct Rows: IncidenceGraph, VertexListGraph {
+        let input: Input
+        var vertexCount: Int { input.vertexCount }
+        func outDegree(of vertex: Int) -> Int { input.outDegree(of: vertex) }
+        func vertices() -> AnyIterator<Int> { input.vertices() }
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> { input.outgoingEdges(of: vertex) }
+        func source(of edge: Int) -> Int? { input.source(of: edge) }
+        func destination(of edge: Int) -> Int? { input.destination(of: edge) }
+    }
+
+    @Test func unionFindConfirmsDirectionWithoutReopeningRows() {
+        let input = Input([(0, 1), (0, 1), (1, 0), (1, 2), (2, 0)])
+        checkConfirmation(Rows(input: input), closing: 2)
+        #expect(input.listings == 1)
+        #expect(input.scans == 0)
+        #expect(input.rows == [0, 1])
+        #expect(input.requested == [0, 1, 2])
+    }
+
+    private struct Links: UndirectedIncidenceGraph, VertexListGraph {
+        let copies: Int
+        func vertices() -> [Int] { [0, 0, 1] }
+        func outgoingEdges(of vertex: Int) -> [Int] { Array(repeating: vertex, count: copies) }
+        func source(of edge: Int) -> Int? { edge }
+        func destination(of edge: Int) -> Int? { 1 - edge }
+        func edgeIdentity(of edge: Int) -> Int { 0 }
+    }
+
+    @Test func unionFindCountsLinksOnceAndKeepsEqualParallelCopies() {
+        for copies in 1 ... 2 {
+            let graph = Links(copies: copies)
+            var seen: [Int] = []
+            let check = UnionFindCyclicProperty<Links>().observing(.edgeExamined) { seen.append($0) }
+            #expect(graph.isCyclic(using: check) == (copies == 2))
+            #expect(seen.count == copies)
+        }
+    }
+
+    @Test func cancellingTheRowScanStopsAtEachReadAndEvent() async {
+        func run(_ input: Input) -> Bool? {
+            try? Rows(input: input).withTaskCancellation { graph in
+                let cycle = graph.isCyclic(using: .unionFind().observing { _ in input.checkpoint() })
+                if Task.isCancelled { #expect(!cycle) }
+                return cycle
+            }
+        }
+
+        let arcs = [(0, 1), (0, 1), (1, 0)]
+        let control = Input(arcs)
+        #expect(run(control) == true)
+        for stop in 0 ..< control.step {
+            await Task {
+                let input = Input(arcs)
+                input.stop = stop
+                #expect(run(input) == nil)
+                #expect(input.step == stop + 1)
+            }.value
+        }
+    }
+
     @Test func unobservedDFSStopsAtTheFirstClosingEdge() {
         let graph = Input([(0, 1), (0, 2), (1, 0), (1, 2), (2, 0)])
         #expect(graph.isCyclic())
@@ -173,7 +233,10 @@ struct SinglePassCycleTests {
             }
             let dfs = Input(arcs)
             let union = Input(arcs)
+            let rows = Input(arcs)
             guard dfs.isCyclic() == cyclic, union.isCyclic(using: .unionFind()) == cyclic,
+                Rows(input: rows).isCyclic(using: .unionFind()) == cyclic,
+                rows.listings == 1, rows.scans == 0, Set(rows.rows).count == rows.rows.count,
                 dfs.listings == 1, union.listings == 1, union.scans == 1,
                 Set(dfs.rows).count == dfs.rows.count, Set(union.rows).count == union.rows.count
             else {
@@ -252,7 +315,7 @@ struct SinglePassCycleTests {
 }
 
 extension SinglePassCycleTests {
-    private func checkConfirmation<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(_ graph: G, closing: Int)
+    private func checkConfirmation<G: IncidenceGraph & VertexListGraph>(_ graph: G, closing: Int)
     where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
         var examined: [Int] = []
         var witnesses: [Int] = []

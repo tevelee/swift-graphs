@@ -66,22 +66,6 @@ extension DictionaryPropertyMap: MutablePropertyMap {
 
 extension DictionaryPropertyMap: Sendable where Key: Sendable, Value: Sendable {}
 
-extension Graph where VertexDescriptor: Hashable {
-    /// Creates an empty map for the properties of vertices.
-    @inlinable
-    public func makeVertexPropertyMap() -> DictionaryPropertyMap<VertexDescriptor, VertexPropertyValues> {
-        .init(defaultValue: .init())
-    }
-}
-
-extension Graph where EdgeDescriptor: Hashable {
-    /// Creates an empty map for the properties of edges.
-    @inlinable
-    public func makeEdgePropertyMap() -> DictionaryPropertyMap<EdgeDescriptor, EdgePropertyValues> {
-        .init(defaultValue: .init())
-    }
-}
-
 extension Dictionary {
     #if compiler(>=6.2)
         /// Exposes optional dictionary lookups as a writable property map.

@@ -80,22 +80,52 @@
         struct Saved: PlanarEmbeddingAlgorithm {
             typealias Graph = Input
             typealias Event = Embedding.Event
-            let rotation: PlanarEmbedding<Int>
+            let result: PlanarEmbeddingResult<Int>
 
             func planarEmbedding(in graph: Input, observation: AlgorithmObservation<Event>?) -> PlanarEmbeddingResult<Int> {
-                observation?.receive(.planarFound(rotation))
-                return .planar(rotation)
+                switch result {
+                    case .planar(let rotation): observation?.receive(.planarFound(rotation))
+                    case .nonPlanar(let certificate): observation?.receive(.nonPlanarFound(certificate))
+                }
+                return result
             }
         }
 
         @Test func customRotationsStillHaveToMatchTheGraph() throws {
             let rotation = try #require(Input(6, Self.arcs).planarEmbedding().embedding)
             var events = 0
-            let strategy = Saved(rotation: rotation).observing { _ in events += 1 }
-            let drawing = ChrobakPayne<Input>().embedding(using: strategy)
+            let strategy = Saved(result: .planar(rotation)).observing { _ in events += 1 }
+            var results: [String] = []
+            let drawing = ChrobakPayne<Input>().embedding(using: strategy).observing { event in
+                switch event {
+                    case .started: results.append("start")
+                    case .drawingFound: results.append("drawing")
+                    case .nonPlanarFound: results.append("nonplanar")
+                }
+            }
             #expect(Input(6, Self.arcs).planarDrawing(using: drawing)?.positions.count == 6)
-            #expect(Input(6, [(0, 1)]).planarDrawing(using: drawing) == nil)
+            let other = Input(6, [(0, 1)])
+            #expect(other.planarDrawing(using: drawing) == nil)
+            #expect(other.vertexReads == 1 && other.edgeReads == 1)
+            #expect(results == ["start", "drawing", "start"])
             #expect(events == 2)
+        }
+
+        @Test func onlyAnObstructionReportsNonplanarity() {
+            let malformed = PlanarEmbedding(rotationSystem: [0: [1], 1: []])
+            let obstruction = Input(6, SinglePassPlanarityTests.bipartite).planarEmbedding()
+            var reports = 0
+            func draw(_ input: Input, _ result: PlanarEmbeddingResult<Int>) -> PlanarDrawing<Int>? {
+                let strategy = ChrobakPayne<Input>().embedding(using: Saved(result: result))
+                return input.planarDrawing(using: strategy.observing(ChrobakPayne<Input>.EventCases.nonPlanarFound) { reports += 1 })
+            }
+
+            #expect(draw(Input(2, [(0, 1)]), .planar(malformed)) == nil)
+            #expect(reports == 0)
+            let input = Input(6, SinglePassPlanarityTests.bipartite)
+            #expect(draw(input, obstruction) == nil)
+            #expect(reports == 1)
+            #expect(input.vertexReads == 0 && input.edgeReads == 0)
         }
     }
 #endif

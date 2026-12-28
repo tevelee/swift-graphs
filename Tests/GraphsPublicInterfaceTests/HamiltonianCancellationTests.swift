@@ -14,7 +14,7 @@
                     if edge == 1 && !inObserver { withUnsafeCurrentTask { $0?.cancel() } }
                 }
                 let result = try? input.withTaskCancellation { graph in
-                    let cycle = graph.hamiltonianCycle(
+                    let cycle = graph.hamiltonian.cycle(
                         using: .backtracking().observing { event in
                             guard case .vertexAddedToPath(let vertex) = event else { return }
                             added.append(vertex)
@@ -45,12 +45,12 @@
                 let result = try? input.withTaskCancellation { graph in
                     record("before")
                     if stop == "start" {
-                        let path = graph.hamiltonianPath(using: .backtracking().observing { _ in record("start") })
+                        let path = graph.hamiltonian.path(using: .backtracking().observing { _ in record("start") })
                         #expect(path == nil)
                         return path != nil
                     }
                     var retried = false
-                    let path = graph.hamiltonianPath(
+                    let path = graph.hamiltonian.path(
                         from: 0,
                         to: 2,
                         using: .backtracking().orderingCandidates { a, b in
@@ -77,7 +77,7 @@
                 if ["before", "start", "add"].contains(stop) { #expect(input.rows.isEmpty) }
                 if stop == "read" { #expect(input.reads == [0]) }
                 let plain = Input([0, 1, 2], arcs)
-                #expect(plain.hamiltonianPath(from: 0, using: .backtracking())?.vertices == [0, 1, 2])
+                #expect(plain.hamiltonian.path(from: 0, using: .backtracking())?.vertices == [0, 1, 2])
             }.value
         }
     }

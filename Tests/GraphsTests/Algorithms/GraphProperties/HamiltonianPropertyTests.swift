@@ -11,13 +11,13 @@
 
         @Test func diracEmptyGraph() {
             let graph = AdjacencyList()
-            #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         @Test func diracSingleVertex() {
             var graph = AdjacencyList()
             graph.addVertex { $0.label = "A" }
-            #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         @Test func diracTwoVertices() {
@@ -25,7 +25,7 @@
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
             graph.addEdge(from: a, to: b)
-            #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         @Test func diracCompleteGraph() {
@@ -41,7 +41,7 @@
                 graph.addEdge(from: v, to: u)
             }
 
-            #expect(graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         @Test func diracSatisfiesCondition() {
@@ -58,7 +58,7 @@
                 graph.addEdge(from: v, to: u)
             }
 
-            #expect(graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         @Test func diracDoesNotSatisfyCondition() {
@@ -73,20 +73,20 @@
             graph.addEdge(from: b, to: c)
             graph.addEdge(from: c, to: d)
 
-            #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         // MARK: - Core Behavior (Ore Theorem)
 
         @Test func oreEmptyGraph() {
             let graph = AdjacencyList()
-            #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         @Test func oreSingleVertex() {
             var graph = AdjacencyList()
             graph.addVertex { $0.label = "A" }
-            #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         @Test func oreTwoVertices() {
@@ -94,7 +94,7 @@
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
             graph.addEdge(from: a, to: b)
-            #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         @Test func oreCompleteGraph() {
@@ -110,7 +110,7 @@
                 graph.addEdge(from: v, to: u)
             }
 
-            #expect(graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         @Test func oreSatisfiesCondition() {
@@ -127,7 +127,7 @@
                 graph.addEdge(from: v, to: u)
             }
 
-            #expect(graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         @Test func oreDoesNotSatisfyCondition() {
@@ -144,7 +144,7 @@
             graph.addEdge(from: b, to: c)
             graph.addEdge(from: c, to: d)
 
-            #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         @Test func oreWithIsolatedVertices() {
@@ -158,7 +158,7 @@
             // A-C: degree sum = 1 + 0 = 1 < 4 ✗
             graph.addEdge(from: a, to: b)
 
-            #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         // MARK: - Distinct Neighbors and Arc Direction
@@ -166,13 +166,13 @@
         /// The path 1–0–2 stored in both directions. Vertex 1 has one neighbor, fewer than 3/2.
         @Test func diracCountsEachNeighborOnce() {
             let path = undirectedGraph(vertexCount: 3, edges: [(1, 0), (0, 2)])
-            #expect(!path.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!path.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
         }
 
         /// The disjoint edges 0–3 and 1–2 stored in both directions. Non-adjacent vertices have 1 + 1 < 4 neighbors.
         @Test func oreCountsEachNeighborOnce() {
             let edges = undirectedGraph(vertexCount: 4, edges: [(0, 3), (1, 2)])
-            #expect(!edges.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!edges.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         /// The path 0–1–2 with every edge stored twice in each direction and a loop at every vertex.
@@ -181,15 +181,15 @@
             for vertex in Array(graph.vertices()) {
                 graph.addEdge(from: vertex, to: vertex)
             }
-            #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
-            #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!graph.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         /// One arc per pair of K4, always from the earlier vertex to the later one: an acyclic tournament.
         @Test func degreeChecksFollowArcDirection() {
             let tournament = transitiveTournament()
-            #expect(!tournament.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
-            #expect(!tournament.satisfiesOre(using: OreProperty<AdjacencyList>()))
+            #expect(!tournament.hamiltonian.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+            #expect(!tournament.hamiltonian.satisfiesOre(using: OreProperty<AdjacencyList>()))
         }
 
         // MARK: - Core Behavior (Hybrid)
@@ -207,7 +207,7 @@
                 graph.addEdge(from: v, to: u)
             }
 
-            #expect(graph.hasHamiltonianCycle())
+            #expect(graph.hamiltonian.hasCycle())
         }
 
         @Test func hybridHamiltonianPath() {
@@ -223,7 +223,7 @@
                 graph.addEdge(from: v, to: u)
             }
 
-            #expect(graph.hasHamiltonianPath())
+            #expect(graph.hamiltonian.hasPath())
         }
 
         @Test func hybridFallbackToAlgorithm() {
@@ -240,28 +240,28 @@
             let dirac = DiracProperty<TestGraph>()
             let ore = OreProperty<TestGraph>()
 
-            let satisfiesDirac = graph.satisfiesDirac(using: dirac)
-            let satisfiesOre = graph.satisfiesOre(using: ore)
+            let satisfiesDirac = graph.hamiltonian.satisfiesDirac(using: dirac)
+            let satisfiesOre = graph.hamiltonian.satisfiesOre(using: ore)
 
             // This should be false for a linear graph
             #expect(!satisfiesDirac, "Linear graph should not satisfy Dirac's theorem")
             #expect(!satisfiesOre, "Linear graph should not satisfy Ore's theorem")
 
-            #expect(graph.hasHamiltonianPath())
+            #expect(graph.hamiltonian.hasPath())
             // Linear graph A-B-C doesn't have a Hamiltonian cycle (needs to return to start)
-            #expect(!graph.hasHamiltonianCycle())
+            #expect(!graph.hamiltonian.hasCycle())
         }
 
         @Test func hybridFindsNoCycleWhereNeighborsAreCountedOnce() {
-            #expect(!undirectedGraph(vertexCount: 3, edges: [(1, 0), (0, 2)]).hasHamiltonianCycle())
-            #expect(!undirectedGraph(vertexCount: 4, edges: [(0, 3), (1, 2)]).hasHamiltonianPath())
-            #expect(!undirectedGraph(vertexCount: 4, edges: [(1, 0), (2, 0), (2, 1)]).hasHamiltonianPath())
+            #expect(!undirectedGraph(vertexCount: 3, edges: [(1, 0), (0, 2)]).hamiltonian.hasCycle())
+            #expect(!undirectedGraph(vertexCount: 4, edges: [(0, 3), (1, 2)]).hamiltonian.hasPath())
+            #expect(!undirectedGraph(vertexCount: 4, edges: [(1, 0), (2, 0), (2, 1)]).hamiltonian.hasPath())
         }
 
         @Test func hybridFollowsArcDirection() {
             let tournament = transitiveTournament()
-            #expect(!tournament.hasHamiltonianCycle())
-            #expect(tournament.hasHamiltonianPath())
+            #expect(!tournament.hamiltonian.hasCycle())
+            #expect(tournament.hamiltonian.hasPath())
         }
 
         @Test func hybridNoHamiltonianPath() {
@@ -275,8 +275,8 @@
             graph.addEdge(from: a, to: b)
             // c and d are isolated
 
-            #expect(!graph.hasHamiltonianPath())
-            #expect(!graph.hasHamiltonianCycle())
+            #expect(!graph.hamiltonian.hasPath())
+            #expect(!graph.hamiltonian.hasCycle())
         }
 
         // MARK: - Observation Support
@@ -303,7 +303,7 @@
                     observationCalls.append("vertexDegreeTooLow(\(value.vertex), \(value.degree), \(value.minimum))")
                 }
 
-            _ = graph.satisfiesDirac(using: observed)
+            _ = graph.hamiltonian.satisfiesDirac(using: observed)
 
             #expect(observationCalls.contains("insufficientVertexCount(2)"))
         }
@@ -333,7 +333,7 @@
                     observationCalls.append("degreeSumTooLow(\(value.0), \(value.1), \(value.sum), \(value.required))")
                 }
 
-            _ = graph.satisfiesOre(using: observed)
+            _ = graph.hamiltonian.satisfiesOre(using: observed)
 
             #expect(observationCalls.contains("insufficientVertexCount(2)"))
         }
@@ -366,7 +366,7 @@
                 .observing(Cases.minimumDegreeComputed) { _ in checkMinDegree2 += 1 }
                 .observing(Cases.vertexDegreeChecked) { _ in checkVtxDegree2 += 1 }
 
-            let result = graph.satisfiesDirac(using: observed)
+            let result = graph.hamiltonian.satisfiesDirac(using: observed)
             #expect(result, "K4 satisfies Dirac's condition")
             #expect(checkMinDegree == 1, "minimumDegreeComputed fires once per algorithm run")
             #expect(checkVtxDegree == 4, "vertexDegreeChecked fires once per vertex")
@@ -399,7 +399,7 @@
                 .observing(Cases.vertexPairChecked) { _ in checkCount2 += 1 }
                 .observing(Cases.degreeSumChecked) { _ in checkDegSum2 += 1 }
 
-            let result = graph.satisfiesOre(using: observed)
+            let result = graph.hamiltonian.satisfiesOre(using: observed)
             #expect(result, "K4 satisfies Ore's condition")
             // C(4,2) = 6 pairs checked; all adjacent, so degreeSumChecked never fires.
             #expect(checkCount == 6, "vertexPairChecked fires once per unique pair")

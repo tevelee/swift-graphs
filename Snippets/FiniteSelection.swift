@@ -12,7 +12,11 @@ let visits = integers.search(from: 0, using: .bfs().withinHops(2))
 let nearby = integers.induced(by: visits.lazy.map(\.currentVertex))
 print(nearby.vertices())  // [0, 1, 2, 3, 4]
 
+let stops = integers.induced(by: [0, 1, 4])
+print(stops.isConnected())  // false
+
 // snippet.hide
+precondition(!stops.isConnected())
 precondition(window.vertexCount == 6 && window.edgeCount == 9)
 precondition(outside == [6, 6, 7])
 precondition(nearby.vertices() == [0, 1, 2, 3, 4])

@@ -20,9 +20,13 @@ extension EdgeProjectingGraph where EdgeDescriptor == BaseGraph.EdgeDescriptor {
 extension EdgeProjectingGraph {
     /// Reads the cost of each original edge in the base of the graph being queried.
     /// The projection does not cache or eagerly evaluate any costs.
+    /// If you memoize the projected costs, temporary misses during a settled
+    /// search callback are retried on the next read.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<BaseGraph, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, graph in cost.costToExplore(graph.baseEdge(for: edge), graph.base) }
+        .init(canMemoize: cost.canMemoize) { [read = cost.costToExplore] edge, graph in
+            read(graph.baseEdge(for: edge), graph.base)
+        }
     }
 }
 

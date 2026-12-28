@@ -32,6 +32,28 @@ struct DistanceMapOwnershipTests {
         }
     }
 
+    @Test func zeroHopsAreRecordedInSharedStorage() {
+        final class SharedDistances: MutablePropertyMap {
+            var values: [Int: Int] = [:]
+
+            subscript(vertex: Int) -> Int? {
+                get { values[vertex] }
+                set { values[vertex] = newValue }
+            }
+        }
+
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) in
+            expanded.append(vertex)
+            return [1]
+        }
+        let distances = SharedDistances()
+        let result = graph.unweightedDistance(from: 0, to: 0, storingIn: distances)
+        #expect(result == 0)
+        #expect(distances.values == [0: 0])
+        #expect(expanded.isEmpty)
+    }
+
     @Test func freshDistanceMapsKeepTheirStorage() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2)])
         let counter = Counter()

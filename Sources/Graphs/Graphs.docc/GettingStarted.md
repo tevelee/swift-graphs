@@ -65,6 +65,11 @@ The first route goes straight to the airport. The faster route prints `Center â†
 
 Traversal and lazy search default to DFS. The unweighted route and distance calls use BFS. Pass `using:` when you want to configure an algorithm. The operation narrows the choices, so `.bfs()` produces visits for `search` and a traversal result for `traverse`.
 
+If completion after `using: .` offers no strategies, check the operationâ€™s Quick Help.
+For example, `connectedComponents(using:)` accepts a custom strategy even with
+all optional traits disabled. Enable `Connectivity` to use
+`graph.connectedComponents(using: .dfs())` on a graph that lists its vertices.
+
 To see what a graph holds, print it. A graph lists each vertex with its destinations, and a path lists its stops:
 
 ```text

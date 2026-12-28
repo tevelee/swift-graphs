@@ -562,12 +562,12 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Visits every tree once without building search snapshots. A back edge closes
-    /// the suffix of the active path beginning at its destination.
+    /// Visits every tree once without building search snapshots. Report every resolved
+    /// incidence, including edges to vertices visited earlier in this traversal.
     @inlinable
     func depthFirstFinishOrder(
         observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>?,
-        onBackEdge: (VertexDescriptor, [DepthFirstSearchVisits<Self>.DepthFirstFrame]) -> Void = { _, _ in }
+        onDestination: (EdgeDescriptor, VertexDescriptor) -> Void = { _, _ in }
     ) -> [VertexDescriptor] {
         var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: observation)
         guard !forest.cancellation.hasRunOut else { return [] }
@@ -579,7 +579,13 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         for root in roots {
             guard !forest.cancellation.hasRunOut else { return [] }
             guard forest.startTree(at: root) else { continue }
-            while let step = forest.advance(onBackEdge: onBackEdge, allowing: { _, _, _ in true }) {
+            while let step = forest.advance(
+                untilEndpoint: { _, edge, destination in
+                    if let destination { onDestination(edge, destination) }
+                    return false
+                },
+                allowing: { _, _, _ in true }
+            ) {
                 if case .finished(let vertex) = step { order.append(vertex) }
             }
         }

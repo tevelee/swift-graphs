@@ -86,8 +86,31 @@ extension KeyedGraph {
         self.init(graph, vertexValue: graph.storedValue(of:), weight: .value)
     }
 
+    /// Copies the graph, computing one stored value per vertex and one per directed edge.
+    ///
+    /// ```swift
+    /// let roads = KeyedGraph(
+    ///     streets,
+    ///     vertexValue: { streets[$0][Name.self] },
+    ///     weight: .property(Minutes.self)
+    /// )
+    /// ```
+    ///
+    /// The copy keeps the original vertex descriptors as keys. It reads each distinct
+    /// vertex once in first encounter order, including isolates. It preserves outgoing
+    /// edge order and parallel edges. Each undirected incidence becomes a directed
+    /// edge with its own weight. Edges without a destination are skipped. Look up
+    /// edge descriptors again in the copy.
+    ///
+    /// Both computations run synchronously. The result stores their values, so
+    /// selecting a reference keeps the same object. You can share the result across
+    /// tasks when the keys and both value types are `Sendable`.
+    ///
+    /// On a cancellation-aware view, if computing a value cancels the task,
+    /// the copy stops before inserting that vertex or edge.
+    /// - Complexity: Expected O(V + E) with constant-time value computations.
     @inlinable
-    init<Original: IncidenceGraph & VertexListGraph>(
+    public init<Original: IncidenceGraph & VertexListGraph>(
         _ graph: Original,
         vertexValue: (Key) -> VertexValue,
         weight: CostDefinition<Original, EdgeValue>

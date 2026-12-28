@@ -16,7 +16,8 @@ extension AlgorithmEventCase where Event: ComponentFinishedEvent, Payload == [Ev
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds connected components using the specified algorithm.
+    /// Finds connected components. The Connectivity trait provides `.dfs()`
+    /// for weak components on graphs that list their vertices.
     ///
     /// - Parameter algorithm: The connected components algorithm to use
     /// - Returns: The connected components result
