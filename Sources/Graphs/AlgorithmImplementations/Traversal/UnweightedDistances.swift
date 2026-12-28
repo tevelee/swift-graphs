@@ -9,7 +9,9 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func unweightedDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int? {
-        unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
+        guard !hasRunOut else { return nil }
+        if source == destination { return hasRunOut ? nil : 0 }
+        return unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
     }
 
     /// Returns the fewest edges from any source to the destination.
@@ -54,16 +56,15 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 extension IncidenceGraph {
     /// Finds the distance between two vertices, stopping when the destination is first discovered.
-    /// Supply a map containing nil for every vertex. The distance from a vertex to itself is zero.
+    /// Supply a map containing nil for every vertex. The search records zero at the source
+    /// even when it is the destination. Pass `&distances` to keep the entries in a value type.
     @inlinable
     public func unweightedDistance<Map: MutablePropertyMap>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         storingIn distances: consuming Map
     ) -> Int? where VertexDescriptor: Equatable, Map.Key == VertexDescriptor, Map.Value == Int? {
-        guard !hasRunOut else { return nil }
-        if source == destination { return hasRunOut ? nil : 0 }
-        return unweightedDistance(from: source, to: destination, storingIn: &distances)
+        unweightedDistance(from: source, to: destination, storingIn: &distances)
     }
 
     /// Returns the distance to the destination and records the depths discovered before stopping.

@@ -155,6 +155,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Calling `withTaskCancellation` on an existing cache now stops between pulls of a directly supplied row. The original graph can resume the same input without opting into cancellation.
 - A memoized cancellation-aware graph can resume a directly supplied single-pass sequence of incoming edges, outgoing edges or neighbors after an interrupted read. The input stays available until its vertex is evicted or the cache is invalidated.
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
+- `unweightedDistance(from:to:storingIn:)` records zero in a shared distance map when the source is the destination, even when passed without `&`.
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
 
 - For vertices that are `Equatable` without being `Hashable`, `edges(from:to:)` now skips hidden endpoints through reversal, computed properties and task cancellation. This leaves single-pass rows available for the next lookup.
