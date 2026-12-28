@@ -16,8 +16,10 @@
         /// The other factor may be the one that opted into cancellation.
         @inlinable static func factorVertices<G: VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
             guard checksTaskCancellation else { return Array(graph.vertices()) }
-            guard !Task.isCancelled else { return [] }
-            return Array(CancellableGraphView(base: graph).vertices())
+            // The sequence stops pulling immediately, but Array still holds
+            // the prefix. Never expose those pairs to a later reader.
+            let policy = GraphCancellation(enabled: true)
+            return policy.checkedRead(Array(CancellableGraphView(base: graph).vertices())) ?? []
         }
     }
 
@@ -92,6 +94,10 @@
         }
     }
 
+    // A vertex listing keeps only the two arrays of descriptors or an explicit list of pairs.
+    extension ProductVertexPairs: Sendable where Left: Sendable, Right: Sendable {}
+    extension ProductVertexPairs.Iterator: Sendable where Left: Sendable, Right: Sendable {}
+
     /// Drains the current product vertex's outgoing edges before advancing to the next pair.
     @usableFromInline
     struct ProductEdgeIterator<Product: IncidenceGraph, Vertices: IteratorProtocol>: IteratorProtocol
@@ -103,7 +109,7 @@
 
         @inlinable init(product: Product, vertices: Vertices) {
             self.product = product
-            self.vertices = vertices
+            self.vertices = cancellation.hasRunOut ? nil : vertices
         }
 
         @inlinable mutating func next() -> Product.EdgeDescriptor? {
@@ -116,6 +122,15 @@
                 }
                 outgoing = product.outgoingEdges(of: vertex).makeIterator()
             }
+        }
+    }
+
+    extension GraphCancellation {
+        // A provider or iterator factory may cancel the current task. A later
+        // reader must see a stopped cursor even if its own task is active.
+        @inlinable func productIterator<Row: Sequence>(_ row: Row?) -> Row.Iterator? {
+            guard let row else { return nil }
+            return checkedRead(row.makeIterator())
         }
     }
 
@@ -263,8 +278,7 @@
             supplied: (right: Right, tensorLeft: Left, tensorRight: Right)?,
             cancellation: GraphCancellation
         ) {
-            phase = .left
-            left = cancellation.hasRunOut ? nil : leftRow?.makeIterator()
+            left = cancellation.productIterator(leftRow)
             if let supplied {
                 bufferNeighbors = false
                 right = cancellation.hasRunOut ? nil : supplied.right.makeIterator()
@@ -276,8 +290,9 @@
                 // Collections can be revisited. Single-pass rows need the neighbors
                 // produced by the first two phases for the simultaneous moves.
                 bufferNeighbors = !(Left.self is any Collection.Type && Right.self is any Collection.Type)
-                tensor = .init(left: bufferNeighbors || cancellation.hasRunOut ? nil : leftRow?.makeIterator())
+                tensor = .init(left: bufferNeighbors ? nil : cancellation.productIterator(leftRow))
             }
+            phase = left == nil || cancellation.hasRunOut ? .finished : .left
         }
 
         @inlinable init(

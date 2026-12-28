@@ -28,8 +28,16 @@ func adjacencyStorage() {
     let a = graph.addVertex()
     let b = graph.addVertex()
     let edge = graph.addEdge(from: a, to: b)!
+    func shared<T: Sendable>(_ value: T) -> T { value }
+    func label<P: VertexProperty>(_ property: P.Type) -> P.Value where P.Value: Sendable {
+        shared(graph[a][property])
+    }
+    graph[a][PredecessorEdgeProperty<Int>.self] = 7
+    precondition(label(PredecessorEdgeProperty<Int>.self) == 7)
+    let topology = shared(graph.snapshot())
     let snapshot: PublishedGraph = graph
     graph.remove(vertex: a)
+    precondition(topology.destination(of: edge) == b)
     precondition(graph.inDegree(of: b) == 0)
     precondition(Array(snapshot.incomingEdges(of: b)) == [edge])
     print("Verified \(#function)")

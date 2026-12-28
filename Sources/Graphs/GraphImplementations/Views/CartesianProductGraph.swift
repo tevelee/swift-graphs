@@ -60,12 +60,12 @@
                 @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
                 @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
-                    self.cursor = cursor
+                    self.cursor = cancellation.hasRunOut ? .init(pairs: .explicit([])) : cursor
                 }
 
                 @inlinable
                 init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                    cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
+                    self.init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator())
                 }
 
                 @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
@@ -111,7 +111,7 @@
             @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftOutgoing = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing = product.cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 rightOutgoing = nil
             }
 
@@ -130,8 +130,8 @@
                 @inlinable init(_ sequence: OutgoingEdges) {
                     product = sequence.product
                     vertex = sequence.vertex
-                    leftIter = product.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
-                    rightIter = product.cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
+                    leftIter = product.cancellation.productIterator(sequence.leftOutgoing)
+                    rightIter = product.cancellation.productIterator(sequence.rightOutgoing)
                 }
 
                 @inlinable
@@ -211,7 +211,7 @@
             @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftIncoming = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming = product.cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 rightIncoming = nil
             }
 
@@ -230,8 +230,8 @@
                 @inlinable init(_ sequence: IncomingEdges) {
                     product = sequence.product
                     vertex = sequence.vertex
-                    leftIter = product.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
-                    rightIter = product.cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
+                    leftIter = product.cancellation.productIterator(sequence.leftIncoming)
+                    rightIter = product.cancellation.productIterator(sequence.rightIncoming)
                 }
 
                 @inlinable
@@ -294,6 +294,9 @@
 
     extension CartesianProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph & VertexListGraph {
         /// A sequence of all edges in the Cartesian product graph.
+        ///
+        /// The sequence retains both graphs and their vertex descriptors. When
+        /// all four types are Sendable, each task can create its own iterator.
         public struct Edges: Sequence {
             @usableFromInline let product: CartesianProductGraph<G, H>
             @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
@@ -356,24 +359,15 @@
 
     extension CartesianProductGraph: Sendable where G: Sendable, H: Sendable {}
 
+    extension CartesianProductGraph.Edges: Sendable where G: Sendable, H: Sendable, G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
+    extension CartesianProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension CartesianProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension CartesianProductGraph: TaskCancellationProduct {}
 
     extension CartesianProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
-    }
-
-    // MARK: - Convenience
-
-    extension IncidenceGraph where VertexDescriptor: Hashable {
-        /// Returns a lazy view of the Cartesian product of this graph with another.
-        ///
-        /// In G □ H, vertex (u,v) connects to (u',v) when u→u' ∈ G, and to (u,v') when v→v' ∈ H.
-        /// - Complexity: O(1) to create; O(outDegree) per `outgoingEdges(of:)` call.
-        @inlinable
-        public func cartesianProduct<H: IncidenceGraph>(with h: H) -> CartesianProductGraph<Self, H>
-        where H.VertexDescriptor: Hashable {
-            CartesianProductGraph(left: self, right: h)
-        }
     }
 #endif

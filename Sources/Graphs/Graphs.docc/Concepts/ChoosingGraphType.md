@@ -53,6 +53,27 @@ let stops = InlineGraph {
 
 If your app already defines `Vertex`, qualify the row as `Graphs.Vertex("Island")`. Here the declared rows come first and School is appended as a sink. Additional rows for the same vertex append outgoing edges, preserving parallel services.
 
+If two services supply different routes, request both sets of rows concurrently.
+A `Vertex` row can cross tasks when its value is `Sendable`. Append the results
+in a fixed order so that the morning services appear first even when the
+evening request finishes earlier.
+
+```swift
+import Graphs
+
+func timetable(
+    morning: @Sendable () async -> [Vertex<String>],
+    evening: @Sendable () async -> [Vertex<String>]
+) async -> InlineGraph<String, SimpleEdge<String>> {
+    async let early = morning()
+    async let late = evening()
+    let rows = await early + late
+    return InlineGraph {
+        for row in rows { row }
+    }
+}
+```
+
 ## When each edge carries one value
 
 ``WeightedGraph`` is shorthand for `KeyedGraph<Key, NoValue, Weight>`. Supply a tuple per directed edge. The endpoints create their own vertices, both here and in a later `addEdge(from:to:value:)`. List isolated vertices separately.
