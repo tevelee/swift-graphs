@@ -445,6 +445,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
     /// Clears cached edges and adjacent vertices, forcing recomputation on the next access.
     /// Any read already in progress may finish but cannot refill the cache.
+    /// The wrapper still retains its base graph, including any captured predicates.
     @inlinable
     public func invalidate() {
         // Releasing an edge or vertex can call back into this graph. Keep

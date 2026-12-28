@@ -163,6 +163,18 @@ extension MultiSourceCompletionTests {
         #expect(tested == [0, 1])
     }
 
+    @Test func aMultiSourceOnlyStrategySupportsObservation() {
+        let routes = OneStart.Graph(edges: [(0, 1)])
+        var discovered: [Int] = []
+        let strategy = OneStart(enabled: true) { _ in }
+        typealias Observed = ObservedAlgorithm<OneStart>
+        let observed = strategy.observing(.vertexDiscovered) { discovered.append($0) }
+        let visits: MultiSourceVisits<Observed.OriginSearchSequence, Observed.OriginDistance> = routes.search(fromAnyOf: [0], using: observed)
+        #expect(discovered.isEmpty)
+        #expect(visits.map(\.currentVertex) == [0, 1])
+        #expect(discovered == [0, 1])
+    }
+
     private struct OneStart: MultiSourceSearchAlgorithm {
         typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
         typealias SearchSequence = BreadthFirstSearchVisits<Graph>
@@ -172,27 +184,13 @@ extension MultiSourceCompletionTests {
         let enabled: Bool
         let report: (Bool) -> Void
 
-        func search(from source: Int, in graph: Graph, observation: AlgorithmObservation<Event>?) -> SearchSequence {
-            base.search(from: source, in: graph, observation: observation)
-        }
-
-        func shortestDistances<M: MutablePropertyMap<Int, Int?>>(
-            from source: Int,
-            in graph: Graph,
-            storingIn distances: inout M,
-            observation: AlgorithmObservation<Event>?
-        ) -> Bool {
-            guard enabled else { return false }
-            return base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
-        }
-
         func search(fromAnyOf sources: [Int], in graph: Graph, observation: AlgorithmObservation<Event>?) -> MultiSourceVisits<SearchSequence, Int> {
             precondition(sources.count <= 1)
             return .init(
                 searchedGraph: graph,
                 start: { later in
                     guard enabled, let first = sources.first else { return nil }
-                    return search(from: first, in: graph, observation: observation).makeIterator(observation: later)
+                    return base.search(from: first, in: graph, observation: observation).makeIterator(observation: later)
                 },
                 distance: { Int($0.depth()) },
                 isComplete: { iterator in

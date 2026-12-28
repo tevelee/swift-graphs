@@ -140,10 +140,39 @@ _ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value))
         '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))'
 fi
 
-# BFSEvents.swift marks the enum nonexhaustive only when the compiler supports it.
-# The same switch over known cases must compile on older toolchains.
 callerFlags=("${flags[@]}")
 flags+=(-swift-version 6)
+# A generic key can hold a local object. Require proof on the selected
+# value, and keep both the property bags and their owning graphs local.
+propertySetup='
+import Graphs
+func share<T: Sendable>(_ value: T) {}
+final class LocalEdge { var count = 0 }
+enum LocalProperty: VertexProperty {
+    static var defaultValue: LocalEdge? { nil }
+}
+'
+expected_diagnostic="does not conform to the 'Sendable' protocol" check_client "$propertySetup" '
+func send<P: VertexProperty>(_ key: P.Type, _ bag: VertexPropertyValues) where P.Value: Sendable {
+    share(bag[key])
+}
+var bag = VertexPropertyValues()
+bag[LocalProperty.self] = LocalEdge()
+bag[PredecessorEdgeProperty<LocalEdge>.self] = bag[LocalProperty.self]
+share(AdjacencyList().snapshot())
+' \
+    'share(VertexPropertyValues())' \
+    'share(EdgePropertyValues())' \
+    'share(AdjacencyList())' \
+    'share(AdjacencyMatrix())' \
+    'func send<P: GraphProperty>(_ key: P.Type) { share(P.defaultValue) }'
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 && ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
+    expected_diagnostic="does not conform to the 'Sendable' protocol" check_client "$propertySetup" \
+        'let _ = BipartiteAdjacencyList()' 'share(BipartiteAdjacencyList())'
+fi
+
+# BFSEvents.swift marks the enum nonexhaustive only when the compiler supports it.
+# The same switch over known cases must compile on older toolchains.
 eventSetup='
 import Graphs
 typealias Event = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>.Event
@@ -178,6 +207,27 @@ case "$eventMode" in
         echo "Unexpected event mode: $eventMode" >&2
         exit 1 ;;
 esac
+
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 && ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
+    expected_diagnostic="does not conform to the 'Sendable' protocol" check_client '
+import Graphs
+final class LocalVertex: Hashable {
+    static func == (lhs: LocalVertex, rhs: LocalVertex) -> Bool { lhs === rhs }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+func share<T: Sendable>(_ value: T) {}
+let vertex = LocalVertex()
+let graph = CompleteGraph(vertices: [vertex])
+' '
+_ = graph.edges().makeIterator()
+share(CompleteGraph(vertices: [1, 2]).edges())
+' \
+        'share(graph.edges())' \
+        'share(graph.outgoingEdges(of: vertex).makeIterator())' \
+        'share(graph.incomingEdges(of: vertex))' \
+        'share(graph.adjacentVertices(of: vertex).makeIterator())'
+fi
+
 flags=("${callerFlags[@]}")
 
 # Explicit strategies can supply their own domain. The built-ins still need the vertex list.
@@ -315,6 +365,7 @@ if CommandLine.arguments.last != "1" {
     check("weighted", weighted, ["dijkstra()", "dijkstra(weight: .value)", "uniformCostSearch()", "uniformCostSearch(weight: .value)"])
     print("typealias Binary = WeightedGraph<Int, Int>")
     check("stored", operations("Int", graph: "Binary"), ["dial(maximumEdgeWeight: 1)", "zeroOneBFS()"])
+    check("unsignedStored", integer, ["dial(maximumEdgeWeight: 1)", "zeroOneBFS()"])
     // Unapplied references still select the factory taking an explicit weight.
     print("let dijkstra = Dijkstra<G, UInt>.dijkstra")
     print("let uniform = UniformCostSearch<G, UInt>.uniformCostSearch")
@@ -452,15 +503,15 @@ typealias Network = InlineGraph<Int, SimpleEdge<Int>>
 let graph = Network(edges: [(0, 1), (1, 0)])
 '
 tourCalls=(
-    '_ = graph.hamiltonianCycle(using: .heuristic())'
-    '_ = graph.hamiltonianCycle(using: .heuristic(.degreeBased))'
-    '_ = graph.hamiltonianCycle(using: .heuristic(.nearestNeighbor))'
-    '_ = graph.hamiltonianCycle(using: .heuristic(.random))'
-    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: .degreeBased))'
-    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: <))'
-    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
-    '_ = graph.hamiltonianPath(using: .heuristic(.random))'
-    '_ = graph.hamiltonianCycle(using: .backtracking().orderingCandidates(by: >))'
+    '_ = graph.hamiltonian.cycle(using: .heuristic())'
+    '_ = graph.hamiltonian.cycle(using: .heuristic(.degreeBased))'
+    '_ = graph.hamiltonian.cycle(using: .heuristic(.nearestNeighbor))'
+    '_ = graph.hamiltonian.cycle(using: .heuristic(.random))'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased))'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: <))'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
+    '_ = graph.hamiltonian.path(using: .heuristic(.random))'
+    '_ = graph.hamiltonian.cycle(using: .backtracking().orderingCandidates(by: >))'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
@@ -474,13 +525,13 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges()
 '
 conditionCalls=(
-    '_ = graph.satisfiesDirac()'
-    '_ = graph.satisfiesDirac(using: .standard())'
-    '_ = graph.satisfiesOre()'
-    '_ = graph.satisfiesOre(using: .standard())'
-    '_ = graph.hasHamiltonianCycle()'
-    '_ = graph.hasHamiltonianPath(using: .backtracking())'
-    '_ = graph.hasHamiltonianCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
+    '_ = graph.hamiltonian.satisfiesDirac()'
+    '_ = graph.hamiltonian.satisfiesDirac(using: .standard())'
+    '_ = graph.hamiltonian.satisfiesOre()'
+    '_ = graph.hamiltonian.satisfiesOre(using: .standard())'
+    '_ = graph.hamiltonian.hasCycle()'
+    '_ = graph.hamiltonian.hasPath(using: .backtracking())'
+    '_ = graph.hamiltonian.hasCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
@@ -493,6 +544,7 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
 ' '
 _ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 })
 _ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
@@ -519,6 +571,8 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
+        '_ = binary.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1))' \
+        '_ = binary.search(fromAnyOf: [0], using: .zeroOneBFS())' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
@@ -535,10 +589,10 @@ let line = InlineGraph(edges: [(0, 1), (1, 2)])
 _ = line.filterVertices { $0 != 1 }.memoized()
 _ = Pair(0, 1)
 ' \
-        '_ = line.cartesianProduct(with: line).edges()' \
-        '_ = line.tensorProduct(with: line).shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
-        '_ = line.strongProduct(with: line).edgeCount' \
-        '_ = line.lexicographicProduct(with: line).vertices()' \
+        '_ = line.products(with: line).cartesian().edges()' \
+        '_ = line.products(with: line).tensor().shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
+        '_ = line.products(with: line).strong().edgeCount' \
+        '_ = line.products(with: line).lexicographic().vertices()' \
         '_ = line.complement().complement()' \
         '_ = ComplementGraphView(base: line)' \
         '_ = line.expanded(initialState: 0) { steps, _ in steps + 1 }.memoized()'

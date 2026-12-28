@@ -101,7 +101,9 @@ argument labels, including adapters for traversals, tied paths and all pairs.
 For Dial, 0–1 BFS and routing, it calls the saved functions with explicit
 weights to catch a change in the inferred argument list. For all-pairs queries,
 the saved Dial factory finds the two-edge route of cost five. The saved 0–1 BFS
-factory assigns unit weights and finds the direct edge in one hop.
+factory assigns unit weights and finds the direct edge in one hop. It also checks
+that saving the Dial and 0–1 BFS factories for a graph storing `UInt8` still
+selects the versions that accept an explicit cost.
 
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
@@ -141,8 +143,9 @@ drawing, which need the Planarity trait after 0.12.0.
 [Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
 implements the Dirac and Ore protocols and runs the strategy directly in every
 configuration. The Full client also checks the built-in conditions, which need
-the Advanced trait after 0.12.0, and passes a search to `hasHamiltonianCycle(using:)`
-and `hasHamiltonianPath(using:)`.
+the Advanced trait after 0.12.0, and passes a search to `hamiltonian.hasCycle(using:)`
+and `hamiltonian.hasPath(using:)`. The release adapter delegates these queries
+to the graph methods in 0.12.0 and 0.13.0.
 
 [Search routes](Client/Sources/Client/SearchRoutes.swift) reads how a search
 reached a vertex. An optional variable accepts the predecessor of both releases.

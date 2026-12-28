@@ -53,17 +53,17 @@ struct PropertyStrategyDispatchTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func hamiltonianRequirementsSufficeForGenericDispatch() {
             func dirac<A: DiracPropertyAlgorithm>(_ graph: A.Graph, using strategy: A) -> Bool {
-                graph.satisfiesDirac(using: strategy)
+                graph.hamiltonian.satisfiesDirac(using: strategy)
             }
             func ore<A: OrePropertyAlgorithm>(_ graph: A.Graph, using strategy: A) -> Bool {
-                graph.satisfiesOre(using: strategy)
+                graph.hamiltonian.satisfiesOre(using: strategy)
             }
             var graph = AdjacencyList()
             let a = graph.addVertex()
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
-            #expect(dirac(graph, using: .standard()) == graph.satisfiesDirac())
-            #expect(ore(graph, using: .standard()) == graph.satisfiesOre())
+            #expect(dirac(graph, using: .standard()) == graph.hamiltonian.satisfiesDirac())
+            #expect(ore(graph, using: .standard()) == graph.hamiltonian.satisfiesOre())
         }
     #endif
 }

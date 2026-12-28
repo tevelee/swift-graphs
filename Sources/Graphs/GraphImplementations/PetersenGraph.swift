@@ -53,7 +53,7 @@
 
     extension PetersenGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the Petersen graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline let source: Int
 
             @inlinable
@@ -63,7 +63,7 @@
             public func makeIterator() -> Iterator { Iterator(source: source) }
 
             /// An iterator over outgoing edges from a vertex in the Petersen graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let source: Int
                 @usableFromInline var index: Int = 0
 
@@ -104,7 +104,7 @@
 
     extension PetersenGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the Petersen graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline let destination: Int
 
             @inlinable
@@ -114,7 +114,7 @@
             public func makeIterator() -> Iterator { Iterator(destination: destination) }
 
             /// An iterator over incoming edges to a vertex in the Petersen graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let destination: Int
                 @usableFromInline var index: Int = 0
 
@@ -151,7 +151,7 @@
 
     extension PetersenGraph: EdgeListGraph {
         /// A sequence of all 30 directed edges (15 undirected edges × 2 directions).
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @inlinable
             init() {}
 
@@ -165,7 +165,7 @@
             public func makeIterator() -> Iterator { Iterator() }
 
             /// An iterator over all edges in the Petersen graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline var vertex: Int = 0
                 @usableFromInline var neighborIndex: Int = 0
 
@@ -200,7 +200,7 @@
 
     extension PetersenGraph: AdjacencyGraph {
         /// A sequence of adjacent vertices to a given vertex in the Petersen graph.
-        public struct AdjacentVertices: Sequence {
+        public struct AdjacentVertices: Sequence, Sendable {
             @usableFromInline let vertex: Int
 
             @inlinable
@@ -210,7 +210,7 @@
             public func makeIterator() -> Iterator { Iterator(vertex: vertex) }
 
             /// An iterator over adjacent vertices in the Petersen graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let vertex: Int
                 @usableFromInline var index: Int = 0
 

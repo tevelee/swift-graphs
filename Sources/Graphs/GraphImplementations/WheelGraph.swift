@@ -47,7 +47,7 @@
 
     extension WheelGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the wheel graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline let source: Int
             @usableFromInline let n: Int
 
@@ -61,7 +61,7 @@
             public func makeIterator() -> Iterator { Iterator(source: source, n: n) }
 
             /// An iterator over outgoing edges from a vertex in the wheel graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let source: Int
                 @usableFromInline let n: Int
                 // For hub: index runs 0..<n (spoke targets)
@@ -117,7 +117,7 @@
 
     extension WheelGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the wheel graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline let destination: Int
             @usableFromInline let n: Int
 
@@ -131,7 +131,7 @@
             public func makeIterator() -> Iterator { Iterator(destination: destination, n: n) }
 
             /// An iterator over incoming edges to a vertex in the wheel graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let destination: Int
                 @usableFromInline let n: Int
                 // 0 = spoke from hub, 1 = cycle predecessor
@@ -178,7 +178,7 @@
 
     extension WheelGraph: EdgeListGraph {
         /// A sequence of all 2n directed edges: spokes first, then cycle.
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @usableFromInline let n: Int
 
             @inlinable
@@ -194,7 +194,7 @@
             public func makeIterator() -> Iterator { Iterator(n: n) }
 
             /// An iterator over all edges in the wheel graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let n: Int
                 @usableFromInline var spoke: Int = 0
                 @usableFromInline var rim: Int = 0
@@ -228,7 +228,7 @@
 
     extension WheelGraph: AdjacencyGraph {
         /// A sequence of adjacent (successor) vertices to a given vertex in the wheel graph.
-        public struct AdjacentVertices: Sequence {
+        public struct AdjacentVertices: Sequence, Sendable {
             @usableFromInline let vertex: Int
             @usableFromInline let n: Int
 
@@ -242,7 +242,7 @@
             public func makeIterator() -> Iterator { Iterator(vertex: vertex, n: n) }
 
             /// An iterator over adjacent vertices in the wheel graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let vertex: Int
                 @usableFromInline let n: Int
                 @usableFromInline var index: Int = 0
