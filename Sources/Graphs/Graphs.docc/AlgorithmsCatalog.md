@@ -2539,7 +2539,7 @@ let drawing2 = graph.planarDrawing(using: .chrobakPayne())
 
 The `.straightLine()` factory selects the same Chrobak–Payne algorithm.
 
-To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection.
+To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection. A custom strategy can return a rotation that belongs to another graph. In that case the drawing returns `nil` and observers receive only `.started`. The `.nonPlanarFound` event means the embedding strategy reported a nonplanar graph.
 
 When you have already computed an embedding, draw its rotation system directly. This checks the neighbor lists and face walks for each component and returns `nil` for an invalid planar rotation. It skips another planarity search.
 
