@@ -198,20 +198,6 @@
         public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
         where Self == DisabledAlgorithm<G, Int>, G.Payload: BinaryInteger { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func bellmanFord<Graph: EdgeValuedGraph>() -> Self
-        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func spfa<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func spfa<Graph: EdgeValuedGraph>() -> Self
-        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
-        @_alwaysEmitIntoClient
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
@@ -248,6 +234,24 @@
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
+        @_alwaysEmitIntoClient
+        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func bellmanFord<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func spfa<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func spfa<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -364,6 +368,17 @@
             calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
         @_alwaysEmitIntoClient
+        public static func bidirectionalDijkstra<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func bidirectionalDijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: NonnegativeWeight { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
+        @_alwaysEmitIntoClient
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
@@ -377,13 +392,6 @@
         @_alwaysEmitIntoClient
         public static func spfa<Graph: EdgeValuedGraph>() -> Self
         where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func bidirectionalDijkstra<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func bidirectionalDijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: NonnegativeWeight { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -425,6 +433,10 @@
             Graph.VertexDescriptor: Hashable,
             Graph.Payload: NonnegativeWeight
         { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension SingleSourceShortestPathAlgorithm where Self: ShortestPathAlgorithm & ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
         @_alwaysEmitIntoClient
         public static func bellmanFord<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>

@@ -330,9 +330,15 @@ func routes<A: KShortestPathsAlgorithm<Network, UInt> & AllPathsAlgorithm>(_ str
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client "$yenClient" \
         '_ = graph.shortestPath(from: 0, to: 1)' \
-        'routes(.yen(weight: .value))'
+        'routes(.yen(weight: .value))' \
+        'routes(.yen())'
 else
-    check_client "$yenClient" 'routes(.yen(weight: .value))'
+    check_client "$yenClient" '
+routes(.yen(weight: .value))
+routes(.yen())
+let saved: Yen<Network, UInt> = .yen()
+routes(saved)
+'
 fi
 
 # Only configured strategies can supply an omitted goal.
@@ -351,6 +357,18 @@ _ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors().unt
     '_ = graph.shortestPath(from: 0, using: .bfs())' \
     '_ = graph.shortestDistance(from: 0, using: .bfs())' \
     '_ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors())'
+
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
+import Graphs
+typealias Network = WeightedGraph<Int, Int>
+func route<A: ShortestPathAlgorithm<Network> & ShortestDistanceAlgorithm<Network, Int>>(_: A) {}
+func costs<A: ShortestDistanceAlgorithm<Network, Int> & ShortestDistancesAlgorithm<Network, Int>>(_: A) {}
+' 'let graph = Network { (0, 1, -2) }' \
+        'route(.bellmanFord())' 'route(.spfa())' \
+        'costs(.bellmanFord())' 'costs(.spfa())' \
+        'costs(.bellmanFord(weight: .value))' 'costs(.spfa(weight: .value))'
+fi
 
 # Compile each pair separately. A third protocol can mask a tie between two factories.
 swift - "${CHECK_CORE_TRAITS:-0}" <<'SWIFT' | swiftc -typecheck "${flags[@]}" -
@@ -395,7 +413,9 @@ if CommandLine.arguments.last != "1" {
         "aStar(weight: .value, heuristic: .uniform(0))",
         "aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +)",
     ])
-    check("signed", Array(weighted.dropFirst()), ["bellmanFord(weight: .value)", "spfa(weight: .value)"])
+    check("signed", Array(weighted.dropFirst()), ["bellmanFord()", "bellmanFord(weight: .value)", "spfa()", "spfa(weight: .value)"])
+    print("let bellmanFord: () -> BellmanFord<Binary, Int> = BellmanFord<Binary, Int>.bellmanFord")
+    print("let spfa: () -> SPFA<Binary, Int> = SPFA<Binary, Int>.spfa")
 }
 SWIFT
 
