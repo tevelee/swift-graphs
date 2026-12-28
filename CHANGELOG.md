@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Added
+
+- Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
+
 ### Changed
 
 - Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls stay the same. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).

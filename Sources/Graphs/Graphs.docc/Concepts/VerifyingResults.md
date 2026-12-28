@@ -37,13 +37,19 @@ On an adjacency list with unindexed ordered or COO edge storage, asking for one 
 
 ## Explain a shortage
 
-With the Optimization trait, verifying a bipartite matching returns a minimum vertex cover. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
+You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.maximumFlow(from:to:capacity:)`.
+
+Verifying a bipartite matching with hashable edge descriptors returns a minimum vertex cover. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
 
 ```swift
+import Graphs
+
 let shifts = InlineGraph(edges: [("Ada", "Mon"), ("Bea", "Mon"), ("Cy", "Tue")])
 let slots: Set<String> = ["Mon", "Tue"]
-if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .left }) {
-    let matching = jobs.maximumMatching()
+let selected = shifts.edges().filter { $0.source == "Ada" || $0.source == "Cy" }
+if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .left }),
+    let matching = MatchingResult(matchingEdges: selected, in: jobs)
+{
     let cover = try matching.verify(in: jobs)
     let people = Set(jobs.leftPartition()).subtracting(cover)
     let choices = Set(jobs.rightPartition()).intersection(cover)
@@ -57,9 +63,22 @@ Ada and Bea share one slot. Either person could fill it, but one must go without
 
 A feasible flow and a separating cut with the same capacity prove optimality. Supply the original capacities so the verifier can sum the crossing edges independently.
 
+Here two parallel edges can carry a total of six units to vertex 1. Only three units can reach vertex 2. A saved flow that sends three units leaves three units of capacity on the first leg and none on the second.
+
 ```swift
+import Graphs
+
 let network = InlineGraph(edges: [(0, 1), (0, 1), (1, 2)])
-let flow = network.maximumFlow(from: 0, to: 2, capacity: .uniform(3))
+let first = network.edges()[0]
+let last = network.edges()[2]
+let flow = MaximumFlowResult(
+    flowValue: 3,
+    edgeFlows: [first: 3, last: 3],
+    residualCapacities: [first: 3, last: 0],
+    cutEdges: [last],
+    sourceSideVertices: [0, 1],
+    sinkSideVertices: [2]
+)
 try flow.verify(in: network, from: 0, to: 2, capacity: .uniform(3))
 print(flow.flowValue)  // 3
 ```
