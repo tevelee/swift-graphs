@@ -116,7 +116,8 @@ extension ObservedAlgorithm: StopRouteAlgorithm where Base: StopRouteAlgorithm {
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds a route that makes every stop, in an order chosen by the specified algorithm.
+    /// Finds a route visiting every stop. The Pathfinding trait provides
+    /// `.heldKarp(using:)` to find the best order for up to 16 stops.
     ///
     /// Pass the source as the destination for a round trip, or leave the destination out to end at whichever stop is best.
     ///

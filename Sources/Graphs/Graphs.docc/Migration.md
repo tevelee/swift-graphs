@@ -4,32 +4,6 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
-### Choose an assignment objective
-
-Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
-
-### Read neighbors through a view
-
-Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.
-
-### Find parallel edges
-
-Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
-
-### Add edges by vertex label
-
-Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
-
-### Check distances from several sources
-
-When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. Saved function references returning `Void` keep working. Use a `Bool` return type when you need the completion flag.
-
-If your custom strategy can stop early, pass an `isComplete` closure when constructing ``MultiSourceVisits``. The original initializer assumes that iteration finishes the search unless cancelled.
-
-### Share dictionary overrides
-
-Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.
-
 ### Create sparse maps for several properties
 
 Pass an empty property container as the default. The map type, descriptor keys
@@ -43,13 +17,165 @@ and property defaults stay the same. Both replacement calls also work in 0.13.
 If you saved a factory for later, wrap the new call in a closure, for example
 `let makeLabels = { graph.makeVertexMap(default: VertexPropertyValues()) }`.
 
+### Check cycles with union-find
+
+Keep existing `isCyclic(using: .unionFind())` calls. If a generic helper used `UnionFindCyclicProperty<G>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` to that helper. The strategy needs only a vertex list and outgoing rows.
+
+### Span a network with outgoing edges
+
+Keep existing calls to `.kruskal()`, `.boruvka()` and the weighted tree and forest queries. If a generic helper used `Kruskal<G, Weight>` or `Boruvka<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph`. A graph with an edge list keeps its original order and representatives.
+
+### Use Bellman–Ford with outgoing edges
+
+Keep existing calls to `.bellmanFord()` and `.bellmanFord(weight:)`. If a helper used `BellmanFord<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` explicitly.
+
+A directed graph that lists edges keeps that order for events and equal-cost paths. Otherwise Bellman–Ford reads outgoing edges in vertex order. If you previously took a snapshot, keep it when you need to repeat searches over a single-pass source.
+
+### Share selected values from an adjacency graph
+
+On Swift 6.2 and later, `VertexPropertyValues`, `EdgePropertyValues`,
+`AdjacencyList`, `AdjacencyMatrix` and `BipartiteAdjacencyList` no longer
+conform to `Sendable`. A generic property can carry a mutable reference across
+actors even when a graph copy has independent storage.
+
+If both tasks need the graph, give the reader a snapshot when it only needs
+topology. Replace `let input = graph` with `let input = graph.snapshot()` before
+starting the task. This requires sendable descriptors and copies outgoing
+incidences, including both directions of an undirected edge. When only the
+receiver needs the graph, Swift 6 can transfer a fresh graph once if the sender
+keeps no aliases to its mutable state.
+
+`GraphProperty` now accepts actor-local values on every compiler. Add
+`where P.Value: Sendable` to generic helpers that share a value from a property
+key `P`. See <doc:PropertiesAndPropertyMaps#Sharing-property-values-across-actors>.
+
+### Choose an assignment objective
+
+Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
+
+### Choose a graph product
+
+Pair the factors once with `let products = left.products(with: right)`. Choose a view according to how each step changes the two coordinates.
+
+| Previous call | Replacement | Step |
+| --- | --- | --- |
+| `left.cartesianProduct(with: right)` | `products.cartesian()` | Follow one factor edge. |
+| `left.tensorProduct(with: right)` | `products.tensor()` | Follow both factor edges together. |
+| `left.strongProduct(with: right)` | `products.strong()` | Follow either edge or both together. |
+| `left.lexicographicProduct(with: right)` | `products.lexicographic()` | Follow a right edge or move along a left edge to any right vertex. |
+
+Only `lexicographic()` needs a right factor that can list vertices. It saves those vertices when you call it. If you also support earlier versions, the four initializers such as `CartesianProductGraph(left: left, right: right)` work across versions.
+
+### Read neighbors through a view
+
+Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.
+
+### Wrap a signed cost reader
+
+Use `.nonnegative` around the same reader you would use for an unsigned cost. These replacements work on 0.13 as well.
+
+| Previous call | Replacement |
+| --- | --- |
+| `.nonnegativeEdge(\.minutes)` | `.nonnegative(.edge(\.minutes))` |
+| `.nonnegativeValue(\.fare.cents)` | `.nonnegative(.value(\.fare.cents))` |
+| `.nonnegativeProperty(Fare.self)` | `.nonnegative(.property(Fare.self))` |
+| `.nonnegativeProperty { $0[Fare.self] + 1 }` | `.nonnegative(.property { $0[Fare.self] + 1 })` |
+
+If you saved `Price.nonnegativeValue` as a function, keep its function type and use `{ Price.nonnegative(.value($0)) }`. The check still runs when the algorithm reads an edge. A negative value traps on read, and a negative edge that goes unread can invalidate the result.
+
+### Find parallel edges
+
+Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
+
+### Group Eulerian queries
+
+Move graph calls to ``EulerianQueries``. Keep the same arguments and strategies. Core includes the eligibility checks. Building a trail requires the Advanced trait.
+
+| In 0.13 | Now |
+| --- | --- |
+| `graph.hasEulerianPath()` | `graph.eulerian.hasPath()` |
+| `graph.hasEulerianCycle(using: .dfs())` | `graph.eulerian.hasCycle(using: .dfs())` |
+| `graph.eulerianPath()` | `graph.eulerian.path()` |
+| `graph.eulerianCycle(using: .hierholzer())` | `graph.eulerian.cycle(using: .hierholzer())` |
+
+For a saved method reference, replace `graph.hasEulerianPath` with `graph.eulerian.hasPath`. Strategy implementations and direct calls such as `strategy.eulerianPath(in: graph)` stay the same.
+
+### Group Hamiltonian queries
+
+With the Advanced trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.
+
+| In 0.13 | Now |
+| --- | --- |
+| `graph.hamiltonianPath(from: start, using: search)` | `graph.hamiltonian.path(from: start, using: search)` |
+| `graph.hamiltonianCycle()` | `graph.hamiltonian.cycle()` |
+| `graph.hasHamiltonianPath()` | `graph.hamiltonian.hasPath()` |
+| `graph.hasHamiltonianCycle(using: search)` | `graph.hamiltonian.hasCycle(using: search)` |
+| `graph.satisfiesDirac()` | `graph.hamiltonian.satisfiesDirac()` |
+| `graph.satisfiesOre()` | `graph.hamiltonian.satisfiesOre()` |
+
+When you know both endpoints, `graph.hamiltonian.path(from: start, to: end)` uses backtracking. You can still supply your own search with `using:`. The strategy protocols and calls on strategies themselves are unchanged.
+
+### Add edges by vertex label
+
+Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
+
+### Choose the search operations a strategy supports
+
+Keep calls such as `graph.search(fromAnyOf: starts, using: .bfs())`. A custom ``MultiSourceSearchAlgorithm`` now needs only `search(fromAnyOf:in:observation:)`. The graph uses that search to answer nearest-source distance and path queries too.
+
+If your strategy also handles a single source, list ``SearchAlgorithm`` for visits and ``ShortestDistancesAlgorithm`` for distance maps in its conformance list. Apply the same rule to generic constraints. For example, a helper that compares a single start with several starts can use `A: MultiSourceSearchAlgorithm & ShortestDistancesAlgorithm` when it reads only distances.
+
+For an observed strategy constrained only to `A: MultiSourceSearchAlgorithm`, use `A.Distance` and `A.SearchSequence` to name its associated types. On `ObservedAlgorithm<A>` these are `OriginDistance` and `OriginSearchSequence`. The single-source conformances keep their original names.
+
+### Check distances from several sources
+
+When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. Saved function references returning `Void` keep working. Use a `Bool` return type when you need the completion flag.
+
+If your custom strategy can stop early, pass an `isComplete` closure when constructing ``MultiSourceVisits``. The original initializer assumes that iteration finishes the search unless cancelled.
+
+### Select spanning edges with Prim
+
+Keep existing calls to `.prim()` and `.prim(weight:)`. If a generic helper used `Prim<G, Weight>` to infer edge equality and also compares descriptors itself, add `G.EdgeDescriptor: Equatable` to that helper. Prim needs only the weights for ordering and hashable vertices to track progress.
+
+### Share dictionary overrides
+
+Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.
+
+### Read small integer costs
+
+Keep your existing Dial and 0–1 BFS calls. Rebuild clients for the wider generic constraints on `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()`. Both can now read any stored `BinaryInteger` within the strategy’s cost range. Distances still use `Int`.
+
+For example, if each edge stores a `UInt8` cost of zero or one, replace `.zeroOneBFS(weight: .value { Int($0) })` with `.zeroOneBFS()`. Keep the explicit conversion if you also support 0.13.
+
 ### Share saved shortest-path labels
 
 Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths. Both getters now return a read-only ``SavedPathMap`` in place of `some PropertyMap`. Generic helpers can keep accepting `PropertyMap`. Rebuild clients that use the previous getter signatures.
 
+### Rank vertices using outgoing links
+
+Keep calls to `graph.centrality(using: .eigenvector())`. A graph that lists vertices and outgoing edges can now compute the scores directly. If you only built an incoming edge index for this query, you can drop `indexingIncomingEdges()`.
+
+A generic helper taking `EigenvectorCentrality<G>` previously inferred that `G` had incoming edges. If the helper also calls `incomingEdges(of:)` or `reversed()`, declare `G: BidirectionalGraph` explicitly.
+
+### Choose a vertex order on outgoing edges
+
+Keep existing calls to `vertexOrder(using:)`, `.greedy().ordered(using:)`, `.sequential(orderUsing:)` and `.louvain().ordered(using:)`. You can drop `indexingIncomingEdges()` when you only built the index to order vertices for one of these queries.
+
+A helper constrained to `Order: VertexOrderingAlgorithm` can now receive an ordering for a graph with only outgoing edges. If the helper also needs incoming edges, add `where Order.Graph: BidirectionalGraph`. The same applies to helpers that inferred this capability from a concrete ordering or `SequentialColoring`.
+
+### Detect communities from outgoing edges
+
+Keep calls to `communities()` and `communities(using: .louvain())`. If you built a snapshot solely to list all edges for Louvain, you can now call the query directly. Keep the snapshot when several queries need to replay a single-pass source.
+
+A helper that takes `Louvain<G>` and calls `edges()` or `edgeCount` on the graph must now declare `G: EdgeListGraph` explicitly.
+
 ### Insert a custom inline edge
 
 Keep existing `graph.addEdge(edge)` calls. Generic helpers that only insert edges into an `InlineGraph` can drop `Edge: Equatable`. Keep that constraint for `contains(edge:)` and `remove(edge:)`.
+
+### Choose the order of strong components
+
+Keep existing calls to `.kosaraju()`. If a generic helper previously inferred `BidirectionalGraph` from `Kosaraju<G>` and also calls `incomingEdges(of:)` itself, declare `G: BidirectionalGraph` explicitly. Outgoing-only graphs still use Tarjan by default.
 
 ## Update from 0.12
 
@@ -72,7 +198,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `PriorityItem` on Dijkstra, uniform-cost search, A* and Yen, `DepthFirstSearchVisits.DepthFirstFrame`, `ContractionHierarchy.Shortcut` | Use visits and events to observe searches, Yen candidates for alternatives and `ContractionHierarchySnapshot.EncodedShortcut` for serialized shortcuts. |
 | Check only `isComplete` or empty all-pairs distances | Check `status` for `.complete`, `.incomplete` or `.negativeCycle`. A reachable negative cycle invalidates a single-source row. Any negative cycle invalidates a full table. |
 | `KeyedGraph<Key, Void, Weight>`, `graph[key] = ()` | Use `WeightedGraph<Key, Weight>` and `graph.addVertex(key)`. Replace absent edge values with `NoValue` too. Both values must support coding to save a keyed graph. |
-| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values or `.bellmanFord()` when negative weights are possible. The same constraint applies to related strategies. |
+| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values. For negative costs on an incidence graph with a vertex list, use `.bellmanFord()` from one source at a time. See <doc:PropertiesAndPropertyMaps#Choose-a-search-for-signed-costs>. |
 | Concrete view methods for `costFromBase(_:)` | Existing calls keep working. In generic code, constrain `View: EdgeProjectingGraph` and pass a `CostDefinition<View.BaseGraph, Cost>` to `view.costFromBase(cost)`. |
 | Assigning a value or `nil` to `graph[from: a, to: b]` in development versions | Use `graph.updateFirstEdge(from: a, to: b, value: value)` or `graph.removeEdges(from: a, to: b)`. The defaulted subscript remains writable. |
 | A strategy with both destination and predicate searches | Keep calling `shortestPath(from:to:in:)` and `allShortestPaths(from:to:in:)`. Omitting `observation:` now calls the same destination implementation as passing `nil`. |

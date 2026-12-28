@@ -43,7 +43,7 @@
 
     extension HypercubeGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the hypercube graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline let source: Int
             @usableFromInline let dimension: Int
 
@@ -57,7 +57,7 @@
             public func makeIterator() -> Iterator { Iterator(source: source, dimension: dimension) }
 
             /// An iterator over outgoing edges from a vertex in the hypercube graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let source: Int
                 @usableFromInline let dimension: Int
                 @usableFromInline var bit: Int = 0
@@ -106,7 +106,7 @@
 
     extension HypercubeGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the hypercube graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline let destination: Int
             @usableFromInline let dimension: Int
 
@@ -120,7 +120,7 @@
             public func makeIterator() -> Iterator { Iterator(destination: destination, dimension: dimension) }
 
             /// An iterator over incoming edges to a vertex in the hypercube graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let destination: Int
                 @usableFromInline let dimension: Int
                 @usableFromInline var bit: Int = 0
@@ -164,7 +164,7 @@
 
     extension HypercubeGraph: EdgeListGraph {
         /// A sequence of all d * 2^(d-1) directed edges in the hypercube.
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @usableFromInline let dimension: Int
 
             @inlinable
@@ -180,7 +180,7 @@
             public func makeIterator() -> Iterator { Iterator(dimension: dimension) }
 
             /// An iterator over all edges in the hypercube graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let dimension: Int
                 @usableFromInline var vertex: Int = 0
                 @usableFromInline var bit: Int = 0
@@ -221,7 +221,7 @@
 
     extension HypercubeGraph: AdjacencyGraph {
         /// A sequence of adjacent (successor) vertices to a given vertex in the hypercube.
-        public struct AdjacentVertices: Sequence {
+        public struct AdjacentVertices: Sequence, Sendable {
             @usableFromInline let vertex: Int
             @usableFromInline let dimension: Int
 
@@ -235,7 +235,7 @@
             public func makeIterator() -> Iterator { Iterator(vertex: vertex, dimension: dimension) }
 
             /// An iterator over adjacent vertices in the hypercube graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let vertex: Int
                 @usableFromInline let dimension: Int
                 @usableFromInline var bit: Int = 0

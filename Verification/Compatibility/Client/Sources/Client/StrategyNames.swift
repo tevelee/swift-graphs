@@ -40,6 +40,10 @@ func strategyNames() {
     precondition(first(bfs.search(from: 0, in: roads, observation: nil), as: BreadthFirstSearchVisits<Roads>.self)?.currentVertex == 0)
     let dfs: DepthFirstSearch<Roads> = .dfs()
     precondition(first(dfs.search(from: 0, in: roads, observation: nil), as: DepthFirstSearchVisits<Roads>.self)?.currentVertex == 2)
+    let cycleCheck: UnionFindCyclicProperty<Roads> = .unionFind()
+    var examined: [Roads.EdgeDescriptor] = []
+    precondition(!roads.isCyclic(using: cycleCheck.observing(.edgeExamined) { examined.append($0) }))
+    precondition(examined == Array(roads.edges()))
     let preorder: OrderedDepthFirstSearch<Roads> = .dfs(order: .preorder)
     precondition(roads.traverse(from: 0, using: preorder).vertices.first == 0)
     let deepening: IterativelyDeepeningDepthFirstSearch<Roads> = .iterativelyDeepeningDFS()
@@ -79,7 +83,7 @@ func strategyNames() {
         let refinement: WeisfeilerLehman<Roads> = .weisfeilerLehman()
         precondition(roads.isIsomorphic(to: roads, using: isomorphism) && roads.isIsomorphic(to: roads, using: refinement))
         let tour: BacktrackingHamiltonianPath<Roads> = .backtracking()
-        precondition(roads.hamiltonianPath(from: 0, using: tour)?.vertices == [0, 1, 2])
+        precondition(roads.hamiltonian.path(from: 0, using: tour)?.vertices == [0, 1, 2])
 
         // A strategy takes its weight under the same label as its factory.
         let kruskal = Kruskal<Roads, UInt>(weight: .value)
