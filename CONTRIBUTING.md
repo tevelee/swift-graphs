@@ -96,7 +96,7 @@ Name the parts by their role:
 | --- | --- | --- |
 | Query on a graph | The result it returns | `shortestPath(from:to:)`, `coloring()` |
 | Strategy protocol | The task, then `Algorithm` | `ShortestPathAlgorithm`, `ColoringAlgorithm` |
-| Factory | The algorithm or technique, without the task | `.dijkstra(weight:)`, `.breadthFirst()` |
+| Factory | The algorithm or technique, without the task | `.dijkstra(weight:)`, `.bfs()` |
 | Strategy | The factory’s name | `Dijkstra`, `PageRank`, `Kruskal` |
 | Strategy whose factory’s name does not identify the algorithm | The factory’s name, then the task | `GreedyColoring`, `BreadthFirstSearch`, `DepthFirstTopologicalSort` |
 | Variant of a strategy | What differs, then the strategy | `OrderedDepthFirstSearch`, `BidirectionalDijkstra` |
@@ -107,7 +107,7 @@ For strategy-specific selectors, conform `Event` to `HasEventCases` and declare 
 
 A factory’s name does not identify the algorithm if it is a technique that also solves other tasks, such as greedy choice, depth-first search or union–find, or if several algorithms share it, as Tarjan’s do. Take the task from the protocol’s name.
 
-Spell out breadth-first, depth-first, minimum and maximum in type names. Give an option the same label in the factory and in the strategy, as in `.kruskal(weight:)` and `Kruskal(weight:)`. `.bfs()` and `.dfs()` are short forms of `.breadthFirst()` and `.depthFirst()`, so offer both wherever you add one. Examples use the short forms.
+Spell out breadth-first, depth-first, minimum and maximum in type names. Give an option the same label in the factory and in the strategy, as in `.kruskal(weight:)` and `Kruskal(weight:)`. Use `.bfs()` and `.dfs()` as the sole factory names for breadth-first and depth-first strategies. Keep options such as `order:` and `maxLength:` on those factories.
 
 `Verification/check-strategy-families` checks these names. If one strategy serves several factories and no single name fits, add it to the exceptions there with a reason.
 

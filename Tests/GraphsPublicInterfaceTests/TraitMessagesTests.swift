@@ -65,7 +65,7 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .zeroOneBFS(weight: .uniform(1)))
     _ = graph.allPaths(from: a, to: b, using: .dfs()).map(\.vertices)
-    _ = graph.allPaths(from: a, to: b, using: .depthFirst(maxLength: 3).allowingTraversal { $0.depth < 3 })
+    _ = graph.allPaths(from: a, to: b, using: .dfs(maxLength: 3).allowingTraversal { $0.depth < 3 })
     let simplePaths = DepthFirstAllPaths<Network>().allowingTraversal { step in
         step.from != step.to && step.previousEdge != step.edge
     }

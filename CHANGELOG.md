@@ -18,6 +18,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Name the key when computing a property with `withVertexProperty(for:_:)` or `withEdgeProperty(for:_:)`, even when the result type supplies it.
 - Pass `storingIn: &map` to distance queries on a graph or on `graph.fromAnyOf(starts)`. Read the labels from that map.
 - Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.
+- Choose breadth-first and depth-first strategies with `.bfs()` and `.dfs()`. The concrete types keep their full names.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 

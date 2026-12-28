@@ -21,23 +21,11 @@ extension ConnectedPropertyAlgorithm {
         .init(unrestricted: .dfs())
     }
 
-    /// The same strategy as `dfs()`, spelled out.
-    @inlinable
-    public static func depthFirst<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, OrderedDepthFirstSearch<Graph>> {
-        .init(unrestricted: .dfs())
-    }
-
     /// Creates a BFS-based connected property algorithm.
     ///
     /// - Returns: A new BFS-based connected property algorithm
     @inlinable
     public static func bfs<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, BreadthFirstSearch<Graph>> {
-        .init(unrestricted: .bfs())
-    }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @inlinable
-    public static func breadthFirst<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, BreadthFirstSearch<Graph>> {
         .init(unrestricted: .bfs())
     }
 }

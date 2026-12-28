@@ -11,12 +11,6 @@
         public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G {
             .init(maxLength: maxLength)
         }
-
-        /// The same strategy as `dfs(maxLength:)`, spelled out.
-        @inlinable
-        public static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G {
-            .init(maxLength: maxLength)
-        }
     }
 
     /// A candidate extension of the current simple path. Depth includes the proposed edge.

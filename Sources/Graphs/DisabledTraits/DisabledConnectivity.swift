@@ -84,8 +84,6 @@
         @_alwaysEmitIntoClient
         public static func dfs<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func depthFirst<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
-        @_alwaysEmitIntoClient
         public static func unionFind<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
     }
 
@@ -101,8 +99,6 @@
     extension TopologicalSortAlgorithm {
         @_alwaysEmitIntoClient
         public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func depthFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func kahn<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }

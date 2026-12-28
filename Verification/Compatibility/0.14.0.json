@@ -916,5 +916,194 @@
       "func IncidenceGraph.unweightedDistance(from:to:) has been removed",
       "func IncidenceGraph.unweightedDistances(from:) has been removed"
     ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Breadth-first and depth-first strategies each have one factory name across the Core queries.",
+    "migration": "Use .bfs() and .dfs(), retaining any order argument.",
+    "edits": [
+      [
+        "AllShortestPathsAlgorithm",
+        "static func breadthFirst<G>() -> BreadthFirstSearch<G> where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G : IncidenceGraph, G.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BipartitePropertyAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == BreadthFirstBipartiteProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BipartitePropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstBipartiteProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ConnectedPropertyAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, BreadthFirstSearch<Graph>>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ConnectedPropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, OrderedDepthFirstSearch<Graph>>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "CyclicPropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstCyclicProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm",
+        ""
+      ],
+      [
+        "SearchAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "SearchAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "SearchAlgorithm",
+        "static func depthFirst<Graph>(order: DepthFirstOrder<Graph>) -> Self where Self == OrderedDepthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ShortestPathCountAlgorithm",
+        "static func breadthFirst<G>() -> Self where Self == BreadthFirstSearch<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : TraversalAlgorithm",
+        ""
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "static func breadthFirst<G>() -> BreadthFirstSearch<G> where Self == RepeatedSingleSource<BreadthFirstSearch<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TraversalAlgorithm",
+        "@_disfavoredOverload static func depthFirst<Graph>(order: DepthFirstOrder<Graph> = .preorder) -> Self where Self == OrderedDepthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TraversalAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : SearchAlgorithm",
+        ""
+      ],
+      [
+        "TreePropertyAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == CompositeTreeProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TreePropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == CompositeTreeProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func AllShortestPathsAlgorithm.breadthFirst() has been removed",
+      "func BipartitePropertyAlgorithm.breadthFirst() has been removed",
+      "func BipartitePropertyAlgorithm.depthFirst() has been removed",
+      "func ConnectedPropertyAlgorithm.breadthFirst() has been removed",
+      "func ConnectedPropertyAlgorithm.depthFirst() has been removed",
+      "func CyclicPropertyAlgorithm.depthFirst() has been removed",
+      "func MultiSourceSearchAlgorithm.breadthFirst() has been removed",
+      "func SearchAlgorithm.breadthFirst() has been removed",
+      "func SearchAlgorithm.depthFirst() has been removed",
+      "func SearchAlgorithm.depthFirst(order:) has been removed",
+      "func ShortestDistanceAlgorithm.breadthFirst() has been removed",
+      "func ShortestDistancesAlgorithm.breadthFirst() has been removed",
+      "func ShortestPathAlgorithm.breadthFirst() has been removed",
+      "func ShortestPathCountAlgorithm.breadthFirst() has been removed",
+      "func ShortestPathsForAllPairsAlgorithm.breadthFirst() has been removed",
+      "func SingleSourceShortestPathAlgorithm.breadthFirst() has been removed",
+      "func TraversalAlgorithm.breadthFirst() has been removed",
+      "func TraversalAlgorithm.depthFirst(order:) has been removed",
+      "func TreePropertyAlgorithm.breadthFirst() has been removed",
+      "func TreePropertyAlgorithm.depthFirst() has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Connectivity and Pathfinding use the same short names for component, ordering and simple path strategies.",
+    "migration": "Use .dfs() for components and ordering, or .dfs(maxLength:) for bounded path enumeration.",
+    "edits": [
+      [
+        "AllPathsAlgorithm",
+        "static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ConnectedComponentsAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstConnectedComponents<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TopologicalSortAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstTopologicalSort<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func AllPathsAlgorithm.depthFirst(maxLength:) has been removed",
+      "func ConnectedComponentsAlgorithm.depthFirst() has been removed",
+      "func TopologicalSortAlgorithm.depthFirst() has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Ford-Fulkerson selects an augmenting path strategy with the same short names as searches.",
+    "migration": "Pass .bfs() or .dfs() to augmentingPaths(using:).",
+    "edits": [
+      [
+        "FordFulkerson.AugmentingPathSearch",
+        "static func breadthFirst() -> FordFulkerson<Graph, Flow>.AugmentingPathSearch",
+        ""
+      ],
+      [
+        "FordFulkerson.AugmentingPathSearch",
+        "static func depthFirst() -> FordFulkerson<Graph, Flow>.AugmentingPathSearch where Flow : BinaryInteger",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func FordFulkerson.AugmentingPathSearch.breadthFirst() has been removed",
+      "func FordFulkerson.AugmentingPathSearch.depthFirst() has been removed"
+    ]
   }
 ]

@@ -21,6 +21,7 @@
 
     let closed: (String, String) -> Bool = { _, to in to == "Bridge" }
 
+    // Breadth-first search limits hops. Depth-first search limits the depth of a branch.
     let local = roads.searchStrategy(.bfs().disallowing(closed).withinHops(1))
     let nearby = roads.search(from: "Home", using: local)
     let shallow = roads.search(from: "Home", using: .dfs().disallowing(closed).withinDepth(2))

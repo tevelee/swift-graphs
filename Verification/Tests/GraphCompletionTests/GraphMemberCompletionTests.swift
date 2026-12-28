@@ -314,7 +314,6 @@ struct GraphMemberCompletionTests {
         } matches: {
             """
             bfs() → MultiSourceSearchAlgorithm
-            breadthFirst() → MultiSourceSearchAlgorithm
             dial(maximumEdgeWeight: Int) → MultiSourceSearchAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm
             dijkstra() → MultiSourceSearchAlgorithm

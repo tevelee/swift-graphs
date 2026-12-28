@@ -320,7 +320,6 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
-                _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
                 _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
             }
             """
@@ -333,10 +332,6 @@ struct TraitDiagnosticTests {
                     _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
                                                                ˄
                                                                ╰─ error: 'dfs(maxLength:)' is unavailable: \
-                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
-                    _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
-                                                               ˄
-                                                               ╰─ error: 'depthFirst(maxLength:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                     _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
                               ˄

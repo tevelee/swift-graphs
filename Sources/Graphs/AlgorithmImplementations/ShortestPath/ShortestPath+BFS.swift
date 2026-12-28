@@ -5,13 +5,6 @@ extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & Shortest
     public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @_disfavoredOverload
-    @inlinable
-    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
-        .init()
-    }
 }
 
 extension BreadthFirstSearch: ShortestPathUntilAlgorithm {
