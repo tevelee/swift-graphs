@@ -22,6 +22,14 @@ func composedViews() {
         enum Toll: EdgeProperty { static let defaultValue = 0 }
         let annotated = roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }
         precondition(baseCost(annotated, edge.base) == roads[edge.base])
+
+        func tollAndFare<G: EdgePropertyGraph & EdgeValuedGraph>(_ graph: G, _ edge: G.EdgeDescriptor) -> (Int, G.Payload) {
+            let properties: G.EdgeProperties = graph[edge]
+            let fare = graph.costs(.value)[edge]
+            return (properties[Toll.self], fare)
+        }
+        let (toll, fare) = tollAndFare(annotated, edge.base)
+        precondition(toll == 1 && fare == roads[edge.base])
     #endif
 
     #if !RELEASED_0_12_0

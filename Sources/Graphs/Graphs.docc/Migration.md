@@ -12,6 +12,23 @@ Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and 
 
 Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.
 
+### Read a stored edge value alongside named properties
+
+In a helper constrained to both ``EdgePropertyGraph`` and ``EdgeValuedGraph``,
+`let details = graph[edge]` now selects the named properties, as it does on
+a concrete computed property view. Check these reads even if the code still
+compiles. For example, a timetable can store the scheduled time and compute
+a delayed arrival using the same property key.
+
+If the helper equates `G.Payload` and `G.EdgeProperties`, a result type
+annotation alone cannot distinguish the two reads. Both of these expressions
+select the same data across versions.
+
+- Read the stored value with `graph.costs(.value)[edge]`.
+- Read a named property with `graph.edgeMap(of: Minutes.self)[edge]`.
+
+Helpers requiring only ``EdgeValuedGraph`` can keep using `graph[edge]`.
+
 ### Find parallel edges
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.

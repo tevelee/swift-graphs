@@ -46,6 +46,24 @@
     "warnings": []
   },
   {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A generic helper that requires both EdgePropertyGraph and EdgeValuedGraph now infers the named properties for graph[edge], matching computed property views. An existing untyped read can change its result.",
+    "migration": "Use graph.costs(.value)[edge] for the stored value and graph.edgeMap(of: Minutes.self)[edge] for a named property when both types accept the same key.",
+    "edits": [
+      [
+        "EdgeValuedGraph",
+        "subscript(edge: Self.EdgeDescriptor) -> Self.Payload { get }",
+        "@_disfavoredOverload subscript(edge: Self.EdgeDescriptor) -> Self.Payload { get }"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "partitionClusters",
     "traits": [
       "core",
