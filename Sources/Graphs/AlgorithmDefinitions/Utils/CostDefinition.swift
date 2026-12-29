@@ -83,7 +83,7 @@ extension CostDefinition where Graph.EdgeDescriptor: Hashable {
 }
 
 extension CostDefinition where Cost == UInt {
-    /// Supplies `UInt(1)` for every edge, even on graphs without stored values. Use `.uniform(…)` for a different constant.
+    /// Supplies `UInt(1)` for every edge. Use `.uniform(1)` for a signed cost or `.uniform(…)` for a different constant.
     @inlinable
     public static var unit: Self {
         .uniform(1)
