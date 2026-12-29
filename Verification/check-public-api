@@ -143,7 +143,7 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
         'longestAndDistances(.dag())' \
         'all(.dag())'
 else
-    expected_diagnostic='TopologicallyOrderedGraph' check_client "$dagClient" '
+    expected_diagnostic='acyclicView()' check_client "$dagClient" '
 _ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))
 _ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value))
 paths(.dag())
@@ -154,8 +154,16 @@ all(.dag().observing { _ in })
 let make: () -> DAGPaths<Ordered, Int> = DAGPaths<Ordered, Int>.dag
 let weighted = DAGPaths<Ordered, Int>.dag
 all(weighted(.value))
+if let ordered = graph.acyclicView() {
+    var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+    _ = ordered.shortestDistances(from: 0, using: .dag())
+    _ = ordered.shortestDistances(from: 0, storingIn: &costs, using: .dag(weight: .value).observing { _ in })
+}
 ' \
-        '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))'
+        '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))' \
+        '_ = graph.shortestDistances(from: 0, using: .dag().observing(.edgeExamined) { _ in })' \
+        'var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+_ = graph.shortestDistances(from: 0, storingIn: &costs, using: .dag())'
 fi
 
 callerFlags=("${flags[@]}")
