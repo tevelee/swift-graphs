@@ -44,17 +44,6 @@
         }
     }
 
-    extension ColoringAlgorithm where Color == Int {
-        /// Greedily assigns `Int` colors. Use `GreedyColoring()` to infer a different palette.
-        ///
-        /// - Returns: A greedy coloring algorithm instance.
-        @inlinable
-        public static func greedy<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == GreedyColoring<Graph, Int>, Graph.VertexDescriptor: Hashable {
-            .init()
-        }
-    }
-
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Assigns colors to both endpoints of directed conflicts using a weak neighbor index.
         @inlinable
@@ -159,6 +148,18 @@
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }
     }
-
-    extension GreedyColoring: ColoringAlgorithm {}
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
+extension ColoringAlgorithm where Color == Int {
+    /// Greedily assigns `Int` colors. Use `GreedyColoring()` to infer a different palette.
+    ///
+    /// - Returns: A greedy coloring algorithm instance.
+    @inlinable
+    public static func greedy<Graph: IncidenceGraph & VertexListGraph>() -> Self
+    where Self == GreedyColoring<Graph, Int>, Graph.VertexDescriptor: Hashable {
+        .init()
+    }
+}

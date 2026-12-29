@@ -1,78 +1,85 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     import OrderedCollections
+#endif
 
-    /// Sequential Vertex Coloring algorithm that uses vertex ordering.
-    ///
-    /// This algorithm assigns colors to vertices in a specific order, ensuring that no two
-    /// adjacent vertices share the same color. The efficiency and effectiveness of this method
-    /// is heavily influenced by the chosen vertex ordering.
-    ///
-    /// Built-in orderings share incidence rows with the coloring pass. A custom ordering
-    /// receives the original graph and must leave the rows available for coloring.
-    ///
-    /// - Complexity: O(V + E) expected time after ordering. Holding rows for reuse
-    ///   can require O(V + E) space when the graph does not store them directly.
-    public struct SequentialColoring<
-        Graph: IncidenceGraph & VertexListGraph,
-        Color: IntegerBasedColor
-    > where Graph.VertexDescriptor: Hashable {
+/// Sequential Vertex Coloring algorithm that uses vertex ordering.
+///
+/// This algorithm assigns colors to vertices in a specific order, ensuring that no two
+/// adjacent vertices share the same color. The efficiency and effectiveness of this method
+/// is heavily influenced by the chosen vertex ordering.
+///
+/// Built-in orderings share incidence rows with the coloring pass. A custom ordering
+/// receives the original graph and must leave the rows available for coloring.
+///
+/// - Complexity: O(V + E) expected time after ordering. Holding rows for reuse
+///   can require O(V + E) space when the graph does not store them directly.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
+public struct SequentialColoring<
+    Graph: IncidenceGraph & VertexListGraph,
+    Color: IntegerBasedColor
+> where Graph.VertexDescriptor: Hashable {
 
-        /// An event emitted while sequential vertex coloring advances.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
+    /// An event emitted while sequential vertex coloring advances.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
 
-            /// A vertex was examined.
-            case vertexExamined(Graph.VertexDescriptor)
-            /// An edge was examined.
-            case edgeExamined(Graph.EdgeDescriptor)
-            /// A color was assigned to a vertex.
-            case colorAssigned(vertex: Graph.VertexDescriptor, color: Color)
-            /// The configured vertex-ordering algorithm was selected.
-            case orderingSelected
+        /// A vertex was examined.
+        case vertexExamined(Graph.VertexDescriptor)
+        /// An edge was examined.
+        case edgeExamined(Graph.EdgeDescriptor)
+        /// A color was assigned to a vertex.
+        case colorAssigned(vertex: Graph.VertexDescriptor, color: Color)
+        /// The configured vertex-ordering algorithm was selected.
+        case orderingSelected
+    }
+
+    /// Typed selectors for sequential-coloring events.
+    public enum EventCases {
+        /// Selects examined vertices.
+        public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .vertexExamined
         }
 
-        /// Typed selectors for sequential-coloring events.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .vertexExamined
-            }
-
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .edgeExamined
-            }
-
-            /// Selects assigned colors.
-            public static var colorAssigned: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, color: Color)> {
-                .colorAssigned
-            }
-
-            /// Selects the chosen vertex-ordering algorithm.
-            public static var orderingSelected: AlgorithmEventCase<Event, Void> {
-                .init {
-                    guard case .orderingSelected = $0 else { return nil }
-                    return ()
-                }
-            }
+        /// Selects examined edges.
+        public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
+            .edgeExamined
         }
 
-        /// The vertex ordering algorithm to use.
-        @usableFromInline
-        let orderingAlgorithm: any VertexOrderingAlgorithm<Graph>
-
-        /// Creates a new Sequential Vertex Coloring algorithm.
-        ///
-        /// - Parameter orderingAlgorithm: The vertex ordering algorithm to use
-        @inlinable
-        public init(using orderingAlgorithm: some VertexOrderingAlgorithm<Graph>) {
-            self.orderingAlgorithm = orderingAlgorithm
+        /// Selects assigned colors.
+        public static var colorAssigned: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, color: Color)> {
+            .colorAssigned
         }
 
+        /// Selects the chosen vertex-ordering algorithm.
+        public static var orderingSelected: AlgorithmEventCase<Event, Void> {
+            .init {
+                guard case .orderingSelected = $0 else { return nil }
+                return ()
+            }
+        }
+    }
+
+    /// The vertex ordering algorithm to use.
+    @usableFromInline
+    let orderingAlgorithm: any VertexOrderingAlgorithm<Graph>
+
+    /// Creates a new Sequential Vertex Coloring algorithm.
+    ///
+    /// - Parameter orderingAlgorithm: The vertex ordering algorithm to use
+    @inlinable
+    public init(using orderingAlgorithm: some VertexOrderingAlgorithm<Graph>) {
+        self.orderingAlgorithm = orderingAlgorithm
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension SequentialColoring: ColoringAlgorithm {
         /// Colors the graph using the sequential vertex coloring algorithm.
         ///
         /// - Parameters:
@@ -159,26 +166,35 @@
     }
 
     extension SequentialColoring.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Color: Sendable {}
-#endif
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension SequentialColoring.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
-        @inlinable
-        public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Color)? {
-            guard case .colorAssigned(let vertex, let color) = event else { return nil }
-            return (vertex, color)
-        }
-
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
+#else
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension SequentialColoring: ColoringAlgorithm {
+        public func coloring(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphColoring<Graph.VertexDescriptor, Color> { disabledTrait() }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
+extension SequentialColoring.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
+    @inlinable
+    public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Color)? {
+        guard case .colorAssigned(let vertex, let color) = event else { return nil }
+        return (vertex, color)
+    }
+
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexExamined(let vertex) = event else { return nil }
+        return vertex
+    }
+
+    @inlinable
+    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+        guard case .edgeExamined(let edge) = event else { return nil }
+        return edge
+    }
+}
