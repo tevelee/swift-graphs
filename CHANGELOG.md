@@ -10,6 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Prepare and restore contraction hierarchies from a vertex list and outgoing edges. `InlineGraph` and `LazyIncidenceGraph.withVertices(_:)` can now answer repeated shortest-path queries without a separate incoming edge index.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
 

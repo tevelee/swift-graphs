@@ -1,11 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
 
     extension IncidenceGraph
-    where Self: BidirectionalGraph & VertexListGraph, VertexDescriptor: Hashable {
+    where Self: VertexListGraph, VertexDescriptor: Hashable {
 
         /// Preprocesses this graph into a `ContractionHierarchy` for fast repeated shortest-path queries.
         ///
-        /// Call this once, then use the returned hierarchy for many queries.
+        /// Preparation builds both search directions from the vertex list and outgoing edges.
+        /// Each distinct vertex's outgoing row is read once. Queries reuse the captured edges and costs.
         ///
         /// - Parameters:
         ///   - weight: Nonnegative cost evaluated once per outgoing incidence except self-loops.

@@ -60,6 +60,20 @@ struct TraitCompletionTests {
         try check("func test(_ graph: WeightedGraph<Int, UInt>)", on: "graph.filterEdges { _ in true }")
     }
 
+    @Test func hierarchyNeedsAVertexListAndOutgoingEdges() throws {
+        func offersHierarchy(_ constraints: String) throws -> Bool {
+            let client = "func run<G: \(constraints)>(_ graph: G) where G.VertexDescriptor: Hashable"
+            return try completions(in: "\(client) { _ = graph.1️⃣ }").contains { $0.baseName == "contractionHierarchy" }
+        }
+
+        #expect(try !offersHierarchy("IncidenceGraph"))
+        #if CORE_COMPLETIONS
+            #expect(try !offersHierarchy("IncidenceGraph & VertexListGraph"))
+        #else
+            #expect(try offersHierarchy("IncidenceGraph & VertexListGraph"))
+        #endif
+    }
+
     @Test func graphProducts() throws {
         func choices(_ expression: String, right: String = "IncidenceGraph") throws -> Set<String> {
             let client = """

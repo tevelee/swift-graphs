@@ -4,6 +4,12 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Prepare a contraction hierarchy from outgoing edges
+
+Keep existing calls to `contractionHierarchy(weight:)`, `prepare` and `restore`. A hierarchy now builds its own incoming index from a vertex list and outgoing edges. You can pass an `InlineGraph` or a lazy graph with `withVertices(_:)` directly.
+
+A generic helper taking `ContractionHierarchy<G, UInt>` or `ContractionHierarchyShortestPath<G, UInt>` used to infer that `G` had incoming edges. If the helper also calls `inDegree(of:)` or `incomingEdges(of:)`, declare `G: BidirectionalGraph` explicitly. Helpers that only query the hierarchy need no change.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

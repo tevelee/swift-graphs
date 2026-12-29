@@ -483,7 +483,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Search backward with `reversed()` | `BidirectionalGraph` | Core |
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
-| Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
+| Prepare a contraction hierarchy for repeated queries | `VertexListGraph` | Pathfinding |
 | Handle negative costs with Bellman–Ford | `VertexListGraph` | Pathfinding |
 | Decide planarity with `isPlanar()`, `.leftRight()` or `.eulerFormula()` | `EdgeListGraph` | Planarity |
 | Check the planar edge bound, find an embedding or draw the graph | `VertexListGraph` and `EdgeListGraph` | Planarity |

@@ -12,6 +12,9 @@ struct CapabilityMatrixTests {
 
     private func listed<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
         #expect(graph.isConnected())
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            _ = graph.contractionHierarchy(weight: .unit)
+        #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
             _ = graph.stronglyConnectedComponents()
             _ = graph.topologicalSort()
@@ -39,7 +42,6 @@ struct CapabilityMatrixTests {
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             for vertex in graph.vertices().prefix(1) {
                 _ = graph.shortestPath(from: vertex, to: vertex, using: .bidirectionalDijkstra(weight: .unit))
-                _ = graph.contractionHierarchy(weight: .unit)
             }
         #endif
     }
