@@ -60,11 +60,9 @@
             disabledTrait()
         }
         @_alwaysEmitIntoClient
-        public func withResolution(_ resolution: Double) -> Self where Graph: EdgeListGraph { disabledTrait() }
+        public func withResolution(_ resolution: Double) -> Self { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: EdgeListGraph & BidirectionalGraph {
-            disabledTrait()
-        }
+        public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
@@ -133,6 +131,16 @@
         ) -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func welshPowell<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: IntegerBasedColor {
+        @_alwaysEmitIntoClient
+        public func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func breakingTies(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
     }
 
     // MARK: - Communities and orderings
@@ -204,6 +212,10 @@
         public func coloring<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func communities() -> CommunityDetectionResult<VertexDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func vertexOrder() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
@@ -212,17 +224,5 @@
         public func coloring<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
-    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-        @_alwaysEmitIntoClient
-        public func communities() -> CommunityDetectionResult<VertexDescriptor> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
-    extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
-        @_alwaysEmitIntoClient
-        public func vertexOrder() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
     }
 #endif

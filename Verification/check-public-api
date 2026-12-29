@@ -434,6 +434,19 @@ if CommandLine.arguments.last != "1" {
 }
 SWIFT
 
+# An outgoing-only graph can use these built-ins as soon as Analysis is enabled.
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    outgoingAnalysis='import Graphs
+func analyze<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {'
+    expected_diagnostic='is unavailable: Enable the "Analysis" trait' check_client "$outgoingAnalysis" '_ = graph.vertices() }' \
+        '_ = graph.vertexOrder() }' \
+        '_ = graph.communities() }' \
+        '_ = graph.communities(using: .louvain().withResolution(0.5).ordered(using: .sorted(by: <))) }' \
+        '_ = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst())) }' \
+        '_ = graph.coloring(using: .greedy().ordered(by: <)) }' \
+        '_ = graph.coloring(using: .dsatur().breakingTies(by: <)) }'
+fi
+
 # Shorthand selects Int. A finite palette needs the strategy initializer.
 check_palette() {
     local shorthand=$1 initializer=$2 replacement=${3:-$2}
