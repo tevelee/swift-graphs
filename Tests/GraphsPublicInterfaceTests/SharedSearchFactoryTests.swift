@@ -52,17 +52,17 @@ struct SharedSearchFactoryTests {
             let path = graph.shortestPath(
                 from: 0,
                 using: .aStar(heuristic: .uniform(UInt(0)), calculateTotalCost: +)
-                    .allowingTraversal { from, to in from != to }
+                    .allowingTraversal { _, to in to != 2 }
                     .until { $0 == 1 }
             )
             let distance = graph.shortestDistance(
                 from: 0,
                 using: .aStar(weight: .value, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
-                    .allowingTraversal { from, to in from != to }
+                    .allowingTraversal { _, to in to != 2 }
                     .until { $0 == 1 }
             )
-            #expect(path?.vertices == [0, 2, 1])
-            #expect(distance == 3)
+            #expect(path?.vertices == [0, 1])
+            #expect(distance == 5)
         }
 
         @Test func signedCostsUseFinalLabels() {
