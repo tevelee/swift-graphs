@@ -9,9 +9,12 @@
             let client = "func use<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ graph: G) where G.VertexDescriptor: Hashable, G.Payload == Int"
             for operation in ["minimumSpanningTree", "minimumSpanningForest", "spanningTreeEdges"] {
                 let menu = try completions(in: "\(client) { _ = graph.\(operation)(using: .1️⃣) }")
-                let names = Set(menu.filter(\.isStaticMethod).map(\.name))
-                #expect(names.contains("prim()"))
-                #expect(names.contains("prim(weight:)"))
+                let prim = menu.filter { $0.isStaticMethod && $0.baseName == "prim" }
+                #expect(prim.map(\.name).sorted() == ["prim()", "prim(weight:)"])
+                if operation != "minimumSpanningForest" {
+                    let modifiers = try completions(in: "\(client) { _ = graph.\(operation)(using: .prim().1️⃣) }")
+                    #expect(modifiers.contains { $0.baseName == "startingAt" })
+                }
             }
             func use<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ graph: G) where G.VertexDescriptor: Hashable, G.Payload == Int {
                 _ = graph.minimumSpanningTree(using: .prim())

@@ -93,8 +93,18 @@ import Graphs
             _ = repairing(.nonnegative(.value), .uniform(0), 3)
             _ = dStar(.nonnegative(.value), nil)
             _ = lifelong(.nonnegative(.value), nil)
-            _ = Prim<Network, Int>.prim
-            _ = Prim<Network, Int>.Component.prim
+            let makePrim = Prim<Network, Int>.prim
+            typealias Component = Prim<Network, Int>.Component
+            #if RELEASED_0_14_0
+                let select = Component.prim
+                let from: (Int) -> Component = Component.prim
+            #else
+                let select: (CostDefinition<Network, Int>, Int) -> Component = { makePrim($0).startingAt($1) }
+                let from = makePrim(.value).startingAt
+            #endif
+            precondition(graph.minimumSpanningTree(using: select(.value, 1))?.totalWeight == 5)
+            precondition(graph.minimumSpanningTree(using: from(2))?.totalWeight == 5)
+            precondition(graph.minimumSpanningTree(using: from(3)) == nil)
             _ = Kruskal<Network, Int>.kruskal
             _ = Boruvka<Network, Int>.boruvka
             _ = Dinic<Network, Int>.dinic

@@ -238,14 +238,6 @@
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func prim<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func prim<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>,
-            startVertex: Graph.VertexDescriptor
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func prim<Graph: EdgeValuedGraph>(startVertex: Graph.VertexDescriptor) -> Self
-        where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")

@@ -105,5 +105,29 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "factoryReferences",
+    "traits": [
+      "full"
+    ],
+    "reason": "A start selects one component. The two startVertex factories also appeared in forest queries that must span every component.",
+    "migration": "Append .startingAt(depot) to .prim() or .prim(weight: cost). Bind the startingAt method of a configured Prim strategy to save a function.",
+    "edits": [
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "@_disfavoredOverload static func prim<Graph>(startVertex: Graph.VertexDescriptor) -> Self where Self == Prim<Graph, Graph.Payload>.Component, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "static func prim<Graph, Weight>(weight: CostDefinition<Graph, Weight>, startVertex: Graph.VertexDescriptor) -> Self where Self == Prim<Graph, Weight>.Component, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func MinimumSpanningTreeAlgorithm.prim(startVertex:) has been removed",
+      "func MinimumSpanningTreeAlgorithm.prim(weight:startVertex:) has been removed"
+    ]
   }
 ]

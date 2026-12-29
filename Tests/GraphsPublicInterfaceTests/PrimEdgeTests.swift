@@ -44,7 +44,7 @@
             #expect(forest.destination(of: graph.links[3]) == nil)
             #expect(graph.minimumSpanningTree(using: .prim()) == nil)
 
-            let tree = try #require(graph.minimumSpanningTree(using: .prim(weight: .edge { $0.price() }, startVertex: 2)))
+            let tree = try #require(graph.minimumSpanningTree(using: .prim(weight: .edge { $0.price() }).startingAt(2)))
             #expect(tree.edges().map(\.id) == [2, 1])
             #expect(tree.totalWeight == 3)
             let stream = graph.spanningTreeEdges(using: .prim().startingAt(2))
