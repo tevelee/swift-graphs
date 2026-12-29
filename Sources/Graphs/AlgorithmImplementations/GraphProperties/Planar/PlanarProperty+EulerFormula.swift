@@ -11,30 +11,40 @@
 
     extension EulerFormulaPlanarProperty: PlanarPropertyAlgorithm {}
 
-    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         /// Tests Euler’s necessary edge bound on the underlying simple undirected graph.
         ///
-        /// A random-access edge list that fits the bound needs no endpoint lookups. Otherwise this
-        /// examines distinct non-loop edges until a violation is proved or the edges run out.
-        ///
-        /// - Parameter assumingSimpleGraph: Pass `true` when `vertexCount` counts distinct vertices
-        ///   and each edge represents a distinct unordered pair of different vertices. This reads
-        ///   only the vertex and edge counts. The default counts a repeated vertex once.
+        /// Counts each vertex once, including isolated vertices. Without an edge list,
+        /// reads outgoing rows until a violation is proved or the rows run out.
+        /// Ignores loops and counts each unordered pair of distinct endpoints once.
+        /// A random-access edge list that fits the bound needs no endpoint lookups.
         /// - Returns: `false` if the edge count proves nonplanarity. A result of `true` leaves planarity undecided.
         @inlinable
-        public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool {
+        public func satisfiesPlanarEdgeBound() -> Bool {
             guard !hasRunOut else { return false }
-            if assumingSimpleGraph {
-                let vertices = vertexCount
-                guard !hasRunOut else { return false }
-                let fits = vertices < 3 || edgeCount <= PlanarityCore.maximumEdges(for: vertices)
-                return fits && !hasRunOut
-            }
             let input = PlanarityCore.Input(self)
             guard input.count >= 5 else { return !hasRunOut }
             let maximum = PlanarityCore.maximumEdges(for: input.count)
-            guard let simple = input.projection(minimumEdges: maximum + 1, stoppingAbove: maximum) else { return !hasRunOut }
+            guard let simple = PlanarityCore.projection(input, minimumEdges: maximum + 1, stoppingAbove: maximum) else { return !hasRunOut }
             return simple.edgeCount <= maximum
+        }
+    }
+
+    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+        /// Tests Euler’s necessary edge bound, optionally using only the vertex and edge counts.
+        ///
+        /// - Parameter assumingSimpleGraph: Pass `true` when `vertexCount` counts distinct vertices
+        ///   and each edge represents a distinct unordered pair of different vertices.
+        ///   Pass `false` for the same check as `satisfiesPlanarEdgeBound()`.
+        /// - Returns: `false` if the edge count proves nonplanarity. A result of `true` leaves planarity undecided.
+        @inlinable
+        public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) -> Bool {
+            guard assumingSimpleGraph else { return satisfiesPlanarEdgeBound() }
+            guard !hasRunOut else { return false }
+            let vertices = vertexCount
+            guard !hasRunOut else { return false }
+            let fits = vertices < 3 || edgeCount <= PlanarityCore.maximumEdges(for: vertices)
+            return fits && !hasRunOut
         }
     }
 #endif

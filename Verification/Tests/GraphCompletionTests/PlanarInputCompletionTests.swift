@@ -12,6 +12,13 @@ struct PlanarInputCompletionTests {
         ] {
             let client = "func test<G: IncidenceGraph\(extra)>(_ graph: G) where G.VertexDescriptor: Hashable"
             let menu = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
+            let bounds = menu.filter { $0.hasPrefix("satisfiesPlanarEdgeBound") }
+            #if CORE_COMPLETIONS
+                #expect(bounds.isEmpty)
+            #else
+                #expect(bounds.filter { $0 == "satisfiesPlanarEdgeBound()" }.count == (vertices ? 1 : 0))
+                #expect(bounds.filter { $0 == "satisfiesPlanarEdgeBound(assumingSimpleGraph:)" }.count == (vertices && edges ? 1 : 0))
+            #endif
             for (method, available, factories) in [
                 ("planarEmbedding", vertices, ["leftRight"]),
                 ("planarDrawing", vertices, ["chrobakPayne", "straightLine"]),

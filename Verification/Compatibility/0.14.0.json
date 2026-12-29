@@ -361,5 +361,29 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "planarGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A vertex listing and outgoing rows suffice for the ordinary Euler bound. The count-only shortcut needs an edge list. A separate no-argument method keeps each choice visible once.",
+    "migration": "Keep both call forms. Existing references taking a Bool still select satisfiesPlanarEdgeBound(assumingSimpleGraph:).",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) -> Bool where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func satisfiesPlanarEdgeBound() -> Bool where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph:) has removed default argument from parameter 0"
+    ]
   }
 ]
