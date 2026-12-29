@@ -72,6 +72,69 @@ struct StreamingCliqueStrategyTests {
         }
     #endif
 
+    @Test func cancellationWhileCheckingMembersStopsTheCurrentCliqueAndTheStream() async throws {
+        final class Probe {
+            var armed = false
+            var laterMembers = 0
+
+            func read(_ id: Int) {
+                guard armed else { return }
+                if id == 0 {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                } else {
+                    laterMembers += 1
+                }
+            }
+        }
+
+        struct Member: Hashable {
+            let id: Int
+            let probe: Probe
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.probe.read(lhs.id)
+                rhs.probe.read(rhs.id)
+                return lhs.id == rhs.id
+            }
+
+            func hash(into hasher: inout Hasher) {
+                probe.read(id)
+                hasher.combine(id)
+            }
+        }
+
+        try await Task {
+            typealias Board = InlineGraph<Member, SimpleEdge<Member>>
+            let probe = Probe()
+            let first = Member(id: 0, probe: probe)
+            let second = Member(id: 1, probe: probe)
+            let last = Member(id: 2, probe: probe)
+            let board = Board(edges: [(first, second), (second, last)])
+            let checked = try board.withTaskCancellation { $0 }
+            let groups = [[first, first, second], [second, last]]
+            var requested: [Int] = []
+            let strategy = Saved<CancellableGraphView<Board>>(groups: groups).observing { requested.append($0) }
+            probe.armed = true
+            let result = strategy.cliques(in: checked)
+            probe.armed = false
+
+            #expect(Task.isCancelled)
+            #expect(result.cliques.isEmpty)
+            #expect(requested == [0])
+            #expect(probe.laterMembers == 0)
+            let ordinary = Saved(groups: groups).cliques(in: board)
+            #expect(ordinary.cliques == [[first, second], [second, last]])
+        }.value
+    }
+
+    @Test func collectingWithCancellationEnabledKeepsFirstOccurrencesWithinEachClique() throws {
+        let graph = InlineGraph(edges: [(1, 2), (2, 3)])
+        let checked = try graph.withTaskCancellation { $0 }
+        let groups = [[2, 3, 2], [1, 2, 1], [3], [2, 3]]
+        let result = Saved(groups: groups).cliques(in: checked)
+        #expect(result.cliques == [[2, 3], [1, 2], [3], [2, 3]])
+    }
+
     @Test func cancellationDiscardsThePrefixAndStopsRequestingCliques() async throws {
         try await Task {
             let graph = InlineGraph(edges: [(1, 2), (2, 3), (3, 4)])

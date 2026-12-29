@@ -10,7 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
-- Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries.
+- Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries. Inside `withTaskCancellation`, the default collector stops between members of a clique as well as between cliques.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
 

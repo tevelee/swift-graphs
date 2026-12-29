@@ -36,8 +36,23 @@ extension MaximalCliqueSequenceAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
         let cancellation = GraphCancellation(Graph.self)
-        let groups = cancellation.collected(maximalCliques(in: graph).makeIterator(observation: observation))
-        return cancellation.checkedRead(CliqueDetectionResult(cliques: groups)) ?? CliqueDetectionResult(cliques: [])
+        guard cancellation.enabled else {
+            return CliqueDetectionResult(cliques: Array(maximalCliques(in: graph).makeIterator(observation: observation)))
+        }
+
+        // Hashing or comparing members can cancel the task. Finish checking
+        // one clique before asking a custom strategy for the next one.
+        var groups: [[Graph.VertexDescriptor]] = []
+        cancellation.forEach(maximalCliques(in: graph).makeIterator(observation: observation)) { group in
+            guard group.count > 1 else {
+                groups.append(group)
+                return
+            }
+            let members = UniqueElements(cancellation.elements(group))
+            guard !cancellation.hasRunOut else { return }
+            groups.append(members.count == group.count ? group : members.elements)
+        }
+        return CliqueDetectionResult(distinctMembers: cancellation.hasRunOut ? [] : groups)
     }
 }
 
