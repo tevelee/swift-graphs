@@ -1,11 +1,11 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension IsomorphismAlgorithm where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph {
+    extension IsomorphismAlgorithm {
         /// Creates a Weisfeiler-Lehman isomorphism algorithm.
         ///
         /// - Parameter maxIterations: The maximum number of iterations to perform (default: 10)
         /// - Returns: A new Weisfeiler-Lehman isomorphism algorithm
         @inlinable
-        public static func weisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        public static func weisfeilerLehman<Graph: IncidenceGraph & VertexListGraph>(
             maxIterations: Int = 10
         ) -> Self where Self == WeisfeilerLehman<Graph>, Graph.VertexDescriptor: Hashable {
             .init(maxIterations: maxIterations)
@@ -28,13 +28,13 @@
 
     // MARK: - Enhanced Weisfeiler-Lehman Extension
 
-    extension IsomorphismAlgorithm where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph {
+    extension IsomorphismAlgorithm {
         /// Creates an enhanced Weisfeiler-Lehman isomorphism algorithm.
         ///
         /// - Parameter maxIterations: The maximum number of iterations to perform (default: 10)
         /// - Returns: A new enhanced Weisfeiler-Lehman isomorphism algorithm
         @inlinable
-        public static func enhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        public static func enhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph>(
             maxIterations: Int = 10
         ) -> Self where Self == EnhancedWeisfeilerLehman<Graph>, Graph.VertexDescriptor: Hashable {
             .init(maxIterations: maxIterations)

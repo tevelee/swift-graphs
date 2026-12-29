@@ -2121,6 +2121,17 @@ Determine if two graphs are structurally identical.
 
 Use `isIsomorphic(to:)` for a decision or `findIsomorphism(to:)` for a mapping from the first graph’s vertices to the second’s. Both default to VF2 and accept the same `using:` choices.
 
+For a lazy graph, supply each vertex once, including isolated vertices. The search reads each outgoing row at most once per input. It preserves parallel edges and loops.
+
+```swift
+let oldLines = [[1, 1], [1, 2], [], []]
+let newLines = [[], [3, 3], [], [0, 3]]
+let before = LazyIncidenceGraph(neighbors: { oldLines[$0] }).withVertices(oldLines.indices)
+let after = LazyIncidenceGraph(neighbors: { newLines[$0] }).withVertices(newLines.indices)
+let stationIDs = before.findIsomorphism(to: after)
+// [0: 1, 1: 3, 2: 0, 3: 2]
+```
+
 #### Match labels as you search
 
 A symmetric graph may have several valid mappings. Supply the compatibility rules during the search so it can backtrack when a mapping fails a label check.

@@ -105,5 +105,369 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "core",
+      "default"
+    ],
+    "reason": "The strategy protocol and the disabled strategies accept all vertex-listed incidence graphs with hashable vertices.",
+    "migration": "Keep existing comparisons. For helpers that use edges() or edgeCount through an isomorphism strategy A, add where A.Graph: EdgeListGraph.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : IsomorphismAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable",
+        "extension DisabledAlgorithm : IsomorphismAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func areIsomorphic(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Never>?) -> Bool where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "func areIsomorphic(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Never>?) -> Bool where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor : Graph.VertexDescriptor]? where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor : Graph.VertexDescriptor]? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IsomorphismAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func DisabledAlgorithm.areIsomorphic(_:_:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func DisabledAlgorithm.findIsomorphism(_:_:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol IsomorphismAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "VF2 and both Weisfeiler–Lehman strategies use outgoing rows. Locating the methods on VertexListGraph keeps those choices out of incidence-only clients.",
+    "migration": "Keep existing comparisons. For helpers that use edges() or edgeCount through an isomorphism strategy A, add where A.Graph: EdgeListGraph.",
+    "edits": [
+      [
+        "EnhancedWeisfeilerLehman",
+        "extension EnhancedWeisfeilerLehman : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EnhancedWeisfeilerLehman : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman",
+        "extension EnhancedWeisfeilerLehman : IsomorphismAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EnhancedWeisfeilerLehman : IsomorphismAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Event",
+        "extension EnhancedWeisfeilerLehman.Event : EdgeExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EnhancedWeisfeilerLehman.Event : EdgeExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Event",
+        "extension EnhancedWeisfeilerLehman.Event : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EnhancedWeisfeilerLehman.Event : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Event",
+        "extension EnhancedWeisfeilerLehman.Event : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EnhancedWeisfeilerLehman.Event : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Event",
+        "extension EnhancedWeisfeilerLehman.Event : VertexExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EnhancedWeisfeilerLehman.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Iteration",
+        "extension EnhancedWeisfeilerLehman.Iteration : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EnhancedWeisfeilerLehman.Iteration : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Iteration",
+        "extension EnhancedWeisfeilerLehman.Iteration : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EnhancedWeisfeilerLehman.Iteration : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.VertexLabel",
+        "extension EnhancedWeisfeilerLehman.VertexLabel : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EnhancedWeisfeilerLehman.VertexLabel : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.VertexLabel",
+        "extension EnhancedWeisfeilerLehman.VertexLabel : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EnhancedWeisfeilerLehman.VertexLabel : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Graphs",
+        "struct EnhancedWeisfeilerLehman<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct EnhancedWeisfeilerLehman<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct VF2<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct VF2<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct WeisfeilerLehman<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct WeisfeilerLehman<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func findIsomorphism(to other: Self) -> [Self.VertexDescriptor : Self.VertexDescriptor]? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func findIsomorphism<Algorithm>(to other: Self, using algorithm: Algorithm) -> [Self.VertexDescriptor : Self.VertexDescriptor]? where Self == Algorithm.Graph, Algorithm : IsomorphismAlgorithm, Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func isIsomorphic(to other: Self) -> Bool where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func isIsomorphic<Algorithm>(to other: Self, using algorithm: Algorithm) -> Bool where Self == Algorithm.Graph, Algorithm : IsomorphismAlgorithm, Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IsomorphismAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IsomorphismAlgorithm",
+        "static func enhancedWeisfeilerLehman<Graph>(maxIterations: Int = 10) -> Self where Self == EnhancedWeisfeilerLehman<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func enhancedWeisfeilerLehman<Graph>(maxIterations: Int = 10) -> Self where Self == EnhancedWeisfeilerLehman<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IsomorphismAlgorithm",
+        "static func vf2<Graph>() -> Self where Self == VF2<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func vf2<Graph>() -> Self where Self == VF2<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IsomorphismAlgorithm",
+        "static func weisfeilerLehman<Graph>(maxIterations: Int = 10) -> Self where Self == WeisfeilerLehman<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func weisfeilerLehman<Graph>(maxIterations: Int = 10) -> Self where Self == WeisfeilerLehman<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VF2",
+        "extension VF2 : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension VF2 : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VF2",
+        "extension VF2 : IsomorphismAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension VF2 : IsomorphismAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VF2.Event",
+        "extension VF2.Event : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension VF2.Event : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "VF2.Event",
+        "extension VF2.Event : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension VF2.Event : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "VF2.Event",
+        "extension VF2.Event : VertexExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension VF2.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VF2.VertexPair",
+        "extension VF2.VertexPair : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension VF2.VertexPair : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "VF2.VertexPair",
+        "extension VF2.VertexPair : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension VF2.VertexPair : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func findIsomorphism(to other: Self) -> [Self.VertexDescriptor : Self.VertexDescriptor]? where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func findIsomorphism<Algorithm>(to other: Self, using algorithm: Algorithm) -> [Self.VertexDescriptor : Self.VertexDescriptor]? where Self == Algorithm.Graph, Algorithm : IsomorphismAlgorithm, Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func isIsomorphic(to other: Self) -> Bool where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func isIsomorphic<Algorithm>(to other: Self, using algorithm: Algorithm) -> Bool where Self == Algorithm.Graph, Algorithm : IsomorphismAlgorithm, Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "WeisfeilerLehman",
+        "extension WeisfeilerLehman : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension WeisfeilerLehman : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "WeisfeilerLehman",
+        "extension WeisfeilerLehman : IsomorphismAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension WeisfeilerLehman : IsomorphismAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "WeisfeilerLehman.Event",
+        "extension WeisfeilerLehman.Event : EdgeExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension WeisfeilerLehman.Event : EdgeExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "WeisfeilerLehman.Event",
+        "extension WeisfeilerLehman.Event : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension WeisfeilerLehman.Event : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "WeisfeilerLehman.Event",
+        "extension WeisfeilerLehman.Event : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension WeisfeilerLehman.Event : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "WeisfeilerLehman.Event",
+        "extension WeisfeilerLehman.Event : VertexExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension WeisfeilerLehman.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "WeisfeilerLehman.Iteration",
+        "extension WeisfeilerLehman.Iteration : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension WeisfeilerLehman.Iteration : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "WeisfeilerLehman.Iteration",
+        "extension WeisfeilerLehman.Iteration : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension WeisfeilerLehman.Iteration : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "WeisfeilerLehman.VertexLabel",
+        "extension WeisfeilerLehman.VertexLabel : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension WeisfeilerLehman.VertexLabel : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "WeisfeilerLehman.VertexLabel",
+        "extension WeisfeilerLehman.VertexLabel : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension WeisfeilerLehman.VertexLabel : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ]
+    ],
+    "warnings": [
+      "accessor EnhancedWeisfeilerLehman.EventCases.edgeExamined.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.EventCases.iterationCompleted.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.EventCases.labelsStabilized.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.EventCases.vertexLabeled.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.Iteration.labels.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.Iteration.number.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.VertexLabel.label.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EnhancedWeisfeilerLehman.VertexLabel.vertex.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor VF2.EventCases.mappingBacktracked.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor VF2.EventCases.mappingFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor VF2.EventCases.mappingTried.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor VF2.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor VF2.VertexPair.first.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor VF2.VertexPair.second.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.EventCases.edgeExamined.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.EventCases.iterationCompleted.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.EventCases.labelsStabilized.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.EventCases.vertexLabeled.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.Iteration.labels.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.Iteration.number.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.VertexLabel.label.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor WeisfeilerLehman.VertexLabel.vertex.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor EnhancedWeisfeilerLehman.init(maxIterations:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor VF2.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor WeisfeilerLehman.init(maxIterations:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EnhancedWeisfeilerLehman.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EnhancedWeisfeilerLehman.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum VF2.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum VF2.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum WeisfeilerLehman.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum WeisfeilerLehman.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.Event.examinedEdge(from:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.areIsomorphic(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.areIsomorphic(_:_:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.findIsomorphism(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.findIsomorphism(_:_:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.matchingEdges(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EnhancedWeisfeilerLehman.matchingVertices(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IsomorphismAlgorithm.enhancedWeisfeilerLehman(maxIterations:) has generic signature change from <Self, Graph where Self == Graphs.EnhancedWeisfeilerLehman<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.EnhancedWeisfeilerLehman<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IsomorphismAlgorithm.vf2() has generic signature change from <Self, Graph where Self == Graphs.VF2<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.VF2<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IsomorphismAlgorithm.weisfeilerLehman(maxIterations:) has generic signature change from <Self, Graph where Self == Graphs.WeisfeilerLehman<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.WeisfeilerLehman<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.areIsomorphic(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.areIsomorphic(_:_:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.findIsomorphism(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.findIsomorphism(_:_:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.matchingEdges(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VF2.matchingVertices(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.Event.examinedEdge(from:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.areIsomorphic(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.areIsomorphic(_:_:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.findIsomorphism(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.findIsomorphism(_:_:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.includingIncomingEdges() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.matchingEdges(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func WeisfeilerLehman.matchingVertices(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol IsomorphismAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EnhancedWeisfeilerLehman has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EnhancedWeisfeilerLehman.Iteration has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EnhancedWeisfeilerLehman.VertexLabel has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct VF2 has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct VF2.VertexPair has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct WeisfeilerLehman has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct WeisfeilerLehman.Iteration has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct WeisfeilerLehman.VertexLabel has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EnhancedWeisfeilerLehman.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EnhancedWeisfeilerLehman.Event.Cases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EnhancedWeisfeilerLehman.Event.ExaminedEdge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EnhancedWeisfeilerLehman.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EnhancedWeisfeilerLehman.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EnhancedWeisfeilerLehman.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias VF2.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias VF2.Event.Cases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias VF2.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias VF2.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias VF2.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias WeisfeilerLehman.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias WeisfeilerLehman.Event.Cases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias WeisfeilerLehman.Event.ExaminedEdge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias WeisfeilerLehman.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias WeisfeilerLehman.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias WeisfeilerLehman.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.findIsomorphism(to:) has been removed",
+      "func IncidenceGraph.findIsomorphism(to:using:) has been removed",
+      "func IncidenceGraph.isIsomorphic(to:) has been removed",
+      "func IncidenceGraph.isIsomorphic(to:using:) has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "default"
+    ],
+    "reason": "In the default configuration the symbol graph no longer repeats AlgorithmObserving under the old isomorphism constraints. DisabledAlgorithm already conforms unconditionally.",
+    "migration": "Keep existing observer calls and generic constraints.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable",
+        ""
+      ]
+    ],
+    "warnings": []
   }
 ]

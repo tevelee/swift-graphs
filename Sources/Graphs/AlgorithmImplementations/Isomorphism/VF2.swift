@@ -8,7 +8,7 @@
     /// so its events show every candidate, but it can take much longer.
     ///
     /// - Complexity: O(V! * V) in the worst case, but much better in practice
-    public struct VF2<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct VF2<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
