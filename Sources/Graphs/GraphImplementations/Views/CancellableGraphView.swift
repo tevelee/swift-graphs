@@ -345,9 +345,12 @@ extension ReversedGraphView: CancellableReads where Base: CancellableReads {
     fileprivate func checkingReads() -> Self { Self(base: base.checkingReads()) }
 }
 
-extension UndirectedGraphView: CancellableReads where Base: CancellableReads {
+extension UndirectedGraphView: CancellableReads {
     private init(checking view: Self) {
-        base = view.base.checkingReads()
+        // The base can finish its outgoing row and cancel in the same pull.
+        // Check before switching directions even when the base has no policy.
+        base = checkedInput(view.base) ?? view.base
+        cancellation = GraphCancellation(enabled: true)
         // Checking for split pairs again can run the filter before the first read.
         paired = view.paired
     }

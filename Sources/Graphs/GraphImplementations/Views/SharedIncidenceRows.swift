@@ -144,7 +144,14 @@ extension ForwardingIncidenceRows {
     }
 }
 
-extension CancellableGraphView: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
+extension CancellableGraphView: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {
+    // A nested selection can build its prefix before the first projected read.
+    // Start from the checked input so that prefix observes cancellation too.
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        readingBase.reader(at: vertex, needsLookup: needsLookup)
+    }
+}
+
 extension ComputedEdgePropertyGraph: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
 extension ComputedVertexPropertyGraph: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
 extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
