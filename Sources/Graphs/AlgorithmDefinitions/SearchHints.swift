@@ -47,12 +47,35 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    @available(*, unavailable, message: "Append '.recordingAllPredecessors()' to BFS to keep tied paths.")
-    public func allShortestPaths(
+    // A concrete BreadthFirstSearch<Self> parameter adds a second set of modifiers
+    // after .bfs(). Match the counting strategy and its BFS event instead.
+    @_disfavoredOverload
+    @available(*, unavailable, message: "Append '.recordingAllPredecessors()' to BFS to keep tied paths. Attach observers afterward.")
+    public func allShortestPaths<A: ShortestPathCountAlgorithm<Self>>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
-        using algorithm: BreadthFirstSearch<Self>
-    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
+        using algorithm: A
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] where A.Event == BreadthFirstSearch<Self>.Event {
+        fatalError("unavailable")
+    }
+
+    @_disfavoredOverload
+    @available(*, unavailable, message: "Append '.recordingAllPredecessors()' to BFS to keep tied paths. Attach observers afterward.")
+    public func allShortestPaths<A: ShortestPathCountAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        until condition: @escaping (VertexDescriptor) -> Bool,
+        using algorithm: A
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] where A.Event == BreadthFirstSearch<Self>.Event {
+        fatalError("unavailable")
+    }
+
+    @_disfavoredOverload
+    @available(*, unavailable, message: "Append '.recordingAllPredecessors()' to BFS to keep tied paths. Attach observers afterward.")
+    public func shortestPathSequence<A: ShortestPathCountAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using algorithm: A
+    ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, A.Event> where A.Event == BreadthFirstSearch<Self>.Event {
         fatalError("unavailable")
     }
 }

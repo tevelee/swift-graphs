@@ -62,7 +62,8 @@ struct StrategyDiagnosticTests {
                 let bfs = BreadthFirstSearch<G>()
                 _ = graph.allShortestPaths(from: 0, to: 1, using: bfs)
                           ˄
-                          ╰─ error: 'allShortestPaths(from:to:using:)' is unavailable: Append '.recordingAllPredecessors()' to BFS to keep tied paths.
+                          ╰─ error: 'allShortestPaths(from:to:using:)' is unavailable: \
+            Append '.recordingAllPredecessors()' to BFS to keep tied paths. Attach observers afterward.
             }
             """
         }
