@@ -81,8 +81,61 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
             }
         }
         guard !cancellation.hasRunOut else { return nil }
-        self.init(pairs: pairs, left: left, right: right)
-        guard !cancellation.hasRunOut else { return nil }
+
+        guard cancellation.enabled else {
+            self.init(pairs: pairs, left: left, right: right)
+            return
+        }
+        self.init(validated: pairs, matched: used, left: left, right: right, cancellation: cancellation)
+    }
+
+    // Bulk set operations could keep hashing the rest of the graph after a vertex cancels the task.
+    @inlinable
+    init?(
+        validated pairs: [(left: Vertex, right: Vertex, edge: Edge)],
+        matched: Set<Vertex>,
+        left: Set<Vertex>,
+        right: Set<Vertex>,
+        cancellation: GraphCancellation
+    ) {
+        var positions = [Vertex: Int](minimumCapacity: matched.count)
+        var links: [SimpleEdge<Vertex>] = []
+        var edges: [Edge] = []
+        edges.reserveCapacity(pairs.count)
+        links.reserveCapacity(pairs.count)
+        for (index, pair) in pairs.enumerated() {
+            positions[pair.left] = index
+            guard !cancellation.hasRunOut else { return nil }
+            positions[pair.right] = index
+            guard !cancellation.hasRunOut else { return nil }
+            edges.append(pair.edge)
+            links.append(SimpleEdge(source: pair.left, destination: pair.right))
+        }
+
+        var unmatched = Set<Vertex>(minimumCapacity: left.count + right.count - matched.count)
+        func split(_ side: Set<Vertex>) -> (matched: Set<Vertex>, free: Set<Vertex>)? {
+            var selected = Set<Vertex>(minimumCapacity: pairs.count)
+            var free = Set<Vertex>(minimumCapacity: side.count - pairs.count)
+            for vertex in side {
+                guard let paired = cancellation.checkedRead(matched.contains(vertex)) else { return nil }
+                if paired {
+                    selected.insert(vertex)
+                } else {
+                    free.insert(vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    unmatched.insert(vertex)
+                }
+                guard !cancellation.hasRunOut else { return nil }
+            }
+            return (selected, free)
+        }
+        guard let left = split(left), let right = split(right) else { return nil }
+        matchedLeftVertices = left.matched
+        matchedRightVertices = right.matched
+        unmatchedLeftVertices = left.free
+        unmatchedRightVertices = right.free
+        matchedVertices = matched
+        matching = GeneralMatchingResult(matchingEdges: edges, unmatchedVertices: unmatched, positions: positions, links: links)
     }
 
     // A set initializer would silently accept a repeated vertex. Each listing may be single-pass.
