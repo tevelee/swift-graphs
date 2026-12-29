@@ -848,6 +848,10 @@ let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
 let mathSlot = exams["Math"]?.slot
 ```
 
+Inside `withTaskCancellation`, greedy and sequential coloring discard a slot if
+reading it cancels the task. Earlier assignments remain in the map. Use the
+schedule only after the cancellation scope succeeds.
+
 A saved `GraphColoring` is a read-only property map. To print a timetable in registration order within each slot, group the exam names by their assigned color. Uncolored exams and names outside the graph share the `nil` group.
 
 ```swift
