@@ -127,6 +127,51 @@ struct StreamingCliqueStrategyTests {
         }.value
     }
 
+    @Test func largeCliquesStopHashingAtTheInterruptedMember() async throws {
+        final class Probe {
+            var stop: Int?
+            var hashes = 0
+            var lateHashes = 0
+        }
+
+        struct Member: Hashable {
+            let id: Int
+            let probe: Probe
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+            func hash(into hasher: inout Hasher) {
+                if let stop = probe.stop {
+                    if Task.isCancelled {
+                        probe.lateHashes += 1
+                    } else {
+                        probe.hashes += 1
+                        if probe.hashes == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                }
+                hasher.combine(id)
+            }
+        }
+
+        // Interrupt each first insertion, including ones that would grow a table
+        // built without knowing the number of members.
+        for stop in 1 ... 65 {
+            try await Task {
+                typealias Board = InlineGraph<Member, SimpleEdge<Member>>
+                let probe = Probe()
+                let members = (0 ..< 65).map { Member(id: $0, probe: probe) }
+                let board = Board(vertices: members, edges: [])
+                let checked = try board.withTaskCancellation { $0 }
+                let strategy = Saved<CancellableGraphView<Board>>(groups: [members])
+                probe.stop = stop
+                let result = strategy.cliques(in: checked)
+                #expect(Task.isCancelled)
+                #expect(result.cliques.isEmpty)
+                #expect(probe.lateHashes == 0)
+            }.value
+        }
+    }
+
     @Test func collectingWithCancellationEnabledKeepsFirstOccurrencesWithinEachClique() throws {
         let graph = InlineGraph(edges: [(1, 2), (2, 3)])
         let checked = try graph.withTaskCancellation { $0 }

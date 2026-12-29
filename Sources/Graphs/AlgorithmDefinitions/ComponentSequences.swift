@@ -1,3 +1,5 @@
+import OrderedCollections
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
@@ -48,7 +50,13 @@ extension MaximalCliqueSequenceAlgorithm {
                 groups.append(group)
                 return
             }
-            let members = UniqueElements(cancellation.elements(group))
+            // A growing table can rehash earlier members after one of them
+            // cancels the task. The stream already supplies a sized array.
+            var members = OrderedSet<Graph.VertexDescriptor>(minimumCapacity: group.count)
+            for member in group {
+                guard !cancellation.hasRunOut else { return }
+                members.append(member)
+            }
             guard !cancellation.hasRunOut else { return }
             groups.append(members.count == group.count ? group : members.elements)
         }
