@@ -47,7 +47,26 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         storingIn distances: inout Map
     ) -> Int? where VertexDescriptor: Equatable {
-        recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, until: { $0 == destination })
+        shortestDistance(from: source, until: { $0 == destination }, storingIn: &distances)
+    }
+
+    /// Counts hops to the first matching vertex discovered by breadth-first search.
+    ///
+    /// Supply a map containing nil for every vertex. Its keys identify visited vertices,
+    /// so the vertex descriptor needs neither equality nor hashing. The search records
+    /// each distance before testing the vertex, starting with zero at the source.
+    /// Returns nil if no match is reachable or cancellation interrupts the search.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func shortestDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        from source: VertexDescriptor,
+        until isGoal: (VertexDescriptor) -> Bool,
+        storingIn distances: inout Map
+    ) -> Int? {
+        recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, until: isGoal)
     }
 
     /// Records minimum edge counts in a vertex property map, such as a grid's vertex map.
@@ -337,7 +356,21 @@ extension MultiSourceQueries {
         to destination: Base.VertexDescriptor,
         storingIn distances: inout Map
     ) -> Int? where Base.VertexDescriptor: Equatable {
-        graph.recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: { $0 == destination })
+        shortestDistance(until: { $0 == destination }, storingIn: &distances)
+    }
+
+    /// Counts hops from the nearest source to any matching vertex.
+    ///
+    /// Supply a map containing nil for every vertex. The search records each distance
+    /// before testing the vertex. It tests distinct sources at zero before following edges.
+    /// A matching source leaves later sources unread. Empty sources, unreachable goals
+    /// and interrupted searches return nil. Entries already recorded remain in the map.
+    @inlinable
+    public func shortestDistance<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
+        until isGoal: (Base.VertexDescriptor) -> Bool,
+        storingIn distances: inout Map
+    ) -> Int? {
+        graph.recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: isGoal)
     }
 
     /// Writes minimum hop counts from any of the sources into the caller's initially nil map.

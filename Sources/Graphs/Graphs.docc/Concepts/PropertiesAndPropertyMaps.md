@@ -400,6 +400,19 @@ routes.fromAnyOf(origins).shortestDistances(storingIn: &hops.propertyMap)
 precondition(hops["terminal"] == 0 && hops["school"] == 2)
 ```
 
+When several stops would work, pass a predicate. The map identifies each
+discovered vertex, so the vertex type needs neither equality nor hashing.
+The search records a stop before testing it and leaves later stops unread.
+
+```swift
+hops.removeAll(keepingCapacity: true)
+let open = ["park", "school"]
+let distance = routes.fromAnyOf(origins).shortestDistance(until: open.contains, storingIn: &hops.propertyMap)
+precondition(distance == 1 && hops["park"] == 1 && hops["school"] == nil)
+```
+
+For one origin, use `routes.shortestDistance(from: "depot", until: open.contains, storingIn: &hops.propertyMap)` with a fresh map.
+
 ### Reusing a cost through a graph view
 
 For a stored edge value, keep using `.value` through a view. An undirected view reads the same value in either direction. A field reader such as `.value(\.minutes)` works the same way.
