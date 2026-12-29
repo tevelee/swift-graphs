@@ -145,7 +145,7 @@
     }
 
     extension DisabledAlgorithm: VertexOrderingAlgorithm
-    where Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph, Graph.VertexDescriptor: Hashable {
+    where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
         public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor] { disabledTrait() }
     }
 
@@ -160,7 +160,7 @@
         @_alwaysEmitIntoClient
         public static func largestDegreeFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func sorted<G: BidirectionalGraph & VertexListGraph>(
+        public static func sorted<G: IncidenceGraph & VertexListGraph>(
             by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool
         ) -> Self where Self == DisabledAlgorithm<G, Never> { disabledTrait() }
         @_alwaysEmitIntoClient

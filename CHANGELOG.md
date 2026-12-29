@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Fixed
+
+- When a coloring map or result uses a custom palette, the compiler now points from the integer shorthand to the matching strategy initializer, such as `DSatur()`.
+
 ### Changed
 
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

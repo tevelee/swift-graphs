@@ -45,7 +45,7 @@
     }
 
     extension ColoringAlgorithm where Color == Int {
-        /// Creates a greedy coloring algorithm.
+        /// Greedily assigns `Int` colors. Use `GreedyColoring()` to infer a different palette.
         ///
         /// - Returns: A greedy coloring algorithm instance.
         @inlinable

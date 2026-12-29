@@ -1,5 +1,29 @@
 [
   {
+    "client": "graphCapabilities",
+    "traits": [
+      "core",
+      "default"
+    ],
+    "reason": "The disabled vertex ordering strategy must accept the same outgoing rows as the enabled strategy so Swift can diagnose a missing Analysis trait.",
+    "migration": "Existing calls still work. Enable Analysis to use a built-in vertex ordering. The graph only needs to list vertices and outgoing edges.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : VertexOrderingAlgorithm where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable",
+        "extension DisabledAlgorithm : VertexOrderingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor] where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor] where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func DisabledAlgorithm.vertexOrder(in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "diagramArrowheads",
     "traits": [
       "core",

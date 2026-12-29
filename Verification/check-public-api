@@ -434,6 +434,28 @@ if CommandLine.arguments.last != "1" {
 }
 SWIFT
 
+# Shorthand selects Int. A finite palette needs the strategy initializer.
+check_palette() {
+    local shorthand=$1 initializer=$2 replacement=${3:-$2}
+    local setup='
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+var colors = IndexedPropertyMap(count: 3, repeating: NamedColor?.none)
+'
+    local hint="Use $initializer" control="_ = graph.coloring(storingIn: &colors, using: $replacement)"
+    if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+        hint="Enable the \"Analysis\" trait and use $initializer"
+        control='_ = colors[0]'
+    fi
+    expected_diagnostic="$hint" check_client "$setup" "$control" \
+        "_ = graph.coloring(storingIn: &colors, using: $shorthand)" \
+        "let _: GraphColoring<Int, NamedColor> = graph.coloring(using: $shorthand)"
+}
+check_palette '.greedy()' 'GreedyColoring()'
+check_palette '.dsatur()' 'DSatur()'
+check_palette '.welshPowell()' 'WelshPowell()'
+check_palette '.sequential(orderUsing: .sorted(by: <))' 'SequentialColoring(using:)' 'SequentialColoring(using: .sorted(by: <))'
+
 # Planarity decisions can ignore isolates. An embedding and a drawing must include them.
 edgePlanarity='
 import Graphs

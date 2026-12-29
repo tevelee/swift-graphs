@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension ColoringAlgorithm where Color == Int {
-        /// Creates a DSatur coloring algorithm.
+        /// Assigns `Int` colors by saturation degree. Use `DSatur()` to infer a different palette.
         ///
         /// - Returns: A DSatur coloring algorithm instance.
         @inlinable
