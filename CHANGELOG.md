@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list.
 - Solve bipartite matchings with just the two partitions and outgoing edges. Hopcroft–Karp and Hungarian now read each partition once, even when `vertices()` joins the same single-pass sequences. When several assignments tie, the selected edges can change.
 - Check a saved bipartite matching with `matching.verify(in:)` when edge descriptors conform to `Equatable`. Only the vertices need to be hashable. The two partitions and outgoing edges suffice, even without a separate vertex list.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

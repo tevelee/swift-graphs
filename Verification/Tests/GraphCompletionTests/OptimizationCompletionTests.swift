@@ -56,6 +56,26 @@ struct OptimizationCompletionTests {
     }
 
     #if FULL_COMPLETIONS
+        @Test func matchingStrategiesFollowTheAvailableVertices() throws {
+            let assignment = ["hopcroftKarp()", "hungarian(maximizing:)", "hungarian(minimizing:)"]
+            for (capabilities, expected) in [
+                ("BipartiteGraph", assignment),
+                ("VertexListGraph", ["blossom()"]),
+                ("BipartiteGraph & VertexListGraph", ["blossom()"] + assignment),
+            ] {
+                for output in ["", "storingPartnersIn: &partners, "] {
+                    let source = """
+                        func test<G: IncidenceGraph & \(capabilities)>(_ graph: G) where G.VertexDescriptor: Hashable {
+                            var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
+                            _ = graph.maximumMatching(\(output)using: .1️⃣)
+                        }
+                        """
+                    let choices = try completions(in: source).filter { $0.module == "Graphs" && $0.isStaticMethod }
+                    #expect(choices.map(\.name).sorted() == expected, "\(capabilities) \(output)")
+                }
+            }
+        }
+
         @Test func spanningEdgesNeedOnlyHashableVertices() throws {
             let vertices = "G.VertexDescriptor: Hashable"
             #expect(try operations("IncidenceGraph", requiring: vertices) == ["spanningTreeEdges(using:)"])

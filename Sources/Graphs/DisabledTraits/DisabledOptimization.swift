@@ -15,7 +15,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }

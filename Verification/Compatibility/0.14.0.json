@@ -273,11 +273,6 @@
         "extension Hungarian.Event : VertexExaminedEvent where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph"
       ],
       [
-        "IncidenceGraph",
-        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        "@_disfavoredOverload func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
-      ],
-      [
         "MatchingAlgorithm",
         "associatedtype Graph : BipartiteGraph, IncidenceGraph, VertexListGraph",
         "associatedtype Graph : BipartiteGraph, IncidenceGraph"
@@ -347,6 +342,62 @@
       "typealias Hungarian.Event.ExaminedVertex has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
       "typealias Hungarian.Graph has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
       "typealias Hungarian.Vertex has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>"
+    ]
+  },
+  {
+    "client": "assignmentObjectives",
+    "traits": [
+      "full"
+    ],
+    "reason": "General matching requires a vertex listing. Declaring its overloads on VertexListGraph keeps Blossom out of strategy completion for bipartite graphs that only provide partitions and outgoing edges.",
+    "migration": "Keep the same calls, method references and constraints. The four general matching methods now belong to the VertexListGraph extension with an IncidenceGraph constraint.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "@_disfavoredOverload func maximumMatching() -> GeneralMatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>, using algorithm: some GeneralMatchingAlgorithm<Self>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumMatching(using algorithm: some GeneralMatchingAlgorithm<Self>) -> GeneralMatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "@_disfavoredOverload func maximumMatching() -> GeneralMatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "@_disfavoredOverload func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>, using algorithm: some GeneralMatchingAlgorithm<Self>) -> Int where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func maximumMatching(using algorithm: some GeneralMatchingAlgorithm<Self>) -> GeneralMatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.maximumMatching() has been removed",
+      "func IncidenceGraph.maximumMatching(storingPartnersIn:) has been removed",
+      "func IncidenceGraph.maximumMatching(storingPartnersIn:using:) has been removed",
+      "func IncidenceGraph.maximumMatching(using:) has been removed"
     ]
   }
 ]

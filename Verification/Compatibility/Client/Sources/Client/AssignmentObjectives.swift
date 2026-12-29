@@ -20,6 +20,17 @@
         precondition(preferred.partner(of: "Ada") == "PM" && preferred.partner(of: "Ben") == "AM")
         precondition(examined > 0)
 
+        func pair<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+            typealias Partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>
+            let solve: () -> GeneralMatchingResult<G.VertexDescriptor, G.EdgeDescriptor> = graph.maximumMatching
+            let write: (inout Partners) -> Int = graph.maximumMatching(storingPartnersIn:)
+            var partners = Partners(defaultValue: nil)
+            precondition(solve().matchingSize == 2 && write(&partners) == 2)
+            precondition(graph.maximumMatching(using: .blossom()).matchingSize == 2)
+            precondition(graph.maximumMatching(storingPartnersIn: &partners, using: .blossom()) == 2)
+        }
+        pair(offers)
+
         func assign<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(_ graph: G) {
             var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
             let count = graph.maximumMatching(storingPartnersIn: &partners)
