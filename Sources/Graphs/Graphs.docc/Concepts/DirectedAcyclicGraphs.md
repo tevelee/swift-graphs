@@ -103,6 +103,11 @@ vertex and its greatest distance is 3, to B. C cannot reach A, so the
 diameter is infinite. The queries share the order and compute their own
 distances. The rows use Connectivity. The metrics also require Analysis.
 
+To see which edges contribute to each search, pass
+`.dag().observing(.edgeExamined) { edge in print(edge) }` to
+`distanceRows(using:)`. The observer runs as you request rows.
+An edge can be examined again for a different source.
+
 ## Use vertex numbers as the order
 
 In a ``LadderGraph``, ``HypercubeGraph`` or ``CompleteBipartiteGraph``, every
