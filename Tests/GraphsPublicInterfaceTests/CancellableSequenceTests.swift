@@ -73,6 +73,24 @@ struct CancellableSequenceTests {
         #expect(!input.trace.contains("source"))
     }
 
+    @Test(arguments: 0 ... 2)
+    func verifyingStopsAtTheFirstOverlap(index: Int) throws {
+        let saved = try #require(MatchingResult(matchingEdges: [0, 3], in: Input()))
+        let input = Input()
+        input.rightVertices.insert(0, at: index)
+        #expect(throws: VerificationError.invalidPartition) { try saved.verify(in: input) }
+        #expect(input.trace.filter { $0 == "right.next" }.count == index + 1)
+        #expect(!input.trace.contains("vertices"))
+    }
+
+    @Test func aChangedPartitionCanStillBeDisjoint() throws {
+        let saved = try #require(MatchingResult(matchingEdges: [0, 3], in: Input()))
+        let edited = Input()
+        edited.rightVertices = [2, 4]
+        edited.allVertices = [0, 1, 2, 4]
+        #expect(throws: VerificationError.invalidMatching) { try saved.verify(in: edited) }
+    }
+
     @Test func aRepeatedPartitionMemberCannotBeRestored() {
         let input = Input()
         input.rightVertices.append(2)

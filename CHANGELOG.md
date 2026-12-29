@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When a vertex appears on both sides, `matching.verify(in:)` now stops at the overlap and throws `VerificationError.invalidPartition` instead of `invalidMatching`.
 - `MatchingResult(matchingEdges:in:)` stops reading the right partition as soon as a vertex also appears on the left. The initializer still returns `nil` for overlapping partitions.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
