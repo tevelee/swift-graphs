@@ -257,6 +257,39 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func binaryStorageKeepsChildPositions() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                var tree = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
+                let root = tree.addVertex()
+                let child = tree.addVertex()
+                tree.setRightNeighbor(of: root, to: child)
+                _ = tree.leftNeighbor(of: root)
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    var tree = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
+                                                                   ˄
+                                                                   ╰─ error: 'BinaryEdgeStore' is unavailable: \
+                Enable the "SpecializedStorage" trait of swift-graphs in Package.swift.
+                    let root = tree.addVertex()
+                    let child = tree.addVertex()
+                    tree.setRightNeighbor(of: root, to: child)
+                    _ = tree.leftNeighbor(of: root)
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func pathEnumeration() async {
         await assertCompilation {
             """

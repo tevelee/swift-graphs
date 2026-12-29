@@ -43,41 +43,57 @@
 #endif
 
 #if GRAPHS_USES_TRAITS && !GRAPHS_SPECIALIZED_STORAGE
+    @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
     extension AdjacencyList {
-        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
-        public typealias CSR = AdjacencyListWithEdges<OrderedEdgeStorage<VertexDescriptor>>
-
-        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
-        public typealias COO = AdjacencyListWithEdges<OrderedEdgeStorage<VertexDescriptor>>
-
-        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
-        public typealias Binary = AdjacencyListWithEdges<OrderedEdgeStorage<VertexDescriptor>>
+        public typealias CSR = AdjacencyListWithEdges<CSREdgeStorage<VertexDescriptor>>
+        public typealias COO = AdjacencyListWithEdges<COOEdgeStorage<VertexDescriptor>>
+        public typealias Binary = AdjacencyListWithEdges<BinaryEdgeStore<VertexDescriptor>>
     }
 
+    @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
     extension EdgeStorage {
-        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
         @_alwaysEmitIntoClient
-        public static func csr<V>() -> Self where Self == OrderedEdgeStorage<V> { disabledTrait() }
-
-        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        public static func csr<V>() -> Self where Self == CSREdgeStorage<V> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func coo<V>() -> Self where Self == OrderedEdgeStorage<V> { disabledTrait() }
-
-        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        public static func coo<V>() -> Self where Self == COOEdgeStorage<V> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func binary<V>() -> Self where Self == OrderedEdgeStorage<V> { disabledTrait() }
+        public static func binary<V>() -> Self where Self == BinaryEdgeStore<V> { disabledTrait() }
     }
 
-    /// Compressed sparse row edge storage.
+    // With an expected indexed type, Swift resolves the first call in .csr().indexed() on the wrapper.
     @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
-    public struct CSREdgeStorage<Vertex: Hashable> {
-        public init() {}
+    extension IndexedEdgeStorage {
+        @_alwaysEmitIntoClient
+        public static func csr<V>() -> Base where Base == CSREdgeStorage<V> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func coo<V>() -> Base where Base == COOEdgeStorage<V> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func binary<V>() -> Base where Base == BinaryEdgeStore<V> { disabledTrait() }
     }
 
-    /// Coordinate list edge storage.
+    // The ordered store supplies the same construction and indexing constraints.
     @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
-    public struct COOEdgeStorage<Vertex: Hashable> {
-        public init() {}
+    public typealias CSREdgeStorage<Vertex: Hashable> = OrderedEdgeStorage<Vertex>
+
+    @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+    public typealias COOEdgeStorage<Vertex: Hashable> = OrderedEdgeStorage<Vertex>
+
+    // Keep positional reads and writes type-correct after the construction diagnostic.
+    @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+    public struct BinaryEdgeStore<Vertex: Hashable>: BinaryEdgeStorage, DefaultInitializableEdgeStorage {
+        public typealias Edge = OrderedEdgeStorage<Vertex>.Edge
+        public init() { disabledTrait() }
+        public var edgeCount: Int { disabledTrait() }
+        public func edges() -> [Edge] { disabledTrait() }
+        public func outgoingEdges(of vertex: Vertex) -> [Edge] { disabledTrait() }
+        public func incomingEdges(of vertex: Vertex) -> [Edge] { disabledTrait() }
+        public func outDegree(of vertex: Vertex) -> Int { disabledTrait() }
+        public func inDegree(of vertex: Vertex) -> Int { disabledTrait() }
+        public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? { disabledTrait() }
+        public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> { disabledTrait() }
+        public mutating func remove(edge: Edge) { disabledTrait() }
+        public func leftEdge(of v: Vertex) -> Edge? { disabledTrait() }
+        public func rightEdge(of v: Vertex) -> Edge? { disabledTrait() }
     }
 #endif
 

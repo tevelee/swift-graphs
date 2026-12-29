@@ -127,7 +127,12 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
         '_ = AdjacencyList.randomSmallWorldGraph(vertexCount: 12, averageDegree: 4)'
     expected_diagnostic='is unavailable: Enable the "SpecializedStorage" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
         '_ = AdjacencyList.CSR()' '_ = AdjacencyList.COO()' '_ = AdjacencyList.Binary()' \
-        '_ = AdjacencyList.with(edges: .csr())' '_ = AdjacencyList.with(edges: .coo().indexed())' '_ = AdjacencyList.with(edges: .binary())'
+        '_ = AdjacencyList.with(edges: .csr())' '_ = AdjacencyList.with(edges: .coo().indexed())' '_ = AdjacencyList.with(edges: .binary())' \
+        '_ = CSREdgeStorage<Int>().indexed()' '_ = COOEdgeStorage<Int>().indexed()' \
+        '_ = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())' \
+        '_ = AdjacencyList.CSR.Indexed(edgeStorage: .csr().indexed())' \
+        '_ = AdjacencyList.COO.Indexed(edgeStorage: .coo().indexed())' \
+        '_ = AdjacencyList.Binary.Indexed(edgeStorage: .binary().indexed())'
 else
     check_client 'import Graphs' '_ = AdjacencyList.CSR.Indexed()' \
         '_ = AdjacencyList.CSR.Indexed.Indexed()' '_ = AdjacencyList.Indexed()'
