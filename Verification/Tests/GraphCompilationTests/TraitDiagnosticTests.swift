@@ -398,6 +398,8 @@ struct TraitDiagnosticTests {
                 _ = graph.maximumMatching()
                 var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
                 _ = graph.maximumMatching(storingPartnersIn: &partners)
+                guard let shifts = graph.bipartiteView() else { return }
+                _ = shifts.maximumMatching(storingPartnersIn: &partners)
             }
             """
         } diagnostics: {
@@ -413,6 +415,10 @@ struct TraitDiagnosticTests {
                     _ = graph.maximumMatching(storingPartnersIn: &partners)
                               ˄
                               ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    guard let shifts = graph.bipartiteView() else { return }
+                    _ = shifts.maximumMatching(storingPartnersIn: &partners)
+                               ˄
+                               ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                 }
                 """
             #else

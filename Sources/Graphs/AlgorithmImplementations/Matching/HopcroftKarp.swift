@@ -6,7 +6,7 @@
     /// paths in each iteration, making it more efficient than the basic augmenting path approach.
     ///
     /// - Complexity: O(E * sqrt(V)) where E is the number of edges and V is the number of vertices
-    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph>: Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -105,7 +105,8 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> MatchingResult<Vertex, Edge> {
             var partners = SparsePropertyMap<Vertex, Vertex>()
-            let result = solve(in: graph, partners: &partners, observation: observation)
+            let partitions = MatchingPartitions(graph)
+            let result = solve(in: graph, partitions: partitions, partners: &partners, observation: observation)
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return .empty }
             var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
@@ -113,10 +114,10 @@
             for i in result.edges.indices {
                 guard !cancellation.hasRunOut else { return .empty }
                 guard let edge = result.edges[i] else { continue }
-                let left = result.left[i]
+                let left = partitions.left[i]
                 if let right = partners[left] { pairs.append((left, right, edge)) }
             }
-            return MatchingResult(pairs: pairs, left: result.left, in: graph)
+            return MatchingResult(pairs: pairs, partitions: partitions)
         }
 
         /// Finds the maximum matching using the supplied map for partner lookups.
@@ -126,16 +127,17 @@
             storingPartnersIn partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Int {
-            solve(in: graph, partners: &partners, observation: observation).size
+            solve(in: graph, partitions: MatchingPartitions(graph), partners: &partners, observation: observation).size
         }
 
         @inlinable
         func solve(
             in graph: Graph,
+            partitions: MatchingPartitions<Vertex>,
             partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>?
-        ) -> (size: Int, left: [Vertex], edges: [Edge?]) {
-            var search = Search(graph: graph, partners: &partners)
+        ) -> (size: Int, edges: [Edge?]) {
+            var search = Search(graph: graph, partitions: partitions, partners: &partners)
             var size = 0
             var iteration = 0
             while !search.cancellation.hasRunOut {
@@ -153,7 +155,7 @@
                     if search.augment(from: root, partners: &partners, observation: observation) { size += 1 }
                 }
             }
-            return (search.cancellation.hasRunOut ? 0 : size, search.left, search.matchedEdges)
+            return (search.cancellation.hasRunOut ? 0 : size, search.matchedEdges)
         }
 
         @usableFromInline
@@ -188,15 +190,14 @@
             @usableFromInline var path: [Int] = []
 
             @inlinable
-            init(graph: Graph, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
-                let left = Array(graph.leftPartition())
+            init(graph: Graph, partitions: MatchingPartitions<Vertex>, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
+                let left = partitions.left
                 self.left = left
-                let index = VertexOrdering(orderedVertices: left).vertexPositions
-                self.index = index
+                index = partitions.leftIndex
                 var hasCandidates = false
                 var candidates = Array(repeating: [Candidate](), count: left.count)
                 graph.forEachMatchingCandidate(
-                    leftIndex: index,
+                    in: partitions,
                     visit: { partners[$0] = nil },
                     candidate: { i, right, edge, reversed in
                         hasCandidates = true

@@ -16,7 +16,7 @@
     /// - Precondition: All costs are finite.
     /// - Complexity: O(V × E log V) at worst. A search usually ends after a small part of the graph.
     public struct Hungarian<
-        Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
+        Graph: BipartiteGraph & IncidenceGraph,
         Cost: Numeric & Comparable
     > where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
@@ -91,22 +91,23 @@
         /// - Returns: The matching, whose edges identify the chosen one of several parallel edges.
         @inlinable
         public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
-            let costs = AssignmentCosts(graph: graph, cost: cost, maximizing: maximizing)
+            let partitions = MatchingPartitions(graph)
+            let costs = AssignmentCosts(graph: graph, partitions: partitions, cost: cost, maximizing: maximizing)
             // Machine words are much faster than sums that track overflow.
             if let words = costs.words {
-                return matching(of: AssignmentSearch(costs, amounts: words), in: graph, observation: observation)
+                return matching(of: AssignmentSearch(costs, amounts: words), partitions: partitions, observation: observation)
             }
             if Cost.Magnitude.self is any BinaryInteger.Type {
                 let amounts = costs.amounts.lazy.map { Amount(RelaxationDistance($0.magnitude), negative: $0.negative) }
-                return matching(of: AssignmentSearch(costs, amounts: amounts), in: graph, observation: observation)
+                return matching(of: AssignmentSearch(costs, amounts: amounts), partitions: partitions, observation: observation)
             }
-            return matching(of: AssignmentSearch(costs, amounts: costs.amounts), in: graph, observation: observation)
+            return matching(of: AssignmentSearch(costs, amounts: costs.amounts), partitions: partitions, observation: observation)
         }
 
         @inlinable
         func matching<Sum>(
             of assignment: AssignmentSearch<Graph, Cost, Sum>,
-            in graph: Graph,
+            partitions: MatchingPartitions<Vertex>,
             observation: AlgorithmObservation<Event>?
         ) -> MatchingResult<Vertex, Edge> {
             var search = assignment
@@ -115,7 +116,7 @@
                 search.match(person, observation: observation)
             }
             guard !search.cancellation.hasRunOut else { return .empty }
-            return MatchingResult(pairs: search.pairs, left: search.left, in: graph)
+            return MatchingResult(pairs: search.pairs, partitions: partitions)
         }
     }
 
@@ -159,7 +160,7 @@
 
     /// The edges between the two sides and their costs, each read once from the graph.
     @usableFromInline
-    struct AssignmentCosts<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>
+    struct AssignmentCosts<Graph: BipartiteGraph & IncidenceGraph, Cost: Numeric & Comparable>
     where Graph.VertexDescriptor: Hashable {
         @usableFromInline let left: [Graph.VertexDescriptor]
         @usableFromInline let right: [Graph.VertexDescriptor]
@@ -169,21 +170,22 @@
         @usableFromInline let amounts: [Amount<Cost.Magnitude>]
 
         @inlinable
-        init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
-            left = Array(graph.leftPartition())
-            let leftIndex = VertexOrdering(orderedVertices: left).vertexPositions
+        init(graph: Graph, partitions: MatchingPartitions<Graph.VertexDescriptor>, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
+            left = partitions.left
+            let leftIndex = partitions.leftIndex
             var rightIndex: [Graph.VertexDescriptor: Int] = [:]
             var right: [Graph.VertexDescriptor] = []
             var candidates = Array(repeating: [Int](), count: left.count)
             var edges: [(edge: Graph.EdgeDescriptor, right: Int)] = []
             var amounts: [Amount<Cost.Magnitude>] = []
-            graph.forEachMatchingCandidate(leftIndex: leftIndex) { person, target, edge, _ in
-                guard leftIndex[target] == nil else { return }
+            graph.forEachMatchingCandidate(in: partitions) { person, target, edge, _ in
+                guard leftIndex[target] == nil, !partitions.cancellation.hasRunOut else { return }
                 let position = rightIndex[target] ?? right.count
                 if position == right.count {
                     rightIndex[target] = position
                     right.append(target)
                 }
+                guard !partitions.cancellation.hasRunOut else { return }
                 let value = cost.costToExplore(edge, graph)
                 candidates[person].append(edges.count)
                 edges.append((edge, position))
@@ -217,7 +219,7 @@
     /// The cheapest matching of the left vertices considered so far.
     @usableFromInline
     struct AssignmentSearch<
-        Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
+        Graph: BipartiteGraph & IncidenceGraph,
         Cost: Numeric & Comparable,
         Sum: AdditiveArithmetic & Comparable
     >

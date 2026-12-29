@@ -4,6 +4,12 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Solve a bipartite matching
+
+Keep existing calls to `maximumMatching()` and `maximumMatching(using:)`. With Optimization enabled, both work on `G: BipartiteGraph & IncidenceGraph`. If a helper takes `A: MatchingAlgorithm` and also calls `vertices()` or reads `vertexCount`, add `where A.Graph: VertexListGraph`. For a single pass in partition order, `allVertices()` is available on every bipartite graph.
+
+Hopcroft–Karp and Hungarian now read outgoing edges in left then right partition order. When that differs from the old vertex listing, event order and the chosen edges among equally good matchings can change. If you need a specific preference, supply costs or scores to Hungarian.
+
 ### Check a saved bipartite matching
 
 Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.

@@ -439,6 +439,8 @@ if let assignments = eligibility.bipartiteView() {
 }
 ```
 
+If your graph already conforms to `BipartiteGraph` and `IncidenceGraph`, call `maximumMatching()` directly. Hopcroft–Karp and Hungarian read each partition once, including isolated vertices. You can supply single-pass sequences. Use fresh inputs for a second solve or a separate verification.
+
 The default BFS and `eligibility.bipartiteView(using: .dfs())` start each weak component with its first vertex on the left. A self-loop or odd cycle makes the view initializer return `nil`.
 
 If you know each person’s role, assign sides explicitly. The closure runs once per vertex, including isolated vertices. The view rejects an edge between vertices on the same side, regardless of direction. Rebuild the view after changing topology through a shared reference.

@@ -1,27 +1,53 @@
-extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
-    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-        /// Visit candidates in graph order, keeping the original edge even when it points right to left.
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    // A vertex listing can be a join of the same single-pass partitions.
+    // Keep both sides for candidate rows, partner writes and unmatched vertices.
+    @usableFromInline
+    struct MatchingPartitions<Vertex: Hashable> {
+        @usableFromInline let left: [Vertex]
+        @usableFromInline let right: [Vertex]
+        @usableFromInline let leftIndex: [Vertex: Int]
+        @usableFromInline let cancellation: GraphCancellation
+
+        @inlinable
+        init<G: BipartiteGraph>(_ graph: G) where G.VertexDescriptor == Vertex {
+            let cancellation = GraphCancellation(G.self)
+            self.cancellation = cancellation
+            left = cancellation.collected(graph.leftPartition())
+            leftIndex =
+                cancellation.enabled
+                ? VertexOrdering(orderedVertices: left, cancellation: cancellation).vertexPositions
+                : VertexOrdering(orderedVertices: left).vertexPositions
+            right = cancellation.collected(graph.rightPartition())
+        }
+    }
+
+    extension BipartiteGraph where Self: IncidenceGraph {
+        /// Visit candidates in partition order, keeping the original edge even when it points right to left.
         @inline(__always)
         @inlinable
         func forEachMatchingCandidate(
-            leftIndex: [VertexDescriptor: Int],
+            in partitions: MatchingPartitions<VertexDescriptor>,
             visit: (VertexDescriptor) -> Void = { _ in },
             candidate: (_ left: Int, _ right: VertexDescriptor, _ edge: EdgeDescriptor, _ reversed: Bool) -> Void
         ) {
-            let cancellation = GraphCancellation(Self.self)
+            let cancellation = partitions.cancellation
+            let leftIndex = partitions.leftIndex
+            guard !cancellation.hasRunOut else { return }
             let rows = scannedRows()
-            for vertex in vertices() {
+            for vertex in JoinedSequences(partitions.left, partitions.right) {
                 guard !cancellation.hasRunOut else { return }
                 visit(vertex)
                 guard !cancellation.hasRunOut else { return }
                 let left = leftIndex[vertex]
+                guard !cancellation.hasRunOut else { return }
                 func read(_ edges: some Sequence<EdgeDescriptor>) {
                     for edge in edges {
+                        guard !cancellation.hasRunOut else { return }
                         guard let other = destination(of: edge) else { continue }
                         guard !cancellation.hasRunOut else { return }
                         if let left {
                             candidate(left, other, edge, false)
-                        } else if let otherLeft = leftIndex[other] {
+                        } else if let otherLeft = leftIndex[other], !cancellation.hasRunOut {
                             candidate(otherLeft, vertex, edge, true)
                         }
                     }
@@ -33,8 +59,8 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
                 }
             }
         }
-    #endif
-}
+    }
+#endif
 
 extension BipartiteGraph where Self: IncidenceGraph {
     /// A bipartite list keeps its edges without rows by default. Asking for each row would read all edges once per vertex.

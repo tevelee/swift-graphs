@@ -23,6 +23,17 @@ private struct DirectRoadFlow: MaximumFlowAlgorithm {
     }
 }
 
+/// The only offer pairs the two vertices, even without the Optimization trait.
+private struct SingleOffer: MatchingAlgorithm {
+    typealias Graph = BipartiteGraphView<WeightedGraph<Int, UInt>>
+    typealias Event = Never
+
+    func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Never>?) -> MatchingResult<Int, Graph.EdgeDescriptor> {
+        let offer = graph.outgoingEdges(of: 0).first { _ in true }!
+        return MatchingResult(matchingEdges: [offer], in: graph)!
+    }
+}
+
 /// A strategy has the name of its factory, and the sequence that a search returns adds Visits to it.
 func strategyNames() {
     typealias Roads = WeightedGraph<Int, UInt>
@@ -35,6 +46,12 @@ func strategyNames() {
     func first<Visits: Sequence>(_ visits: Visits, as _: Visits.Type) -> Visits.Element? {
         visits.first { _ in true }
     }
+
+    func unmatched<A: MatchingAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int where A.Graph: VertexListGraph {
+        graph.vertexCount - 2 * strategy.maximumMatching(in: graph).matchingSize
+    }
+    let shifts = Roads { (0, 1, 1) }.bipartiteView()!
+    precondition(unmatched(shifts, using: SingleOffer()) == 0)
 
     let bfs: BreadthFirstSearch<Roads> = .bfs()
     precondition(first(bfs.search(from: 0, in: roads, observation: nil), as: BreadthFirstSearchVisits<Roads>.self)?.currentVertex == 0)

@@ -1,7 +1,7 @@
 /// A protocol for maximum matching algorithms on bipartite graphs.
 public protocol MatchingAlgorithm<Graph>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
-    associatedtype Graph: BipartiteGraph & IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
+    associatedtype Graph: BipartiteGraph & IncidenceGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.
     associatedtype Event
 
@@ -130,24 +130,28 @@ extension MatchingResult {
     @inlinable
     static var empty: Self { .init(pairs: [], left: [], right: []) }
 
-    /// Creates the result of matching the given pairs of left and right vertices.
-    @inlinable
-    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: some Sequence<Vertex>, in graph: Graph)
-    where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
-        let cancellation = GraphCancellation(Graph.self)
-        guard cancellation.enabled else {
-            self.init(pairs: pairs, left: Set(left), right: Set(graph.rightPartition()))
-            return
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        /// Creates the result of matching the given pairs of left and right vertices.
+        @inlinable
+        init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], partitions: MatchingPartitions<Vertex>) {
+            let cancellation = partitions.cancellation
+            let left = partitions.left
+            let right = partitions.right
+            guard cancellation.enabled else {
+                self.init(pairs: pairs, left: Set(left), right: Set(right))
+                return
+            }
+            // Hashing a vertex can cancel even when the partition is already buffered.
+            guard let left = try? Self.distinctVertices(left, cancellation: cancellation),
+                let right = try? Self.distinctVertices(right, cancellation: cancellation)
+            else {
+                self = .empty
+                return
+            }
+            self.init(pairs: pairs, left: left, right: right)
         }
-        // Hashing a vertex can cancel even when the partition is already buffered.
-        guard let left = try? Self.distinctVertices(left, cancellation: cancellation),
-            let right = try? Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
-        else {
-            self = .empty
-            return
-        }
-        self.init(pairs: pairs, left: left, right: right)
-    }
+
+    #endif
 
     @inlinable
     init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
@@ -196,7 +200,7 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+extension BipartiteGraph where Self: IncidenceGraph {
     /// Pairs as many vertices as possible with Hopcroft–Karp or Hungarian assignment.
     ///
     /// Choose `.hopcroftKarp()` when every pair is equally good. To break ties between
@@ -225,7 +229,7 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+    extension BipartiteGraph where Self: IncidenceGraph {
         /// Finds the maximum matching using Hopcroft-Karp algorithm as the default.
         /// This is the most efficient algorithm for maximum matching in bipartite graphs.
         ///

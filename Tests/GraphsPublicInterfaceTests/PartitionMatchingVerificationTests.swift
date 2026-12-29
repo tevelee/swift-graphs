@@ -40,6 +40,29 @@ struct PartitionMatchingVerificationTests {
         return try verify(graph)
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func solveAndVerifyWithoutASeparateVertexList() throws {
+            func assign<G: BipartiteGraph & IncidenceGraph>(_ graph: G) -> MatchingResult<G.VertexDescriptor, G.EdgeDescriptor> {
+                graph.maximumMatching()
+            }
+            let first = Shift(source: 0, destination: 2)
+            let second = Shift(source: 3, destination: 1)
+            let offers = [first, second, Shift(source: 0, destination: 3), Shift(source: 1, destination: 2)]
+            let price = CostDefinition<Jobs, Int> { edge, _ in edge == first || edge == second ? 1 : 5 }
+            let cheapest = Jobs(offers).maximumMatching(using: .hungarian(minimizing: price))
+            #expect(cheapest.matchingEdges == [first, second])
+            #expect(try cover(cheapest, in: Jobs(offers)) == [0, 1])
+            let preferred = Jobs(offers).maximumMatching(using: .hungarian(maximizing: price))
+            #expect(preferred.matchingEdges == Array(offers.suffix(2)))
+            #expect(assign(Jobs(offers)).unmatchedLeftVertices == [4])
+
+            var partners = IndexedPropertyMap(count: 5, repeating: Int?.some(99))
+            let count = Jobs([first, second]).maximumMatching(storingPartnersIn: &partners)
+            #expect(count == 2)
+            #expect((0 ..< 5).map { partners[$0] } == [2, 3, 0, 1, nil])
+        }
+    #endif
+
     @Test func partitionsSupplyIsolatesAndBothDirections() throws {
         let first = Shift(source: 0, destination: 2)
         let second = Shift(source: 3, destination: 1)
