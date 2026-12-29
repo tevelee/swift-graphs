@@ -50,7 +50,6 @@ extension BipartiteGraph {
     ///
     /// The sequence retains the graph. Each traversal requests the partitions it reaches.
     /// Keep the graph stable during iteration. A single-pass partition remains single-pass.
-    @inlinable
     public func allVertices() -> some Sequence<VertexDescriptor> {
         let cancellation = GraphCancellation(Self.self)
         let start = (next: Optional(BipartitePartition.left), current: Optional<PartitionVertices.Iterator>.none)
