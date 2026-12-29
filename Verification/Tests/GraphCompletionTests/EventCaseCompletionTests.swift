@@ -56,5 +56,34 @@ struct EventCaseCompletionTests {
             )
             #expect(try menu(".hopcroftKarp().observing { _ in }") == hopcroftKarp)
         }
+
+        @Test func maximumFlow() throws {
+            func menu(_ strategy: String) throws -> [String] {
+                try selectors(
+                    """
+                    func solve(_ network: WeightedGraph<Int, Int>) {
+                        _ = network.flow(from: 0, to: 1).maximum(
+                            using: \(strategy).observing(.cases().1️⃣) { _ in }
+                        )
+                    }
+                    """
+                )
+            }
+
+            #expect(
+                try menu(".dinic()") == [
+                    "blockingFlowSearchStarted", "edgeBlocked", "edgeExamined", "flowUpdated", "levelAssigned",
+                    "levelGraphBuildStarted", "pathAugmentationStarted",
+                ]
+            )
+            #expect(
+                try menu(".edmondsKarp(capacity: .value)") == [
+                    "edgeExamined", "flowUpdated", "levelAssigned", "pathAugmentationStarted", "pathSearchStarted",
+                ]
+            )
+            let fordFulkerson = try menu(".fordFulkerson()")
+            #expect(fordFulkerson == ["edgeExamined", "flowUpdated", "pathAugmentationStarted", "pathSearchStarted"])
+            #expect(try menu(".fordFulkerson().augmentingPaths(using: .dfs())") == fordFulkerson)
+        }
     #endif
 }

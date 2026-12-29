@@ -321,6 +321,66 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func observedMaximumFlow() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func solve(_ network: WeightedGraph<Int, Int>) {
+                var flows = DictionaryPropertyMap<KeyedEdge<Int>, Int>(defaultValue: 0)
+                _ = network.flow(from: 0, to: 1).maximum(
+                    storingEdgeFlowsIn: &flows,
+                    using: .dinic().observing(.cases().levelAssigned) { _ = $0.level }
+                )
+                _ = network.flow(from: 0, to: 1).maximum(
+                    using: .edmondsKarp(capacity: .value).observing(.edgeExamined) { _ = $0.residualCapacity }
+                )
+                _ = network.flow(from: 0, to: 1).maximum(
+                    using: .fordFulkerson().augmentingPaths(using: .dfs()).observing(.cases().flowUpdated) { _ = $0.flow }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func solve(_ network: WeightedGraph<Int, Int>) {
+                    var flows = DictionaryPropertyMap<KeyedEdge<Int>, Int>(defaultValue: 0)
+                    _ = network.flow(from: 0, to: 1).maximum(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        storingEdgeFlowsIn: &flows,
+                        using: .dinic().observing(.cases().levelAssigned) { _ = $0.level }
+                                ˄
+                                ╰─ error: 'dinic()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                    _ = network.flow(from: 0, to: 1).maximum(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .edmondsKarp(capacity: .value).observing(.edgeExamined) { _ = $0.residualCapacity }
+                                ˄
+                                ╰─ error: 'edmondsKarp(capacity:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                    _ = network.flow(from: 0, to: 1).maximum(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .fordFulkerson().augmentingPaths(using: .dfs()).observing(.cases().flowUpdated) { _ = $0.flow }
+                                ˄
+                                ╰─ error: 'fordFulkerson()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func flowMapAndMatchingObjective() async {
         await assertCompilation {
             """
