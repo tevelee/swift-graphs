@@ -129,17 +129,19 @@ extension FilteredOperationCountTests {
         #expect(graph.rows.isEmpty && graph.incomingRows.isEmpty)
     }
 
-    @Test(arguments: [false, true])
-    func chainedFiltersReuseTheFarEndpoint(incoming: Bool) {
+    enum CancellationScope: CaseIterable {
+        case plain, beforeFilters, afterFilters, betweenFilters
+    }
+
+    @Test(arguments: [false, true], CancellationScope.allCases)
+    func chainedFiltersReuseTheFarEndpoint(incoming: Bool, scope: CancellationScope) throws {
         let arcs = [2, 1, 1, 3, 0].map { incoming ? ($0, 0) : (0, $0) }
         let graph = CountedGraph(vertices: 4, arcs: arcs)
         var tested: [Int] = []
-        let view = graph.filterVertices { _ in true }
-            .filterEdges {
-                tested.append($0)
-                return $0 != 0
-            }
-            .filterVertices { $0 != 3 }
+        func include(_ edge: Int) -> Bool {
+            tested.append(edge)
+            return edge != 0
+        }
 
         func check(_ neighbors: some Sequence<Int>) {
             var iterator = neighbors.makeIterator()
@@ -154,10 +156,27 @@ extension FilteredOperationCountTests {
             #expect(graph.sources == tested && graph.destinations == tested)
         }
 
-        if incoming {
-            check(view.predecessors(of: 0))
-        } else {
-            check(view.successors(of: 0))
+        func read<G: BidirectionalGraph>(_ view: G) where G.VertexDescriptor == Int {
+            if incoming {
+                check(view.predecessors(of: 0))
+            } else {
+                check(view.successors(of: 0))
+            }
+        }
+
+        switch scope {
+            case .plain:
+                read(graph.filterVertices { _ in true }.filterEdges(where: include).filterVertices { $0 != 3 })
+            case .beforeFilters:
+                try graph.withTaskCancellation { checked in
+                    read(checked.filterVertices { _ in true }.filterEdges(where: include).filterVertices { $0 != 3 })
+                }
+            case .afterFilters:
+                let view = graph.filterVertices { _ in true }.filterEdges(where: include).filterVertices { $0 != 3 }
+                try view.withTaskCancellation { read($0) }
+            case .betweenFilters:
+                let view = graph.filterVertices { _ in true }.filterEdges(where: include)
+                try view.withTaskCancellation { read($0.filterVertices { $0 != 3 }) }
         }
     }
 
