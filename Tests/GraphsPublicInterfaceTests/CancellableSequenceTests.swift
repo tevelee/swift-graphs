@@ -93,6 +93,17 @@ struct CancellableSequenceTests {
         #expect(visited == [0, 0])
     }
 
+    // The first edge uses 0 and 2. Either endpoint is unavailable as a later
+    // source, and 4 is outside both partitions.
+    @Test(arguments: [0, 2, 4])
+    func invalidSourceSkipsItsDestination(_ source: Int) {
+        let input = Input()
+        let edges = AnyIterator([0, source, 3].makeIterator())
+        #expect(MatchingResult(matchingEdges: edges, in: input) == nil)
+        #expect(input.trace.filter { $0 == "source" || $0 == "destination" } == ["source", "destination", "source"])
+        #expect(edges.next() == 3)
+    }
+
     @Test func cancellationWhileReadingSelectedEdges() async {
         for stop in 1 ... 3 {
             await Task {

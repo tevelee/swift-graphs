@@ -52,6 +52,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
     /// Reads the selected edges once in order, stopping at the first invalid pair.
+    /// A missing, unlisted or already matched source stops the read before the destination.
     /// The edges may point in either direction. Each vertex must occur exactly once across
     /// the two partitions. Returns nil for repeated vertices, unresolved endpoints, edges
     /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
@@ -70,16 +71,17 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
         var used = Set<Vertex>()
         for edge in cancellation.elements(matchingEdges) {
             guard let source = graph.source(of: edge),
-                !cancellation.hasRunOut, let destination = graph.destination(of: edge),
-                !cancellation.hasRunOut, used.insert(source).inserted, used.insert(destination).inserted
+                cancellation.checkedRead(used.insert(source).inserted) == true,
+                let onLeft = cancellation.checkedRead(left.contains(source)),
+                onLeft || cancellation.checkedRead(right.contains(source)) == true
             else { return nil }
-            if left.contains(source), right.contains(destination) {
-                pairs.append((source, destination, edge))
-            } else if left.contains(destination), right.contains(source) {
-                pairs.append((destination, source, edge))
-            } else {
-                return nil
-            }
+
+            guard let destination = graph.destination(of: edge),
+                cancellation.checkedRead((onLeft ? right : left).contains(destination)) == true,
+                cancellation.checkedRead(used.insert(destination).inserted) == true
+            else { return nil }
+            let (a, b) = onLeft ? (source, destination) : (destination, source)
+            pairs.append((a, b, edge))
         }
         guard !cancellation.hasRunOut else { return nil }
         self.init(pairs: pairs, left: left, right: right)
