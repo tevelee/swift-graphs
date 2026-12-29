@@ -24,31 +24,41 @@
         /// Counts may themselves enumerate client sequences. Reuse the vertex
         /// listing and check the size of the actual edge collection when possible.
         @usableFromInline
-        struct Input<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+        struct Input<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
             @usableFromInline let graph: Graph
             @usableFromInline let index: DescriptorIndex<Graph.VertexDescriptor>?
             @usableFromInline let count: Int
 
             @inlinable
-            init(_ graph: Graph) {
+            init(_ graph: Graph, requiringIndex: Bool = false) {
                 self.graph = graph
                 // Families with independent counts can rule out a violation without enumerating vertices.
-                let index = Graph.self is any IndependentListCounts.Type ? nil : graph.vertexIndex()
+                let index = !requiringIndex && Graph.self is any IndependentListCounts.Type ? nil : graph.vertexIndex()
                 self.index = index
                 count = index?.descriptors.count ?? graph.vertexCount
             }
 
             @inlinable
-            func projection(minimumEdges: Int, stoppingAbove limit: Int) -> IndexedGraph<Graph.VertexDescriptor>? {
+            func projection(minimumEdges: Int, stoppingAbove limit: Int) -> IndexedGraph<Graph.VertexDescriptor>? where Graph: EdgeListGraph {
                 guard !graph.hasRunOut else { return nil }
                 if let index {
                     let edges = graph.edges()
-                    if let collection = edges as? any RandomAccessCollection, collection.count < minimumEdges { return nil }
+                    if minimumEdges > 0, let collection = edges as? any RandomAccessCollection, collection.count < minimumEdges { return nil }
                     return indexed(graph, index: index, edges: edges, stoppingAbove: limit)
                 }
                 guard graph.edgeCount >= minimumEdges else { return nil }
                 return indexed(graph, index: graph.vertexIndex(), edges: graph.edges(), stoppingAbove: limit)
             }
+        }
+
+        /// Append each unordered pair once, in encounter order, whichever endpoint comes first.
+        @inlinable
+        static func connect(_ a: Int, _ b: Int, adjacency: inout [[Int]], seen: inout Set<Int>) {
+            guard a != b else { return }
+            let key = min(a, b) * adjacency.count + max(a, b)
+            guard seen.insert(key).inserted else { return }
+            adjacency[a].append(b)
+            adjacency[b].append(a)
         }
 
         /// Builds simple adjacency, optionally stopping when enough distinct edges prove a density violation.
@@ -75,13 +85,10 @@
                     let destination = graph.destination(of: edge),
                     !cancellation.hasRunOut,
                     let a = index[source],
-                    let b = index[destination],
-                    a != b
+                    !cancellation.hasRunOut,
+                    let b = index[destination]
                 else { continue }
-                let key = a < b ? a * n + b : b * n + a
-                guard seen.insert(key).inserted else { continue }
-                adjacency[a].append(b)
-                adjacency[b].append(a)
+                connect(a, b, adjacency: &adjacency, seen: &seen)
                 if seen.count > edgeLimit { break }
             }
 
@@ -90,15 +97,31 @@
         }
 
         @inlinable
-        static func indexed<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        static func indexed<Graph: IncidenceGraph & VertexListGraph>(
             _ graph: Graph,
             stopAtDensityViolation: Bool = false
         ) -> IndexedGraph<Graph.VertexDescriptor>? where Graph.VertexDescriptor: Hashable {
-            let index = graph.vertexIndex()
-            guard !graph.hasRunOut else { return nil }
-            let count = index.descriptors.count
-            let limit = stopAtDensityViolation && count >= 3 ? maximumEdges(for: count) : Int.max
-            return indexed(graph, index: index, edges: graph.edges(), stoppingAbove: limit)
+            let input = Input(graph, requiringIndex: true)
+            guard !graph.hasRunOut, let index = input.index else { return nil }
+            let limit = stopAtDensityViolation && input.count >= 3 ? maximumEdges(for: input.count) : Int.max
+            // A supplied edge list determines the rotation and certificate order.
+            if let listed = input as? any PlanarEdgeListing {
+                return listed.projection(minimumEdges: 0, stoppingAbove: limit) as? IndexedGraph<Graph.VertexDescriptor>
+            }
+
+            let cancellation = GraphCancellation(Graph.self)
+            var adjacency = Array(repeating: [Int](), count: input.count)
+            var seen = Set<Int>()
+            rows: for (a, vertex) in index.descriptors.enumerated() {
+                guard !cancellation.hasRunOut else { return nil }
+                for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
+                    guard let end = graph.destination(of: edge), !cancellation.hasRunOut, let b = index[end] else { continue }
+                    connect(a, b, adjacency: &adjacency, seen: &seen)
+                    if seen.count > limit { break rows }
+                }
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            return IndexedGraph(vertices: index.descriptors.elements, adjacency: adjacency, edgeCount: seen.count)
         }
 
         /// The edge count refers to the underlying simple graph.
@@ -184,6 +207,15 @@
             LeftRightPlanarity(n: adjacency.count, adj: adjacency).isPlanar()
         }
     }
+
+    // A generic drawing can still use the graph's edge list without casting individual edges.
+    @usableFromInline
+    protocol PlanarEdgeListing {
+        associatedtype Projection
+        func projection(minimumEdges: Int, stoppingAbove limit: Int) -> Projection?
+    }
+
+    extension PlanarityCore.Input: PlanarEdgeListing where Graph: EdgeListGraph {}
 
     // Recover a vertex listing even when a generic caller requires only edges.
     // The conditional conformance keeps the descriptors and listings strongly typed.

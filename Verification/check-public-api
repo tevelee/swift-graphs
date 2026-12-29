@@ -458,6 +458,15 @@ func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable {
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarEmbedding() }' \
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarDrawing() }' \
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.satisfiesPlanarEdgeBound() }'
+    expected_diagnostic="isPlanar() requires EdgeListGraph. With VertexListGraph, use 'planarEmbedding().isPlanar'" check_client '
+import Graphs
+typealias Rows = IncidenceGraph & VertexListGraph
+' '
+func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable {
+    _ = g.planarEmbedding().isPlanar
+    _ = g.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))
+}
+' 'func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isPlanar() }'
 fi
 
 # A graph that lists only outgoing edges needs an index before it can be followed backward. The diagnostic names it.

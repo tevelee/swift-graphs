@@ -486,7 +486,8 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
 | Handle negative costs with Bellman–Ford | `VertexListGraph` | Pathfinding |
 | Decide planarity with `isPlanar()`, `.leftRight()` or `.eulerFormula()` | `EdgeListGraph` | Planarity |
-| Check the planar edge bound, find an embedding or draw the graph | `VertexListGraph` and `EdgeListGraph` | Planarity |
+| Check the planar edge bound | `VertexListGraph` and `EdgeListGraph` | Planarity |
+| Find a planar embedding, a nonplanarity certificate or a straight-line drawing | `VertexListGraph` | Planarity |
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 

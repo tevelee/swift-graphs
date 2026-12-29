@@ -14,7 +14,15 @@ func planarGraphs() {
     precondition(square.isPlanar(using: FewEdges()))
     let rotation = PlanarEmbedding(rotationSystem: [0: [1, 3], 1: [2, 0], 2: [3, 1], 3: [0, 2]])
     precondition(rotation.isValid && rotation.faceCount == 2)
-    #if !CORE
+    func count<A: PlanarEmbeddingAlgorithm>(_: A.Type, in graph: A.Graph) -> Int where A.Graph: EdgeListGraph {
+        graph.edgeCount
+    }
+    #if CORE
+        precondition(count(DisabledAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Never>.self, in: square) == 4)
+    #else
+        precondition(count(LeftRightPlanarEmbedding<InlineGraph<Int, SimpleEdge<Int>>>.self, in: square) == 4)
+        let drawing = square.planarDrawing(using: .straightLine().embedding(using: .leftRight()))
+        precondition(drawing?.positions.count == 4)
         precondition(square.isPlanar() && square.satisfiesPlanarEdgeBound())
         precondition(square.isPlanar(using: .leftRight()) && square.isPlanar(using: .eulerFormula()))
         precondition(square.planarEmbedding(using: .leftRight()).embedding?.faceCount == 2)
