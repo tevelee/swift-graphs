@@ -372,6 +372,8 @@ let trips = routes.allShortestPaths(from: depot, to: school)
 let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 ```
 
+If you already have a configured breadth-first search, call `search.shortestPathCount(from: depot, to: school, in: routes)` for one destination. For several destinations, run `search.recordingAllPredecessors().shortestPaths(from: depot, in: routes)` once and use `pathCount(to:in:)` on the saved result.
+
 BFS combines all routes that reach a vertex at the same depth. If the count at the destination exceeds the requested integer range, the result is `nil`. Overflow on a branch that contributes no shortest path to the destination has no effect.
 
 Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBreadthFirstSearch``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
