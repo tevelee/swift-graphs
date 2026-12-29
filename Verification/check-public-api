@@ -123,6 +123,8 @@ func all<A: ShortestPathAlgorithm<Ordered> & LongestPathAlgorithm<Ordered> & Sho
 '
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Generation" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
+        'func sample<G: RandomGraphConstructible>() -> G where G.VertexDescriptor: Hashable { G.randomScaleFreeGraph(vertexCount: 6) }' \
+        '_ = AdjacencyList.randomGraph(vertexCount: 4, using: .barabasiAlbert(edgesPerVertex: 2).observing { if case .degreeUpdated = $0 {} })' \
         '_ = AdjacencyList.randomGraph(vertexCount: 4)' \
         '_ = AdjacencyList.randomSmallWorldGraph(vertexCount: 12, averageDegree: 4)'
     expected_diagnostic='is unavailable: Enable the "SpecializedStorage" trait' check_client 'import Graphs' '_ = AdjacencyList()' \

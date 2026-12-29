@@ -14,6 +14,7 @@
             append(.erdosRenyi(edgeProbability: 1), to: &graph)
             append(.independentEdges { _, _ in 1 }, to: &graph)
             append(.wattsStrogatz(averageDegree: 2, rewiringProbability: 0), to: &graph)
+            append(.barabasiAlbert(edgesPerVertex: 1), to: &graph)
         }
 
         var roads = AdjacencyList().withEdgeProperty(for: Toll.self) { _, _ in 5 }
@@ -22,10 +23,6 @@
         let added = roads.addEdge(from: start, to: end)
         let original = try #require(added)
         appendModels(to: &roads)
-        #expect(roads.vertexCount == 14)
-        #expect(roads.edgeCount == 17)
-
-        append(.barabasiAlbert(edgesPerVertex: 1), to: &roads)
         #expect(roads.vertexCount == 18)
         #expect(roads.edgeCount == 20)
         #expect(roads.edge(from: start, to: end) == original)

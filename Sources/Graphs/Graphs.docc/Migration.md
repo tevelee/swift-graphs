@@ -4,6 +4,12 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Generate a scale-free graph with a mutable builder
+
+Keep existing calls to `.barabasiAlbert(edgesPerVertex:)` and `randomScaleFreeGraph(vertexCount:edgesPerVertex:)`. A generic helper taking `BarabasiAlbert<G>` now needs an explicit `G: BidirectionalGraph` constraint if the helper itself reads incoming edges or total degrees.
+
+Preferential attachment and its degree events count only successful edge insertions by the current call. If your graph adds extra edges implicitly or an observer changes the graph, these extra changes no longer affect the attachment weights or reported degrees.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

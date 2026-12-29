@@ -11,7 +11,9 @@
     @available(*, unavailable, message: "Enable the \"Generation\" trait of swift-graphs in Package.swift.")
     extension RandomGraphAlgorithm {
         @_alwaysEmitIntoClient
-        public static func barabasiAlbert<Graph>(edgesPerVertex: Int) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func barabasiAlbert<Graph: MutableGraph>(
+            edgesPerVertex: Int
+        ) -> Self where Self == BarabasiAlbert<Graph>, Graph.VertexDescriptor: Hashable { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func erdosRenyi<Graph>(edgeProbability: Double) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
@@ -30,7 +32,7 @@
         @_alwaysEmitIntoClient
         public static func randomGraph(vertexCount: Int, edgeProbability: Double = 0.5) -> Self { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func randomScaleFreeGraph(vertexCount: Int, edgesPerVertex: Int = 2) -> Self where Self: BidirectionalGraph { disabledTrait() }
+        public static func randomScaleFreeGraph(vertexCount: Int, edgesPerVertex: Int = 2) -> Self { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func randomSmallWorldGraph(
             vertexCount: Int,

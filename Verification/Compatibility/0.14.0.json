@@ -105,5 +105,66 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "scaleFreeGraphs",
+    "traits": [
+      "full"
+    ],
+    "reason": "BarabasiAlbert can count the edges it inserts without asking the graph for incoming edges.",
+    "migration": "Declare G: BidirectionalGraph in helpers that also read degrees. Only edges inserted by this call affect weights and degree events.",
+    "edits": [
+      [
+        "BarabasiAlbert",
+        "extension BarabasiAlbert : AlgorithmObserving where Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable",
+        "extension BarabasiAlbert : AlgorithmObserving"
+      ],
+      [
+        "BarabasiAlbert",
+        "extension BarabasiAlbert : RandomGraphAlgorithm where Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable",
+        "extension BarabasiAlbert : RandomGraphAlgorithm"
+      ],
+      [
+        "BarabasiAlbert.Event",
+        "extension BarabasiAlbert.Event : Swift.Sendable where Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension BarabasiAlbert.Event : Swift.Sendable where Graph : MutableGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "BarabasiAlbert.Event",
+        "extension BarabasiAlbert.Event : Swift.SendableMetatype where Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension BarabasiAlbert.Event : Swift.SendableMetatype where Graph : MutableGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Graphs",
+        "struct BarabasiAlbert<Graph> where Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable",
+        "struct BarabasiAlbert<Graph> where Graph : MutableGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "RandomGraphAlgorithm",
+        "static func barabasiAlbert<Graph>(edgesPerVertex: Int) -> Self where Self == BarabasiAlbert<Graph>, Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable",
+        "static func barabasiAlbert<Graph>(edgesPerVertex: Int) -> Self where Self == BarabasiAlbert<Graph>, Graph : MutableGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "RandomGraphConstructible",
+        "static func randomScaleFreeGraph(vertexCount: Int, edgesPerVertex: Int = 2) -> Self where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        "static func randomScaleFreeGraph(vertexCount: Int, edgesPerVertex: Int = 2) -> Self where Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor BarabasiAlbert.EventCases.degreeUpdated.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BarabasiAlbert.EventCases.edgeAdded.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BarabasiAlbert.EventCases.targetSelected.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor BarabasiAlbert.EventCases.vertexAdded.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor BarabasiAlbert.init(edgesPerVertex:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum BarabasiAlbert.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum BarabasiAlbert.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func BarabasiAlbert.appendRandomGraph(into:vertexCount:using:observation:) has generic signature change from <Graph, RNG where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, RNG : Swift.RandomNumberGenerator, Graph.VertexDescriptor : Swift.Hashable> to <Graph, RNG where Graph : Graphs.MutableGraph, RNG : Swift.RandomNumberGenerator, Graph.VertexDescriptor : Swift.Hashable>",
+      "func RandomGraphAlgorithm.barabasiAlbert(edgesPerVertex:) has generic signature change from <Self, Graph where Self == Graphs.BarabasiAlbert<Graph>, Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.BarabasiAlbert<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func RandomGraphConstructible.randomScaleFreeGraph(vertexCount:edgesPerVertex:) has generic signature change from <Self where Self : Graphs.BidirectionalGraph, Self : Graphs.RandomGraphConstructible, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.RandomGraphConstructible, Self.VertexDescriptor : Swift.Hashable>",
+      "struct BarabasiAlbert has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BarabasiAlbert.Event.Cases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BarabasiAlbert.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias BarabasiAlbert.Vertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
   }
 ]

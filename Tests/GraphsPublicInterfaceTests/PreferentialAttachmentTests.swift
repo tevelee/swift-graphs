@@ -43,12 +43,12 @@
             func remove(edge: Int) { Issue.record("Unexpected edge removal") }
         }
 
-        @Test func degreeReadsScaleWithAttachmentAttempts() {
+        @Test func attachmentUsesNoDegreeQueries() {
             var graph = Network()
             var rng = Stream(state: 17)
             BarabasiAlbert<Network>(edgesPerVertex: 4).appendRandomGraph(into: &graph, vertexCount: 128, using: &rng)
             #expect(graph.pairs.count == 503)
-            #expect(graph.reads <= 128 + 2 * 502)
+            #expect(graph.reads == 0)
         }
 
         enum Event: Equatable {
@@ -99,6 +99,7 @@
                     }
                 )
                 strategy.appendRandomGraph(into: &plain, vertexCount: 12, using: &plainRNG)
+                #expect(graph.reads == 0 && plain.reads == 0)
                 #expect(actual == events, "seed \(seed)")
                 #expect(graph.pairs == expected.pairs && plain.pairs == expected.pairs, "seed \(seed)")
                 #expect(rng.state == expectedRNG.state && plainRNG.state == expectedRNG.state, "seed \(seed)")
