@@ -98,6 +98,54 @@
             checkRoads(roads, input: stops.input, index: \Stop.id)
         }
 
+        private enum Toll: EdgeProperty { static let defaultValue = 0 }
+        private enum Zone: VertexProperty { static let defaultValue = 0 }
+
+        @Test func computedPropertiesPreserveOneWayRoadsWithoutHashing() {
+            let stops = Stops()
+            let roads = stops.undirected().filterEdges { !$0.flipped }
+            let priced = roads.withEdgeProperty(for: Toll.self) { _, _ in
+                Issue.record("Labeling does not need tolls")
+                return 0
+            }
+            let zoned = priced.reversed().withVertexProperty(for: Zone.self) { _, _ in
+                Issue.record("Labeling does not need zones")
+                return 0
+            }
+            checkRoads(zoned, input: stops.input, index: \Stop.id)
+        }
+
+        @Test func orderingBeforeOrAfterAOneWayFilterKeepsTheSameNeighbors() {
+            let first = Stops()
+            let sorted = first.undirected().orderingOutgoingEdges { $0.base < $1.base }
+            checkRoads(sorted.filterEdges { !$0.flipped }, input: first.input, index: \Stop.id)
+
+            let second = Stops()
+            let directed = second.undirected().filterEdges { !$0.flipped }
+            let roads = directed.orderingOutgoingEdges { a, b in
+                #expect(!a.flipped && !b.flipped)
+                return a.base < b.base
+            }
+            checkRoads(roads, input: second.input, index: \Stop.id)
+        }
+
+        @Test(arguments: [false, true])
+        func separateFiltersMustKeepTheSameIncidence(keepForward: Bool) {
+            let stops = Stops()
+            let roads = stops.undirected().filterEdges { !$0.flipped }
+                .withEdgeProperty(for: Toll.self) { _, _ in 1 }
+                .filterEdges { edge in
+                    #expect(!edge.flipped)
+                    return keepForward
+                }
+            var labels = IndexedPropertyMap(count: 4, repeating: Int?.none, index: \Stop.id)
+            let count = roads.components.weak(storingLabelsIn: &labels)
+            #expect(count == (keepForward ? 2 : 4))
+            #expect(labels.values == (keepForward ? [1, 1, 1, 0] : [1, 3, 2, 0]))
+            #expect(stops.input.forward.sorted() == [0, 1, 2, 3])
+            #expect(stops.input.backward.sorted() == [0, 1, 2, 3])
+        }
+
         @Test func cancellingTheFilterSkipsTheOppositeIncidence() async {
             await Task {
                 let input = Input()
