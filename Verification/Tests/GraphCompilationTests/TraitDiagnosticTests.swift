@@ -337,6 +337,70 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func observedMatching() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func match(_ offers: InlineGraph<Int, SimpleEdge<Int>>) {
+                _ = offers.maximumMatching(
+                    using: .blossom().observing(.cases().matchingAugmented) { _ in }
+                )
+            }
+            func assign<G: BipartiteGraph & IncidenceGraph>(_ jobs: G) {
+                var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
+                _ = jobs.maximumMatching(
+                    storingPartnersIn: &partners,
+                    using: .hopcroftKarp().observing(.cases().matchingUpdated) { _ = $0.source }
+                )
+                _ = jobs.maximumMatching(
+                    using: .hungarian(maximizing: .uniform(1)).observing(.cases().alternatingPathFound) { _ in }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func match(_ offers: InlineGraph<Int, SimpleEdge<Int>>) {
+                    _ = offers.maximumMatching(
+                               ˄
+                               ╰─ error: 'maximumMatching(using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .blossom().observing(.cases().matchingAugmented) { _ in }
+                                ˄
+                                ╰─ error: 'blossom()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                func assign<G: BipartiteGraph & IncidenceGraph>(_ jobs: G) {
+                    var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
+                    _ = jobs.maximumMatching(
+                             ˄
+                             ╰─ error: 'maximumMatching(storingPartnersIn:using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        storingPartnersIn: &partners,
+                        using: .hopcroftKarp().observing(.cases().matchingUpdated) { _ = $0.source }
+                                ˄
+                                ╰─ error: 'hopcroftKarp()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                    _ = jobs.maximumMatching(
+                             ˄
+                             ╰─ error: 'maximumMatching(using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .hungarian(maximizing: .uniform(1)).observing(.cases().alternatingPathFound) { _ in }
+                                ˄
+                                ╰─ error: 'hungarian(maximizing:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func analysis() async {
         await assertCompilation {
             """

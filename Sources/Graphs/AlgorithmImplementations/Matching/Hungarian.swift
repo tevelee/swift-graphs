@@ -19,11 +19,6 @@
         Graph: BipartiteGraph & IncidenceGraph,
         Cost: Numeric & Comparable
     > where Graph.VertexDescriptor: Hashable {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
-
         /// An event emitted synchronously while the algorithm advances.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
@@ -40,25 +35,6 @@
             ///
             /// An odd number of edges adds a pair. An even number gives the partner of one left vertex to another.
             case alternatingPathFound([Edge])
-        }
-
-        /// Typed selectors for events of the Hungarian algorithm.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .vertexExamined
-            }
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
-            }
-            /// Selects exchanged alternating paths.
-            public static var alternatingPathFound: AlgorithmEventCase<Event, [Edge]> {
-                .init {
-                    guard case .alternatingPathFound(let value) = $0 else { return nil }
-                    return value
-                }
-            }
         }
 
         /// The cost of matching the endpoints of an edge.
@@ -79,8 +55,6 @@
             self.maximizing = maximizing
         }
     }
-
-    extension Hungarian.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
     extension Hungarian: MatchingAlgorithm {
         /// Finds a maximum matching with the least total cost or greatest total value.
@@ -463,3 +437,37 @@
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Hungarian {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
+
+    /// Typed selectors for events of the Hungarian algorithm.
+    public enum EventCases {
+        /// Selects examined vertices.
+        public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+            .vertexExamined
+        }
+        /// Selects examined edges.
+        public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+            .edgeExamined
+        }
+        /// Selects exchanged alternating paths.
+        public static var alternatingPathFound: AlgorithmEventCase<Event, [Edge]> {
+            .init {
+                guard case .alternatingPathFound(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Hungarian.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}

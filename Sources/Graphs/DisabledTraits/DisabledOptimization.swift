@@ -8,10 +8,33 @@
         ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
     }
 
+    // Share the selectors with the solvers so observed calls can infer each event payload before reporting the missing trait.
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    public struct EdmondsBlossom<Graph: VertexListGraph & IncidenceGraph>: GeneralMatchingAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event: HasEventCases, VertexExaminedEvent {
+            public typealias Cases = EventCases
+            case vertexExamined(Graph.VertexDescriptor)
+            case blossomContracted(Graph.VertexDescriptor)
+            case matchingAugmented(Int)
+
+            public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+        }
+
+        public init() { disabledTrait() }
+
+        public func maximumMatching(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+    }
+
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension GeneralMatchingAlgorithm {
         @_alwaysEmitIntoClient
-        public static func blossom<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func blossom<Graph>() -> Self where Self == EdmondsBlossom<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
@@ -29,14 +52,14 @@
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     public struct Hungarian<Graph: BipartiteGraph & IncidenceGraph, Cost: Numeric & Comparable>: MatchingAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        // A caller can attach an observer after choosing either objective.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: VertexExaminedEvent, EdgeExaminedEvent {
-            case vertexExamined(Graph.VertexDescriptor)
-            case edgeExamined(Graph.EdgeDescriptor)
-            case alternatingPathFound([Graph.EdgeDescriptor])
+        public enum Event: HasEventCases, VertexExaminedEvent, EdgeExaminedEvent {
+            public typealias Cases = EventCases
+            case vertexExamined(Vertex)
+            case edgeExamined(Edge)
+            case alternatingPathFound([Edge])
 
             public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
             public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
@@ -62,9 +85,41 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph>: MatchingAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event: HasEventCases, VertexExaminedEvent, EdgeExaminedEvent {
+            public typealias Cases = EventCases
+            case vertexExamined(Vertex)
+            case edgeExamined(Edge)
+            case augmentingPathFound([Edge])
+            case matchingAugmentationStarted([Edge])
+            case matchingUpdated(MatchingUpdate)
+            case iterationStarted(Int)
+
+            public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+            public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
+        }
+
+        public init() { disabledTrait() }
+
+        public func maximumMatching(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+
+        public func maximumMatching(
+            in graph: Graph,
+            storingPartnersIn partners: inout some MutablePropertyMap<Vertex, Vertex?>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> Int { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MatchingAlgorithm {
         @_alwaysEmitIntoClient
-        public static func hopcroftKarp<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func hopcroftKarp<Graph>() -> Self where Self == HopcroftKarp<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func hungarian<Graph, Cost: Numeric & Comparable>(
             minimizing cost: CostDefinition<Graph, Cost>

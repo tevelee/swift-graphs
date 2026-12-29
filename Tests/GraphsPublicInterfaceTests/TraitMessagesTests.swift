@@ -215,6 +215,18 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(UInt(1))))
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { (_: Vertex) in })
     _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(1)).observing(.edgeExamined) { _ in })
+    _ = graph.maximumMatching(using: .blossom().observing(.cases().matchingAugmented) { (_: Int) in })
+    _ = pairs.maximumMatching(
+        using: .hopcroftKarp().observing(.cases().matchingUpdated) { update in
+            let _: Vertex = update.source
+            let _: Vertex = update.destination
+        }
+    )
+    _ = pairs.maximumMatching(
+        using: .hungarian(minimizing: .uniform(1)).observing(.cases().alternatingPathFound) { (_: [Network.EdgeDescriptor]) in }
+    )
+    var partners = DictionaryPropertyMap<Vertex, Vertex?>(defaultValue: nil)
+    _ = HopcroftKarp<BipartiteGraphView<Network>>().maximumMatching(in: pairs, storingPartnersIn: &partners)
     _ = pairs.maximumMatching(using: Hungarian(cost: .uniform(1)))
     var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: 0)
     let _: Int = graph.maximumFlow(from: a, to: b, capacity: .uniform(1), storingEdgeFlowsIn: &flows)

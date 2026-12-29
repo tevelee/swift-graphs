@@ -47,7 +47,9 @@ struct EventCaseCompletionTests {
             }
 
             #expect(try menu(".blossom()") == ["blossomContracted", "matchingAugmented", "vertexExamined"])
-            #expect(try menu(".hungarian(minimizing: .value)") == ["alternatingPathFound", "edgeExamined", "vertexExamined"])
+            let hungarian = try menu(".hungarian(minimizing: .value)")
+            #expect(hungarian == ["alternatingPathFound", "edgeExamined", "vertexExamined"])
+            #expect(try menu(".hungarian(maximizing: .value)") == hungarian)
             let hopcroftKarp = try menu(".hopcroftKarp()")
             #expect(
                 hopcroftKarp == [
