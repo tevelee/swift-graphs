@@ -74,8 +74,9 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
         guard cutCapacity == flowValue, crossingCount == cutEdges.count else { throw VerificationError.invalidCut }
         for edge in cutEdges {
             try cancellation.check()
-            guard let count = arcs[edge]?.crossings, count > 0 else { throw VerificationError.invalidCut }
-            arcs[edge]?.crossings -= 1
+            guard let index = arcs.index(forKey: edge), arcs.values[index].crossings > 0 else { throw VerificationError.invalidCut }
+            try cancellation.check()
+            arcs.values[index].crossings -= 1
         }
     }
 
@@ -93,17 +94,28 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
         else { throw VerificationError.invalidFlow }
         // Balance the terminals with a fictitious sink-to-source edge. This also handles unsigned flows.
         var incoming = [source: flowValue]
+        try cancellation.check()
         var outgoing = [sink: flowValue]
+
+        func add(_ sent: Flow, to total: inout Flow) throws {
+            total = try sum(total, sent)
+        }
+
         for (edge, arc) in arcs {
             try cancellation.check()
             guard let sent = edgeFlows[edge] else { throw VerificationError.invalidFlow }
+            try cancellation.check()
             guard sent >= .zero, sent <= arc.capacity, residualCapacities[edge] == arc.capacity - sent else { throw VerificationError.invalidCapacity }
-            outgoing[arc.source] = try sum(outgoing[arc.source, default: .zero], sent)
-            incoming[arc.destination] = try sum(incoming[arc.destination, default: .zero], sent)
+            try cancellation.check()
+            try add(sent, to: &outgoing[arc.source, default: .zero])
+            try cancellation.check()
+            try add(sent, to: &incoming[arc.destination, default: .zero])
         }
         for vertex in vertices {
             try cancellation.check()
-            guard incoming[vertex, default: .zero] == outgoing[vertex, default: .zero] else { throw VerificationError.invalidFlow }
+            let received = incoming[vertex, default: .zero]
+            try cancellation.check()
+            guard received == outgoing[vertex, default: .zero] else { throw VerificationError.invalidFlow }
         }
         try cancellation.check()
     }

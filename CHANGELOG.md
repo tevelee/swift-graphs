@@ -13,6 +13,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
 
+### Fixed
+
+- Stop checking a saved maximum flow when a balance or cut-edge lookup cancels the task inside `withTaskCancellation`.
+
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 
 Which depot can reach an open clinic or hospital first? Swift Graphs 0.14 lets you choose both ends of a route in one search. Here the two roads from South take five minutes together, beating either direct trip from North.
