@@ -229,13 +229,14 @@
         where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
+    // Diagnose the missing trait even before the caller has checked the order.
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ShortestDistancesAlgorithm where Self: ShortestPathAlgorithm & LongestPathAlgorithm {
         @_alwaysEmitIntoClient
-        public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func dag<G: TopologicallyOrderedGraph & EdgeValuedGraph>() -> Self
+        public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
         where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
