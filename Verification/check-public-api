@@ -632,6 +632,14 @@ else
     check_client "$conditionSetup" "$(printf '%s\n' "${conditionCalls[@]}")"
 fi
 
+# An unavailable search should not suggest enabling Pathfinding for an unsupported filter.
+expected_diagnostic="has no member 'excluding'" check_client '
+import Graphs
+let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
+' '_ = binary.search(from: 0, using: .bfs().excluding([1]))' \
+    '_ = binary.search(from: 0, using: .dial(maximumEdgeWeight: 1).excluding([1]))' \
+    '_ = binary.search(fromAnyOf: [0], using: .zeroOneBFS().excluding([1]))'
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
