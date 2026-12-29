@@ -17,6 +17,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 
+### Performance
+
+- On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
+
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 
 Which depot can reach an open clinic or hospital first? Swift Graphs 0.14 lets you choose both ends of a route in one search. Here the two roads from South take five minutes together, beating either direct trip from North.
