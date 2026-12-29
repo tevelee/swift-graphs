@@ -23,6 +23,9 @@ import Graphs
         let stored = make(.nonnegative(.value))
         precondition(graph.shortestDistance(from: 0, to: 2, using: unit) == 1)
         precondition(graph.shortestDistance(from: 0, to: 2, using: stored) == 5)
+        let goal = stored.until
+        let priced: WithGoal<Dijkstra<Network, Weight>, Network> = goal { $0 == 2 }
+        precondition(graph.shortestDistance(from: 0, using: priced) == 5)
         let searched: Dijkstra<Network, Weight>.Graph = graph
         precondition(searched.vertexCount == 3)
 
@@ -59,6 +62,9 @@ import Graphs
         typealias All = RepeatedSingleSource<Buckets>
         typealias Predecessors = AllPredecessors<Network, Buckets.Event>
         let dial = Buckets.dial
+        let attach = Buckets.until
+        let bounded: WithGoal<Buckets, Network> = attach(dial(8, .value))({ $0 == 2 })
+        precondition(graph.shortestPath(from: 0, using: bounded)?.vertices == [0, 1, 2])
         let allDial = All.dial
         let tiedDial = Predecessors.dial
         let binary = Buckets.zeroOneBFS

@@ -38,6 +38,26 @@ extension AllShortestPathsUntilAlgorithm where Self: ShortestDistanceAlgorithm {
     }
 }
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    // SourceKit can miss the protocol extensions after a factory call because
+    // both point-query conformances depend on hashable vertices.
+    extension Dijkstra where Graph.VertexDescriptor: Hashable {
+        /// Sets a default goal for path and distance queries. An explicit `to:` or `until:` takes precedence.
+        @inlinable
+        public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> WithGoal<Self, Graph> {
+            WithGoal(base: self, isGoal: isGoal)
+        }
+    }
+
+    extension Dial where Graph.VertexDescriptor: Hashable {
+        /// Sets a default goal for path and distance queries. An explicit `to:` or `until:` takes precedence.
+        @inlinable
+        public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> WithGoal<Self, Graph> {
+            WithGoal(base: self, isGoal: isGoal)
+        }
+    }
+#endif
+
 /// A strategy with a default goal for calls that omit the destination.
 public protocol HasSearchGoal<GoalVertex> {
     /// The vertex tested by the predicate.
