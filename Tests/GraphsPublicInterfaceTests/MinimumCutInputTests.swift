@@ -3,21 +3,14 @@
     import Testing
 
     struct MinimumCutInputTests {
-        private final class Input: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+        private class UndirectedRows: UndirectedIncidenceGraph, VertexListGraph {
             // Two parallel links separate vertex 0 from a more tightly joined pair.
             let links = [(0, 1), (1, 0), (1, 2), (1, 2), (2, 1), (0, 0)]
             var rows: [Int] = []
-            var listings = 0
             var listing = [0, 1, 2]
             var repeatableRows = false
 
             func vertices() -> [Int] { listing }
-            var edgeCount: Int { links.count }
-
-            func edges() -> [Int] {
-                listings += 1
-                return listings == 1 ? [6, 2, 4, 10, 0, 8] : []
-            }
 
             func outgoingEdges(of v: Int) -> AnyIterator<Int> {
                 let repeated = !repeatableRows && rows.contains(v)
@@ -30,6 +23,38 @@
             func edgeIdentity(of edge: Int) -> Int { edge / 2 }
             func source(of edge: Int) -> Int? { edge.isMultiple(of: 2) ? links[edge / 2].0 : links[edge / 2].1 }
             func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
+        }
+
+        private final class Input: UndirectedRows, EdgeListGraph {
+            var listings = 0
+            var edgeCount: Int { links.count }
+
+            func edges() -> [Int] {
+                listings += 1
+                return listings == 1 ? [6, 2, 4, 10, 0, 8] : []
+            }
+        }
+
+        private final class Roads: IncidenceGraph, VertexListGraph, EdgeValuedGraph {
+            let links = [(0, 1, 8), (2, 1, 2), (0, 2, 1), (0, 0, 20)]
+            let towns = AnyIterator([0, 1, 2, 0].makeIterator())
+            var rows: [Int] = []
+            var onRead: () -> Void = {}
+
+            func vertices() -> AnyIterator<Int> { towns }
+            var vertexCount: Int { 4 }
+            func outgoingEdges(of v: Int) -> AnyIterator<Int> {
+                rows.append(v)
+                var row = links.indices.filter { links[$0].0 == v }.makeIterator()
+                return AnyIterator {
+                    self.onRead()
+                    return row.next()
+                }
+            }
+            func outDegree(of v: Int) -> Int { links.filter { $0.0 == v }.count }
+            func source(of edge: Int) -> Int? { links[edge].0 }
+            func destination(of edge: Int) -> Int? { links[edge].1 }
+            subscript(edge: Int) -> Int { links[edge].2 }
         }
 
         /// A path of one-way links that lists its edges only once.
@@ -154,6 +179,51 @@
             let cut = try #require(links.minimumCut(using: .stoerWagner()))
             #expect(cut.cutWeight == .milliseconds(1))
             #expect(try #require(links.minimumCut(weight: .value)).cutWeight == .milliseconds(1))
+        }
+
+        @Test func directedRowsSupplyEveryLinkOnce() throws {
+            let graph = Roads()
+            let cut = try #require(graph.minimumCut(using: .stoerWagner()))
+            #expect(cut.cutWeight == 3)
+            #expect(cut.cutEdges == [2, 1])
+            #expect(graph.rows == [0, 1, 2])
+            #expect(Roads().minimumCut(weight: .value) == cut)
+        }
+
+        @Test func cancellationWhileReadingARowDoesNotOpenAnother() async {
+            await Task {
+                let graph = Roads()
+                var reads = 0
+                graph.onRead = {
+                    reads += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                #expect(throws: CancellationError.self) {
+                    try graph.withTaskCancellation { $0.minimumCut(weight: .uniform(1)) }
+                }
+                #expect(reads == 1)
+                #expect(graph.rows == [0])
+            }.value
+        }
+
+        @Test func earlierRowSuppliesEveryParallelLinkUnlessAnEdgeListIsAvailable() throws {
+            func cut<G: IncidenceGraph<Int, Int> & VertexListGraph>(_ graph: G) throws -> MinimumCutResult<Int, Int, Int> {
+                try #require(graph.minimumCut(using: .stoerWagner(weight: .uniform(1))))
+            }
+            let rows = UndirectedRows()
+            rows.listing = [1, 2, 0, 1]
+            let result = try cut(rows)
+            #expect(rows.rows == [1, 2, 0])
+            #expect(result.cutWeight == 2)
+            #expect(result.cutEdges == [1, 2])
+            #expect((0 ..< 12).filter(result.isCutEdge) == [0, 1, 2, 3])
+
+            let listed = Input()
+            listed.listing = rows.listing
+            let original = try cut(listed)
+            #expect(original.cutEdges == [2, 0])
+            #expect(listed.listings == 1)
+            #expect(original == result)
         }
 
         @Test func bothIncidencesIdentifyEachCutLinkWithoutReopeningRows() throws {

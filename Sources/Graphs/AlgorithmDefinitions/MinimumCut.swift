@@ -175,8 +175,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         /// Finds the global minimum cut using Stoer-Wagner's algorithm as the default.
+        ///
+        /// A separate edge list is optional. When available it determines the order
+        /// of the crossing edges. Otherwise the result follows outgoing row order,
+        /// taking each undirected link from the endpoint listed first.
         ///
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
