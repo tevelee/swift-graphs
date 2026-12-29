@@ -15,6 +15,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms

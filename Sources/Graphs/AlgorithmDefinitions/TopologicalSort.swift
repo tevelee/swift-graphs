@@ -89,8 +89,9 @@ public struct TopologicalSortResult<Vertex: Hashable> {
 
     /// Creates a new result with the given sorted vertices.
     ///
-    /// - Precondition: A nonempty cycle witness requires `hasCycle` to be true. The closing vertex is implicit.
-    ///   For a closed path including the exact edges, use `findCycle()` on the graph.
+    /// Set `hasCycle` to true when supplying a cycle witness. The closing vertex is implicit.
+    /// A witness with `hasCycle` set to false makes the result invalid.
+    /// For a closed path including the exact edges, use `findCycle()` on the graph.
     @inlinable
     public init(sortedVertices: [Vertex], hasCycle: Bool = false, cycleVertices: [Vertex] = []) {
         self.sortedVertices = sortedVertices
@@ -98,9 +99,10 @@ public struct TopologicalSortResult<Vertex: Hashable> {
         self.cycleVertices = cycleVertices
     }
 
-    /// Returns whether the topological sort was successful (no cycles).
+    /// Whether the result reports success and has no cycle witness.
+    /// Use `verify(in:)` to check the order against a graph.
     public var isValid: Bool {
-        !hasCycle
+        !hasCycle && cycleVertices.isEmpty
     }
 }
 
