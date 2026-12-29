@@ -10,6 +10,22 @@ unset SWIFT_DETERMINISTIC_HASHING
 mkdir Snippets
 touch Snippets/Alpha.swift Snippets/Beta.swift
 
+mkdir -p Sources/Graphs/Graphs.docc/Concepts
+guide=Sources/Graphs/Graphs.docc/Concepts/VerifyingResults.md
+cat > "$guide" <<'GUIDE'
+## Explain a shortage
+
+```swift
+print("matching")
+```
+
+## Check a flow against its cut
+
+```swift
+print("flow")
+```
+GUIDE
+
 cat > swift <<'STUB'
 #!/bin/sh
 set -eu
@@ -19,6 +35,14 @@ case "$*" in
     *--show-bin-path) pwd ;;
     build*) echo "$*" > configuration ;;
     run*"--traits Routing"*) if [ "$scenario" = narrow ]; then echo "Run swift run --traits Routing RouteStrategies"; fi ;;
+    run*" SavedResult")
+        grep -Fq '.package(path: "../swift-graphs", traits: [])' Package.swift
+        case "$(cat Sources/SavedResult/main.swift)" in
+            'print("matching")') if [ "$scenario" != empty ]; then echo '["Ada", "Bea"] ["Mon"]'; fi ;;
+            'print("flow")') if [ "$scenario" = wrong ]; then echo 6; else echo 3; fi ;;
+            *) exit 3 ;;
+        esac
+        ;;
     run*) : ;;
     *) exit 2 ;;
 esac
@@ -54,7 +78,7 @@ Beta output"
 grep -qx 'build --traits Full --disable-index-store -debug-info-format none -Xswiftc -warnings-as-errors' commands
 grep -qx 'run --traits Routing --disable-index-store -debug-info-format none -Xswiftc -warnings-as-errors AdvancedRouting' commands
 
-for scenario in failure full narrow; do
+for scenario in failure full narrow empty wrong; do
     if scenario="$scenario" ./check-snippets > log 2>&1; then
         echo "Unexpected success for $scenario" >&2
         exit 1
@@ -63,5 +87,16 @@ for scenario in failure full narrow; do
         failure) grep -q 'Beta exited with status 7' log ;;
         full) grep -q 'Alpha printed its missing-trait instructions' log ;;
         narrow) grep -q 'RouteStrategies printed its missing-trait instructions' log ;;
+        empty) grep -q 'Explain a shortage printed' log ;;
+        wrong) grep -q 'Check a flow against its cut printed' log ;;
     esac
 done
+
+# An absent listing cannot borrow the next section's example.
+awk '/^## Check a flow/ {keep=1} /^## / || keep' "$guide" > shortened
+mv shortened "$guide"
+if scenario=success ./check-snippets > log 2>&1; then
+    echo "Missing matching example passed" >&2
+    exit 1
+fi
+grep -q "Expected one Swift listing under 'Explain a shortage'" log
