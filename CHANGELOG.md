@@ -17,6 +17,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Checking a saved maximum flow now throws `VerificationError.invalidFlow` if one undirected edge carries positive flow in both directions. Distinct parallel edges can still carry flow in opposite directions.
+- Inside `withTaskCancellation`, checking a saved undirected flow stops before asking the graph for an edge identity if reading the saved amount cancels the task.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 

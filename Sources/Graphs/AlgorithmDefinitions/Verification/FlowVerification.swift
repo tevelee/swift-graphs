@@ -79,11 +79,14 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             var origins: [U.EdgeIdentity: Vertex] = [:]
             for (edge, arc) in arcs {
                 try cancellation.check()
-                guard let sent = edgeFlows[edge], sent > .zero else { continue }
+                let sent = edgeFlows[edge]
+                try cancellation.check()
+                guard let sent, sent > .zero else { continue }
                 let key = identity(edge)
                 try cancellation.check()
-                if let origin = origins.updateValue(arc.source, forKey: key), origin != arc.source {
-                    throw VerificationError.invalidFlow
+                if let origin = origins.updateValue(arc.source, forKey: key) {
+                    try cancellation.check()
+                    guard origin == arc.source else { throw VerificationError.invalidFlow }
                 }
             }
         }

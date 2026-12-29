@@ -90,6 +90,64 @@ struct FlowRowVerificationTests {
         try flow(1, loopCapacity: 12).verify(in: Roads(exposesBothIncidences: false), from: 0, to: 1, capacity: .uniform(3))
     }
 
+    // Only the saved entry carrying positive flow cancels its lookup. The live
+    // descriptors and the reverse direction can be read in either order.
+    private struct Direction: Hashable {
+        let start: Int
+        var saved = false
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            guard lhs.start == rhs.start else { return false }
+            if lhs.saved != rhs.saved { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }
+
+        func hash(into hasher: inout Hasher) { hasher.combine(start) }
+    }
+
+    private class Pipe: UndirectedIncidenceGraph, VertexListGraph {
+        var lateIdentities = 0
+        func vertices() -> [Int] { [0, 1] }
+        func outgoingEdges(of vertex: Int) -> [Direction] { [Direction(start: vertex)] }
+        func source(of edge: Direction) -> Int? { edge.start }
+        func destination(of edge: Direction) -> Int? { 1 - edge.start }
+        func edgeIdentity(of edge: Direction) -> Int {
+            if Task.isCancelled { lateIdentities += 1 }
+            return 0
+        }
+    }
+
+    private final class ListedPipe: Pipe, EdgeListGraph {
+        func edges() -> [Direction] { [Direction(start: 0)] }
+    }
+
+    @Test(arguments: [false, true])
+    func cancelledAmountLookupSkipsThePipeIdentity(listed: Bool) async throws {
+        try await Task {
+            let forward = Direction(start: 0)
+            let reverse = Direction(start: 1)
+            let flow = MaximumFlowResult(
+                flowValue: 1,
+                edgeFlows: [Direction(start: 0, saved: true): 1, reverse: 0],
+                residualCapacities: [forward: 0, reverse: 1],
+                cutEdges: [forward],
+                sourceSideVertices: [0],
+                sinkSideVertices: [1]
+            )
+            func check<G: Pipe>(_ graph: G) throws {
+                #expect(throws: CancellationError.self) {
+                    try graph.withTaskCancellation { view in
+                        try flow.verify(in: view, from: 0, to: 1, capacity: .uniform(1))
+                    }
+                }
+                #expect(graph.lateIdentities == 0)
+                try flow.verify(in: graph, from: 0, to: 1, capacity: .uniform(1))
+                #expect(graph.lateIdentities > 0)
+            }
+            if listed { try check(ListedPipe()) } else { try check(Pipe()) }
+        }.value
+    }
+
     @Test func cancellationStopsBeforeTheNextOccurrence() async {
         let saved = saved
         await Task {
