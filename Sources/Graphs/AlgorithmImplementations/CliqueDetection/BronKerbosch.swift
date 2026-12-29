@@ -1,65 +1,68 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    import OrderedCollections
+#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#endif
+extension BronKerbosch {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
 
-    extension BronKerbosch {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
+    /// An event emitted while Bron-Kerbosch clique detection advances.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
 
-        /// An event emitted while Bron-Kerbosch clique detection advances.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
+        /// Exploration of a clique candidate started.
+        case cliqueExplorationStarted([Vertex])
+        /// A maximal clique was found.
+        case cliqueFound([Vertex])
+        /// A pivot vertex was chosen.
+        case pivotChosen(Vertex)
+        /// The search backtracked to a clique candidate.
+        case cliqueBacktracked([Vertex])
+    }
 
-            /// Exploration of a clique candidate started.
-            case cliqueExplorationStarted([Vertex])
-            /// A maximal clique was found.
-            case cliqueFound([Vertex])
-            /// A pivot vertex was chosen.
-            case pivotChosen(Vertex)
-            /// The search backtracked to a clique candidate.
-            case cliqueBacktracked([Vertex])
+    /// Typed selectors for Bron-Kerbosch events.
+    public enum EventCases {
+        /// Selects clique-exploration starts.
+        public static var cliqueExplorationStarted: AlgorithmEventCase<Event, [Vertex]> {
+            .init {
+                guard case .cliqueExplorationStarted(let value) = $0 else { return nil }
+                return value
+            }
         }
 
-        /// Typed selectors for Bron-Kerbosch events.
-        public enum EventCases {
-            /// Selects clique-exploration starts.
-            public static var cliqueExplorationStarted: AlgorithmEventCase<Event, [Vertex]> {
-                .init {
-                    guard case .cliqueExplorationStarted(let value) = $0 else { return nil }
-                    return value
-                }
+        /// Selects discovered maximal cliques.
+        public static var cliqueFound: AlgorithmEventCase<Event, [Vertex]> {
+            .init {
+                guard case .cliqueFound(let value) = $0 else { return nil }
+                return value
             }
+        }
 
-            /// Selects discovered maximal cliques.
-            public static var cliqueFound: AlgorithmEventCase<Event, [Vertex]> {
-                .init {
-                    guard case .cliqueFound(let value) = $0 else { return nil }
-                    return value
-                }
+        /// Selects chosen pivots.
+        public static var pivotChosen: AlgorithmEventCase<Event, Vertex> {
+            .init {
+                guard case .pivotChosen(let value) = $0 else { return nil }
+                return value
             }
+        }
 
-            /// Selects chosen pivots.
-            public static var pivotChosen: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .pivotChosen(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-
-            /// Selects backtracked clique candidates.
-            public static var cliqueBacktracked: AlgorithmEventCase<Event, [Vertex]> {
-                .init {
-                    guard case .cliqueBacktracked(let value) = $0 else { return nil }
-                    return value
-                }
+        /// Selects backtracked clique candidates.
+        public static var cliqueBacktracked: AlgorithmEventCase<Event, [Vertex]> {
+            .init {
+                guard case .cliqueBacktracked(let value) = $0 else { return nil }
+                return value
             }
         }
     }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    import OrderedCollections
 
     extension BronKerbosch.Event: Sendable where Graph.VertexDescriptor: Sendable {}
 

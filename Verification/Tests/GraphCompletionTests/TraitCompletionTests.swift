@@ -4,6 +4,26 @@ import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct TraitCompletionTests {
+    @Test func cliqueQueries() throws {
+        let client = """
+            typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+            func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>)
+            """
+        let direct = try completions(in: "\(client) { _ = strategy.1️⃣ }").map(\.name)
+        #expect(direct.contains("maximalCliques(in:)"))
+        #expect(direct.contains("cliques(in:)"))
+
+        let graph = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
+        let queries = Set(graph).intersection(["cliques()", "cliques(using:)", "maximalCliques()", "maximalCliques(using:)"])
+        #if FULL_COMPLETIONS
+            #expect(queries.count == 4)
+            let choices = try completions(in: "\(client) { _ = graph.maximalCliques(using: .1️⃣) }")
+            #expect(choices.filter(\.isStaticMethod).map(\.name) == ["bronKerbosch()"])
+        #else
+            #expect(queries.isEmpty)
+        #endif
+    }
+
     #if !CORE_COMPLETIONS
         @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"

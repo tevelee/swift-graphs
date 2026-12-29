@@ -389,6 +389,36 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func customCliqueStream() async {
+        await assertCompilation {
+            """
+            import Graphs
+            typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+            func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
+                _ = strategy.maximalCliques(in: graph)
+                _ = strategy.cliques(in: graph)
+                _ = graph.maximalCliques(using: strategy)
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+                func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
+                    _ = strategy.maximalCliques(in: graph)
+                    _ = strategy.cliques(in: graph)
+                    _ = graph.maximalCliques(using: strategy)
+                              ˄
+                              ╰─ error: 'maximalCliques(using:)' is unavailable: Enable the "Advanced" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func optimization() async {
         await assertCompilation {
             """
