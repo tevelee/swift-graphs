@@ -1,0 +1,33 @@
+name: Check Getting Started
+description: Run the published examples against the checkout and the version in the installation instructions.
+
+runs:
+  using: composite
+  steps:
+    - name: Run Getting Started as a client of the checkout
+      shell: bash
+      run: Verification/check-getting-started .
+
+    # The commit that names a version comes before its tag.
+    - name: Look for the release that Getting Started installs
+      id: release
+      shell: bash
+      run: |
+        version=$(python3 -B .github/release/changelog.py newest | sed -n 's/^version=//p')
+        [ -n "$version" ]
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        cd / && git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$version" > "$RUNNER_TEMP/tag"
+        if [ -s "$RUNNER_TEMP/tag" ]; then echo "published=true" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Check out that release
+      if: steps.release.outputs.published
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+        ref: refs/tags/${{ steps.release.outputs.version }}
+        path: .build/quick-start-release
+
+    - name: Run Getting Started as a client of that release
+      if: steps.release.outputs.published
+      shell: bash
+      run: Verification/check-getting-started .build/quick-start-release
