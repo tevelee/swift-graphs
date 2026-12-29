@@ -24,7 +24,7 @@
     ///   supported, but negative cycles would cause SPFA to loop indefinitely. In an undirected
     ///   graph, an edge with a negative cost is such a cycle.
     public struct SuccessiveShortestPaths<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Value: AdditiveArithmetic & Comparable & SignedNumeric
     >
     where

@@ -1297,6 +1297,8 @@ Uses the **Optimization** trait.
 
 Select the endpoints with `let transfer = graph.flow(from: source, to: sink)`. Each computation starts with the capacities you supply. Call `transfer.maximum(capacity: capacity)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
 
+A network can supply a vertex list and outgoing rows without a separate edge list. In that case the built-in maximum and minimum-cost strategies read each distinct listed vertex's row once, in vertex order. An undirected link supplies both directions and a loop counts once. When the network supplies an edge list, the strategies keep its ordering. Use a fresh input for each solve if the sequences are single-pass.
+
 | What each edge carries | Example using Dinic |
 | --- | --- |
 | A number giving its capacity | `.dinic()` reads the whole stored value, just like `.dinic(capacity: .value)` |
@@ -1306,7 +1308,7 @@ Select the endpoints with `let transfer = graph.flow(from: source, to: sink)`. E
 
 The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to `AdditiveArithmetic` and `Comparable`. Choose a type large enough for the total flow. The constant `.unit` uses `UInt`. To write unit flows into an `Int` map, pass `.uniform(1)`.
 
-Once you have the flow, inspect the saved result without solving the network again.
+Read the cut and each pipe’s remaining capacity from the saved result without solving again. For a known pipe, use `flow.residualCapacity(of: pipe)`. The example below uses a network with a separate edge list so `saturatedEdges(in:)` can report every occurrence in order.
 
 ```swift
 let flow = graph.flow(from: source, to: sink).maximum(capacity: capacity)

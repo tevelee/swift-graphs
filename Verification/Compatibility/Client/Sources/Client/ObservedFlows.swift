@@ -23,6 +23,8 @@
             precondition(graph.edges().allSatisfy { flows[$0] == result.flow(through: $0) })
         }
         checkMaximum(using: .fordFulkerson(capacity: .uniform(1)))
+        checkMaximum(using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .bfs()))
+        checkMaximum(using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .dfs()))
         checkMaximum(using: .edmondsKarp(capacity: .uniform(1)))
         checkMaximum(using: .dinic(capacity: .uniform(1)))
 

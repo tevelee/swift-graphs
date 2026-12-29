@@ -70,9 +70,7 @@ extension MaximumFlowResult {
         guard !cancellation.hasRunOut else { return }
         if let orientedEdges {
             cancellation.forEach(orientedEdges, visit)
-        } else if let undirected = FlowEdgeList(base: graph) as? any UndirectedFlowEdges,
-            let both = undirected.orientations() as? [Edge]
-        {
+        } else if let both = graph.listedFlowOrientations() {
             cancellation.forEach(both, visit)
         } else {
             cancellation.forEach(graph.edges(), visit)
@@ -88,6 +86,14 @@ extension MaximumFlowResult {
 }
 
 extension MaximumFlowResult.ResidualArc: Sendable where Edge: Sendable, Flow: Sendable {}
+
+extension EdgeListGraph {
+    @usableFromInline
+    func listedFlowOrientations() -> [EdgeDescriptor]? {
+        let undirected = FlowEdgeList(base: self) as? any UndirectedFlowEdges
+        return undirected?.orientations() as? [EdgeDescriptor]
+    }
+}
 
 // Recover the graph's undirected capability even through a generic EdgeListGraph caller.
 private struct FlowEdgeList<Base: EdgeListGraph> {

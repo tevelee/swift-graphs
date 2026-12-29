@@ -8,7 +8,7 @@
     ///   O(V × E) augmentations. Depth-first search needs at most F augmentations for a maximum
     ///   flow of F units. Both policies finish with one unsuccessful search.
     public struct FordFulkerson<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
     >
     where

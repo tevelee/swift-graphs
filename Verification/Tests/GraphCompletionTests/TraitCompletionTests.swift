@@ -44,13 +44,15 @@ struct TraitCompletionTests {
         #expect(!outgoing.contains("distanceMetrics"))
         #expect(!outgoing.contains("flow"))
         #expect(!listed.contains("flow"))
-        #expect(try !members(vertices, hashableEdges: true).contains("flow"))
+        let rows = try members(vertices, hashableEdges: true)
         #expect(!opaqueEdges.contains("flow"))
         #if FULL_COMPLETIONS
             #expect(listed.contains("distanceMetrics"))
+            #expect(rows.contains("flow"))
             #expect(hashableEdges.contains("flow"))
         #else
             #expect(!listed.contains("distanceMetrics"))
+            #expect(!rows.contains("flow"))
             #expect(!hashableEdges.contains("flow"))
         #endif
     }

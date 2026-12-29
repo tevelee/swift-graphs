@@ -88,7 +88,7 @@
 
     extension DisabledAlgorithm: MaximumFlowAlgorithm
     where
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Graph.VertexDescriptor: Hashable,
         Graph.EdgeDescriptor: Hashable,
         Value: AdditiveArithmetic & Comparable
@@ -103,7 +103,7 @@
 
     extension DisabledAlgorithm: MinimumCostFlowAlgorithm
     where
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Graph.VertexDescriptor: Hashable,
         Graph.EdgeDescriptor: Hashable,
         Value: AdditiveArithmetic & Comparable & SignedNumeric

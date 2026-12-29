@@ -1,10 +1,10 @@
 #if FULL
     import Graphs
 
-    // The strategy alone supplies all graph and descriptor constraints.
+    // Only the helper that enumerates all edges needs an explicit listing.
     func optimizationQueries() {
         func maximum<A: MaximumFlowAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int
-        where A.Graph.VertexDescriptor == Int, A.Flow == Int {
+        where A.Graph: EdgeListGraph, A.Graph.VertexDescriptor == Int, A.Flow == Int {
             let transfer = graph.flow(from: 0, to: 2)
             let result = transfer.maximum(using: strategy)
             var amounts = DictionaryPropertyMap<A.Graph.EdgeDescriptor, Int>(defaultValue: -1)

@@ -251,8 +251,8 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --full --output f
 
 Use `--full --queries` to compile and run [three generic helpers](Compilation/Queries.swift).
 The first needs only outgoing edges to find a departure station. The second
-also lists vertices to find the center. The third lists edges and uses
-hashable edge descriptors to compute maximum flow. Compare the same checkout
+also lists vertices to find the center. The third uses the same rows and
+vertex list with hashable edge descriptors to compute maximum flow. Compare the same checkout
 with and without `--queries` to measure the extra client work. When comparing
 revisions, both must support all three query spellings.
 
