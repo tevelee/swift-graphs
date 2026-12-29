@@ -189,13 +189,34 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 0 && ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
         'let _ = BipartiteAdjacencyList()' 'share(BipartiteAdjacencyList())'
 fi
 
-# BFSEvents.swift marks the enum nonexhaustive only when the compiler supports it.
-# The same switch over known cases must compile on older toolchains.
-eventSetup='
+# Keep both switch forms covered on compilers without @nonexhaustive.
+enumMode=$(swift - <<'SWIFT'
+#if hasAttribute(nonexhaustive)
+print("nonexhaustive")
+#else
+print("exhaustive")
+#endif
+SWIFT
+)
+check_open_enum() {
+    local setup=$1 withFallback=$2 knownCases
+    knownCases=$(sed '/@unknown default/d' <<< "$withFallback")
+    case "$enumMode" in
+        nonexhaustive)
+            expected_diagnostic='may have additional unknown values' check_client "$setup" "$withFallback" "$knownCases" ;;
+        exhaustive)
+            check_client "$setup" "$withFallback"
+            check_client "$setup" "$knownCases" ;;
+        *)
+            echo "Unexpected enum mode: $enumMode" >&2
+            exit 1 ;;
+    esac
+}
+
+check_open_enum '
 import Graphs
 typealias Event = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>.Event
-'
-withFallback='
+' '
 func label(_ event: Event) -> String {
     switch event {
         case .vertexDiscovered: "discovered"
@@ -206,25 +227,18 @@ func label(_ event: Event) -> String {
     }
 }
 '
-knownCases=$(sed '/@unknown default/d' <<< "$withFallback")
-eventMode=$(swift - <<'SWIFT'
-#if hasAttribute(nonexhaustive)
-print("nonexhaustive")
-#else
-print("exhaustive")
-#endif
-SWIFT
-)
-case "$eventMode" in
-    nonexhaustive)
-        expected_diagnostic='may have additional unknown values' check_client "$eventSetup" "$withFallback" "$knownCases" ;;
-    exhaustive)
-        check_client "$eventSetup" "$withFallback"
-        check_client "$eventSetup" "$knownCases" ;;
-    *)
-        echo "Unexpected event mode: $eventMode" >&2
-        exit 1 ;;
-esac
+
+check_open_enum 'import Graphs' '
+func label(_ error: VerificationError) -> String {
+    switch error {
+        case .invalidPartition, .invalidOrder, .invalidCycle, .invalidPath: "structure"
+        case .invalidMatching, .augmentingPath: "matching"
+        case .invalidTerminals, .invalidCapacity, .invalidFlow, .invalidCut: "flow"
+        case .overflow: "overflow"
+        @unknown default: "new"
+    }
+}
+'
 
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 && ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
     expected_diagnostic="does not conform to the 'Sendable' protocol" check_client '

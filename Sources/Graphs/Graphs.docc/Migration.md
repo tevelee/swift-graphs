@@ -4,9 +4,23 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
-### Handle a missing path step
+### Handle new verification failures
 
-If you switch exhaustively over ``VerificationError``, add a case for ``VerificationError/invalidPath``. When a saved route fails this check, a new search may still find another route. A switch that already handles other errors with `default` needs no change.
+A saved route can fail with ``VerificationError/invalidPath`` even when a new search can still find a route. Handle the failures your caller can act on and rethrow the rest.
+
+```swift
+import Graphs
+
+func recoveryAdvice(for error: VerificationError) throws -> String {
+    switch error {
+        case .invalidPath: return "Find another route."
+        case .augmentingPath: return "Look for a larger matching."
+        default: throw error
+    }
+}
+```
+
+A switch with a `default` branch needs no change. Compilers that support `@nonexhaustive` require a fallback even if you list every current case. Use `@unknown default` to get a warning when a new case needs review. Include a fallback on older compilers too so the same source works across toolchains.
 
 ### Handle custom arrowheads
 
