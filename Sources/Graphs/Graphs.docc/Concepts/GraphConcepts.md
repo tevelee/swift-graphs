@@ -555,6 +555,11 @@ to identify vertices with none. A rooted tree may generate children on
 demand without listing all vertices. A rooted forest that also conforms
 to ``BidirectionalGraph`` provides `parent(of:)` for walking toward a root.
 
+With a vertex list and outgoing rows, `rooted(at:)` checks the whole graph
+and `rootedForest()` keeps all components. A graph with both incidences of
+each undirected edge can also use `tree()` and `forest()`. The resulting
+indexes supply edge lists even when the original graph only supplies rows.
+
 The Boolean query `isTree()` has its own conventions. It accepts an empty
 graph and checks outward orientation on directed inputs. For example, a
 reversed branching hierarchy still has the shape of a tree, but it fails

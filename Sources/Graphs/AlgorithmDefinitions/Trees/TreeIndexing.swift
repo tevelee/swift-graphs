@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Orients a whole tree away from `root` and indexes its descendants.
     ///
     /// An undirected tree admits any vertex as root. In a directed graph the
@@ -16,15 +16,22 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         // checking symmetry. Let that check run before we consume the list.
         let undirected = isUndirected
         guard !hasRunOut else { return nil }
-        let (listing, count) = countedVertices()
-        guard count > 0, !hasRunOut else { return nil }
-        guard let listing else {
+        if let stored = independentTreeListing {
             // Stored counts can rule out a tree before opening any rows.
-            guard edgeCount == count - 1, !hasRunOut, vertices().contains(root), !hasRunOut else { return nil }
+            let count = vertexCount
+            guard count > 0, !hasRunOut, stored.edgeCount == count - 1, !hasRunOut, contains(vertex: root), !hasRunOut else { return nil }
             let tree = IndexedRootedTree(indexing: self, from: root, throughDepth: nil)
             return !hasRunOut && tree.vertexCount == count ? tree : nil
         }
-        guard listing.contains(root), !hasRunOut else { return nil }
+
+        // A vertex count can consume the only listing. Check membership in the same pass.
+        var count = 0
+        var found = false
+        for vertex in GraphCancellation(Self.self).elements(vertices()) {
+            count += 1
+            if !found, vertex == root { found = true }
+        }
+        guard found, !hasRunOut else { return nil }
         var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: nil)
         guard forest.startTree(at: root),
             let tree = checkedComponent(at: root, in: &forest, undirected: undirected), tree.vertexCount == count
@@ -49,7 +56,7 @@ extension RootedTree where VertexDescriptor: Hashable {
     }
 }
 
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Checks the entire graph and indexes one rooted tree per component, including isolates.
     ///
     /// Undirected components use their first listed vertex as root. Directed edges
@@ -93,6 +100,13 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         return IndexedRootedForest(base: self, trees: trees)
     }
 
+    // Only stored counts can be read independently of a single-pass traversal.
+    @inlinable
+    var independentTreeListing: (any EdgeListGraph)? {
+        guard Self.self is any IndependentListCounts.Type else { return nil }
+        return self as? any EdgeListGraph
+    }
+
     // In a tree each discovery accounts for one directed edge, or exactly
     // two incidences when undirected. Count every occurrence, even a loop or
     // parallel edge that the DFS skips because its destination was visited.
@@ -128,9 +142,9 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         build: (IndexedRootedTree<Self>, [VertexDescriptor: EdgeDescriptor]) -> Component?
     ) -> [Component]? {
         guard !hasRunOut else { return nil }
-        if single, Self.self is any IndependentListCounts.Type {
+        if single, let stored = independentTreeListing {
             let count = vertexCount
-            guard count > 0, !hasRunOut, edgeCount == count - 1, !hasRunOut else { return nil }
+            guard count > 0, !hasRunOut, stored.edgeCount == count - 1, !hasRunOut else { return nil }
         }
         var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: nil)
         var trees: [Component] = []

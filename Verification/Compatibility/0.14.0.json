@@ -105,5 +105,71 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "derivedProperties",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A vertex list and outgoing rows suffice to index trees and forests. Undirected component aggregates reuse these indexes. The rooted queries now live on VertexListGraph.",
+    "migration": "Keep existing calls. A separate edge list is optional for tree indexing and undirected component aggregates.",
+    "edits": [
+      [
+        "Forest",
+        "func distanceSums<Count>(as type: Count.Type = Int.self) -> [Self.VertexDescriptor : Count] where Count : BinaryInteger, Self : EdgeListGraph, Self : UndirectedIncidenceGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func distanceSums<Count>(as type: Count.Type = Int.self) -> [Self.VertexDescriptor : Count] where Count : BinaryInteger, Self : UndirectedIncidenceGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "Forest",
+        "func rerootedValues<Value>(initial: (Self.VertexDescriptor) throws -> Value, combining combine: (Value, Value) throws -> Value, across transfer: (Value, Self.EdgeDescriptor) throws -> Value) rethrows -> [Self.VertexDescriptor : Value] where Self : EdgeListGraph, Self : UndirectedIncidenceGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func rerootedValues<Value>(initial: (Self.VertexDescriptor) throws -> Value, combining combine: (Value, Value) throws -> Value, across transfer: (Value, Self.EdgeDescriptor) throws -> Value) rethrows -> [Self.VertexDescriptor : Value] where Self : UndirectedIncidenceGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func rooted(at root: Self.VertexDescriptor) -> IndexedRootedTree<Self>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func rootedForest() -> IndexedRootedForest<Self>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Tree",
+        "func eccentricities() -> Eccentricities<Self.VertexDescriptor, Int> where Self : EdgeListGraph, Self : UndirectedIncidenceGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func eccentricities() -> Eccentricities<Self.VertexDescriptor, Int> where Self : UndirectedIncidenceGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "UndirectedIncidenceGraph",
+        "func forest() -> IndexedForest<Self>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func forest() -> IndexedForest<Self>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "UndirectedIncidenceGraph",
+        "func tree() -> IndexedTree<Self>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func tree() -> IndexedTree<Self>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func rooted(at root: Self.VertexDescriptor) -> IndexedRootedTree<Self>? where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func rootedForest() -> IndexedRootedForest<Self>? where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func Forest.distanceSums(as:) has generic signature change from <Self, Count where Self : Graphs.EdgeListGraph, Self : Graphs.Forest, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Count : Swift.BinaryInteger, Self.VertexDescriptor : Swift.Hashable> to <Self, Count where Self : Graphs.Forest, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Count : Swift.BinaryInteger, Self.VertexDescriptor : Swift.Hashable>",
+      "func Forest.rerootedValues(initial:combining:across:) has generic signature change from <Self, Value where Self : Graphs.EdgeListGraph, Self : Graphs.Forest, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self, Value where Self : Graphs.Forest, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func Tree.eccentricities() has generic signature change from <Self where Self : Graphs.EdgeListGraph, Self : Graphs.Tree, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.Tree, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func UndirectedIncidenceGraph.forest() has generic signature change from <Self where Self : Graphs.EdgeListGraph, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func UndirectedIncidenceGraph.tree() has generic signature change from <Self where Self : Graphs.EdgeListGraph, Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.UndirectedIncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.rooted(at:) has been removed",
+      "func IncidenceGraph.rootedForest() has been removed"
+    ]
   }
 ]
