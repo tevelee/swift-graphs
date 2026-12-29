@@ -14,6 +14,7 @@
         @usableFromInline let offsets: [Int]
         @usableFromInline let arcs: [Int]
         @usableFromInline let destination: [Int]
+        @usableFromInline var isUndirected = false
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
 
@@ -69,6 +70,7 @@
             var capacity: [Flow] = []
             // Enumerate edges once. Some stores scan their full edge list for each incidence query.
             let undirected = cancellation.hasRunOut ? nil : graph.edgesInBothDirections()
+            isUndirected = undirected != nil
             var both = undirected?.makeIterator()
             var edges = cancellation.hasRunOut || undirected != nil ? nil : graph.edges().makeIterator()
             while !cancellation.hasRunOut, let edge = edges?.next() ?? both?.next() {
@@ -100,7 +102,7 @@
                     arcs[offsets[vertex]] = arc
                 }
             }
-            if undirected == nil {
+            if !isUndirected {
                 fill(arcs.indices.reversed())
             } else {
                 // Backward arcs lead each row of an undirected graph. A search then takes flow back
