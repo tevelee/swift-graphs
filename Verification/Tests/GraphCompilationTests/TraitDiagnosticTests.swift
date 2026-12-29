@@ -471,6 +471,81 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func observedUniformEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .erdosRenyi(edgeProbability: 0.5).observing { if case .edgeSkipped = $0 {} })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .erdosRenyi(edgeProbability: 0.5).observing { if case .edgeSkipped = $0 {} })
+                                                                          ˄
+                                                                          ╰─ error: 'erdosRenyi(edgeProbability:)' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedIndependentEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 }.observing(.cases().edgeAdded) { _ in })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 }.observing(.cases().edgeAdded) { _ in })
+                                                                          ˄
+                                                                          ╰─ error: 'independentEdges' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedRing() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: 0).observing(.cases().ringEdgeCreated) { _ in })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: 0).observing(.cases().ringEdgeCreated) { _ in })
+                                                                          ˄
+                                                                          ╰─ error: 'wattsStrogatz(averageDegree:rewiringProbability:)' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func routing() async {
         await assertCompilation {
             """

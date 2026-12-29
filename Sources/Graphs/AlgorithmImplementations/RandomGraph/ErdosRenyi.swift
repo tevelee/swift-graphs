@@ -11,62 +11,6 @@
     public struct ErdosRenyi<
         Graph: MutableGraph
     > where Graph.VertexDescriptor: Hashable {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-
-        /// An event emitted while generating an Erdos-Renyi graph.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A vertex was added.
-            case vertexAdded(Vertex)
-            /// An edge was added between two vertices.
-            case edgeAdded(source: Vertex, destination: Vertex)
-            /// A possible edge was skipped.
-            case edgeSkipped(source: Vertex, destination: Vertex, reason: String)
-            /// A possible edge is about to be considered.
-            case vertexPairExamined(Vertex, Vertex)
-        }
-
-        /// Typed selectors for Erdos-Renyi events.
-        public enum EventCases {
-            /// Selects added vertices.
-            public static var vertexAdded: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexAdded(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
-
-            /// Selects added edges.
-            public static var edgeAdded: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex)> {
-                .init {
-                    guard case .edgeAdded(let source, let destination) = $0 else { return nil }
-                    return (source, destination)
-                }
-            }
-
-            /// Selects skipped edges.
-            public static var edgeSkipped: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex, reason: String)> {
-                .init {
-                    guard case .edgeSkipped(let source, let destination, let reason) = $0 else { return nil }
-                    return (source, destination, reason)
-                }
-            }
-
-            /// Selects examined vertex pairs.
-            public static var vertexPairExamined: AlgorithmEventCase<Event, (Vertex, Vertex)> {
-                .init {
-                    guard case .vertexPairExamined(let first, let second) = $0 else { return nil }
-                    return (first, second)
-                }
-            }
-        }
-
         /// The result of the Erdos-Renyi algorithm.
         @usableFromInline
         struct Result {
@@ -204,8 +148,6 @@
         }
     }
 
-    extension ErdosRenyi.Event: Sendable where Graph.VertexDescriptor: Sendable {}
-
     /// Draws how many pairs to pass over before the next edge, if every pair has the same chance of an edge.
     @usableFromInline
     struct EdgeGaps {
@@ -243,3 +185,69 @@
     }
 
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_GENERATION
+    @available(*, unavailable, message: "Enable the \"Generation\" trait of swift-graphs in Package.swift.")
+#endif
+extension ErdosRenyi {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+
+    /// An event emitted while generating an Erdos-Renyi graph.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A vertex was added.
+        case vertexAdded(Vertex)
+        /// An edge was added between two vertices.
+        case edgeAdded(source: Vertex, destination: Vertex)
+        /// A possible edge was skipped.
+        case edgeSkipped(source: Vertex, destination: Vertex, reason: String)
+        /// A possible edge is about to be considered.
+        case vertexPairExamined(Vertex, Vertex)
+    }
+
+    /// Typed selectors for Erdos-Renyi events.
+    public enum EventCases {
+        /// Selects added vertices.
+        public static var vertexAdded: AlgorithmEventCase<Event, Vertex> {
+            .init {
+                guard case .vertexAdded(let vertex) = $0 else { return nil }
+                return vertex
+            }
+        }
+
+        /// Selects added edges.
+        public static var edgeAdded: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex)> {
+            .init {
+                guard case .edgeAdded(let source, let destination) = $0 else { return nil }
+                return (source, destination)
+            }
+        }
+
+        /// Selects skipped edges.
+        public static var edgeSkipped: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex, reason: String)> {
+            .init {
+                guard case .edgeSkipped(let source, let destination, let reason) = $0 else { return nil }
+                return (source, destination, reason)
+            }
+        }
+
+        /// Selects examined vertex pairs.
+        public static var vertexPairExamined: AlgorithmEventCase<Event, (Vertex, Vertex)> {
+            .init {
+                guard case .vertexPairExamined(let first, let second) = $0 else { return nil }
+                return (first, second)
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_GENERATION
+    @available(*, unavailable, message: "Enable the \"Generation\" trait of swift-graphs in Package.swift.")
+#endif
+extension ErdosRenyi.Event: Sendable where Graph.VertexDescriptor: Sendable {}

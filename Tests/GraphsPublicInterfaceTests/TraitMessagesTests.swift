@@ -373,6 +373,19 @@ private func generation() {
     _ = Network.randomGraph(vertexCount: 10, using: .erdosRenyi(edgeProbability: 0.5))
     _ = Network.randomGraph(vertexCount: 10, using: .barabasiAlbert(edgesPerVertex: 2))
     _ = Network.randomGraph(vertexCount: 10, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1))
+    func send<T: Sendable>(_ type: T.Type) {}
+    send(ErdosRenyi<Network>.Event.self)
+    send(BarabasiAlbert<Network>.Event.self)
+    send(WattsStrogatz<Network>.Event.self)
+    send(WattsStrogatz<Network>.self)
+    _ = ErdosRenyi<Network>(edgeProbability: 0.5).observing(.cases().edgeSkipped) { _ = $0.reason }
+    _ = WattsStrogatz<Network>(averageDegree: 2, rewiringProbability: 0.5).observing(.cases().edgeRewired) { _ = $0.newDestination }
+    _ = Network.randomGraph(
+        vertexCount: 10,
+        using: .independentEdges { _, _ in 0.5 }
+            .withGenerator(SystemRandomNumberGenerator())
+            .observing(.cases().vertexPairExamined) { _ in }
+    )
 }
 
 @available(*, unavailable)

@@ -34,6 +34,26 @@ struct EventCaseCompletionTests {
     }
 
     #if FULL_COMPLETIONS
+        @Test func randomGraphModels() throws {
+            func menu(_ model: String) throws -> [String] {
+                try selectors(
+                    """
+                    func run() {
+                        _ = AdjacencyList.randomGraph(vertexCount: 6, using: \(model).observing(.cases().1️⃣) { _ in })
+                    }
+                    """
+                )
+            }
+
+            let pairs = ["edgeAdded", "edgeSkipped", "vertexAdded", "vertexPairExamined"]
+            #expect(try menu(".erdosRenyi(edgeProbability: 0.5)") == pairs)
+            #expect(try menu(".independentEdges { _, _ in 1 }.withGenerator(SystemRandomNumberGenerator())") == pairs)
+            let ring = try menu(".wattsStrogatz(averageDegree: 2, rewiringProbability: 0.5)")
+            #expect(ring == ["edgeRewired", "rewiringSkipped", "ringEdgeCreated", "vertexAdded"])
+            let growth = try menu(".barabasiAlbert(edgesPerVertex: 2)")
+            #expect(growth == ["degreeUpdated", "edgeAdded", "targetSelected", "vertexAdded"])
+        }
+
         @Test func matching() throws {
             func menu(_ strategy: String) throws -> [String] {
                 try selectors(
