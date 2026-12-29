@@ -127,9 +127,11 @@
         where Self == DisabledSearch<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
     }
 
-    // SearchTraversal needs edge relaxations, which the breadth-first events in DisabledSearch cannot represent.
+    // Preserve traversal policies and relaxation events through a weighted query so
+    // Swift can diagnose the unavailable factory even after a filter or observer.
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    public struct DisabledTraversalSearch<Graph: IncidenceGraph, Distance>: SearchAlgorithm, TraversalConfigurable, ExpansionLimitConfigurable
+    public struct DisabledTraversalSearch<Graph: IncidenceGraph, Distance>: SearchAlgorithm, TraversalConfigurable,
+        ExpansionLimitConfigurable, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm
     where Graph.VertexDescriptor: Hashable {
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
@@ -153,6 +155,20 @@
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             disabledTrait()
         }
+
+        public func shortestPath(
+            from source: Graph.VertexDescriptor,
+            until condition: @escaping (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func shortestDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Distance? { disabledTrait() }
 
         public func search(
             from source: Graph.VertexDescriptor,
