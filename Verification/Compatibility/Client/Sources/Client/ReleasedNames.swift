@@ -283,6 +283,11 @@ import Graphs
     #endif
 
     extension IncidenceGraph {
+        func shortestDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int?
+        where VertexDescriptor: Hashable {
+            unweightedDistance(from: source, to: destination)
+        }
+
         func shortestDistance<M: MutablePropertyMap<VertexDescriptor, Int?>>(
             from source: VertexDescriptor, to destination: VertexDescriptor, storingIn map: inout M
         ) -> Int? where VertexDescriptor: Equatable {
@@ -306,6 +311,11 @@ import Graphs
 
         func search<A: MultiSourceSearchAlgorithm>(using strategy: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == G {
             graph.search(fromAnyOf: sources, using: strategy)
+        }
+
+        func shortestDistance<A: MultiSourceSearchAlgorithm>(to destination: G.VertexDescriptor, using strategy: A) -> A.Distance?
+        where A.Graph == G {
+            graph.shortestDistance(fromAnyOf: sources, to: destination, using: strategy)
         }
 
         func shortestDistances<A: MultiSourceSearchAlgorithm>(using strategy: A) -> [G.VertexDescriptor: A.Distance]

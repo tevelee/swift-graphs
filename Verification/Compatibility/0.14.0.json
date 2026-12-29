@@ -6,8 +6,8 @@
       "default",
       "full"
     ],
-    "reason": "Selecting the sources once keeps multi-source operations off the graph completion list. The query stores the sequence without iterating it. Strategies already require hashable vertices through SettledVisit. Putting the constraint on the query extension keeps strategy methods off other vertices’ menus.",
-    "migration": "Move fromAnyOf to the receiver, as in graph.fromAnyOf(starts).search(using: strategy). Bind the sources before saving a method reference. The in-place distance writer returns Bool.",
+    "reason": "Selecting the sources once keeps multi-source operations off the graph completion list. The query stores the sequence without iterating it. Strategies already require hashable vertices through SettledVisit. Putting the constraint on the query extension keeps strategy methods off other vertices’ menus. Swift pairs the removed multi-source distance query with the single-source hop count. The two calls can have different answers.",
+    "migration": "Move fromAnyOf to the receiver, as in graph.fromAnyOf(starts).search(using: strategy). Bind the sources before saving a method reference. The in-place distance writer returns Bool. For a fixed destination, use graph.fromAnyOf(starts).shortestDistance(to: end, using: strategy).",
     "edits": [
       [
         "Graphs",
@@ -195,7 +195,10 @@
       "func IncidenceGraph.reachableVertices(fromAnyOf:using:) has been removed",
       "func IncidenceGraph.search(fromAnyOf:using:) has been removed",
       "func IncidenceGraph.searchForest(fromAnyOf:using:) has been removed",
-      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has been removed",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has generic signature change from <Self, A where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has been renamed to func shortestDistance(from:to:)",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has return type change from A.Distance? to Swift.Int?",
       "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:to:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:to:using:) has been removed",
@@ -829,8 +832,8 @@
       "default",
       "full"
     ],
-    "reason": "Distance queries follow the same defaults as shortest paths. Omitting a weight counts edges even on a weighted graph.",
-    "migration": "Use shortestDistance and shortestDistances on the graph or on graph.fromAnyOf(starts). Keep weight: or using: for explicit costs and strategies.",
+    "reason": "Distance queries follow the same defaults as shortest paths. Omitting a weight counts edges even on a weighted graph. The API digester pairs one removed multi-source map writer with a single-source predicate query. The writer still fills the whole map.",
+    "migration": "Use shortestDistance and shortestDistances on the graph or on graph.fromAnyOf(starts). Keep weight: or using: for explicit costs and strategies. For a complete row use graph.fromAnyOf(starts).shortestDistances(storingIn: &labels, using: strategy). Use until: only for an early stop.",
     "edits": [
       [
         "IncidenceGraph",
@@ -894,7 +897,9 @@
       ]
     ],
     "warnings": [
-      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:to:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self, Map where Self : Graphs.IncidenceGraph, Map : Graphs.MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Swift.Int?>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:until:storingIn:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 1 type change from M to (Self.VertexDescriptor) -> Swift.Bool",
       "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:to:storingIn:)",
       "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistances(from:)",
       "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",

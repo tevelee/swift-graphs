@@ -10,6 +10,10 @@ func hopMaps() {
         (3, 2, 4)
     }
 
+    // The second start shortens the route to the same destination.
+    precondition(graph.shortestDistance(from: 0, to: 2) == 2)
+    precondition(graph.fromAnyOf([0, 3]).shortestDistance(to: 2, using: .bfs()) == 1)
+
     let empty = Hops(defaultValue: nil)
     var single = empty
     var several = empty
