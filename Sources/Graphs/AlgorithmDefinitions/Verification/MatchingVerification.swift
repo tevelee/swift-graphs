@@ -8,6 +8,8 @@ extension MatchingResult where Edge: Equatable {
     /// This checks cardinality only, even when the matching came from a weighted assignment.
     /// If every left vertex is matched, the left partition itself is a minimum cover.
     /// The verifier still checks every offer, including the identity of parallel edges.
+    /// An offer with a missing source or in the wrong outgoing row throws
+    /// ``VerificationError/invalidPartition`` before the destination lookup.
     /// - Complexity: O(V + E) expected time with linear incidence traversal. Unindexed COO
     ///   storage scans all allocated slots. The verifier uses O(V) extra space when every
     ///   left vertex is matched and O(V + P) otherwise, excluding graph-provided sequences.
@@ -83,6 +85,10 @@ extension MatchingResult where Edge: Equatable {
                 let onLeft = left.contains(vertex)
                 try cancellation.check()
                 for edge in graph.outgoingEdges(of: vertex) {
+                    try cancellation.check()
+                    let source = graph.source(of: edge)
+                    try cancellation.check()
+                    guard let source, source == vertex else { throw VerificationError.invalidPartition }
                     try cancellation.check()
                     let destination = graph.destination(of: edge)
                     try cancellation.check()

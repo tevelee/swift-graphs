@@ -66,6 +66,11 @@ The verifier checks every offer and confirms each selected edge still
 connects the same pair. It can then return the left partition without
 saving a second copy of the offers to look for an augmenting path.
 
+An offer can point from a worker to a job or from a job to a worker.
+In either direction, its source must match the outgoing row that supplied it.
+If the source is missing or disagrees with the row, verification throws
+``VerificationError/invalidPartition`` before looking up the destination.
+
 When a worker is still looking for a job, the search needs to know which
 jobs each worker can take. Ten shifts for the same worker and job give
 the search one choice. The verifier still checks that the exact shift

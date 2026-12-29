@@ -16,6 +16,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
 - When checking a saved matching, stop the cover search on task cancellation inside `withTaskCancellation` or as soon as an augmenting path proves the matching can grow.
 - When a saved endpoint lookup cancels a task inside `withTaskCancellation`, `matching.verify(in:)` stops before comparing the offer.
 
