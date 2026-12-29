@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Check `isTree()` from a vertex list and outgoing rows. The built-in DFS and BFS checks can work with single-pass inputs. A custom `TreePropertyAlgorithm` can supply its own vertex domain.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
 
 ### Changed

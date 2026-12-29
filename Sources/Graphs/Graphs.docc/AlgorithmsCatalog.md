@@ -1930,7 +1930,17 @@ For connectivity, omitting the root tests weak connectivity. Both `.dfs().starti
 
 For a tree, `.dfs()` and `.bfs()` start at the root and count the vertices they reach. In a graph with V vertices and V − 1 edges, reaching every vertex uses all the edges, so none can close a cycle. On a directed graph, each non-root vertex must have exactly one incoming edge. Use `.singlePass()` to observe individual DFS discoveries, edge examinations and back edges.
 
-These three strategies can work with single-pass listings. To choose connectivity and cycle checks independently, supply both strategies to `.composite`. They receive the original graph and may need to enumerate it again.
+These three strategies can work with single-pass listings. With only a vertex list and outgoing rows, they keep the rows for traversal while checking the edge count. Include every vertex, even a depot without any routes.
+
+```swift
+let routes = [[], [2], [], [1, 0]]
+let deliveries = LazyIncidenceGraph(neighbors: { routes[$0] }).withVertices(routes.indices)
+print(deliveries.isTree()) // true, rooted at depot 3
+```
+
+Adding an isolated depot makes the check fail. An observer receives the exact logical edge count even on an oversized graph. Without an observer, the row scan can stop at the first extra edge.
+
+To choose connectivity and cycle checks independently, supply both strategies to `.composite`. They receive the original graph and may need to enumerate it again.
 
 ```swift
 let isTree = graph.isTree(
