@@ -72,4 +72,47 @@ struct SavedParentLinkTests {
             #expect(reads == 1)
         }.value
     }
+
+    @Test func cancellingWhileIndexingStopsVertexHashes() async throws {
+        final class Probe {
+            var remaining: Int?
+            var lateHashes = 0
+        }
+
+        struct Vertex: Hashable {
+            let id: Int
+            let probe: Probe
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+            func hash(into hasher: inout Hasher) {
+                if let remaining = probe.remaining {
+                    if Task.isCancelled {
+                        probe.lateHashes += 1
+                    } else {
+                        probe.remaining = remaining - 1
+                        if remaining == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                }
+                hasher.combine(id)
+            }
+        }
+
+        // Include insertions that would resize a growing dictionary.
+        for stop in 1 ... 65 {
+            try await Task {
+                let probe = Probe()
+                let vertices = (0 ..< 65).map { Vertex(id: $0, probe: probe) }
+                let graph = InlineGraph(vertices: vertices, edges: vertices.dropFirst().map { (vertices[0], $0) })
+                let checked = try graph.withTaskCancellation { $0 }
+                let forest = try #require(checked.rootedForest())
+                probe.remaining = stop
+                let index = forest.ancestorIndex()
+                probe.remaining = nil
+                #expect(Task.isCancelled)
+                #expect(probe.lateHashes == 0)
+                #expect(index.parent(of: vertices[1]) == nil)
+            }.value
+        }
+    }
 }

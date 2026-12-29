@@ -30,16 +30,19 @@ public struct AncestorIndex<Vertex: Hashable> {
         let empty: (Self, [Value]) = (Self(vertices: [], ranks: [:], depths: [], jumps: []), [])
         var order: [Vertex] = []
         var index: [Vertex: Int] = [:]
+        guard !cancellation.hasRunOut else { return empty }
         let traversal = tree.topologicalOrder
-        // Counting a filtered order can take a full pass. Keep cancellable scans incremental.
-        if !cancellation.enabled, let indexed = traversal as? any RandomAccessCollection {
-            let count = indexed.count
+        // Reserve before hashing so growth cannot rehash earlier vertices after cancellation.
+        // Counting a filtered order could consume a full pass.
+        if let indexed = traversal as? any RandomAccessCollection {
+            guard let count = cancellation.readCount(indexed.count) else { return empty }
             order.reserveCapacity(count)
             index.reserveCapacity(count)
         }
         for vertex in traversal {
             guard !cancellation.hasRunOut else { return empty }
             index[vertex] = order.count
+            guard !cancellation.hasRunOut else { return empty }
             order.append(vertex)
         }
 
