@@ -4,6 +4,12 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Choose a result for a custom single-source strategy
+
+If your strategy conforms to both ``SingleSourceShortestPathAlgorithm`` and ``SingleSourceAllShortestPathsAlgorithm``, Swift can now infer ``ShortestPathsWithAllPredecessors`` for a previously ambiguous call to `shortestPaths(from:using:)`. Keep an explicit ``SingleSourceShortestPaths`` result type to save just one predecessor.
+
+Built-in searches still save one predecessor by default. Append `recordingAllPredecessors()` to BFS or Dijkstra to keep ties.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

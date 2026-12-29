@@ -105,5 +105,23 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "savedTies",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Give completion one set of modifiers when a factory can start either a single-predecessor search or a search that keeps ties.",
+    "migration": "Keep built-in calls unchanged. For a custom strategy supporting both results, specify SingleSourceShortestPaths to keep one predecessor. Without a result type Swift now selects ShortestPathsWithAllPredecessors.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPaths<Weight>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceShortestPathAlgorithm) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "@_disfavoredOverload func shortestPaths<Weight>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceShortestPathAlgorithm) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
   }
 ]
