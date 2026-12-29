@@ -62,28 +62,37 @@ extension MaximumFlowResult {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
         }
-        forEachFlowEdge(in: graph, add)
+        forEachFlowEdge(in: graph, preservingOccurrences: false, add)
         return cancellation.hasRunOut ? .init() : result
     }
 
-    /// Original edges with zero residual capacity, in graph order, including repeated occurrences.
+    /// Returns the original edges with zero residual capacity.
     ///
-    /// Built-in strategies preserve the order of the solve without reopening the edge list.
-    /// Undirected graphs with a listing visit stored orientations first, then opposite
-    /// orientations for non-loop edges. For custom results, supply the original graph
-    /// with readable edges and incidence rows so both directions can be recovered.
+    /// Built-in strategies keep every occurrence in solve order without reopening the input.
+    /// For a manually constructed result, supply the original graph. An edge list gives
+    /// the stored order, followed on undirected graphs by the opposite non-loop orientations.
+    /// With only a vertex list and outgoing rows, each distinct vertex contributes its row
+    /// in listing order. Both forms preserve repeated edges.
+    ///
+    /// Without either listing, only the saved residual capacities are available. Each
+    /// saturated descriptor then appears once, in unspecified order. This does not verify the flow.
     @inlinable
-    public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+    public func saturatedEdges<G: Graph<Vertex, Edge>>(in graph: G) -> [Edge] {
         let cancellation = GraphCancellation(G.self)
         var saturated: [Edge] = []
-        forEachFlowEdge(in: graph) { edge in
-            if self.residualCapacities[edge] == Flow.zero { saturated.append(edge) }
+        forEachFlowEdge(in: graph, preservingOccurrences: true) { edge in
+            guard let remaining = self.residualCapacities[edge], !cancellation.hasRunOut else { return }
+            if remaining == .zero { saturated.append(edge) }
         }
         return cancellation.hasRunOut ? [] : saturated
     }
 
     @usableFromInline
-    func forEachFlowEdge<G: Graph<Vertex, Edge>>(in graph: G, _ visit: @escaping (Edge) -> Void) {
+    func forEachFlowEdge<G: Graph<Vertex, Edge>>(
+        in graph: G,
+        preservingOccurrences: Bool,
+        _ visit: @escaping (Edge) -> Void
+    ) {
         let cancellation = GraphCancellation(G.self)
         guard !cancellation.hasRunOut else { return }
         if let inputOrder {
@@ -102,8 +111,15 @@ extension MaximumFlowResult {
             return true
         }
         if let list = graph as? any EdgeListGraph, visitListed(list) { return }
-        // Only residualGraph accepts an unlisted graph. It deduplicates the two maps.
-        cancellation.forEach(edgeFlows.keys, visit)
+        if preservingOccurrences {
+            if let rows = FlowRows(base: graph, visit: visit) as? any FlowRowScan {
+                rows.scan()
+                return
+            }
+        } else {
+            // The residual graph deduplicates the two maps and never needs to open a row.
+            cancellation.forEach(edgeFlows.keys, visit)
+        }
         cancellation.forEach(residualCapacities.keys, visit)
     }
 
@@ -129,4 +145,34 @@ private protocol UndirectedFlowEdges {
 
 extension FlowEdgeList: UndirectedFlowEdges where Base: UndirectedIncidenceGraph, Base.VertexDescriptor: Hashable {
     func orientations() -> [Base.EdgeDescriptor]? { base.edgesInBothDirections() }
+}
+
+// Keep the descriptor types when the caller only exposes Graph.
+private struct FlowRows<Base: Graph> {
+    let base: Base
+    let visit: (Base.EdgeDescriptor) -> Void
+}
+
+private protocol FlowRowScan {
+    func scan()
+}
+
+extension FlowRows: FlowRowScan where Base: IncidenceGraph & VertexListGraph, Base.VertexDescriptor: Hashable {
+    func scan() {
+        let cancellation = GraphCancellation(Base.self)
+        let acceptLoop = base.unusedUndirectedEdgeFilter()
+        var seen: Set<Base.VertexDescriptor> = []
+        cancellation.forEach(base.vertices()) { vertex in
+            guard seen.insert(vertex).inserted else { return }
+            cancellation.forEach(base.outgoingEdges(of: vertex)) { edge in
+                // Non-loop edges contribute both directions. A loop has two incidences in one row.
+                if let acceptLoop {
+                    guard let end = base.destination(of: edge), !cancellation.hasRunOut else { return }
+                    let loop = end == vertex
+                    guard !cancellation.hasRunOut, !loop || acceptLoop(edge), !cancellation.hasRunOut else { return }
+                }
+                visit(edge)
+            }
+        }
+    }
 }

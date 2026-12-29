@@ -3,6 +3,12 @@ import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct OptimizationCompletionTests {
+    @Test func inspectSavedFlow() throws {
+        let code = "func inspect(_ result: MaximumFlowResult<Int, Int, UInt>) { _ = result.1️⃣ }"
+        let choices = try completions(in: code).filter { $0.module == "Graphs" }
+        #expect(choices.filter { $0.baseName == "saturatedEdges" }.map(\.name) == ["saturatedEdges(in:)"])
+    }
+
     private func operations(_ graph: String, requiring constraints: String = "") throws -> Set<String> {
         let clause = constraints.isEmpty ? "" : " where \(constraints)"
         let source = "func test<G: \(graph)>(_ graph: G)\(clause) { _ = graph.1️⃣ }"
