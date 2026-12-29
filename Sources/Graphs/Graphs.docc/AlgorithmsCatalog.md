@@ -1312,6 +1312,8 @@ let full = flow.saturatedEdges(in: graph)
 let residual = flow.residualGraph(in: graph)
 ```
 
+The built-in maximum-flow strategies share their ordered vertex and edge buffers with the result. This retains O(V + E) descriptors, including repeated pipe occurrences and isolated vertices. You can inspect the result more than once even if the input listings were single-pass. Keep endpoint lookups available to build the residual graph.
+
 `minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
 
 You can rebuild the residual graph in Core even when the network loads each outgoing row on demand. Here the saved cut includes an isolated pump at vertex 2. Sending three units back from 1 to 0 would undo all the flow in the pipe.

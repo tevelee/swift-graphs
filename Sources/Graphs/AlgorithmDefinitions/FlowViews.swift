@@ -20,10 +20,11 @@ extension MaximumFlowResult {
     /// Flows aggregate equal descriptors, so each descriptor contributes at most one arc per direction.
     /// An undirected edge has a descriptor for each direction, and both contribute.
     ///
-    /// The graph supplies endpoints and preserves the order of any lists it provides.
-    /// Without a vertex list, both cut partitions supply the vertices, including isolates.
-    /// Without an edge list, the saved descriptors supply the edges. Order is unspecified
-    /// for each missing list. This operation does not verify the saved flow.
+    /// The graph supplies endpoints. Built-in strategies keep the input order
+    /// without reopening either listing. A manually constructed result uses
+    /// the order of any lists the graph provides. For missing lists, it uses
+    /// the saved partitions or edge maps in unspecified order.
+    /// This operation does not verify the saved flow.
     @inlinable
     public func residualGraph<G: IncidenceGraph<Vertex, Edge>>(
         in graph: G
@@ -38,8 +39,9 @@ extension MaximumFlowResult {
             cancellation.forEach(list.vertices(), visit)
             return true
         }
-        let listed = (graph as? any VertexListGraph).map { addVertices($0) } ?? false
-        if !listed {
+        if let inputOrder {
+            cancellation.forEach(inputOrder.vertices, addVertex)
+        } else if (graph as? any VertexListGraph).map({ addVertices($0) }) != true {
             cancellation.forEach(sourceSideVertices, addVertex)
             cancellation.forEach(sinkSideVertices, addVertex)
         }
@@ -66,8 +68,9 @@ extension MaximumFlowResult {
 
     /// Original edges with zero residual capacity, in graph order, including repeated occurrences.
     ///
-    /// Undirected graphs list stored orientations first, then opposite orientations for non-loop edges.
-    /// Built-in strategies save these descriptors. For custom results, supply the original graph
+    /// Built-in strategies preserve the order of the solve without reopening the edge list.
+    /// Undirected graphs with a listing visit stored orientations first, then opposite
+    /// orientations for non-loop edges. For custom results, supply the original graph
     /// with readable edges and incidence rows so both directions can be recovered.
     @inlinable
     public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
@@ -83,8 +86,8 @@ extension MaximumFlowResult {
     func forEachFlowEdge<G: Graph<Vertex, Edge>>(in graph: G, _ visit: @escaping (Edge) -> Void) {
         let cancellation = GraphCancellation(G.self)
         guard !cancellation.hasRunOut else { return }
-        if let orientedEdges {
-            cancellation.forEach(orientedEdges, visit)
+        if let inputOrder {
+            cancellation.forEach(inputOrder.edges, visit)
             return
         }
         func visitListed<List: EdgeListGraph>(_ list: List) -> Bool {

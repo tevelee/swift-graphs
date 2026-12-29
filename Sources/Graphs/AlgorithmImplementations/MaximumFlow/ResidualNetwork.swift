@@ -14,7 +14,6 @@
         @usableFromInline let offsets: [Int]
         @usableFromInline let arcs: [Int]
         @usableFromInline let destination: [Int]
-        @usableFromInline var isUndirected = false
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
 
@@ -70,7 +69,6 @@
             var capacity: [Flow] = []
             // Enumerate edges once. Some stores scan their full edge list for each incidence query.
             let undirected = cancellation.hasRunOut ? nil : graph.edgesInBothDirections()
-            isUndirected = undirected != nil
             var both = undirected?.makeIterator()
             var edges = cancellation.hasRunOut || undirected != nil ? nil : graph.edges().makeIterator()
             while !cancellation.hasRunOut, let edge = edges?.next() ?? both?.next() {
@@ -354,7 +352,9 @@
             guard !cancellation.hasRunOut else { return interrupted() }
             let cut = MinimumCutResult(cutWeight: total, partitionA: sourceSide, partitionB: sinkSide, cutEdges: crossing, counts: counts)
             var result = MaximumFlowResult(edgeFlows: flows, residualCapacities: residuals, cut: cut)
-            if isUndirected { result.orientedEdges = originals }
+            // Share the two buffers used by the solve. Terminals supplied only
+            // by the caller do not belong to the graph's vertex listing.
+            result.inputOrder = (vertices.prefix(listedVertexCount), originals)
             return result
         }
     }
