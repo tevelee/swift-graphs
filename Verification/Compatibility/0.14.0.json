@@ -105,5 +105,77 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "factoryReferences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A* supports searches, paths and distances. Ranking the factories by those conformances resolves stored-weight calls in generic code and lets Swift infer a custom score before a traversal rule and goal.",
+    "migration": "Keep existing calls and saved factory references. With distinct heuristic and priority types, a reference such as AStar<Roads, UInt8, Float, Double>.aStar still takes an explicit weight, a heuristic and a score function.",
+    "edits": [
+      [
+        "SearchAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SearchAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, HScore, FScore>(heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, HScore : AdditiveArithmetic, FScore : Comparable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph, HScore, FScore>(heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, HScore : AdditiveArithmetic, FScore : Comparable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SearchAlgorithm",
+        "static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestPathUntilAlgorithm"
+      ],
+      [
+        "SearchAlgorithm",
+        "static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestPathUntilAlgorithm"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, HScore, FScore>(heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, HScore : AdditiveArithmetic, FScore : Comparable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph, HScore, FScore>(heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, HScore : AdditiveArithmetic, FScore : Comparable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm",
+        "static func aStar<Graph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, HScore, FScore>(heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, HScore : AdditiveArithmetic, FScore : Comparable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm",
+        "static func aStar<Graph, HScore, FScore>(heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, HScore : AdditiveArithmetic, FScore : Comparable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm",
+        "static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm",
+        "static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"
+      ]
+    ],
+    "warnings": []
   }
 ]

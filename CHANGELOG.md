@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- A* now infers stored weights for strategies shared across search, path and distance queries. Swift 6.4 can also infer `calculateTotalCost: +` with a traversal rule and `.until`.
 - Core now suggests enabling Pathfinding when a Dijkstra, uniform-cost or A* query uses a filter, limit or observer before `.until`.
 - Code completion now suggests `.until { … }` after `.dijkstra()`, `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` in path and distance queries.
 - Reassign `route = route.until { … }` after attaching observers. The strategy keeps its observers and releases its previous goal when no other copy uses it.

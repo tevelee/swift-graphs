@@ -1,5 +1,9 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension SearchAlgorithm {
+    // A* conforms to all three protocols. Order the factories by specificity so
+    // mixed queries select one without penalizing every path and distance call.
+    // ShortestPathUntilAlgorithm refines ShortestPathAlgorithm, keeping the
+    // explicit weight first for an unqualified reference such as Strategy.aStar.
+    extension SearchAlgorithm where Self: ShortestPathUntilAlgorithm & ShortestDistanceAlgorithm {
         /// Creates an A* search algorithm with custom cost calculation.
         ///
         /// - Parameters:
@@ -16,16 +20,6 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
-        @inlinable
-        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
-            heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
-        ) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph.Payload: NonnegativeWeight {
-            .init(weight: .value, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
-        }
-
         /// Creates an A* search algorithm with simple addition for cost calculation.
         ///
         /// - Parameters:
@@ -39,15 +33,24 @@
         ) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
+    }
+
+    extension SearchAlgorithm where Self: ShortestPathAlgorithm & ShortestDistanceAlgorithm {
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
+        ) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+        }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self
         where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight {
             .init(weight: .value, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
-
     }
 
     /// The A* algorithm, which uses an estimate of the remaining cost to examine fewer vertices than ``Dijkstra``.

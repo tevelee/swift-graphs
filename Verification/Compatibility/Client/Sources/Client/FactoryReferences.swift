@@ -84,6 +84,9 @@ import Graphs
         // A stored unsigned value also allows the shorthand. Bare references keep their original arity.
         typealias Compact = WeightedGraph<Int, UInt8>
         let compact = Compact { (0, 1, 1) }
+        let makeEstimate = AStar<Compact, UInt8, Float, Double>.aStar
+        let estimate = makeEstimate(.value, .uniform(0)) { Double($0) + Double($1) }
+        precondition(compact.shortestDistance(from: 0, to: 1, using: estimate) == 1)
         let compactDial = Dial<Compact>.dial
         let compactBinary = Dial<Compact>.zeroOneBFS
         let cost: CostDefinition<Compact, Int> = .value { Int($0) }
