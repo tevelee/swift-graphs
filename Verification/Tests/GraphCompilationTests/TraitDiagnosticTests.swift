@@ -321,6 +321,44 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func observedMinimumCostFlow() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func ship(_ network: WeightedGraph<Int, Int>) {
+                _ = network.flow(from: 0, to: 1).minimumCost(
+                    demand: 2,
+                    using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
+                        .observing(.cases().flowUpdated) { _ = $0.flow }
+                        .observing(.cases().iterationCompleted) { _ = $0.totalCost }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func ship(_ network: WeightedGraph<Int, Int>) {
+                    _ = network.flow(from: 0, to: 1).minimumCost(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        demand: 2,
+                        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
+                                ˄
+                                ╰─ error: 'successiveShortestPaths(capacity:unitCost:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                            .observing(.cases().flowUpdated) { _ = $0.flow }
+                            .observing(.cases().iterationCompleted) { _ = $0.totalCost }
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func observedMaximumFlow() async {
         await assertCompilation {
             """

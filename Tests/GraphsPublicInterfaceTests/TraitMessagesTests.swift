@@ -234,6 +234,13 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     )
     _ = graph.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .property(\.distance))
     _ = graph.flow(from: a, to: b).minimumCost(using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
+    _ = graph.flow(from: a, to: b).minimumCost(
+        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance))
+            .observing(.cases().pathSearchStarted) { _ = $0.sink }
+            .observing(.cases().pathAugmentationStarted) { (_: SuccessiveShortestPaths<Network, Double>.PathAugmentation) in }
+            .observing(.cases().flowUpdated) { _ = $0.edge }
+            .observing(.cases().iterationCompleted) { _ = $0.totalFlow }
+    )
     _ = graph.minimumCut(weight: .property(\.distance))
     _ = graph.minimumCut(using: .stoerWagner(weight: .property(\.distance)))
     _ = graph.minimumSpanningForest(weight: .property(\.distance))

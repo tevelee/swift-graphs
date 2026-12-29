@@ -1432,13 +1432,14 @@ let result2 = transfer.minimumCost(
 )
 print(result2.isFeasible) // false if demand exceeds max flow capacity
 
-// Using the algorithm explicitly
+// Track the amount delivered and its cost after each augmentation.
 let flow = transfer.minimumCost(
-    demand: nil,
     using: .successiveShortestPaths(
         capacity: .property(\.capacity),
         unitCost: .property(\.cost)
-    )
+    ).observing(.cases().iterationCompleted) { totals in
+        print(totals.totalFlow, totals.totalCost)
+    }
 )
 ```
 
@@ -1448,6 +1449,10 @@ let flow = transfer.minimumCost(
 - **Strategy:** Finds minimum-cost augmenting paths via Dijkstra with vertex potentials. SPFA finds the first path for negative costs and every path when shifting costs could lose precision.
 - **Handles:** Flow rerouting via backward edges in the residual graph
 - **Demand mode:** Push exactly a specified amount, or `nil` for max flow
+
+A later path can undo an earlier assignment. In `pathAugmentationStarted`,
+a `nil` entry in the path marks a backward residual arc.
+Each `flowUpdated` event gives the new total on the original edge, so that value can decrease.
 
 **Use when:**
 - Route goods through a supply network at minimum cost

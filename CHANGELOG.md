@@ -12,7 +12,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls stay the same. See [how to focus code completion](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) and [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).
 - Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
-- Compute maximum and minimum-cost flows from a vertex list and outgoing rows. If you observe a maximum-flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
+- Compute maximum and minimum-cost flows from a vertex list and outgoing rows. If you observe a maximum-flow or minimum-cost flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
 - Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
