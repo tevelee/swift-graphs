@@ -1,3 +1,4 @@
+BipartiteGraph.allVertices()
 DOTFormat.deserialize(_:into:)
 DOTFormat.deserialize(_:into:vertexProperties:edgeProperties:)
 DOTFormat.edgeAttributes(_:)
