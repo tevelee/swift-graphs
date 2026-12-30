@@ -26,6 +26,8 @@ A path records the specific edge for each step. A different parallel road cannot
 
 The check accepts repeated steps and requires every vertex to be listed, including the starting vertex of a trip with no edges. It checks whether you can still follow the route. If travel times changed, run a new search to find the fastest route.
 
+On a storage-backed adjacency list, verification checks the saved edge descriptors directly. Reversing the graph, computing properties, assigning a bipartition or opting into task cancellation keeps this shortcut. A filter can hide a live edge, so verification checks the filtered rows.
+
 For a delivery route that returns to the depot, verification opens the depot's outgoing row at most once. With hashable edge descriptors, it looks up each outgoing road among the required departures. One live road can justify several trips to the same stop. Edges that support only equality also work, but each road may need a comparison with every remaining departure.
 
 ## Check the claim a result makes
