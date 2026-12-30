@@ -11,10 +11,12 @@
     // Share the selectors with the solvers so observed calls can infer each event payload before reporting the missing trait.
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     public struct EdmondsBlossom<Graph: VertexListGraph & IncidenceGraph>: GeneralMatchingAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
+        // These events only support type checking. Indirection reduces the code needed
+        // to copy their generic payloads when the algorithm is unavailable.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: HasEventCases, VertexExaminedEvent {
+        public indirect enum Event: HasEventCases, VertexExaminedEvent {
             public typealias Cases = EventCases
             case vertexExamined(Graph.VertexDescriptor)
             case blossomContracted(Graph.VertexDescriptor)
@@ -55,7 +57,7 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: HasEventCases, VertexExaminedEvent, EdgeExaminedEvent {
+        public indirect enum Event: HasEventCases, VertexExaminedEvent, EdgeExaminedEvent {
             public typealias Cases = EventCases
             case vertexExamined(Vertex)
             case edgeExamined(Edge)
@@ -89,7 +91,7 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: HasEventCases, VertexExaminedEvent, EdgeExaminedEvent {
+        public indirect enum Event: HasEventCases, VertexExaminedEvent, EdgeExaminedEvent {
             public typealias Cases = EventCases
             case vertexExamined(Vertex)
             case edgeExamined(Edge)
