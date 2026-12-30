@@ -45,6 +45,22 @@ class ParseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Duplicate entry.*1.0.0.*A search"):
                     notes(text.replace("## Unreleased", "## 1.0.0"), "")
 
+    def test_merge_can_repeat_a_category_with_different_entries(self):
+        for heading in ["Added", "Changed", "Fixed", "Performance"]:
+            with self.subTest(heading=heading):
+                merged = f"### {heading}\n\n- A view.\n\n### {heading}   "
+                text = CHANGELOG.replace("### Added", merged)
+                with self.assertRaisesRegex(ValueError, f"Duplicate category.*Unreleased.*{heading}"):
+                    name_version(text, "1.0.0", "", "2026-12-30")
+                with self.assertRaisesRegex(ValueError, f"Duplicate category.*1.0.0.*{heading}"):
+                    notes(text.replace("## Unreleased", "## 1.0.0"), "")
+
+    def test_categories_are_scoped_to_the_version_and_ignore_examples(self):
+        example = "### Fixed\n\n```markdown\n### Fixed\n```\n\n#### Fixed\n\n### Example\n\n### Example"
+        text = CHANGELOG.replace("### Added", example)
+        named = name_version(text, "1.0.0", "", "2026-12-30")
+        self.assertIn(example, notes(named, ""))
+
     def test_checks_whole_entries_within_one_version(self):
         text = CHANGELOG.replace("### Added", "### Added\n\n- A search\n  with a different example.\n- A crash.")
         named = name_version(text, "1.0.0", "", "2026-12-29")
