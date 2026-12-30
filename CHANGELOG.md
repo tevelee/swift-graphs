@@ -6,7 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
-- Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional.
+- Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional. A one-way filter preserves crossings from either endpoint even with a single-pass vertex list.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added

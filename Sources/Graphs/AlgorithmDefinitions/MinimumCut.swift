@@ -180,7 +180,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// A separate edge list is optional. When available it determines the order
         /// of the crossing edges. Otherwise the result follows outgoing row order,
-        /// taking each undirected link from the endpoint listed first.
+        /// taking each undirected edge from the endpoint listed first.
         ///
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices

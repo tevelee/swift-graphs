@@ -181,6 +181,31 @@
             #expect(try #require(links.minimumCut(weight: .value)).cutWeight == .milliseconds(1))
         }
 
+        private final class SinglePassRoad: UndirectedIncidenceGraph, VertexListGraph {
+            let listing = AnyIterator([0, 1].makeIterator())
+            var rows: [Int] = []
+            var vertexCount: Int { 2 }
+            func vertices() -> AnyIterator<Int> { listing }
+            func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+                rows.append(vertex)
+                return AnyIterator([vertex].makeIterator())
+            }
+            func outDegree(of vertex: Int) -> Int { 1 }
+            func source(of edge: Int) -> Int? { edge }
+            func destination(of edge: Int) -> Int? { 1 - edge }
+            func edgeIdentity(of edge: Int) -> Int { 0 }
+        }
+
+        @Test func filteredSinglePassVerticesKeepACrossingFromTheLaterEndpoint() throws {
+            let road = SinglePassRoad()
+            let directed = road.filterEdges { $0 == 1 }
+            let cut = try #require(directed.minimumCut(weight: .uniform(1)))
+            #expect(cut.cutWeight == 1)
+            #expect(cut.cutEdges == [1])
+            #expect(!cut.isCutEdge(0))
+            #expect(road.rows == [0, 1])
+        }
+
         @Test func directedRowsSupplyEveryLinkOnce() throws {
             let graph = Roads()
             let cut = try #require(graph.minimumCut(using: .stoerWagner()))

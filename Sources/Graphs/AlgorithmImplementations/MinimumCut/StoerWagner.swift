@@ -322,17 +322,19 @@
         @inlinable
         public func minimumCut(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MinimumCutResult<Vertex, Edge, Weight>? {
             let cancellation = GraphCancellation(Graph.self)
-            guard !cancellation.hasRunOut else { return nil }
+            // A filtered view can retain a single-pass listing while checking symmetry.
+            // Indexing first would leave that check with an empty graph.
+            guard let undirected = cancellation.checkedRead(graph.isUndirected) else { return nil }
             let index = graph.vertexIndex()
             let allVertices = index.descriptors.elements
             guard allVertices.count >= 2, !cancellation.hasRunOut else { return nil }
 
             // Custom undirected graphs may supply single-pass rows and no way
             // to derive the opposite incidence from a stored edge descriptor.
-            var incidences: [Edge]? = graph.needsReverseIncidenceScan ? [] : nil
+            var incidences: [Edge]? = undirected && graph.needsReverseIncidenceScan ? [] : nil
             // Directed links need both endpoints in the contracted graph. Keep
             // the descriptors in input order for the final cut as well.
-            var edges = graph.isUndirected ? nil : directedEdges(in: graph, index: index)
+            var edges = undirected ? nil : directedEdges(in: graph, index: index)
             guard !cancellation.hasRunOut,
                 var contracted = buildContractedGraph(from: graph, index: index, edges: &edges, incidences: &incidences)
             else { return nil }
