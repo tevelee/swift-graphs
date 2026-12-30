@@ -125,6 +125,35 @@ struct FlowRowVerificationTests {
         try flow(1, loopCapacity: 12).verify(in: Roads(exposesBothIncidences: false), from: 0, to: 1, capacity: .uniform(3))
     }
 
+    @Test func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences() throws {
+        let roads = SinglePassRoads()
+        let directed = roads.filterEdges { $0 != 1 }
+        let result = MaximumFlowResult(
+            flowValue: 1,
+            edgeFlows: [0: 1, 2: 0, 3: 0],
+            residualCapacities: [0: 0, 2: 1, 3: 1],
+            cutEdges: [0],
+            sourceSideVertices: [0],
+            sinkSideVertices: [1]
+        )
+        try result.verify(in: directed, from: 0, to: 1, capacity: .uniform(1))
+        #expect(roads.listings == 1)
+    }
+
+    private final class SinglePassRoads: UndirectedIncidenceGraph, VertexListGraph {
+        let listing = AnyIterator([0, 1].makeIterator())
+        var listings = 0
+        var vertexCount: Int { 2 }
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return listing
+        }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0, 2, 3] : [1] }
+        func source(of edge: Int) -> Int? { edge == 1 ? 1 : 0 }
+        func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
+        func edgeIdentity(of edge: Int) -> Int { edge / 2 }
+    }
+
     @Test func cancellationStopsBeforeTheNextOccurrence() async {
         let saved = saved
         await Task {
