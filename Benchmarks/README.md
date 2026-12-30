@@ -719,6 +719,12 @@ Run the candidate search cases with this filter.
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Isomorphism/.*'
 ```
 
+The `parallel` cases match 1,024 edges between two vertices. Compare the
+aligned labels with a swap of the first two, a rotation by one, and a
+seeded shuffle. In `reassign`, the first edge accepts either of the first
+two partners. The second needs the first partner, so a successful search
+must undo the first choice. Each case checks that a mapping exists.
+
 VF2 compares a graph with itself at 256 and 2,048 vertices. All vertices
 have the same degree. A vertex predicate keeps the search active even
 when vertex-list order already gives a structural match. Compare isolated
