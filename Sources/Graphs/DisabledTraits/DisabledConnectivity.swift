@@ -55,10 +55,12 @@
     where Graph.VertexDescriptor: Hashable {
         private init() {}
 
+        // These events only support type checking. Indirection reduces the code needed
+        // to copy their generic payloads when the algorithm is unavailable.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: ComponentFinishedEvent, VertexDiscoveredEvent, EdgeExaminedEvent {
+        public indirect enum Event: ComponentFinishedEvent, VertexDiscoveredEvent, EdgeExaminedEvent {
             case vertexDiscovered(Graph.VertexDescriptor)
             case edgeExamined(Graph.EdgeDescriptor)
             case componentFinished([Graph.VertexDescriptor])

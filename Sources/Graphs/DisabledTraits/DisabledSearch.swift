@@ -26,10 +26,12 @@
     where Graph.VertexDescriptor: Hashable {
         public typealias Visits = DisabledSearchVisits<Graph, Distance, Event>
 
+        // These events only support type checking. Indirection reduces the code needed
+        // to copy their generic payloads when the algorithm is unavailable.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: VertexExaminedEvent, EdgeRelaxedEvent {
+        public indirect enum Event: VertexExaminedEvent, EdgeRelaxedEvent {
             case vertexExamined(Graph.VertexDescriptor)
             case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Distance>)
 
@@ -155,7 +157,7 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
+        public indirect enum Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
             case vertexExamined(Graph.VertexDescriptor)
             case edgeExamined(Graph.EdgeDescriptor)
             case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Distance>)
