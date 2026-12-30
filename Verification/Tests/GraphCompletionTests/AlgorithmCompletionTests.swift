@@ -186,6 +186,8 @@ struct AlgorithmCompletionTests {
             client("shortestPathCount(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
+            backtrackingDijkstra() → ShortestPathCountAlgorithm
+            backtrackingDijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestPathCountAlgorithm
             bfs() → ShortestPathCountAlgorithm
             breadthFirst() → ShortestPathCountAlgorithm
             """
