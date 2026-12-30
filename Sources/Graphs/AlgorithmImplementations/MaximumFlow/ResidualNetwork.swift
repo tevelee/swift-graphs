@@ -27,6 +27,9 @@
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)
             self.cancellation = cancellation
+            // A filtered view can retain the vertex listing during its symmetry check.
+            // Check before consuming it so a split pair leaves loops directed.
+            let acceptLoop = graph.unusedUndirectedEdgeFilter()
             // One residual row per distinct vertex keeps the two sides of the cut disjoint.
             var vertices: OrderedSet<Vertex>
             if cancellation.enabled {
@@ -89,7 +92,7 @@
                     add(edge, from: from, to: to)
                 }
                 guard let visit = read as? (List.EdgeDescriptor) -> Void else { return readRows() }
-                if let both = list.listedFlowOrientations() {
+                if acceptLoop != nil, let both = list.listedFlowOrientations() {
                     symmetric = true
                     cancellation.forEach(both, visit)
                 } else {
@@ -99,7 +102,6 @@
 
             func readRows() {
                 // Rows already supply both directions. Pair only the two incidences of a loop.
-                let acceptLoop = graph.unusedUndirectedEdgeFilter()
                 symmetric = acceptLoop != nil
                 cancellation.forEach(vertices.prefix(listedCount).enumerated()) { from, vertex in
                     cancellation.forEach(graph.outgoingEdges(of: vertex)) { edge in
