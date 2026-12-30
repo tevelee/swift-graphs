@@ -40,6 +40,35 @@ struct ConnectedInputTests {
         #expect(Input(edges).isConnected(using: .dfs().startingAt(1)))
     }
 
+    @Test func rootedQueriesFollowOnlyOutgoingEdges() {
+        let edges = [(0, 1), (2, 1)]
+        #expect(Input(edges).isConnected())
+        let fork = Input(edges)
+        #expect(!fork.canReachAll(from: 0))
+        #expect(fork.listings == 0)
+        #expect(fork.opened == [0, 1])
+        let reversed = edges.map { ($0.1, $0.0) }
+        #expect(Input(reversed).canReachAll(from: 1, using: .dfs()))
+        #expect(!Input(reversed).canReachAll(from: 1, using: RootOnly()))
+        #expect(!Input(reversed).canReachAll(from: 1, using: .bfs().stoppingAfterExpanding(1)))
+        #expect(!Input(reversed).canReachAll(from: 1, using: .bfs().excluding([0])))
+        #expect(!Input([(0, 1)]).canReachAll(from: 0))
+        let single = InlineGraph<Int, SimpleEdge<Int>>(vertices: [0], edges: [])
+        #expect(single.canReachAll(from: 0))
+        #expect(InlineGraph<Int, SimpleEdge<Int>>().isConnected())
+    }
+
+    @Test func rootedQueriesKeepObserversAndConsumeEachRowOnce() {
+        let graph = Input([(0, 2), (0, 1), (0, 2), (1, 0)])
+        var examined: [Int] = []
+        let bfs = BreadthFirstSearch<Input>().observing { event in
+            if case .edgeExamined(let edge) = event { examined.append(edge) }
+        }
+        #expect(graph.canReachAll(from: 0, using: bfs))
+        #expect(examined == [0, 1, 2, 3])
+        #expect(graph.opened == [0, 2, 1])
+    }
+
     private struct RootOnly: TraversalAlgorithm {
         typealias Graph = Input
         typealias Event = Never
@@ -94,7 +123,7 @@ struct ConnectedInputTests {
                 job.cancel = duringHash
             }
             let result = try? graph.withTaskCancellation { view in
-                let connected = view.isConnected(using: .traversing(using: recorded, startingVertex: jobs[0]))
+                let connected = view.canReachAll(from: jobs[0], using: recorded)
                 #expect(!connected)
                 return connected
             }
@@ -110,6 +139,7 @@ struct ConnectedInputTests {
         let recorded = Recorded(visits: [jobs[0], jobs[0], jobs[1]], interrupt: false)
         try graph.withTaskCancellation { view in
             #expect(!view.isConnected(using: .traversing(using: recorded, startingVertex: jobs[0])))
+            #expect(!view.canReachAll(from: jobs[0], using: recorded))
         }
     }
 
@@ -136,7 +166,7 @@ struct ConnectedInputTests {
         let scan = jobs.reduce(0) { $0 + $1.hashes }
         #expect(distances.count == jobs.count)
         for job in jobs { job.hashes = 0 }
-        let connected = graph.isConnected(using: .bfs().startingAt(jobs[0]))
+        let connected = graph.canReachAll(from: jobs[0], using: .bfs())
         let hashes = jobs.reduce(0) { $0 + $1.hashes }
         #expect(connected)
         #expect(hashes <= scan)

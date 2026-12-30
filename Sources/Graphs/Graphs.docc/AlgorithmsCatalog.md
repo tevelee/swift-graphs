@@ -1919,7 +1919,7 @@ let tree = graph.isTree()
 let connected = graph.isConnected()
 
 // Can this root reach every vertex following outgoing edges?
-let reachesAll = graph.isConnected(using: .bfs().startingAt(root))
+let reachesAll = graph.canReachAll(from: root, using: .bfs())
 
 // Is the graph 2-colorable (no odd cycles)?
 let bipartite = graph.isBipartite()
@@ -1934,7 +1934,7 @@ let bipartite = graph.isBipartite()
 | Can vertices be split into two independent sets? | `.dfs()` | `.bfs()` for `isBipartite(using:)` or `bipartition(using:)` |
 | Is this a tree? | `.dfs()` | `.singlePass()`, `.bfs()` or `.composite(connectedAlgorithm:cyclicAlgorithm:)` |
 
-For connectivity, omitting the root tests weak connectivity. Both `.dfs().startingAt(root)` and `.bfs().startingAt(root)` require every vertex to be reachable from that root following outgoing edges. To supply a traversal directly, use `.traversing(using: traversal, startingVertex: root)`.
+`graph.isConnected()` ignores direction. `graph.canReachAll(from: root)` follows outgoing edges using BFS by default. For example, 0 → 1 ← 2 is weakly connected, but a traversal from 0 cannot reach 2. Supply `using: .dfs()` or your own traversal to change how the graph is explored.
 
 For a tree, `.dfs()` and `.bfs()` start at the root and count the vertices they reach. In a graph with V vertices and V − 1 edges, reaching every vertex uses all the edges, so none can close a cycle. On a directed graph, each non-root vertex must have exactly one incoming edge. Use `.singlePass()` to observe individual DFS discoveries, edge examinations and back edges.
 

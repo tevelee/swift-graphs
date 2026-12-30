@@ -57,6 +57,8 @@ struct GraphMemberCompletionTests {
             bipartiteView(using: BipartitionAlgorithm) → BipartiteGraphView<WeightedGraph<Int, UInt>>?
             bipartition() → (left: [Int], right: [Int])?
             bipartition(using: BipartitionAlgorithm) → (left: [Hashable], right: [Hashable])?
+            canReachAll(from: Int) → Bool
+            canReachAll(from: Int, using: TraversalAlgorithm) → Bool
             centrality() → CentralityResult<Int>
             centrality(storingIn: &MutablePropertyMap, using: PageRankAlgorithm) → PageRankConvergence
             centrality(storingIn: &MutablePropertyMap, using: PersonalizedPageRankAlgorithm) throws → PageRankConvergence
