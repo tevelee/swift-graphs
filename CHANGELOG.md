@@ -6,7 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
-- When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup.
+- When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup, including on listed undirected edges.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added

@@ -69,13 +69,9 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
 
         var cutCapacity = Flow.zero
         var crossingCount = 0
-        func read(_ edge: Edge, from vertex: Vertex? = nil, acceptingLoop: ((Edge) -> Bool)? = nil) throws {
-            var arc = try readArc(edge, from: vertex)
+        func add(_ edge: Edge, to existing: Arc) throws {
+            var arc = existing
             try cancellation.check()
-            if let acceptingLoop {
-                if arc.source == arc.destination, !acceptingLoop(edge) { return }
-                try cancellation.check()
-            }
             let limit = capacity.costToExplore(edge, graph)
             try cancellation.check()
             guard limit >= .zero else { throw VerificationError.invalidCapacity }
@@ -104,14 +100,23 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
         }
 
         func readList<List: EdgeListGraph>(_ list: List) throws {
-            // Recover the concrete descriptor type once, even through a generic caller.
-            let visit: (Edge) throws -> Void = { try read($0) }
+            // Validate each listed source before looking up its destination.
+            // Only validated non-loops need a second orientation.
+            var links: [Edge] = []
+            let visit: (Edge) throws -> Void = { edge in
+                let arc = try readArc(edge, from: nil)
+                try add(edge, to: arc)
+                try cancellation.check()
+                if acceptLoop != nil, arc.source != arc.destination { links.append(edge) }
+                try cancellation.check()
+            }
             guard let consume = visit as? (List.EdgeDescriptor) throws -> Void else { throw VerificationError.invalidFlow }
-            if acceptLoop != nil, let both = list.listedFlowOrientations() {
-                for edge in both { try consume(edge) }
-                if let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
-            } else {
-                for edge in list.edges() { try consume(edge) }
+            for edge in list.edges() { try consume(edge) }
+            try cancellation.check()
+            guard !links.isEmpty else { return }
+            for opposite in graph.membershipDescriptors(for: links).dropFirst(links.count) {
+                try cancellation.check()
+                try add(opposite, to: readArc(opposite, from: nil))
             }
         }
 
@@ -123,11 +128,20 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
                 try cancellation.check()
                 for edge in graph.outgoingEdges(of: vertex) {
                     try cancellation.check()
-                    try read(edge, from: vertex, acceptingLoop: acceptLoop)
+                    let arc = try readArc(edge, from: vertex)
+                    try cancellation.check()
+                    if let acceptLoop, arc.source == arc.destination {
+                        try cancellation.check()
+                        let first = acceptLoop(edge)
+                        try cancellation.check()
+                        if !first { continue }
+                    }
+                    try add(edge, to: arc)
                 }
             }
-            if acceptLoop != nil, let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
         }
+        try cancellation.check()
+        if acceptLoop != nil, let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
         try cancellation.check()
         try verifyBalances(vertices: vertices, from: source, to: sink, arcs: arcs, cancellation: cancellation)
 

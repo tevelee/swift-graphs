@@ -86,6 +86,24 @@ struct FlowRowVerificationTests {
         }
     }
 
+    private struct ListedRoad: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+        func vertices() -> [Int] { [0, 1, 2] }
+        func edges() -> [Int] { [0] }
+        func outgoingEdges(of vertex: Int) -> [Int] { [] }
+        func edgeIdentity(of edge: Int) -> Int { 0 }
+        func source(of edge: Int) -> Int? { 3 }
+        func destination(of edge: Int) -> Int? {
+            Issue.record("Expanded an undirected edge with an unlisted source")
+            return 3
+        }
+    }
+
+    @Test func unlistedSourceStopsBeforeExpandingAnUndirectedEdge() {
+        #expect(throws: VerificationError.invalidFlow) {
+            try saved.verify(in: ListedRoad(), from: 0, to: 1, capacity: .uniform(3))
+        }
+    }
+
     @Test func genericCallStillPrefersTheEdgeList() throws {
         func check<G: IncidenceGraph<Int, Int> & VertexListGraph>(_ graph: G) throws {
             let verify: (G, Int, Int, CostDefinition<G, Int>) throws -> Void = saved.verify(in:from:to:capacity:)
