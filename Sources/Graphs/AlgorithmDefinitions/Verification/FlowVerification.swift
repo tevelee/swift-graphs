@@ -31,6 +31,10 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
         capacity: CostDefinition<G, Flow>,
         cancellation: GraphCancellation
     ) throws {
+        // Check symmetry while the filtered view can still retain a single-pass
+        // vertex listing. A split pair makes every loop incidence independent.
+        let acceptLoop = graph.unusedUndirectedEdgeFilter()
+        try cancellation.check()
         let vertices = Set(graph.vertices())
         try cancellation.check()
         guard source != sink, vertices.contains(source), vertices.contains(sink) else { throw VerificationError.invalidTerminals }
@@ -95,7 +99,7 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             // Recover the concrete descriptor type once, even through a generic caller.
             let visit: (Edge) throws -> Void = { try read($0) }
             guard let consume = visit as? (List.EdgeDescriptor) throws -> Void else { throw VerificationError.invalidFlow }
-            if let both = list.listedFlowOrientations() {
+            if acceptLoop != nil, let both = list.listedFlowOrientations() {
                 for edge in both { try consume(edge) }
                 if let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
             } else {
@@ -107,7 +111,6 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             try readList(list)
         } else {
             // The rows already include both directions. Only loops need pairing.
-            let acceptLoop = graph.unusedUndirectedEdgeFilter()
             for vertex in vertices {
                 try cancellation.check()
                 for edge in graph.outgoingEdges(of: vertex) {
