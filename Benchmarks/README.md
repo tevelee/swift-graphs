@@ -126,6 +126,10 @@ python3 Benchmarks/Compilation/measure.py --pathfinding-only
 python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
 ```
 
+The release comparison builds the same client source against both checkouts.
+Keep the explicit `using: .bfs()` in the route fixtures so they also compile
+against 0.14.0, which requires a strategy for `shortestDistance`.
+
 The [core client](Compilation/Core.swift) disables the default traits and checks
 both directions of an unweighted route. Use `--core --build-stats` to see which
 dependencies compile in this configuration. On Swift 6.3 and newer the clean

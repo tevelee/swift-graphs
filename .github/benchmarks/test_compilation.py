@@ -84,6 +84,17 @@ class CompilationTests(unittest.TestCase):
                 self.assertEqual(".pageRank(" in source, ranking)
                 self.assertEqual(".eigenvector(" in source, ranking)
 
+    def test_release_comparisons_select_bfs_for_each_hop_count(self):
+        # The workflow compiles the head fixture against both libraries. 0.14.0
+        # requires an explicit strategy, even for an unweighted route.
+        for core, generic in [(True, False), (False, False), (False, True)]:
+            with self.subTest(core=core, generic=generic):
+                source = measure.fixture(generic, core=core)
+                calls = [line for line in source.splitlines() if "trains.shortestDistance(" in line]
+                self.assertEqual(len(calls), 2 if core else 1)
+                for call in calls:
+                    self.assertIn("using: .bfs()", call)
+
     def test_query_fixture_selects_all_three_contexts(self):
         for generic in (False, True):
             source = measure.fixture(generic, queries=True)
