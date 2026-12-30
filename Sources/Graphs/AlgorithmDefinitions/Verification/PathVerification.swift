@@ -23,7 +23,9 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
     ///   D is zero for storage-backed adjacency lists and views that preserve their endpoint lookups.
     ///   For other graphs with hashable edges, D counts outgoing incidences once per distinct source.
     ///   Otherwise D counts them once per visit to their source. Each row is opened at most once.
-    ///   Uses O(P + 1) extra space.
+    ///   Uses O(P + 1) extra space. When a storage-backed list supplies a `UniqueElements`
+    ///   vertex listing with constant-time lookup, verification takes O(P + 1) expected
+    ///   time and O(1) extra space, excluding the cost of obtaining the listing.
     @inlinable
     public func verify<G: IncidenceGraph<Vertex, Edge> & VertexListGraph>(in graph: G) throws {
         let cancellation = GraphCancellation(G.self)
@@ -31,19 +33,41 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
             guard vertices.count == edges.count + 1, vertices.first == source else { throw VerificationError.invalidPath }
             try cancellation.check()
             guard vertices.last == destination else { throw VerificationError.invalidPath }
-            var missing: Set<Vertex> = []
-            for vertex in vertices {
+            try cancellation.check()
+            let listing = graph.vertices()
+            try cancellation.check()
+            let stored = graph is any LiveEdgeEndpoints
+
+            // Validate membership in a single pass and report whether any vertex repeats.
+            func verifyByScanning() throws -> Bool {
+                var missing: Set<Vertex> = []
+                for vertex in vertices {
+                    try cancellation.check()
+                    missing.insert(vertex)
+                }
                 try cancellation.check()
-                missing.insert(vertex)
+                let hasRepeats = missing.count < vertices.count
+                for vertex in cancellation.elements(listing) {
+                    missing.remove(vertex)
+                    if missing.isEmpty { break }
+                }
+                try cancellation.check()
+                guard missing.isEmpty else { throw VerificationError.invalidPath }
+                return hasRepeats
             }
-            try cancellation.check()
-            let distinctVertices = missing.count == vertices.count
-            for vertex in cancellation.elements(graph.vertices()) {
-                missing.remove(vertex)
-                if missing.isEmpty { break }
+
+            let groupDepartures: Bool
+            // A stored path needs no grouping by source. Reuse an existing index
+            // when the listing can answer each membership query in constant time.
+            if stored, let index = listing as? UniqueElements<Vertex>, index.hasConstantTimeLookup {
+                for vertex in vertices {
+                    guard index.contains(vertex) else { throw VerificationError.invalidPath }
+                    try cancellation.check()
+                }
+                groupDepartures = false
+            } else {
+                groupDepartures = try verifyByScanning()
             }
-            try cancellation.check()
-            guard missing.isEmpty else { throw VerificationError.invalidPath }
 
             func check(_ edge: Edge, at index: Int) throws {
                 try cancellation.check()
@@ -57,13 +81,13 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
             }
 
             // Ask the view itself so reversals and cancellation still apply.
-            if graph is any LiveEdgeEndpoints {
+            if stored {
                 for index in edges.indices { try check(edges[index], at: index) }
                 return
             }
 
             // A simple path never needs to group steps by source.
-            if distinctVertices {
+            if !groupDepartures {
                 for index in edges.indices {
                     try cancellation.check()
                     let row = graph.outgoingEdges(of: vertices[index])
