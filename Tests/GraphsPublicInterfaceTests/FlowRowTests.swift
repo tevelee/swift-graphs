@@ -69,6 +69,16 @@
             #expect(pipes.reads == [2, 4, 0, 0])
         }
 
+        @Test func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences() {
+            let pipes = Pipes(paired: true)
+            let directed = pipes.filterEdges { $0 != 3 }
+            let result = directed.flow(from: 0, to: 2).maximum(capacity: .uniform(1))
+            #expect(result.flowValue == 1)
+            #expect(result.edgeFlows[4] == 0 && result.edgeFlows[5] == 0)
+            #expect(result.residualCapacities[4] == 1 && result.residualCapacities[5] == 1)
+            #expect(pipes.rows == [0, 1, 2])
+        }
+
         @Test func reversedPipesAndLoop() {
             let pipes = Pipes(paired: true)
             let result = pipes.flow(from: 2, to: 0).minimumCost(capacity: .value, unitCost: .uniform(1), demand: 3)
