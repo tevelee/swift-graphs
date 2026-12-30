@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Fixed
+
+- With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
+
 ### Changed
 
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

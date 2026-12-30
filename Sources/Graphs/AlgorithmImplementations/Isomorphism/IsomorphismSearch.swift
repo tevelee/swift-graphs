@@ -168,7 +168,7 @@
             let right = IndexedIncidence(second, vertices: rightVertices, positions: targets, keepingEdges: rules.edge != nil, observingRows: observingRows)
             guard !cancellation.hasRunOut else { return nil }
             if rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil, left.outgoing == right.outgoing {
-                return Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
+                return table(for: leftVertices, cancellation: cancellation) { rightVertices[$0] }
             }
             var degreeClasses: [IndexedIncidence<G>.Degree: Int] = [:]
             var leftColors = left.degrees.map { color(for: $0, in: &degreeClasses) }
@@ -209,9 +209,12 @@
                 guard !cancellation.hasRunOut, leftClassCount == classes.count else { return nil }
                 // Signatures contain the old color; an unchanged number of classes means no class split.
                 if classes.count == classCount {
-                    refinementObservation?.receive(.labelsStabilized(Dictionary(uniqueKeysWithValues: zip(leftVertices, leftColors))))
-                    guard !cancellation.hasRunOut else { return nil }
-                    refinementObservation?.receive(.labelsStabilized(Dictionary(uniqueKeysWithValues: zip(rightVertices, rightColors))))
+                    if let refinementObservation {
+                        guard let first = table(for: leftVertices, cancellation: cancellation, value: { leftColors[$0] }) else { return nil }
+                        refinementObservation.receive(.labelsStabilized(first))
+                        guard let second = table(for: rightVertices, cancellation: cancellation, value: { rightColors[$0] }) else { return nil }
+                        refinementObservation.receive(.labelsStabilized(second))
+                    }
                     break
                 }
                 classCount = classes.count
@@ -227,6 +230,21 @@
                 classCount: classCount,
                 observation: observation
             )
+        }
+
+        // Positions already established uniqueness. Hashing a key can cancel even on the last insertion.
+        private static func table<Value>(
+            for vertices: [Vertex],
+            cancellation: GraphCancellation,
+            value: (Int) -> Value
+        ) -> [Vertex: Value]? {
+            guard !cancellation.hasRunOut else { return nil }
+            var result: [Vertex: Value] = Dictionary(minimumCapacity: vertices.count)
+            for (index, vertex) in vertices.enumerated() {
+                result[vertex] = value(index)
+                guard !cancellation.hasRunOut else { return nil }
+            }
+            return result
         }
 
         private static func refine(
@@ -253,7 +271,10 @@
                 observation?.receive(.vertexLabeled(.init(vertex: vertex, label: label)))
             }
             guard !cancellation.hasRunOut else { return [] }
-            observation?.receive(.iterationCompleted(.init(number: round + 1, labels: Dictionary(uniqueKeysWithValues: zip(index.vertices, next)))))
+            if let observation {
+                guard let labels = table(for: index.vertices, cancellation: cancellation, value: { next[$0] }) else { return [] }
+                observation.receive(.iterationCompleted(.init(number: round + 1, labels: labels)))
+            }
             return next
         }
 
@@ -332,7 +353,7 @@
                 source += 1
                 if source < forward.count { observation?.receive(.vertexExamined(left.vertices[source])) }
             }
-            let mapping = Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
+            guard let mapping = table(for: left.vertices, cancellation: cancellation, value: { right.vertices[forward[$0]] }) else { return nil }
             observation?.receive(.mappingFound(mapping))
             return cancellation.hasRunOut ? nil : mapping
         }
@@ -379,7 +400,7 @@
                 }
             }
             guard !cancellation.hasRunOut else { return nil }
-            return Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
+            return table(for: left.vertices, cancellation: cancellation) { right.vertices[forward[$0]] }
         }
 
         // Check a bundle exactly when its second endpoint is assigned. Loops close immediately.
