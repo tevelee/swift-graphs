@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Fixed
+
+- Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
+
 ### Added
 
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.

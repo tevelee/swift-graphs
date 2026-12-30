@@ -69,9 +69,21 @@
             #expect(pipes.reads == [2, 4, 0, 0])
         }
 
-        @Test func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences() {
+        @Test func symmetryRequiresBothDirectionsOfEveryParallelPipe() {
+            for mask in 0 ..< 64 {
+                let pipes = Pipes(paired: true)
+                func visible(_ edge: Int) -> Bool { mask & (1 << edge) != 0 }
+                let filtered = pipes.filterEdges(where: visible)
+                let paired = [0, 2, 4].allSatisfy { visible($0) == visible($0 + 1) }
+                #expect(filtered.exposesBothIncidences == paired, "mask \(mask)")
+                #expect(pipes.rows == [0, 1, 2])
+            }
+        }
+
+        @Test(arguments: [1, 3])
+        func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences(hidden: Int) {
             let pipes = Pipes(paired: true)
-            let directed = pipes.filterEdges { $0 != 3 }
+            let directed = pipes.filterEdges { $0 != hidden }
             let result = directed.flow(from: 0, to: 2).maximum(capacity: .uniform(1))
             #expect(result.flowValue == 1)
             #expect(result.edgeFlows[4] == 0 && result.edgeFlows[5] == 0)
