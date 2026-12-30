@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Report the outcome of a saved search
+
+When writing a strategy, pass `status: .complete`, `status: .incomplete` or `status: .negativeCycle` to `SingleSourceShortestPaths`. The initializers with separate flags still accept earlier calls. Use `row.status == .complete` to require a valid finished result. Keep `row.isComplete` only when asking whether the search finished, including when it detected a negative cycle.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

@@ -29,7 +29,7 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
             rows,
             cancellation: GraphCancellation(Graph.self)
         ) { source, row in
-            negativeCycle = row.hasNegativeCycle
+            negativeCycle = row.status == .negativeCycle
             guard row.status == .complete else { return nil }
             listing?.append(source)
             return (source, (row.distances, row.predecessors))

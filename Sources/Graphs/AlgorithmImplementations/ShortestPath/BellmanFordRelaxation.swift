@@ -46,7 +46,7 @@
         // Signed-cost relaxations are tentative until the whole search finishes.
         @inlinable
         static func interrupted(from source: Vertex) -> Self {
-            .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
+            .init(source: source, distances: [:], predecessors: [:], status: .incomplete)
         }
     }
 
@@ -180,7 +180,7 @@
                 predecessors[numbering.vertices[vertex]] = edge(arc)
             }
             guard !cancellation.hasRunOut else { return .interrupted(from: source) }
-            return .init(source: source, distances: costs, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle)
+            return .init(source: source, distances: costs, predecessors: predecessors, status: hasNegativeCycle ? .negativeCycle : .complete)
         }
 
         @inlinable

@@ -35,12 +35,12 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return false }
         let paths = base.shortestPaths(from: source, in: graph, observation: observation)
-        guard !paths.hasNegativeCycle else { return false }
+        guard paths.status != .negativeCycle else { return false }
         for (vertex, cost) in paths.distances {
             guard !cancellation.hasRunOut else { return false }
             if case .finite(let value) = cost { distances[vertex] = value }
         }
-        return paths.isComplete && !cancellation.hasRunOut
+        return paths.status == .complete && !cancellation.hasRunOut
     }
 }
 

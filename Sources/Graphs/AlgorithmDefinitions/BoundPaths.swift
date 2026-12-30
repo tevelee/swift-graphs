@@ -21,6 +21,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     public var status: ShortestPathStatus { paths.status }
 
     /// Whether the underlying search finished without interruption.
+    /// Check `status == .complete` to also rule out a negative cycle.
     @inlinable
     public var isComplete: Bool { paths.isComplete }
 
@@ -47,7 +48,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
 
     @inlinable
     var predecessorRoot: Base.VertexDescriptor? {
-        guard isComplete, !paths.hasNegativeCycle, let root = paths.source, !graph.hasRunOut,
+        guard status == .complete, let root = paths.source, !graph.hasRunOut,
             paths.predecessors[root, default: nil] == nil, !graph.hasRunOut
         else { return nil }
         return root

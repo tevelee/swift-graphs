@@ -168,8 +168,7 @@
                 source: source,
                 distances: distances,
                 predecessors: predecessors,
-                hasNegativeCycle: false,
-                isComplete: complete
+                status: complete ? .complete : .incomplete
             ).savingListing(order)
         }
     }

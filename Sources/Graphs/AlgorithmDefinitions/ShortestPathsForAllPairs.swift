@@ -241,7 +241,7 @@ extension AllPairsShortestPaths {
     @inlinable
     public func shortestPaths(from source: Vertex) -> SingleSourceShortestPaths<Vertex, Edge, Weight>? {
         guard let costs = distances[source] else { return nil }
-        let row = SingleSourceShortestPaths(source: source, distances: costs, predecessors: predecessors[source] ?? [:], hasNegativeCycle: false)
+        let row = SingleSourceShortestPaths(source: source, distances: costs, predecessors: predecessors[source] ?? [:], status: .complete)
         return row.savingListing(listing)
     }
 }
