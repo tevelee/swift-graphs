@@ -53,9 +53,9 @@
         /// and the one listed first on a tie.
         @Test(arguments: [(150, 170), (150, 400), (40, 300), (12, 0)])
         func everyPhaseAddsTheMostTightlyConnectedVertex(count: Int, edges: Int) throws {
-            for negative in [false, true] {
+            for range in [0 ... 5, 0 ... 1] {
                 let arcs = (0 ..< edges).map { _ in
-                    (Int.random(in: 0 ..< count), Int.random(in: 0 ..< count), Int.random(in: negative ? -2 ... 5 : 0 ... 5))
+                    (Int.random(in: 0 ..< count), Int.random(in: 0 ..< count), Int.random(in: range))
                 }
                 var weights = Array(repeating: Array(repeating: 0, count: count), count: count)
                 for (source, destination, weight) in arcs where source != destination {

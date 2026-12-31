@@ -17,7 +17,8 @@ public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// - Parameters:
     ///   - graph: The graph to find the minimum cut for
     ///   - observation: An optional algorithm observation.
-    /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
+    /// - Returns: The minimum cut, or `nil` if the graph has fewer than two vertices
+    ///   or the strategy cannot compute a cut for the supplied weights.
     func minimumCut(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MinimumCutResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>?
 }
 
@@ -163,7 +164,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Computes the global minimum cut using the specified algorithm.
     ///
     /// - Parameter algorithm: The minimum cut algorithm to use
-    /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
+    /// - Returns: The minimum cut, or `nil` if the graph has fewer than two vertices
+    ///   or the strategy cannot compute a cut for the supplied weights.
     @inlinable
     public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
         using algorithm: some MinimumCutAlgorithm<Self, Weight>
@@ -182,8 +184,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         /// of the crossing edges. Otherwise the result follows outgoing row order,
         /// taking each undirected edge from the endpoint listed first.
         ///
-        /// - Parameter weight: The cost definition for edge weights
-        /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
+        /// - Parameter weight: A nonnegative weight for each link. Self-loops are ignored.
+        /// - Returns: The minimum cut, or `nil` if there are fewer than two vertices,
+        ///   a link between distinct vertices has a negative weight, or the task is cancelled
+        ///   through a cancellation-aware graph.
         @inlinable
         public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>

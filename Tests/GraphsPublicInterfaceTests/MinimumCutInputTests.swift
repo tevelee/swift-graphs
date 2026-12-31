@@ -174,6 +174,36 @@
             #expect(first != second)
         }
 
+        @Test func negativeLinksCannotCertifyAMinimumCut() {
+            // The cut {0, 3} | {1, 2} weighs 1 - 1 = 0. The lightest phase weighs 1.
+            let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3], edges: [(0, 1, 1), (0, 2, -1), (0, 3, 1), (1, 2, 2)])
+            var events = 0
+            let result = graph.minimumCut(using: .stoerWagner().observing { _ in events += 1 })
+            #expect(result == nil)
+            #expect(events == 0)
+            #expect(graph.undirected().minimumCut(weight: .value) == nil)
+        }
+
+        @Test func invalidWeightStopsBeforeTheNextLink() {
+            let graph = UndirectedRows()
+            var reads: [Int] = []
+            let cut = graph.minimumCut(
+                weight: .edge { edge in
+                    reads.append(edge)
+                    return -1
+                }
+            )
+            #expect(cut == nil)
+            #expect(graph.rows == [0])
+            #expect(reads == [0])
+        }
+
+        @Test func loopsDoNotConnectTheSidesOfACut() {
+            let graph = WeightedGraph<Int, Int>(edges: [(0, 0, -1), (0, 1, 0), (1, 1, -2)])
+            #expect(graph.minimumCut(weight: .value)?.cutWeight == 0)
+            #expect(graph.undirected().minimumCut(weight: .value)?.cutWeight == 0)
+        }
+
         @Test func durationsAreCutWeights() throws {
             let links = WeightedGraph<String, Duration>(edges: [("api", "cache", .milliseconds(3)), ("cache", "store", .milliseconds(1))]).undirected()
             let cut = try #require(links.minimumCut(using: .stoerWagner()))
