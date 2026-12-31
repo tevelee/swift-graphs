@@ -56,6 +56,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
+- When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
@@ -76,6 +77,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
 - `tabulating(_:_:)` can reuse a fresh map's storage on the first write. For an explicitly `borrowing` parameter, call `(copy seed).tabulating(…)`.
 - `GraphPath.verify(in:)` skips grouping for paths with distinct vertices and indexes repeated departures by edge when descriptors are hashable.
 - Checking a saved maximum flow now rejects identical terminals before reading the graph and stops checking cut membership when a lookup cancels the task inside `withTaskCancellation`.

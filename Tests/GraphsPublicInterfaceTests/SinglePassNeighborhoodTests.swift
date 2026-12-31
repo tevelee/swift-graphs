@@ -45,7 +45,7 @@ struct SinglePassNeighborhoodTests {
         let view = roads.undirected().filterEdges { $0.flipped }
         #expect(!view.isIsolated(vertex: stops[0]))
         #expect(roads.listings == 0)
-        #expect(roads.outgoing == [0] && roads.incoming == [0])
+        #expect(roads.outgoing == [0] && roads.incoming.isEmpty)
     }
 
     @Test func degreeKeepsTheQueriedRowWhenCheckingForSplitPairs() {

@@ -42,6 +42,7 @@ where
     /// The graph whose edges are followed both ways.
     public let base: Base
     @usableFromInline let paired: Bool
+    @usableFromInline let cancellation: GraphCancellation
 
     /// Creates a new undirected graph view.
     ///
@@ -50,6 +51,7 @@ where
     public init(base: Base) {
         self.base = base
         self.paired = Self.usesExistingPairs(base)
+        cancellation = GraphCancellation(Base.self)
     }
 }
 
@@ -207,14 +209,22 @@ extension UndirectedGraphView: IncidenceGraph {
         @usableFromInline
         let incoming: Bool
         @usableFromInline let paired: Bool
+        @usableFromInline let cancellation: GraphCancellation
 
         @inlinable
         init(base: Base, vertex: Base.VertexDescriptor) {
-            self.init(base: base, vertex: vertex, incoming: false, paired: UndirectedGraphView.usesExistingPairs(base))
+            self.init(
+                base: base,
+                vertex: vertex,
+                incoming: false,
+                paired: UndirectedGraphView.usesExistingPairs(base),
+                cancellation: GraphCancellation(Base.self)
+            )
         }
 
         @inlinable
-        init(base: Base, vertex: Base.VertexDescriptor, incoming: Bool, paired: Bool) {
+        init(base: Base, vertex: Base.VertexDescriptor, incoming: Bool, paired: Bool, cancellation: GraphCancellation) {
+            self.cancellation = cancellation
             self.paired = paired
             self.base = base
             self.vertex = vertex
@@ -236,21 +246,25 @@ extension UndirectedGraphView: IncidenceGraph {
             var inIt: Base.IncomingEdges.Iterator?
             @usableFromInline
             var pending: OutgoingEdges?
-            @usableFromInline let cancellation = GraphCancellation(Base.self)
+            @usableFromInline let cancellation: GraphCancellation
 
             @inlinable
             init(_ edges: OutgoingEdges) {
+                cancellation = edges.cancellation
                 incoming = edges.incoming
                 paired = !UndirectedGraphView.directedStorage && edges.paired
                 // Opening the first half can cancel the task. Do not leave
                 // the other half available when a different task resumes.
-                guard let row = cancellation.checkedRead(edges.base.outgoingEdges(of: edges.vertex).makeIterator()) else { return }
+                guard let edgesToVisit = cancellation.checkedRead(edges.base.outgoingEdges(of: edges.vertex)),
+                    let row = cancellation.checkedRead(edgesToVisit.makeIterator())
+                else { return }
                 outIt = row
                 pending = paired ? nil : edges
             }
 
             @inlinable
             init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
+                cancellation = GraphCancellation(Base.self)
                 self.outIt = outIt
                 paired = UndirectedGraphView.usesExistingPairs(base)
                 self.inIt = paired ? nil : inIt
@@ -278,7 +292,9 @@ extension UndirectedGraphView: IncidenceGraph {
                     outIt = nil
                     guard !cancellation.hasRunOut else { return nil }
                     if let pending {
-                        guard let row = cancellation.checkedRead(pending.base.incomingEdges(of: pending.vertex).makeIterator()) else { return nil }
+                        guard let edgesToVisit = cancellation.checkedRead(pending.base.incomingEdges(of: pending.vertex)),
+                            let row = cancellation.checkedRead(edgesToVisit.makeIterator())
+                        else { return nil }
                         self.pending = nil
                         inIt = row
                     }
@@ -291,7 +307,7 @@ extension UndirectedGraphView: IncidenceGraph {
 
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
-        .init(base: base, vertex: vertex, incoming: false, paired: !Self.directedStorage && paired)
+        .init(base: base, vertex: vertex, incoming: false, paired: !Self.directedStorage && paired, cancellation: cancellation)
     }
 
     @inlinable
@@ -306,7 +322,7 @@ extension UndirectedGraphView: IncidenceGraph {
 
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
-        GraphCancellation(Self.self).combinedCount(base.outDegree(of: vertex), paired ? 0 : base.inDegree(of: vertex), +)
+        cancellation.combinedCount(base.outDegree(of: vertex), paired ? 0 : base.inDegree(of: vertex), +)
     }
 }
 
@@ -314,7 +330,7 @@ extension UndirectedGraphView: BidirectionalGraph {
     public typealias IncomingEdges = OutgoingEdges
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
-        .init(base: base, vertex: vertex, incoming: true, paired: !Self.directedStorage && paired)
+        .init(base: base, vertex: vertex, incoming: true, paired: !Self.directedStorage && paired, cancellation: cancellation)
     }
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { outDegree(of: vertex) }

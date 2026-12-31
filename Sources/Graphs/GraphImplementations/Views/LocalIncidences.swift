@@ -183,6 +183,11 @@ extension ForwardingLocalRows {
     }
 }
 
-extension CancellableGraphView: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {}
+extension CancellableGraphView: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {
+    fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
+        readingBase.localReader(at: vertex)
+    }
+}
+
 extension ComputedEdgePropertyGraph: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {}
 extension ComputedVertexPropertyGraph: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {}

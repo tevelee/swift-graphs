@@ -82,6 +82,9 @@ extension BidirectionalGraph {
 
     /// Determines whether the specified vertex is isolated (has no edges).
     ///
+    /// On a filtered undirected row, either direction of a road establishes
+    /// a neighbor. The filter can stop at the first such road.
+    ///
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex has no edges, `false` otherwise
     @inlinable
@@ -91,6 +94,7 @@ extension BidirectionalGraph {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
         if Self.self is any ReversibleIncidenceRows.Type { return isSink(vertex: vertex) }
+        if let isolated = pairedIsolation(at: vertex, checking: cancellation) { return isolated }
         if let read = localRows(at: vertex) {
             return read(false, cancellation).isEmpty && !cancellation.hasRunOut
                 && read(true, cancellation).isEmpty && !cancellation.hasRunOut
