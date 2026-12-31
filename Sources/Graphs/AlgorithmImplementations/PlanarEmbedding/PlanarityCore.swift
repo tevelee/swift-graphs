@@ -154,7 +154,10 @@
         /// The density bound for a simple planar graph with at least three vertices.
         @inlinable
         static func maximumEdges(for vertices: Int) -> Int {
-            3 * (vertices - 2)
+            // Lazy graph families can report counts without materializing the vertices.
+            // If the bound exceeds Int.max, every representable edge count fits.
+            let (limit, overflow) = (vertices - 2).multipliedReportingOverflow(by: 3)
+            return overflow ? .max : limit
         }
 
         @inlinable
