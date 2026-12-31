@@ -27,6 +27,7 @@ class Section:
     title: str | None
     body: str = ""
     bullets: list[str] = field(default_factory=list)
+    categories: list[str] = field(default_factory=list)
 
     @property
     def name(self):
@@ -37,12 +38,13 @@ class Section:
         return len(self.bullets)
 
     def check_duplicates(self):
-        """A union merge can silently repeat a whole list item."""
-        seen = set()
-        for bullet in self.bullets:
-            if bullet in seen:
-                raise ValueError(f"Duplicate entry under {self.version or UNRELEASED}: {bullet}")
-            seen.add(bullet)
+        """A union merge can silently repeat a whole list item or split one category in two."""
+        for kind, items in (("entry", self.bullets), ("category", self.categories)):
+            seen = set()
+            for item in items:
+                if item in seen:
+                    raise ValueError(f"Duplicate {kind} under {self.version or UNRELEASED}: {item}")
+                seen.add(item)
 
 
 def following(version):
@@ -61,6 +63,8 @@ def parse(text):
         if code or not line.startswith("## "):
             if sections:
                 sections[-1].body += line + "\n"
+                if not code and (category := re.fullmatch(r"### +(Changed|Added|Fixed|Performance) *", line)):
+                    sections[-1].categories.append(category[1])
                 if not code and line.startswith(("- ", "* ")):
                     # Include indented continuations and sublists when comparing entries.
                     end = number

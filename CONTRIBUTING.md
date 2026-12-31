@@ -249,7 +249,7 @@ Include benchmark results for performance-sensitive changes. The [benchmark guid
 Add an entry under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) when a change affects people who use the library. Leave out tests, CI and refactoring. The release notes list every merged PR anyway. Add the heading above the newest version if a release just renamed it.
 
 - Say what callers can do now, or what they have to change. Choose from **Changed**, **Added**, **Fixed** and **Performance**.
-- Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines. Check the merged section for repeated advice. The release check compares whole entries, including indented lines, within the unreleased and newest sections.
+- Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines. Keep one heading for each category and group its entries together. The release check catches repeated categories and duplicate entries, including indented lines, within the unreleased and newest sections.
 - Write full URLs, because the release notes repeat the text outside the repository. Use `###` or smaller headings.
 
 If a release comes out while your PR is open, your entry can merge into the released version without a conflict. The changelog check then fails, and you move the entry back under `## Unreleased`.
