@@ -108,6 +108,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
 - When labeling weak components with `graph.labelWeaklyConnectedComponents(storingIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
+- Eigenvector centrality now keeps iterating when a small score drops to zero. A strong final link on a path could otherwise leave its destination ranked above a vertex with a self-loop.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
 - On an undirected network, `flow.isCutEdge(_:)` and `flow.minimumCut.isCutEdge(_:)` now recognize a crossing road from either end. Built-in maximum-flow strategies still list each crossing once toward the sink in `flow.cutEdges`.

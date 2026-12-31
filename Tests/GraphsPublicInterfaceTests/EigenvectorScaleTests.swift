@@ -105,6 +105,31 @@
             #expect(result.values[path[1080]] == 0)
         }
 
+        @Test(arguments: [24, 1080])
+        func weakLoopOutlastsAPathWithAStrongFinalLink(length: Int) {
+            var graph = AdjacencyList()
+            let path = (0 ... length).map { _ in graph.addVertex() }
+            for (u, v) in zip(path, path.dropFirst()) { graph.addEdge(from: u, to: v) }
+            let loop = graph.addVertex()
+            graph.addEdge(from: loop, to: loop)
+
+            // The loop is the only cycle, so it alone has a positive score at convergence.
+            // A small change far from the sink can still remove its last incoming contribution.
+            typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
+            var reported: [Int] = []
+            // In the long case the loop's score rounds to zero before it recovers.
+            let strong = length == 24 ? 0x1p50 : Double.greatestFiniteMagnitude
+            let weak = length == 24 ? 1.0 : Double.leastNormalMagnitude
+            let strategy = EigenvectorCentrality<AdjacencyList>(maxIterations: max(100, path.count + 1))
+                .weighted(by: .edge { graph.destination(of: $0) == path.last ? strong : weak })
+            let result = graph.centrality(using: strategy.observing(Cases.converged) { reported.append($0.iteration) })
+
+            #expect(result.values[loop] == 1)
+            #expect(path.allSatisfy { result.values[$0] == 0 })
+            #expect(reported == [path.count])
+            #expect(graph.centrality(using: strategy).values == result.values)
+        }
+
         @Test func aWeakLinkLosesSupportWhenItsSourceDoes() {
             var graph = AdjacencyList()
             let a = graph.addVertex()

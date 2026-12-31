@@ -51,7 +51,10 @@
                         #expect(input.incoming == [2] && input.sources == [4])
                         #expect(reads == (stop == .source ? 0 : 1))
                     case .finish: #expect(events == [.start, .finish])
-                    case .convergence: #expect(events == [.start, .finish, .convergence])
+                    case .convergence:
+                        // Vertex 3 is isolated. It loses its initial score on the first step.
+                        #expect(events == [.start, .finish, .start, .finish, .convergence])
+                        #expect(reads == input.arcs.count)
                 }
                 // A cancelled task can still run an ordinary, non-opting-in graph.
                 #expect(Input().centrality(using: .eigenvector()).values[0] == 1)
