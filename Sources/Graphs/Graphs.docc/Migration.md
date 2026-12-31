@@ -141,18 +141,19 @@ In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as 
 
 ### Select several starting vertices
 
-Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Queries from one vertex still take `from:`.
+Keep the starting vertices on the operation or select them once with ``IncidenceGraph/from(_:)`` or ``IncidenceGraph/fromAnyOf(_:)``. Both forms run the same search.
 
-| 0.14 | Replacement |
+| Direct | Grouped |
 | --- | --- |
+| `graph.shortestPath(from: start, to: end)` | `graph.from(start).shortestPath(to: end)` |
 | `graph.shortestPath(fromAnyOf: starts, to: end)` | `graph.fromAnyOf(starts).shortestPath(to: end)` |
 | `graph.search(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).search(using: strategy)` |
 | `graph.reachableVertices(fromAnyOf: starts)` | `graph.fromAnyOf(starts).reachableVertices()` |
 | `graph.searchForest(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).searchForest(using: strategy)` |
 
-Apply the same change to `shortestDistance` and `shortestDistances`. For hop counts, also drop the `unweighted` spelling as shown below. A query holds the source sequence. Use a collection when you plan to run several operations.
+Both styles also support distance queries. Each operation runs a fresh search. A query holds the source sequence. Use a collection when you plan to run several operations.
 
-The in-place `shortestDistances(storingIn:using:)` writer returns a completion flag. Statements can ignore it. A saved method reference binds the sources and returns `Bool`. To keep a function that accepts the sources and returns `Void`, use a closure.
+The in-place `shortestDistances(storingIn:using:)` writer returns a completion flag. Statements can ignore it. A saved method reference binds the sources and returns `Bool`. The direct method still accepts the sources and supports stored references returning `Void`.
 
 ```swift
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
@@ -210,10 +211,9 @@ independently. To reuse a saved strong partition, call
 
 ### Choose a table or rows for all pairs
 
-Use `graph.allPairs` for searches from every listed vertex. For a single
-source, keep calling `graph.shortestPaths(from:using:)`.
+You can keep existing table and row queries or group them under `graph.allPairs`.
 
-| 0.14 | Replacement |
+| Direct | Grouped |
 | --- | --- |
 | `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` | `graph.allPairs.shortestPaths(using: .johnson(weight: cost))` |
 | `graph.shortestPathsForAllPairs(weight: cost)` | `graph.allPairs.shortestPaths(weight: cost)` |
@@ -238,7 +238,7 @@ Pass the property key directly. Different keys can store the same type of value,
 
 ### Pass distance storage by reference
 
-Create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete.
+Direct multi-source calls still accept a seed map. To update a map in place, create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete.
 
 | 0.14 | Replacement |
 | --- | --- |
@@ -250,7 +250,7 @@ For hashable vertices, omit `storingIn:` to get a dictionary of distances or a s
 
 ### Count hops with the shortest distance queries
 
-With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning.
+With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning. The direct multi-source `unweightedDistance` and `unweightedDistances` methods also remain available.
 
 | 0.14 | Replacement |
 | --- | --- |

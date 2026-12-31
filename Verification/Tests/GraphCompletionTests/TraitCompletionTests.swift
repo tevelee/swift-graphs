@@ -108,7 +108,11 @@ struct TraitCompletionTests {
 
         let root = try members("graph")
         #expect(root.filter { $0.baseName == "fromAnyOf" }.count == 1)
-        #expect(!root.contains { $0.name.contains("(fromAnyOf:") })
+        #expect(root.contains { $0.name == "shortestPath(fromAnyOf:to:)" })
+        #expect(root.filter { $0.baseName == "from" }.count == 1)
+        #expect(root.contains { $0.name == "shortestPathsForAllPairs(using:)" })
+        let single = try members("graph.from(0)")
+        #expect(single.contains { $0.name == "shortestPath(to:)" })
         #expect(root.contains { $0.name == "shortestPath(from:to:)" })
 
         let scoped = try members("graph.fromAnyOf([0, 1])")

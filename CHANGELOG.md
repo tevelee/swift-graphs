@@ -29,13 +29,11 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - `filtered(includeVertex:includeEdge:)` requires both arguments so that a lone trailing closure cannot change meaning between Swift language modes. Use `filterVertices` or `filterEdges` for one rule. Replace `filtered()` with the original graph or `filterVertices { _ in true }` when you need the view.
 - `adjacentVertices(of:)` now offers only the graph’s own neighbor sequence. On graphs with lazy rows, use `Array(graph.adjacentVertices(of: start))` to collect the whole row or `first(where:)` to stop at a match.
 - Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`. Cancelling while reading successors skips the incoming row.
-- Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls still take `from:`. For vertices without hashing, `fromAnyOf` offers only the hop counts that accept your own map. See [how to focus code completion](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) and [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).
 - Choose breadth-first and depth-first strategies with `.bfs()` and `.dfs()`. The concrete types keep their full names.
 - Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.
 - Pass `storingIn: &map` to distance queries on a graph or on `graph.fromAnyOf(starts)`. Read the labels from that map.
 - Name the key when computing a property with `withVertexProperty(for:_:)` or `withEdgeProperty(for:_:)`, even when the result type supplies it.
 - When a `.dag()` query observes edges, the compiler now names the missing Connectivity trait even with a typed event handler.
-- Choose a shortest-path table or rows on demand under `graph.allPairs`. Pass a single-source strategy to `shortestPaths(repeating:)` to run it from every vertex. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-a-table-or-rows-for-all-pairs).
 - Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
 - Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
 - Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
@@ -55,6 +53,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Select a source with `graph.from(a)`, several sources with `graph.fromAnyOf(starts)`, or every source with `graph.allPairs`. Keep using direct calls such as `graph.shortestPath(from: a, to: b)`, `graph.shortestPath(fromAnyOf: starts, to: b)` and `graph.shortestPathsForAllPairs(using:)`.
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
 - Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.

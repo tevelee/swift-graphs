@@ -7,6 +7,11 @@ func observedRoutes() {
         (1, 2, -1)
         (3, 2, 1)
     }
+    precondition(graph.shortestPath(from: 0, to: 2)?.vertices == [0, 1, 2])
+    precondition(graph.shortestPath(fromAnyOf: [0, 3], to: 2)?.vertices == [3, 2])
+    precondition(graph.shortestPathsForAllPairs(using: .bfs().allPairs()).distance(from: 0, to: 2) == .finite(2))
+    precondition(graph.distanceRows(using: .bfs()).map(\.source).count == 4)
+    precondition(graph.shortestPathRows(using: .bfs()).map(\.isComplete).count == 4)
     // Clients can name the concrete traversal or use the strategy's associated type.
     let visits: MultiSourceVisits<BreadthFirstSearchVisits<Network>, Int> = BreadthFirstSearch<Network>().search(
         fromAnyOf: [0, 3],
