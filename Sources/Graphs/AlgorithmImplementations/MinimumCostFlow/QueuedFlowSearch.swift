@@ -29,12 +29,28 @@
         @usableFromInline var queue: Deque<Int> = []
 
         @inlinable
-        init(costs: [Value]) {
+        init<Vertex, Edge>(costs: [Value], in network: ResidualNetwork<Vertex, Edge, Value>) {
             self.costs = costs
             if Value.self is any FixedWidthInteger.Type {
                 scale = .native
             } else if let type = Value.self as? any BinaryFloatingPoint.Type {
-                scale = Self.scale(for: costs, as: type)
+                let initial = Self.scale(for: costs, as: type)
+                // A backward arc can open only between vertices reached by an
+                // earlier shipment. An unreachable tail stays unreachable.
+                if case .wide = initial, !network.cancellation.hasRunOut, let (reached, _) = network.reachableFromSource() {
+                    var active = costs
+                    var changed = false
+                    for index in costs.indices where costs[index] != .zero {
+                        let arc = 2 * index
+                        if !reached[network.destination[arc + 1]] || network.capacity[arc] == .zero {
+                            active[index] = .zero
+                            changed = true
+                        }
+                    }
+                    scale = changed ? Self.scale(for: active, as: type) : initial
+                } else {
+                    scale = initial
+                }
             } else {
                 scale = .custom
             }
@@ -133,11 +149,13 @@
 
     extension FlowCost {
         @inlinable
-        mutating func extend<Number: BinaryFloatingPoint>(by rate: Value, as type: Number.Type) {
-            if products.isEmpty && subtotal.low.isEmpty {
-                let sum = subtotal.high + rate
-                if FlowTotal.error(subtotal.high, rate, sum: sum) == .zero {
-                    subtotal.high = sum
+        mutating func extend(by rate: Value, as type: any BinaryFloatingPoint.Type) {
+            if products.isEmpty {
+                // Prices are already in the input format. Away from the ends of
+                // its range, TwoSum retains the entire price without a product.
+                let bound = (subtotal.high + subtotal.high) + (rate + rate)
+                if bound - bound == .zero {
+                    subtotal.addFloatingPoint(rate)
                     return
                 }
             }

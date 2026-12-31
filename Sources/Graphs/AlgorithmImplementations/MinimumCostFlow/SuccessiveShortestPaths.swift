@@ -85,7 +85,7 @@
                 guard !cancellation.hasRunOut else { break }
                 edgeFlows[edge] = .zero
             }
-            var queued = QueuedFlowSearch(costs: costs)
+            var queued = QueuedFlowSearch(costs: costs, in: network)
             var usePotentials = queued.canUsePotentials && !costs.contains { $0 < .zero }
             var search: ReducedCostSearch<Value>?
             var totalFlow = FlowTotal<Value>()
@@ -230,7 +230,7 @@
         }
 
         @inlinable
-        func isCheaper<Number: BinaryFloatingPoint>(than other: Self, as type: Number.Type) -> Bool {
+        func isCheaper(than other: Self, as type: any BinaryFloatingPoint.Type) -> Bool {
             if products.isEmpty && other.products.isEmpty {
                 if subtotal.low.isEmpty && other.subtotal.low.isEmpty { return subtotal.high < other.subtotal.high }
                 let left = subtotal.rounded()

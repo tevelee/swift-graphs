@@ -338,19 +338,14 @@
         }
 
         @inlinable
-        func result(total: Flow) -> MaximumFlowResult<Vertex, Edge, Flow> {
-            // The cancellation scope discards this result. Avoid finishing the cut and flow maps.
-            func interrupted() -> MaximumFlowResult<Vertex, Edge, Flow> {
-                .init(flowValue: .zero, edgeFlows: [:], residualCapacities: [:], cutEdges: [], sourceSideVertices: [], sinkSideVertices: [])
-            }
-            guard !cancellation.hasRunOut else { return interrupted() }
+        func reachableFromSource() -> (vertices: [Bool], count: Int)? {
             var reachable = Array(repeating: false, count: vertices.count)
             var queue = [source]
             var head = 0
             reachable[source] = true
             while head < queue.count {
                 for arc in outgoingArcs(of: queue[head]) {
-                    guard !cancellation.hasRunOut else { return interrupted() }
+                    guard !cancellation.hasRunOut else { return nil }
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     if !reachable[next] {
@@ -360,6 +355,17 @@
                 }
                 head += 1
             }
+            return (reachable, queue.count)
+        }
+
+        @inlinable
+        func result(total: Flow) -> MaximumFlowResult<Vertex, Edge, Flow> {
+            // The cancellation scope discards this result. Avoid finishing the cut and flow maps.
+            func interrupted() -> MaximumFlowResult<Vertex, Edge, Flow> {
+                .init(flowValue: .zero, edgeFlows: [:], residualCapacities: [:], cutEdges: [], sourceSideVertices: [], sinkSideVertices: [])
+            }
+            guard !cancellation.hasRunOut else { return interrupted() }
+            guard let (reachable, count) = reachableFromSource() else { return interrupted() }
             var flows = [Edge: Flow](minimumCapacity: originals.count)
             var residuals = [Edge: Flow](minimumCapacity: originals.count)
             var crossing: [Edge] = []
@@ -378,8 +384,8 @@
                 if isUndirected { undirectedMembers.append(edge) }
             }
             // The input sequence may be exhausted. Only listed vertices belong on the sink side.
-            var sourceSide = Set<Vertex>(minimumCapacity: queue.count)
-            var sinkSide = Set<Vertex>(minimumCapacity: max(0, listedVertexCount - queue.count))
+            var sourceSide = Set<Vertex>(minimumCapacity: count)
+            var sinkSide = Set<Vertex>(minimumCapacity: max(0, listedVertexCount - count))
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return interrupted() }
                 if reachable[index] {
