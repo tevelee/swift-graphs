@@ -177,7 +177,7 @@ Pass the property key directly. Different keys can store the same type of value,
 
 ### Pass distance storage by reference
 
-Direct multi-source calls still accept a seed map. To update a map in place, create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete.
+For both single-source and multi-source calls, create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete. Change saved multi-source writer references from a `Void` return type to `Bool`, or wrap the call in a closure that ignores the result.
 
 | 0.14 | Replacement |
 | --- | --- |
@@ -189,7 +189,7 @@ For hashable vertices, omit `storingIn:` to get a dictionary of distances or a s
 
 ### Count hops with the shortest distance queries
 
-With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning. The direct multi-source `unweightedDistance` and `unweightedDistances` methods are deprecated. Replace just the method name, keeping the labels and any `storingIn:` argument.
+With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning. Replace `unweightedDistance` and `unweightedDistances` as shown below. Pass any distance map with `storingIn: &map`.
 
 | 0.14 | Replacement |
 | --- | --- |
