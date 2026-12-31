@@ -105,6 +105,7 @@ struct TraitCompletionTests {
         let operations = ["shortestPathsForAllPairs", "shortestDistanceRows", "shortestPathRows"]
         let names = Set(menu.filter { $0.module == "Graphs" && operations.contains($0.baseName) }.map(\.name))
         var expected: Set<String> = [
+            "shortestDistanceRows()", "shortestPathRows()", "shortestPathsForAllPairs()",
             "shortestDistanceRows(using:)", "shortestPathRows(using:)", "shortestPathsForAllPairs(using:)", "shortestPathsForAllPairs(repeating:)",
         ]
         #if !CORE_COMPLETIONS

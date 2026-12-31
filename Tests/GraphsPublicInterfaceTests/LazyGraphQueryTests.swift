@@ -29,6 +29,22 @@ struct LazyGraphQueryTests {
         #expect(Array(configured.map(\.edges)) == graph.shortestPathSequence(from: 0, to: 3).map(\.edges))
     }
 
+    @Test func defaultRowsWaitForDemandAndLeaveOtherComponentsUnread() {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            opened.append(vertex)
+            return vertex == 0 ? [1] : []
+        }.withVertices(0 ... 2)
+        let distances = graph.lazy.shortestDistancesForAllPairs().map(\.source)
+        let paths = graph.lazy.shortestPathsForAllPairs().map(\.source)
+        #expect(opened.isEmpty)
+        #expect(Array(distances.prefix(1)) == [0])
+        #expect(opened == [0, 1])
+        opened.removeAll()
+        #expect(Array(paths.prefix(1)) == [0])
+        #expect(opened == [0, 1])
+    }
+
     @Test func rowTransformationsStartOnlyRequestedSources() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         var seen: [Int] = []

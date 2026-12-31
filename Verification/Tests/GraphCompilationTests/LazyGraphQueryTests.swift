@@ -25,6 +25,8 @@ struct LazyGraphQueryTests {
             import Graphs
             func read(_ graph: WeightedGraph<Int, UInt>) {
                 _ = graph.lazy.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
+                _ = graph.lazy.shortestDistancesForAllPairs()
+                _ = graph.lazy.shortestPathsForAllPairs()
                 _ = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())
                 _ = graph.lazy.shortestPathsForAllPairs(repeating: .bfs())
             }

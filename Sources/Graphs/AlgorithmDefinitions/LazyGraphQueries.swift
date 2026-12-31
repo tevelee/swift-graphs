@@ -88,6 +88,14 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 }
 
 extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+    /// Yields breadth-first predecessor trees in vertex order, counting one hop per edge.
+    /// The first request opens the vertex list. Each new iterator starts fresh.
+    @inlinable public func shortestPathsForAllPairs()
+        -> some LazySequenceProtocol & Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Int>>
+    {
+        graph.shortestPathRows().lazy
+    }
+
     /// Runs one search per requested source. Check each row's `status` before using its paths.
     ///
     /// The first request opens the vertex list. Rows follow vertex order. An iterator can
@@ -97,6 +105,12 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
         repeating strategy: some SingleSourceShortestPathAlgorithm<Base, W>
     ) -> some LazySequenceProtocol & Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, W>> {
         graph.shortestPathRows(using: strategy).lazy
+    }
+
+    /// Yields hop counts in vertex order, omitting unreachable destinations.
+    /// Each requested source runs one BFS without storing predecessors.
+    @inlinable public func shortestDistancesForAllPairs() -> some LazySequenceProtocol & Sequence<DistanceRow<Base.VertexDescriptor, Int>> {
+        graph.shortestDistanceRows().lazy
     }
 
     /// Runs one distance search per requested source. Check `isComplete` before
