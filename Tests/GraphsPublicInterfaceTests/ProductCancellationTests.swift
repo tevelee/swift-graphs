@@ -62,7 +62,7 @@
                         if reads == 2 { withUnsafeCurrentTask { $0?.cancel() } }
                         return Self.start
                     }
-                    let visits = graph.products(with: view).cartesian().search(fromAnyOf: roots, using: .bfs())
+                    let visits = graph.products(with: view).cartesian().fromAnyOf(roots).search(using: .bfs())
                     return Array(visits).count
                 }
                 #expect(count == nil)

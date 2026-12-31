@@ -12,44 +12,44 @@
     }
 
     let stations = ["West", "East"]
+    let departures = roads.fromAnyOf(stations)
     let fastest = roads.searchStrategy(.dijkstra())
 
     // Fewest hops from either station
-    let hops = roads.unweightedDistance(fromAnyOf: stations, to: "School")
+    let hops = departures.unweightedDistance(to: "School")
     precondition(hops == 2)
 
     // Travel time from the closest station
-    let time = roads.shortestDistance(fromAnyOf: stations, to: "School", weight: .value)
+    let time = departures.shortestDistance(to: "School", weight: .value)
     precondition(time == 4)
 
     // Which station to use
-    let trip = roads.shortestPath(fromAnyOf: stations, to: "School", using: fastest)
+    let trip = departures.shortestPath(to: "School", using: fastest)
     precondition(trip?.source == "East")
 
     // Reach any open stop from either station
     let openStops: Set<String> = ["Park", "Bridge"]
-    let first = roads.shortestPath(fromAnyOf: stations, until: openStops.contains, weight: .value)
+    let first = departures.shortestPath(until: openStops.contains, weight: .value)
     precondition(first?.vertices == ["East", "Bridge"])
-    let minutesToOpenStop = roads.shortestDistance(fromAnyOf: stations, until: openStops.contains, using: fastest)
+    let minutesToOpenStop = departures.shortestDistance(until: openStops.contains, using: fastest)
     precondition(minutesToOpenStop == 1)
 
     // Several destinations, sharing one search
-    let nearest = roads.search(fromAnyOf: stations, using: fastest).settledPaths()
+    let nearest = departures.search(using: fastest).settledPaths()
     precondition(nearest.origin(of: "Park") == "East")
     precondition(nearest.distance(to: "School") == 4)
     precondition(nearest.origin(of: "School") == "East")
 
     // With only two expansions, the search settles both stations but no destinations.
     var minutes: [String: UInt] = [:]
-    let complete = roads.shortestDistances(
-        fromAnyOf: stations,
+    let complete = departures.shortestDistances(
         storingIn: &minutes.propertyMap,
         using: fastest.stoppingAfterExpanding(2)
     )
     precondition(!complete && minutes == ["West": 0, "East": 0])
 
     // Every station's territory
-    let forest = roads.searchForest(fromAnyOf: stations, using: fastest)!
+    let forest = departures.searchForest(using: fastest)!
     precondition(forest.tree(containing: "School")?.root == "East")
     precondition(forest.trees.map(\.vertexCount).sorted() == [1, 4])
 
@@ -63,7 +63,7 @@
     // snippet.hide
     precondition(saved.allPaths(to: "School", in: roads).count == 2)
     precondition(saved.path(to: "School", in: roads)?.source == "East")
-    precondition(roads.shortestDistance(fromAnyOf: stations, to: "School", using: fastest) == 4)
+    precondition(departures.shortestDistance(to: "School", using: fastest) == 4)
     let routes = roads.allShortestPaths(from: "East", to: "School", using: fastest.recordingAllPredecessors())
     precondition(routes.count == 2)
     let interrupted = roads.shortestPaths(from: "East", using: fastest.stoppingAfterExpanding(1).recordingAllPredecessors())

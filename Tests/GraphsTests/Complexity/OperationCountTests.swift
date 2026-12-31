@@ -38,8 +38,8 @@ struct OperationCountTests {
             let roots = CountedSequence([0, reached.upperBound - 1, 0])
             let vertices =
                 cancellable
-                ? try graph.withTaskCancellation { $0.reachableVertices(fromAnyOf: roots) }
-                : graph.reachableVertices(fromAnyOf: roots)
+                ? try graph.withTaskCancellation { $0.fromAnyOf(roots).reachableVertices() }
+                : graph.fromAnyOf(roots).reachableVertices()
             #expect(roots.consumedOnce)
             #expect(vertices == Set(reached))
             checkTraversal(graph, reached: reached)
@@ -51,7 +51,7 @@ struct OperationCountTests {
         let (graph, reached) = family.make(size: size)
         let roots = CountedSequence([0, 0])
         var map = CountedMap<Int?>(nil)
-        graph.unweightedDistances(fromAnyOf: roots, storingIn: &map)
+        graph.fromAnyOf(roots).unweightedDistances(storingIn: &map)
         #expect(roots.consumedOnce)
         #expect(map.writes.sorted() == Array(reached))
         #expect(map.reads.count <= roots.elements.count + graph.edgePulls)
@@ -91,7 +91,7 @@ struct OperationCountTests {
     @Test func multiSourceSearchSavesSinglePassInput() {
         let roots = CountedSequence([0, 0, 2])
         let graph = GraphFamily.chain.make(size: 3).graph
-        let search = graph.search(fromAnyOf: roots, using: .bfs())
+        let search = graph.fromAnyOf(roots).search(using: .bfs())
         #expect(graph.rows.isEmpty)
         for _ in 0 ..< 2 {
             #expect(search.map(\.currentVertex).sorted() == [0, 1, 2, 3])

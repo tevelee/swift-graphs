@@ -12,7 +12,7 @@ struct RepeatedSourceProperties {
             let expected = Set(spec.vertices.filter { vertex in rows.contains { ($0[vertex] ?? .max) <= 2 } })
             func check(_ traversal: some TraversalAlgorithm<SinglePassGraph>) {
                 let graph = SinglePassGraph(spec)
-                let reached = graph.reachableVertices(fromAnyOf: roots, using: traversal)
+                let reached = graph.fromAnyOf(roots).reachableVertices(using: traversal)
                 #expect(reached == expected, "roots \(roots), \(spec.debugDescription)")
                 #expect(!graph.reopened)
             }

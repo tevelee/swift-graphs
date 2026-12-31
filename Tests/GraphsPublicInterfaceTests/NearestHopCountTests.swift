@@ -2,6 +2,26 @@ import Graphs
 import Testing
 
 struct NearestHopCountTests {
+    @Test func repeatableSourcesStartIndependentSearches() {
+        var reads: [Int] = []
+        let roots = [0, 3].lazy.map { vertex in
+            reads.append(vertex)
+            return vertex
+        }
+        let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
+        let query = graph.fromAnyOf(roots)
+        #expect(reads.isEmpty)
+        #expect(query.unweightedDistance(to: 0) == 0)
+        #expect(reads == [0])
+        #expect(query.shortestPath(to: 2)?.vertices == [3, 2])
+        #expect(reads == [0, 0, 3])
+        let visits = query.search(using: .bfs())
+        #expect(reads == [0, 0, 3, 0, 3])
+        #expect(visits.map(\.currentVertex) == [0, 3, 1, 2])
+        #expect(visits.map(\.currentVertex) == [0, 3, 1, 2])
+        #expect(reads == [0, 0, 3, 0, 3])
+    }
+
     @Test func firstDiscoveryStopsBeforeTheRestOfTheRow() {
         var expanded: [Int] = []
         var read: [Int] = []
@@ -14,7 +34,7 @@ struct NearestHopCountTests {
         }
         let roots = AnyIterator([0, 0, 2].makeIterator())
         var distances: [Int: Int] = [:]
-        let hops = graph.unweightedDistance(fromAnyOf: roots, to: 3, storingIn: &distances.propertyMap)
+        let hops = graph.fromAnyOf(roots).unweightedDistance(to: 3, storingIn: &distances.propertyMap)
         #expect(hops == 1)
         #expect(expanded == [0, 2])
         #expect(read == [1, 3])
@@ -29,7 +49,9 @@ struct NearestHopCountTests {
         }
         let graph = InlineGraph(edges: [(0, 1), (2, 0)])
         var distances = IndexedPropertyMap(count: 3, repeating: Int?.none)
-        let hops = graph.unweightedDistance(fromAnyOf: AnyIterator(roots.makeIterator()), to: 0, storingIn: &distances)
+        let query = graph.fromAnyOf(AnyIterator(roots.makeIterator()))
+        #expect(reads.isEmpty)
+        let hops = query.unweightedDistance(to: 0, storingIn: &distances)
         #expect(hops == 0)
         #expect(reads == [2, 2, 0])
         #expect(distances[2] == 0 && distances[0] == 0 && distances[1] == nil)
@@ -38,11 +60,11 @@ struct NearestHopCountTests {
     @Test func emptySourcesAndUnreachableGoalsHaveNoDistance() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 3)])
         var distances: [Int: Int] = [:]
-        #expect(graph.unweightedDistance(fromAnyOf: [], to: 2, storingIn: &distances.propertyMap) == nil)
+        #expect(graph.fromAnyOf([]).unweightedDistance(to: 2, storingIn: &distances.propertyMap) == nil)
         #expect(distances.isEmpty)
-        #expect(graph.unweightedDistance(fromAnyOf: [0, 1], to: 3, storingIn: &distances.propertyMap) == nil)
+        #expect(graph.fromAnyOf([0, 1]).unweightedDistance(to: 3, storingIn: &distances.propertyMap) == nil)
         #expect(distances == [0: 0, 1: 0, 2: 1])
-        #expect(graph.unweightedDistance(fromAnyOf: [0, 1], to: 2) == 1)
+        #expect(graph.fromAnyOf([0, 1]).unweightedDistance(to: 2) == 1)
     }
 
     @Test func callerStorageNeedsOnlyEquatableVertices() {
@@ -57,9 +79,9 @@ struct NearestHopCountTests {
         let graph = LazyIncidenceGraph { (stop: Stop) in [Stop(index: (stop.index + 1) % 3)] }
         let starts = [Stop(index: 0), Stop(index: 1)]
         let end = Stop(index: 2)
-        #expect(graph.unweightedDistance(fromAnyOf: starts, to: end, storingIn: Hops()) == 1)
+        #expect(graph.fromAnyOf(starts).unweightedDistance(to: end, storingIn: Hops()) == 1)
         var hops = Hops()
-        #expect(graph.unweightedDistance(fromAnyOf: starts, to: end, storingIn: &hops) == 1)
+        #expect(graph.fromAnyOf(starts).unweightedDistance(to: end, storingIn: &hops) == 1)
         #expect(hops.values == [0, 0, 1])
     }
 
@@ -75,7 +97,7 @@ struct NearestHopCountTests {
             }
             if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
             var distances: [Int: Int] = [:]
-            let hops = graph.unweightedDistance(fromAnyOf: roots, to: 1, storingIn: &distances.propertyMap)
+            let hops = graph.fromAnyOf(roots).unweightedDistance(to: 1, storingIn: &distances.propertyMap)
             #expect(hops == nil)
             #expect(reads == limit)
             #expect(distances == (limit == 0 ? [:] : [0: 0]))

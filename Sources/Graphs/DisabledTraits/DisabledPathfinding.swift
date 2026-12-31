@@ -686,20 +686,6 @@
 
         @_alwaysEmitIntoClient
         public func shortestPath<Weight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            to destination: VertexDescriptor,
-            weight: CostDefinition<Self, Weight>
-        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            until isGoal: (VertexDescriptor) -> Bool,
-            weight: CostDefinition<Self, Weight>
-        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
@@ -757,6 +743,21 @@
         public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            until isGoal: (Base.VertexDescriptor) -> Bool,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
     }
 
     // The Analysis trait declares these with its own message when it is disabled too.

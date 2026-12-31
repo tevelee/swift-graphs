@@ -12,7 +12,7 @@ func hopMaps() {
 
     let empty = Hops(defaultValue: nil)
     let single = graph.unweightedDistances(from: 0, storingIn: empty)
-    let several = graph.unweightedDistances(fromAnyOf: [0, 3], storingIn: empty)
+    let several = graph.fromAnyOf([0, 3]).unweightedDistances(storingIn: empty)
     let project: (Hops) -> [Int?] = [0, 1, 2, 3].map
     precondition(project(single) == [0, 1, 2, nil])
     precondition([0, 1, 2, 3].map(several) == [0, 1, 1, 0])
@@ -36,11 +36,13 @@ func hopMaps() {
 
     // A statement can still ignore the completion flag and read the settled labels.
     var partial = empty
-    graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
+    graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
     precondition(labels(partial) == [0, nil, nil, 0])
 
-    // A saved reference keeps its published function type.
-    let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = graph.shortestDistances(fromAnyOf:storingIn:using:)
+    // Bind the sources inside a closure to keep the original writer type.
+    let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = { sources, map, strategy in
+        graph.fromAnyOf(sources).shortestDistances(storingIn: &map, using: strategy)
+    }
     var saved = empty
     write([0, 3], &saved, .bfs())
     precondition(labels(saved) == [0, 1, 1, 0])

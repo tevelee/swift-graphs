@@ -13,10 +13,10 @@ struct ShortQueryFormTests {
     }
 
     @Test func severalSourcesUseTheFewestEdges() {
-        #expect(roads.shortestPath(fromAnyOf: ["East", "West"], to: "Goal")?.vertices == ["West", "Goal"])
-        #expect(roads.shortestPath(fromAnyOf: ["East", "Goal"], to: "Goal")?.vertices == ["Goal"])
-        #expect(roads.shortestPath(fromAnyOf: ["East", "West"], to: "Island") == nil)
-        #expect(roads.shortestPath(fromAnyOf: [], to: "Goal") == nil)
+        #expect(roads.fromAnyOf(["East", "West"]).shortestPath(to: "Goal")?.vertices == ["West", "Goal"])
+        #expect(roads.fromAnyOf(["East", "Goal"]).shortestPath(to: "Goal")?.vertices == ["Goal"])
+        #expect(roads.fromAnyOf(["East", "West"]).shortestPath(to: "Island") == nil)
+        #expect(roads.fromAnyOf([]).shortestPath(to: "Goal") == nil)
     }
 
     @Test func oneSourceKeepsTheFewestEdgesToEveryVertex() throws {
@@ -29,18 +29,18 @@ struct ShortQueryFormTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func severalSourcesMinimizeTheWeight() {
-            #expect(roads.shortestPath(fromAnyOf: ["East", "West"], to: "Goal", weight: .value)?.vertices == ["East", "Village", "Middle", "Goal"])
-            #expect(roads.shortestPath(fromAnyOf: ["East", "West"], to: "Island", weight: .value) == nil)
+            #expect(roads.fromAnyOf(["East", "West"]).shortestPath(to: "Goal", weight: .value)?.vertices == ["East", "Village", "Middle", "Goal"])
+            #expect(roads.fromAnyOf(["East", "West"]).shortestPath(to: "Island", weight: .value) == nil)
         }
 
         @Test func nearestSourceCostHandlesDuplicateAndEmptyStarts() {
             let starts = ["West", "East", "West"]
-            let minutes = roads.shortestDistance(fromAnyOf: starts, to: "Goal", weight: .value)
+            let minutes = roads.fromAnyOf(starts).shortestDistance(to: "Goal", weight: .value)
             #expect(minutes == 23)
-            #expect(minutes == roads.shortestDistance(fromAnyOf: starts, to: "Goal", using: .dijkstra(weight: .value)))
-            #expect(roads.shortestDistance(fromAnyOf: starts, to: "East", weight: .value) == 0)
-            #expect(roads.shortestDistance(fromAnyOf: starts, to: "Island", weight: .value) == nil)
-            #expect(roads.shortestDistance(fromAnyOf: [], to: "Goal", weight: .value) == nil)
+            #expect(minutes == roads.fromAnyOf(starts).shortestDistance(to: "Goal", using: .dijkstra(weight: .value)))
+            #expect(roads.fromAnyOf(starts).shortestDistance(to: "East", weight: .value) == 0)
+            #expect(roads.fromAnyOf(starts).shortestDistance(to: "Island", weight: .value) == nil)
+            #expect(roads.fromAnyOf([]).shortestDistance(to: "Goal", weight: .value) == nil)
         }
 
         @Test func nearestSourceCostSharesTheFrontierAndStopsAtTheGoal() {
@@ -51,7 +51,7 @@ struct ShortQueryFormTests {
             }
             var iterator = [0, 1, 0].makeIterator()
             let starts = AnySequence { AnyIterator { iterator.next() } }
-            let cost = graph.shortestDistance(fromAnyOf: starts, to: 3, weight: .uniform(UInt(1)))
+            let cost = graph.fromAnyOf(starts).shortestDistance(to: 3, weight: .uniform(UInt(1)))
             #expect(cost == 2)
             #expect(expanded.filter { $0 < 3 }.sorted() == [0, 1, 2])
             #expect(!expanded.contains(4))
@@ -59,7 +59,7 @@ struct ShortQueryFormTests {
 
         @Test func nearestSourceCostReturnsTheUnderlyingDistance() {
             let network = WeightedGraph<Int, Double>(edges: [(0, 2, 1.5), (1, 2, 0.75)])
-            let minutes: Double? = network.shortestDistance(fromAnyOf: 0 ... 1, to: 2, weight: .nonnegative(.value))
+            let minutes: Double? = network.fromAnyOf(0 ... 1).shortestDistance(to: 2, weight: .nonnegative(.value))
             #expect(minutes == 0.75)
         }
 

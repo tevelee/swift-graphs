@@ -49,7 +49,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// The source and every vertex reachable from it along outgoing edges.
     @inlinable
     public func reachableVertices(from source: VertexDescriptor) -> Set<VertexDescriptor> {
-        reachableVertices(fromAnyOf: CollectionOfOne(source))
+        fromAnyOf(CollectionOfOne(source)).reachableVertices()
     }
 
     /// Returns whether the destination can be reached from the source along outgoing edges.
@@ -60,17 +60,6 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     @inlinable
     public func hasPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> Bool {
         unweightedDistance(from: source, to: destination) != nil
-    }
-
-    /// The union of the sources' reachable sets, visiting each vertex once.
-    /// - Complexity: O(V + E) time and O(V) space over the reachable graph.
-    @inlinable
-    public func reachableVertices(fromAnyOf sources: some Sequence<VertexDescriptor>) -> Set<VertexDescriptor> {
-        let cancellation = GraphCancellation(Self.self)
-        var reached = cancellation.enabled ? Set(cancellation.elements(sources)) : Set(sources)
-        guard !cancellation.hasRunOut else { return [] }
-        expandReachability(from: Array(reached), into: &reached)
-        return cancellation.hasRunOut ? [] : reached
     }
 
     /// The seeds are already in the reached set. Reuse that set across branches
@@ -115,6 +104,19 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         let reached = Set(cancellation.elements(vertices))
         return cancellation.hasRunOut ? [] : reached
     }
+}
+
+extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+    /// The union of the sources' reachable sets, visiting each vertex once.
+    /// - Complexity: O(V + E) time and O(V) space over the reachable graph.
+    @inlinable
+    public func reachableVertices() -> Set<Base.VertexDescriptor> {
+        let cancellation = GraphCancellation(Base.self)
+        var reached = cancellation.enabled ? Set(cancellation.elements(sources)) : Set(sources)
+        guard !cancellation.hasRunOut else { return [] }
+        graph.expandReachability(from: Array(reached), into: &reached)
+        return cancellation.hasRunOut ? [] : reached
+    }
 
     /// Unions the results of one traversal per distinct source, in source order.
     /// Each traversal starts afresh so that depth limits and source-dependent policies apply independently.
@@ -122,16 +124,15 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// retain up to O(V + E) input while the query runs. Keep the graph stable.
     @inlinable
     public func reachableVertices(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        using algorithm: some TraversalAlgorithm<Self>
-    ) -> Set<VertexDescriptor> {
-        let traversal = SearchRows<Self>.needsReplay ? sharingIncidences(of: algorithm) ?? algorithm : algorithm
-        var started = Set<VertexDescriptor>()
-        var reached = Set<VertexDescriptor>()
-        let cancellation = GraphCancellation(Self.self)
+        using algorithm: some TraversalAlgorithm<Base>
+    ) -> Set<Base.VertexDescriptor> {
+        let traversal = SearchRows<Base>.needsReplay ? sharingIncidences(of: algorithm) ?? algorithm : algorithm
+        var started = Set<Base.VertexDescriptor>()
+        var reached = Set<Base.VertexDescriptor>()
+        let cancellation = GraphCancellation(Base.self)
         for source in cancellation.elements(sources) where started.insert(source).inserted {
             guard !cancellation.hasRunOut else { return [] }
-            let vertices = traverse(from: source, using: traversal).vertices
+            let vertices = graph.traverse(from: source, using: traversal).vertices
             if cancellation.enabled {
                 reached.formUnion(cancellation.elements(vertices))
             } else {

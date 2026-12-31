@@ -42,7 +42,7 @@ let result = dependencies.topologicalSort(using: .kahn())
 try result.verify(in: dependencies)
 
 if result.hasCycle {
-    let affected = dependencies.reachableVertices(fromAnyOf: result.cycleVertices)
+    let affected = dependencies.fromAnyOf(result.cycleVertices).reachableVertices()
     print(affected.sorted())  // ["App", "Core", "UI"]
 }
 ```

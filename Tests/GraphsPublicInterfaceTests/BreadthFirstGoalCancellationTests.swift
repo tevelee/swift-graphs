@@ -204,9 +204,9 @@ extension BreadthFirstGoalCancellationTests {
                 #expect(examined == [first])
             }
             if separateRoots {
-                check(view.search(fromAnyOf: roots, using: strategy.allowingTraversal { _ in true }.observing(.vertexExamined, observe)))
+                check(view.fromAnyOf(roots).search(using: strategy.allowingTraversal { _ in true }.observing(.vertexExamined, observe)))
             } else {
-                check(view.search(fromAnyOf: roots, using: strategy.observing(.vertexExamined, observe)))
+                check(view.fromAnyOf(roots).search(using: strategy.observing(.vertexExamined, observe)))
             }
         }.value
     }

@@ -54,6 +54,28 @@ In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as 
 
 You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
 
+### Select several starting vertices
+
+Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Calls starting at one vertex keep their original spelling.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.shortestPath(fromAnyOf: starts, to: end)` | `graph.fromAnyOf(starts).shortestPath(to: end)` |
+| `graph.search(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).search(using: strategy)` |
+| `graph.reachableVertices(fromAnyOf: starts)` | `graph.fromAnyOf(starts).reachableVertices()` |
+| `graph.searchForest(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).searchForest(using: strategy)` |
+
+Apply the same change to `shortestDistance`, `shortestDistances`, `unweightedDistance` and `unweightedDistances`. A query holds the source sequence. Use a collection when you plan to run several operations.
+
+The in-place `shortestDistances(storingIn:using:)` writer returns a completion flag. Statements can ignore it. A saved method reference binds the sources and returns `Bool`. To keep a function that accepts the sources and returns `Void`, use a closure.
+
+```swift
+let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+let write: ([Int], inout [Int: Int]) -> Void = { starts, distances in
+    graph.fromAnyOf(starts).shortestDistances(storingIn: &distances.propertyMap, using: .bfs())
+}
+```
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

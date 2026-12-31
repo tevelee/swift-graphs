@@ -161,7 +161,7 @@ Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know 
 
 The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
 
-If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf(_:)` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
 
 ```swift
 let fares = WeightedGraph<String, Int> {
@@ -385,7 +385,7 @@ for origin in ["depot", "terminal"] {
 
 To find the fewest hops from several origins to one stop, supply the origins
 together. The search stops on first discovery, so the map can still have
-empty entries for reachable stops. Use `unweightedDistances(fromAnyOf:storingIn:)`
+empty entries for reachable stops. Use `fromAnyOf(sources).unweightedDistances(storingIn:)`
 to run a fresh search through every reachable stop.
 
 ```swift
@@ -394,11 +394,11 @@ import Graphs
 let routes = InlineGraph(edges: [("depot", "park"), ("terminal", "park"), ("park", "school")])
 let origins = ["depot", "terminal"]
 var hops: [String: Int] = [:]
-let closest = routes.unweightedDistance(fromAnyOf: origins, to: "park", storingIn: &hops.propertyMap)
+let closest = routes.fromAnyOf(origins).unweightedDistance(to: "park", storingIn: &hops.propertyMap)
 precondition(closest == 1 && hops["school"] == nil)
 
 hops.removeAll(keepingCapacity: true)
-routes.unweightedDistances(fromAnyOf: origins, storingIn: &hops.propertyMap)
+routes.fromAnyOf(origins).unweightedDistances(storingIn: &hops.propertyMap)
 precondition(hops["terminal"] == 0 && hops["school"] == 2)
 ```
 

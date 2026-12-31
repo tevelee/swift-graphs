@@ -17,7 +17,7 @@ struct VisitDescriptionTests {
     }
 
     @Test func severalSourcesShowTheNearestOne() {
-        #expect(texts(roads.search(fromAnyOf: ["B", "A"], using: .bfs())) == ["B (0) from B", "A (0) from A", "C (1) from B"])
+        #expect(texts(roads.fromAnyOf(["B", "A"]).search(using: .bfs())) == ["B (0) from B", "A (0) from A", "C (1) from B"])
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

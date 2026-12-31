@@ -21,6 +21,29 @@ struct TraitCompletionTests {
         }
     #endif
 
+    @Test func selectingSourcesScopesTheQueries() throws {
+        func members(_ expression: String) throws -> [Completion] {
+            let client = "func use(_ graph: WeightedGraph<Int, UInt>) { _ = \(expression).1️⃣ }"
+            return try completions(in: client).filter { $0.module == "Graphs" }
+        }
+
+        let root = try members("graph")
+        #expect(root.filter { $0.baseName == "fromAnyOf" }.count == 1)
+        #expect(!root.contains { $0.name.contains("(fromAnyOf:") })
+        #expect(root.contains { $0.name == "shortestPath(from:to:)" })
+
+        let scoped = try members("graph.fromAnyOf([0, 1])")
+        #expect(Set(scoped.map(\.baseName)) == [
+            "reachableVertices", "search", "searchForest", "shortestDistance", "shortestDistances",
+            "shortestPath", "unweightedDistance", "unweightedDistances",
+        ])
+        #if CORE_COMPLETIONS
+            #expect(!scoped.contains { $0.name == "shortestPath(to:weight:)" })
+        #else
+            #expect(scoped.contains { $0.name == "shortestPath(to:weight:)" })
+        #endif
+    }
+
     private func check(_ declaration: String, on graph: String = "graph") throws {
         let source = "\(declaration) { _ = \(graph).shortestPath(from: 0, to: 1, using: .1️⃣) }"
         let choices = try completions(in: source).filter(\.isStaticMethod).map(\.baseName)

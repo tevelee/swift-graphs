@@ -356,7 +356,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `PathVerification.swift` | Saved paths | Verify 256 or 4,096 steps on unindexed ordered edges, directly and through task cancellation. Only verification is timed. |
 | `ResidualFlow.swift` | Residual networks | Dinic, Edmonds–Karp, Ford–Fulkerson and minimum-cost flow |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
-| `MultiSource.swift` | Searches from several roots | Distances, visits, paths, forests and flow fields with BFS, Dijkstra, uniform cost and Dial |
+| `MultiSource.swift` | Searches from several roots with `fromAnyOf(_:)` | Distances, visits, paths, forests and flow fields with BFS, Dijkstra, uniform cost and Dial |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
