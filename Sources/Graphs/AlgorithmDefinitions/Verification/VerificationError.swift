@@ -1,6 +1,6 @@
 /// A claim that failed an independent check against the supplied graph.
 public enum VerificationError: Error, Equatable {
-    /// The sides fail to partition the vertices or an edge stays on one side.
+    /// The sides or color classes fail to partition the vertices, or an edge stays within one group.
     case invalidPartition
     /// The order omits or repeats vertices, or an edge does not point forward.
     case invalidOrder

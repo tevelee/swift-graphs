@@ -41,7 +41,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         let leftCount = positions.count
         try record(right)
 
-        if let valid = checkStoredEdges(positions, accepting: { ($0 < leftCount) != ($1 < leftCount) }) {
+        try verifyPartition(positions) { ($0 < leftCount) != ($1 < leftCount) }
+    }
+
+    // Positions identify individual vertices, even when several share one color or side.
+    @inlinable
+    func verifyPartition(_ positions: [VertexDescriptor: Int], accepting: (Int, Int) -> Bool) throws {
+        let cancellation = GraphCancellation(Self.self)
+        if let valid = checkStoredEdges(positions, accepting: accepting) {
             guard valid else { throw VerificationError.invalidPartition }
             return
         }
@@ -54,7 +61,6 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             try cancellation.check()
             guard let start else { throw VerificationError.invalidPartition }
             guard listing.record(start) else { continue }
-            let onLeft = start < leftCount
             for edge in outgoingEdges(of: vertex) {
                 try cancellation.check()
                 let next = destination(of: edge)
@@ -62,7 +68,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
                 guard let next else { throw VerificationError.invalidPartition }
                 let end = positions[next]
                 try cancellation.check()
-                guard let end, (end < leftCount) != onLeft else { throw VerificationError.invalidPartition }
+                guard let end else { throw VerificationError.invalidPartition }
+                let valid = accepting(start, end)
+                try cancellation.check()
+                guard valid else { throw VerificationError.invalidPartition }
             }
         }
         try cancellation.check()
@@ -206,6 +215,38 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             }
         }
         guard found[cycle.count - 1] else { throw VerificationError.invalidCycle }
+    }
+}
+
+extension GraphColoring {
+    /// Checks that the saved assignments form a proper coloring of the supplied graph.
+    ///
+    /// The saved vertex order must list every assigned vertex exactly once. Every graph vertex,
+    /// including each isolate, needs a color. Each edge must join different colors in either direction.
+    /// This ignores the original `isProper` flag and makes no claim about the minimum number of colors.
+    /// - Throws: `VerificationError.invalidPartition` for invalid color classes, or `CancellationError`
+    ///   when interrupted through a cancellation-aware graph.
+    /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
+    ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
+    @inlinable
+    public func verify<G: IncidenceGraph & VertexListGraph>(in graph: G) throws where G.VertexDescriptor == Vertex {
+        let cancellation = GraphCancellation(G.self)
+        try cancellation.check()
+        guard vertices.count == vertexColors.count else { throw VerificationError.invalidPartition }
+        var positions = [Vertex: Int](minimumCapacity: vertices.count)
+        var colors: [Color] = []
+        colors.reserveCapacity(vertices.count)
+        for vertex in vertices {
+            try cancellation.check()
+            let color = vertexColors[vertex]
+            try cancellation.check()
+            guard let color else { throw VerificationError.invalidPartition }
+            let previous = positions.updateValue(colors.count, forKey: vertex)
+            try cancellation.check()
+            guard previous == nil else { throw VerificationError.invalidPartition }
+            colors.append(color)
+        }
+        try graph.verifyPartition(positions) { colors[$0] != colors[$1] }
     }
 }
 

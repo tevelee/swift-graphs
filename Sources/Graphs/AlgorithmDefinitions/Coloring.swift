@@ -72,6 +72,8 @@ extension ObservedAlgorithm: ColoringAlgorithm where Base: ColoringAlgorithm {
 }
 
 /// Represents the result of a graph coloring algorithm.
+///
+/// Use `verify(in:)` to check the saved assignments against a new graph in Core.
 public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     /// The mapping of vertices to their assigned colors.
     public let vertexColors: [Vertex: Color]
