@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`. Cancelling while reading successors skips the incoming row.
 - Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls still take `from:`. For vertices without hashing, `fromAnyOf` offers only the hop counts that accept your own map. See [how to focus code completion](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) and [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).
 - Choose breadth-first and depth-first strategies with `.bfs()` and `.dfs()`. The concrete types keep their full names.
 - Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.

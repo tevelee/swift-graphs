@@ -818,6 +818,31 @@ let zoneCount = floor.components.weak(storingLabelsIn: &zones) // 4
 let sameZone = zones[.init(x: 0, y: 0)] == zones[.init(x: 0, y: 2)] // true
 ```
 
+A helper that receives a component query can label any graph that lists
+vertices and outgoing edges. The caller chooses the query, so the helper
+doesn’t need to know how the graph finds incoming neighbors or whether it
+can hash the vertices.
+
+```swift
+import Graphs
+
+func assignZones<G: IncidenceGraph & VertexListGraph>(
+    _ query: ComponentQueries<G>,
+    into zones: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) -> Int {
+    query.weak(storingLabelsIn: &zones)
+}
+
+let routes = InlineGraph(edges: [(1, 0), (1, 2), (3, 3)])
+var zones = IndexedPropertyMap(count: 4, repeating: Int?.none)
+let count = assignZones(routes.components, into: &zones) // 2
+```
+
+When you select `components` with both directions and a vertex list available,
+the search uses your map to track visits. When only outgoing rows and hashable
+vertices are known, union-find writes the final labels after grouping the vertices.
+Selecting the query reads no graph data.
+
 ### Reading the final flow through a pipe
 
 A capacity map supplies the input. A separate writable edge map receives each pipe’s

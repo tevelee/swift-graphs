@@ -1,28 +1,68 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension ComponentQueries where Base: BidirectionalGraph & VertexListGraph {
+    extension ComponentQueries where Base: VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
-        /// On an undirected view the outgoing row already includes every neighbor.
-        /// Directed graphs also need incoming edges. Labels start at zero in the order
-        /// components are encountered in `vertices()` and replace prior vertex labels.
+        /// Labels start at zero in the order components appear in `vertices()`.
+        /// Replaces prior labels on graph vertices and leaves other entries alone.
+        /// Selecting `components` on a bidirectional graph uses the map to track visits
+        /// without hashing vertices. With only outgoing rows, union-find groups the
+        /// vertices first, then writes one final label per vertex.
+        ///
         /// - Returns: The number of components, including isolated vertices.
-        /// - Complexity: O(V + E) time with constant-time map access and linear row traversal.
+        /// - Complexity: With constant-time map access and linear row traversal, O(V + E)
+        ///   for bidirectional graphs or expected O(V + E α(V)) for union-find.
         ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
         ///   input to replay shared rows in both directions.
         @inlinable
         public func weak(
             storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
         ) -> Int {
+            // Swift 5.9 through 6.0 need a generic context to open the strategy metatype.
+            func apply<Strategy: WeakComponentLabeling<Base>>(_ strategy: Strategy.Type) -> Int {
+                strategy.label(in: graph, vertices: graph.vertices, storingIn: &labels)
+            }
+            return apply(labeling)
+        }
+    }
+
+    // Only the operation needs a vertex list. The query can be selected earlier
+    // in a helper that knows just the graph's outgoing incidences.
+    @usableFromInline
+    protocol WeakComponentLabeling<Base>: Sendable {
+        associatedtype Base: IncidenceGraph
+        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
+            in graph: Base,
+            vertices: () -> Vertices,
+            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        ) -> Int
+    }
+
+    @usableFromInline
+    enum BidirectionalWeakLabels<Base: BidirectionalGraph & VertexListGraph>: WeakComponentLabeling {
+        @inlinable
+        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
+            in graph: Base,
+            vertices: () -> Vertices,
+            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        ) -> Int {
             let cancellation = GraphCancellation(Base.self)
             guard !cancellation.hasRunOut else { return 0 }
             let paired = graph.weakComponentRows()
             guard !cancellation.hasRunOut else { return 0 }
-            let roots = Array(graph.vertices())
-            if let paired {
-                return graph.visitWeakComponents(roots: roots, storingIn: &labels, neighbors: paired.successors)
-            }
-            return graph.visitWeakComponents(roots: roots, storingIn: &labels) {
-                JoinedSequences(graph.successors(of: $0), graph.predecessors(of: $0))
+            let roots = Array(vertices())
+            let rows = paired ?? graph
+            let outgoing = IncidenceVertices<Base.OutgoingEdges, Base.VertexDescriptor>.Endpoints(in: Base.self, endpoint: rows.destination)
+            let incoming =
+                paired == nil
+                ? IncidenceVertices<Base.IncomingEdges, Base.VertexDescriptor>.Endpoints(in: Base.self, endpoint: graph.source)
+                : nil
+            return graph.visitWeakComponents(roots: roots, storingIn: &labels) { vertex, discover in
+                cancellation.forEach(outgoing.vertices(in: rows.outgoingEdges(of: vertex)), discover)
+                // A paired row already covers both directions. Otherwise open the
+                // incoming row only if discovery finished without cancellation.
+                if let incoming {
+                    cancellation.forEach(incoming.vertices(in: graph.incomingEdges(of: vertex)), discover)
+                }
             }
         }
     }
@@ -66,14 +106,17 @@
         fileprivate func weakRows() -> Self { Self(base: base.weakRows()) }
     }
 
-    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
-        /// Labels weak components in vertex order, including isolated vertices.
-        /// Union-find reads each outgoing row once and uses O(V) additional space.
+    @usableFromInline
+    enum OutgoingWeakLabels<Base: IncidenceGraph>: WeakComponentLabeling where Base.VertexDescriptor: Hashable {
         @inlinable
-        @_disfavoredOverload
-        public func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>) -> Int {
+        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
+            in graph: Base,
+            vertices: () -> Vertices,
+            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        ) -> Int {
             let cancellation = GraphCancellation(Base.self)
-            var sets = UnionFindConnectedComponentsRun(on: graph).componentSets(observation: nil)
+            var sets = DisjointSets(vertices())
+            sets.joinEdges(in: graph)
             guard !cancellation.hasRunOut else { return 0 }
             sets.forEachLabel { vertex, label in
                 guard !cancellation.hasRunOut else { return false }
@@ -89,10 +132,10 @@
         /// so that parallel edges can never put the same vertex on the stack twice.
         @inlinable
         @discardableResult
-        func visitWeakComponents<Neighbors: Sequence<VertexDescriptor>>(
+        func visitWeakComponents(
             roots: [VertexDescriptor],
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>,
-            neighbors: (VertexDescriptor) -> Neighbors
+            forEachNeighbor: (VertexDescriptor, (VertexDescriptor) -> Void) -> Void
         ) -> Int {
             var count = 0
             var pending: [VertexDescriptor] = []
@@ -105,19 +148,19 @@
                 guard !cancellation.hasRunOut else { break }
                 guard labels[root] == nil else { continue }
                 guard !cancellation.hasRunOut else { break }
-                visitWeakComponent(from: root, index: count, storingIn: &labels, pending: &pending, neighbors: neighbors, visit: { _ in })
+                visitWeakComponent(from: root, index: count, storingIn: &labels, pending: &pending, forEachNeighbor: forEachNeighbor, visit: { _ in })
                 count += 1
             }
             return cancellation.hasRunOut ? 0 : count
         }
 
         @inlinable
-        func visitWeakComponent<Key, Neighbors: Sequence<Key>>(
+        func visitWeakComponent<Key>(
             from root: Key,
             index: Int,
             storingIn labels: inout some MutablePropertyMap<Key, Int?>,
             pending: inout [Key],
-            neighbors: (Key) -> Neighbors,
+            forEachNeighbor: (Key, (Key) -> Void) -> Void,
             visit: (Key) -> Void
         ) {
             labels[root] = index
@@ -125,12 +168,9 @@
             let cancellation = GraphCancellation(Self.self)
             while !cancellation.hasRunOut, let vertex = pending.popLast() {
                 visit(vertex)
-                // Incoming incidences may already be buffered before a visit cancels.
                 guard !cancellation.hasRunOut else { return }
-                for neighbor in neighbors(vertex) {
-                    guard !cancellation.hasRunOut else { return }
-                    guard labels[neighbor] == nil else { continue }
-                    guard !cancellation.hasRunOut else { return }
+                forEachNeighbor(vertex) { neighbor in
+                    guard !cancellation.hasRunOut, labels[neighbor] == nil, !cancellation.hasRunOut else { return }
                     labels[neighbor] = index
                     pending.append(neighbor)
                 }
