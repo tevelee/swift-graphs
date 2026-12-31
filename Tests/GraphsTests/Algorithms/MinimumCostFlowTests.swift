@@ -495,6 +495,25 @@
             #expect(unitCosts == unitCosts.sorted())
         }
 
+        @Test func inaccessiblePricesDoNotWidenTheSearch() {
+            let graph = WeightedGraph<Int, Double>(edges: [
+                (0, 1, 0.1), (1, 2, 0.2), (3, 1, 0x1p200), (0, 2, 0x1p300),
+            ])
+            let network = ResidualNetwork(
+                graph: graph,
+                source: 0,
+                sink: 2,
+                capacityCost: CostDefinition<WeightedGraph<Int, Double>, Double> { edge, graph in
+                    graph[edge] == 0x1p300 ? 0 : 1
+                }
+            )
+            let search = QueuedFlowSearch(costs: network.originals.map { graph[$0] }, in: network)
+            guard case .units = search.scale else {
+                Issue.record("Only the two fractional prices can occur on a route")
+                return
+            }
+        }
+
         @Test func searchStopsAtTheSink() throws {
             // The sink is next to the source. A long way leads elsewhere.
             let detour = (3 ..< 100).map { ($0 - 1, $0, 1) }

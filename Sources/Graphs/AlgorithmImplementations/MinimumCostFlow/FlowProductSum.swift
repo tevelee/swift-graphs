@@ -51,6 +51,19 @@
             } while part != 0 || carry != 0
         }
 
+        // A signed digit can borrow from a higher one. Propagate the
+        // difference in base 2^32 to read its sign without rounding either sum.
+        @usableFromInline
+        func isLess(than other: Self) -> Bool {
+            var carry: Int64 = 0
+            for index in 0 ..< max(digits.count, other.digits.count) {
+                if index < digits.count { carry += digits[index] }
+                if index < other.digits.count { carry -= other.digits[index] }
+                carry >>= 32
+            }
+            return carry < 0
+        }
+
         @usableFromInline
         func rounded<Number: BinaryFloatingPoint>(as _: Number.Type) -> Number {
             // The leading nonzero digit determines the sign. Borrow from higher
