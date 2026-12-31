@@ -80,7 +80,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.vertices().map { DistanceRow(source: $0, distances: graph.shortestDistances(from: $0, using: .bfs()), isComplete: true) },
-                stream: graph.distanceRows(using: .bfs())
+                stream: graph.allPairs.distanceRows(using: .bfs())
             )
         }
         Benchmark("Results/PathRows/128-ring/\(mode.rawValue)", configuration: config) { b in
@@ -88,7 +88,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.vertices().map { graph.shortestPaths(from: $0, using: .bfs()) },
-                stream: graph.shortestPathRows(using: .bfs())
+                stream: graph.allPairs.shortestPathRows(using: .bfs())
             )
         }
         Benchmark("Results/Prim/undirected-2k-d8/\(mode.rawValue)", configuration: config) { b in

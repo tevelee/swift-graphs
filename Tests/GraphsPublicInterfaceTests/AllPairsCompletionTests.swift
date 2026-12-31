@@ -18,9 +18,9 @@ struct AllPairsCompletionTests {
             }
             switch method {
                 case .floydWarshall:
-                    return graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight).observing { _ in step() })
+                    return graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight).observing { _ in step() })
                 case .johnson:
-                    return graph.shortestPathsForAllPairs(using: .johnson(weight: weight).observing { _ in step() })
+                    return graph.allPairs.shortestPaths(using: .johnson(weight: weight).observing { _ in step() })
             }
         }
 
@@ -93,7 +93,7 @@ struct AllPairsCompletionTests {
             var examined: [Int] = []
             _ = try? Sources().withTaskCancellation { view in
                 let bfs = BreadthFirstSearch<CancellableGraphView<Sources>>()
-                let result = view.shortestPathsForAllPairs(using: bfs.allPairs().observing(.vertexExamined) { examined.append($0) })
+                let result = view.allPairs.shortestPaths(using: bfs.allPairs().observing(.vertexExamined) { examined.append($0) })
                 #expect(result.distances.isEmpty && result.predecessors.isEmpty)
             }
             #expect(Task.isCancelled && examined == [0, 1])
@@ -123,7 +123,7 @@ struct AllPairsCompletionTests {
                     let table: AllPairsShortestPaths<Int, Int, Int>
                     switch method {
                         case .johnson:
-                            table = graph.shortestPathsForAllPairs(
+                            table = graph.allPairs.shortestPaths(
                                 using: .johnson(
                                     weight: .edge { _ in
                                         withUnsafeCurrentTask { $0?.cancel() }
@@ -132,7 +132,7 @@ struct AllPairsCompletionTests {
                                 )
                             )
                         case .floydWarshall:
-                            table = graph.shortestPathsForAllPairs(
+                            table = graph.allPairs.shortestPaths(
                                 using: .floydWarshall(weight: .uniform(1)).observing { event in
                                     if case .distanceUpdated = event { withUnsafeCurrentTask { $0?.cancel() } }
                                 }

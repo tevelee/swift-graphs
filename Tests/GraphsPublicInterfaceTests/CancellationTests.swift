@@ -403,7 +403,7 @@ struct CancellationTests {
         @Test(arguments: 1 ..< 60) func adjustedWeightsAreNotUsedAfterACancellation(limit: Int) async {
             func run<Graph: VertexListGraph & IncidenceGraph>(on graph: Graph) where Graph.VertexDescriptor == Int {
                 let weight = CostDefinition<Graph, Int> { edge, graph in (graph.destination(of: edge) ?? 0) % 3 - 2 }
-                _ = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+                _ = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
             }
             let edges = (0 ..< 8).flatMap { source in ((source + 1) ..< 9).filter { $0 < 8 }.map { (source, $0) } }
             await Task {
@@ -452,8 +452,8 @@ struct CancellationTests {
     private var longRunningAlgorithms: [(name: String, run: (CancellableGraph, @escaping () -> Void) -> Void)] {
         let one = CostDefinition<CancellableGraph, Double>.uniform(1)
         return [
-            ("floydWarshall", { graph, step in _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: one).observing { _ in step() }) }),
-            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(weight: one).observing { _ in step() }) }),
+            ("floydWarshall", { graph, step in _ = graph.allPairs.shortestPaths(using: .floydWarshall(weight: one).observing { _ in step() }) }),
+            ("johnson", { graph, step in _ = graph.allPairs.shortestPaths(using: .johnson(weight: one).observing { _ in step() }) }),
             ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
             ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
             ("dsatur", { graph, step in _ = graph.coloring(using: .dsatur().observing { _ in step() }) }),
@@ -532,8 +532,8 @@ struct CancellationTests {
             .init(name: "allPaths") { _ = $0.allPaths(from: 0, to: 5) },
             .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: .nonnegative(real))) },
             .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: .nonnegative(real))) },
-            .init(name: "floydWarshall") { _ = $0.shortestPathsForAllPairs(using: .floydWarshall(weight: one)) },
-            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(weight: real)) },
+            .init(name: "floydWarshall") { _ = $0.allPairs.shortestPaths(using: .floydWarshall(weight: one)) },
+            .init(name: "johnson") { _ = $0.allPairs.shortestPaths(using: .johnson(weight: real)) },
             .init(name: "topologicalSort kahn") { _ = $0.topologicalSort(using: .kahn()) },
             .init(name: "topologicalSort dfs") { _ = $0.topologicalSort(using: .dfs()) },
             .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },

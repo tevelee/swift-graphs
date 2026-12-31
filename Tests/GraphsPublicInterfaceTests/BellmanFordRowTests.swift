@@ -29,7 +29,7 @@
 
         @Test func rowsShareTopologyAndReadCostsPerSource() {
             let roads = Roads()
-            let rows = Array(roads.shortestPathRows(using: .bellmanFord()))
+            let rows = Array(roads.allPairs.shortestPathRows(using: .bellmanFord()))
             #expect(rows.map(\.source) == roads.vertices())
             #expect(rows.map { $0.distance(to: 3) } == [.finite(2), .finite(-1), .finite(1), .finite(0), .finite(-1)])
             #expect(roads.opened == [0, 1, 2, 3])

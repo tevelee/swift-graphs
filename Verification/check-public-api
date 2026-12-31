@@ -535,7 +535,7 @@ _ = graph.shortestPath(from: 0, to: 1, weight: .nonnegative(.value))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord())
 _ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .unit))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord(weight: .value))
-_ = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
+_ = graph.allPairs.shortestPaths(using: .johnson(weight: .value))
 _ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value(\.miles))))
 _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra(weight: .nonnegative(.value)))
 _ = graph.fromAnyOf([0, 1]).search(using: .uniformCostSearch(weight: .nonnegative(.value)))
@@ -580,9 +580,9 @@ let dag = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)]).acyclicVi
 import Graphs
 let graph = InlineGraph(edges: [(0, 1)])
 '
-    expected_diagnostic="Append '.allPairs()'" check_client "$adapterClient" \
-        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())' \
-        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))'
+    expected_diagnostic="Use 'shortestPaths(repeating:)'" check_client "$adapterClient" \
+        '_ = graph.allPairs.shortestPaths(repeating: .dijkstra(weight: .unit))' \
+        '_ = graph.allPairs.shortestPaths(using: .dijkstra(weight: .unit))'
     expected_diagnostic="Append '.traversal()'" check_client "$adapterClient" \
         '
 _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal())

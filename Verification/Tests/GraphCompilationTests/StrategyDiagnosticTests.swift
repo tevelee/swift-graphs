@@ -148,7 +148,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.shortestPathsForAllPairs(using: search.allPairs())
+                    _ = graph.allPairs.shortestPaths(repeating: search)
                 }
                 """
             } diagnostics: {
@@ -160,7 +160,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.shortestPathsForAllPairs(using: search)
+                    _ = graph.allPairs.shortestPaths(using: search)
                 }
                 """
             } diagnostics: {
@@ -168,9 +168,9 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.shortestPathsForAllPairs(using: search)
-                              ˄
-                              ╰─ error: 'shortestPathsForAllPairs(using:)' is unavailable: Append '.allPairs()' to run this strategy from each vertex.
+                    _ = graph.allPairs.shortestPaths(using: search)
+                                       ˄
+                                       ╰─ error: 'shortestPaths(using:)' is unavailable: Use 'shortestPaths(repeating:)' to run this strategy from each vertex.
                 }
                 """
             }

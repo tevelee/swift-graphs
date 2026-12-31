@@ -21,6 +21,16 @@ struct TraitCompletionTests {
         }
     #endif
 
+    @Test func allPairsOperations() throws {
+        let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.allPairs.1️⃣ }")
+        let names = Set(menu.filter { $0.module == "Graphs" }.map(\.name))
+        var expected: Set<String> = ["distanceRows(using:)", "shortestPathRows(using:)", "shortestPaths(using:)", "shortestPaths(repeating:)"]
+        #if !CORE_COMPLETIONS
+            expected.insert("shortestPaths(weight:)")
+        #endif
+        #expect(names == expected)
+    }
+
     @Test func queriesFollowGraphCapabilities() throws {
         func members(_ protocols: String, hashableEdges: Bool = false) throws -> Set<String> {
             let edges = hashableEdges ? ", G.EdgeDescriptor: Hashable" : ""
@@ -41,6 +51,8 @@ struct TraitCompletionTests {
         for names in [outgoing, listed, opaqueEdges, hashableEdges] {
             #expect(names.isSuperset(of: ["shortestPath", "traverse", "search", "fromAnyOf"]))
         }
+        #expect(!outgoing.contains("allPairs"))
+        #expect(listed.contains("allPairs"))
         #expect(!outgoing.contains("distanceMetrics"))
         #expect(!outgoing.contains("flow"))
         #expect(!listed.contains("flow"))

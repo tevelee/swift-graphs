@@ -39,7 +39,7 @@ func observedRoutes() {
     #if !CORE
         var starts: [Int] = []
         func checkTable(using strategy: some ShortestPathsForAllPairsAlgorithm<Network, Int>) {
-            let table = graph.shortestPathsForAllPairs(using: strategy)
+            let table = graph.allPairs.shortestPaths(using: strategy)
             precondition(table.distance(from: 0, to: 2) == .finite(3))
             precondition(table.distance(from: 2, to: 0) == .infinite)
             precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])

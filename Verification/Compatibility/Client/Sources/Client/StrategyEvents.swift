@@ -72,7 +72,7 @@ func strategyEvents() {
         }
         check { matched in
             let selector = FloydWarshall<Roads, UInt>.EventCases.vertexExamined
-            _ = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: .value).observing(selector) { _ in matched() })
+            _ = roads.allPairs.shortestPaths(using: .floydWarshall(weight: .value).observing(selector) { _ in matched() })
         }
 
         // A handler can also spell out the event and its payload.

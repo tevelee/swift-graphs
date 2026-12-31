@@ -66,7 +66,7 @@ struct StrategyEventTests {
                 _ = roads.allShortestPaths(from: 0, to: 2, using: $0)
             }
             let table = count(FloydWarshall<Roads, UInt>.EventCases.vertexExamined, of: FloydWarshall(weight: .value)) {
-                _ = roads.shortestPathsForAllPairs(using: $0)
+                _ = roads.allPairs.shortestPaths(using: $0)
             }
             #expect([bellmanFord, spfa, bidirectional, ties, table].allSatisfy { $0 > 0 })
         }

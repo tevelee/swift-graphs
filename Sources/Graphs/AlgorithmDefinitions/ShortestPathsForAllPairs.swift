@@ -165,41 +165,43 @@ extension AllPairsShortestPaths {
     }
 }
 
-extension IncidenceGraph where Self: VertexListGraph {
-    /// Computes shortest paths between all pairs of vertices using the specified algorithm.
-    ///
-    /// - Parameter algorithm: The algorithm to use for computing shortest paths.
-    /// - Returns: The shortest paths between all pairs of vertices.
+extension AllPairsQueries {
+    /// Builds a shortest-path table with an all-pairs strategy.
+    /// The Pathfinding trait provides `.johnson(weight:)` and `.floydWarshall(weight:)`.
     @inlinable
-    public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
-        using algorithm: some ShortestPathsForAllPairsAlgorithm<Self, Weight>
-    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
-        shortestPathsForAllPairs(using: algorithm, observation: nil)
+    public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
+        using algorithm: some ShortestPathsForAllPairsAlgorithm<Base, Weight>
+    ) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> {
+        algorithm.shortestPathsForAllPairs(in: graph, observation: nil)
     }
 
+    /// Runs a single-source search from each listed vertex to build one table.
+    ///
+    /// The table takes O(V²) space. A negative cycle or an interrupted search
+    /// invalidates the entire table. For individual row status and predecessors,
+    /// use `shortestPathRows(using:)`.
     @inlinable
-    func shortestPathsForAllPairs<Algorithm: ShortestPathsForAllPairsAlgorithm>(
-        using algorithm: Algorithm,
-        observation: AlgorithmObservation<Algorithm.Event>?
-    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Algorithm.Weight> where Algorithm.Graph == Self {
-        algorithm.shortestPathsForAllPairs(in: self, observation: observation)
+    public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
+        repeating strategy: some SingleSourceShortestPathAlgorithm<Base, Weight>
+    ) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> {
+        shortestPaths(using: strategy.allPairs())
     }
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds shortest paths between all pairs of vertices using Floyd-Warshall algorithm as the default.
+    extension AllPairsQueries {
+        /// Builds a shortest-path table using Floyd–Warshall.
         /// This is efficient for dense graphs and when you need all-pairs shortest paths.
         ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: The shortest paths between all pairs of vertices.
         @inlinable
-        public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
-            weight: CostDefinition<Self, Weight>
-        ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
-            shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+        public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Base, Weight>
+        ) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> {
+            shortestPaths(using: .floydWarshall(weight: weight))
         }
     }
 #endif

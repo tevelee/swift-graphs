@@ -64,7 +64,8 @@ struct RowCancellationTests {
             let strategy = Rows { started.append($0) }
             let answer: [Int]? = try? graph.withTaskCancellation { view in
                 if before { withUnsafeCurrentTask { $0?.cancel() } }
-                let rows = paths ? view.shortestPathRows(using: strategy).compactMap(\.source) : view.distanceRows(using: strategy).map(\.source)
+                let rows =
+                    paths ? view.allPairs.shortestPathRows(using: strategy).compactMap(\.source) : view.allPairs.distanceRows(using: strategy).map(\.source)
                 #expect(rows == (before ? [] : [0]))
                 return rows
             }
@@ -93,9 +94,9 @@ struct RowCancellationTests {
                     #expect(iterator.next() == nil)
                 }
                 if paths {
-                    check(indexed.shortestPathRows(using: .bfs().observing(.vertexExamined, examine)))
+                    check(indexed.allPairs.shortestPathRows(using: .bfs().observing(.vertexExamined, examine)))
                 } else {
-                    check(indexed.distanceRows(using: .bfs().observing(.vertexExamined, examine)))
+                    check(indexed.allPairs.distanceRows(using: .bfs().observing(.vertexExamined, examine)))
                 }
                 return true
             }
@@ -105,8 +106,8 @@ struct RowCancellationTests {
 
     @Test func openingIteratorsDoesNotConsumeSinglePassListings() {
         let graph = Isolates()
-        var distances = graph.distanceRows(using: .bfs()).makeIterator()
-        var paths = graph.shortestPathRows(using: .bfs()).makeIterator()
+        var distances = graph.allPairs.distanceRows(using: .bfs()).makeIterator()
+        var paths = graph.allPairs.shortestPathRows(using: .bfs()).makeIterator()
         #expect(graph.listings == 0)
         #expect(distances.next()?.source == 0)
         #expect(graph.listings == 1)
@@ -118,8 +119,8 @@ struct RowCancellationTests {
     @Test func anExpansionLimitAppliesToEachRowIndependently() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         let strategy = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
-        #expect(graph.distanceRows(using: strategy).map(\.source) == [0, 1, 2])
-        let paths = Array(graph.shortestPathRows(using: strategy))
+        #expect(graph.allPairs.distanceRows(using: strategy).map(\.source) == [0, 1, 2])
+        let paths = Array(graph.allPairs.shortestPathRows(using: strategy))
         #expect(paths.compactMap(\.source) == [0, 1, 2])
         #expect(paths.map(\.isComplete) == [false, false, true])
     }
@@ -128,8 +129,8 @@ struct RowCancellationTests {
         await Task {
             let graph = Isolates()
             withUnsafeCurrentTask { $0?.cancel() }
-            #expect(graph.distanceRows(using: .bfs()).map(\.source) == [0, 1, 2, 3])
-            #expect(graph.shortestPathRows(using: .bfs()).compactMap(\.source) == [0, 1, 2, 3])
+            #expect(graph.allPairs.distanceRows(using: .bfs()).map(\.source) == [0, 1, 2, 3])
+            #expect(graph.allPairs.shortestPathRows(using: .bfs()).compactMap(\.source) == [0, 1, 2, 3])
         }.value
     }
 }

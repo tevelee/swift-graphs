@@ -38,7 +38,7 @@ struct StoredValueWeightTests {
         let row = streets.shortestPaths(from: "A", using: .dijkstra())
         #expect(row.distance(to: "D") == .finite(4))
         #expect(streets.shortestPaths(from: "A", using: .uniformCostSearch()).distance(to: "B") == .finite(UInt(3)))
-        #expect(streets.shortestPathsForAllPairs(using: .dijkstra().allPairs()).distance(from: "A", to: "D") == row.distance(to: "D"))
+        #expect(streets.allPairs.shortestPaths(using: .dijkstra().allPairs()).distance(from: "A", to: "D") == row.distance(to: "D"))
     }
 
     private func unsigned<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ graph: G)
@@ -119,7 +119,7 @@ struct StoredValueWeightTests {
             }
             let distance: Int? = graph.shortestDistance(from: 0, to: 2, using: .dial(maximumEdgeWeight: 255))
             #expect(distance == 256)
-            let rows = graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 255).allPairs())
+            let rows = graph.allPairs.shortestPaths(using: .dial(maximumEdgeWeight: 255).allPairs())
             #expect(rows.distance(from: 0, to: 2) == .finite(256))
         }
 
@@ -143,9 +143,9 @@ struct StoredValueWeightTests {
 
         @Test func allPairsStrategiesReadTheStoredValue() {
             let streets = Self.streets
-            #expect(streets.shortestPathsForAllPairs(using: .floydWarshall()).distance(from: "A", to: "D") == .finite(UInt(4)))
-            #expect(streets.shortestPathsForAllPairs(using: .johnson()).distance(from: "C", to: "D") == .finite(UInt(3)))
-            #expect(streets.shortestPathsForAllPairs(using: .bellmanFord().allPairs()).distance(from: "A", to: "B") == .finite(UInt(3)))
+            #expect(streets.allPairs.shortestPaths(using: .floydWarshall()).distance(from: "A", to: "D") == .finite(UInt(4)))
+            #expect(streets.allPairs.shortestPaths(using: .johnson()).distance(from: "C", to: "D") == .finite(UInt(3)))
+            #expect(streets.allPairs.shortestPaths(using: .bellmanFord().allPairs()).distance(from: "A", to: "B") == .finite(UInt(3)))
         }
 
         @Test func negativeValuesReachStrategiesThatAcceptThem() {
@@ -156,7 +156,7 @@ struct StoredValueWeightTests {
             }
             #expect(ledger.shortestDistances(from: "A", using: .bellmanFord()) == ["A": 0, "B": 2, "C": 5])
             #expect(ledger.shortestDistances(from: "A", using: .spfa()) == ["A": 0, "B": 2, "C": 5])
-            #expect(ledger.shortestPathsForAllPairs(using: .johnson()).distance(from: "A", to: "B") == .finite(2))
+            #expect(ledger.allPairs.shortestPaths(using: .johnson()).distance(from: "A", to: "B") == .finite(2))
         }
     #endif
 }

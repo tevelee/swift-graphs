@@ -350,3 +350,37 @@ import Graphs
         }
     }
 #endif
+
+#if RELEASED_0_14_0 || RELEASED_0_13_0 || RELEASED_0_12_0
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        var allPairs: ReleasedAllPairsQueries<Self> { .init(graph: self) }
+    }
+
+    struct ReleasedAllPairsQueries<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
+        let graph: G
+
+        func shortestPaths<W: AdditiveArithmetic & Comparable>(
+            using strategy: some ShortestPathsForAllPairsAlgorithm<G, W>
+        ) -> AllPairsShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W> {
+            graph.shortestPathsForAllPairs(using: strategy)
+        }
+
+        func shortestPaths<W: AdditiveArithmetic & Comparable>(
+            repeating strategy: some SingleSourceShortestPathAlgorithm<G, W>
+        ) -> AllPairsShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W> {
+            graph.shortestPathsForAllPairs(using: strategy.allPairs())
+        }
+
+        func distanceRows<D>(
+            using strategy: some ShortestDistancesAlgorithm<G, D>
+        ) -> some Sequence<DistanceRow<G.VertexDescriptor, D>> {
+            graph.distanceRows(using: strategy)
+        }
+
+        func shortestPathRows<W: AdditiveArithmetic & Comparable>(
+            using strategy: some SingleSourceShortestPathAlgorithm<G, W>
+        ) -> some Sequence<SingleSourceShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W>> {
+            graph.shortestPathRows(using: strategy)
+        }
+    }
+#endif

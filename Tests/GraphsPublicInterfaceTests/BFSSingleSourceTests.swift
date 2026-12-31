@@ -32,7 +32,7 @@ import Testing
     #expect(paths.path(to: 2, in: graph)?.vertices == [0, 2])
     #expect(examined == [0, 2, 0, 2])
     #expect(graph.shortestPaths(from: 0, using: .bfs().withinHops(1)).distance(to: 3) == .infinite)
-    #expect(graph.shortestPathsForAllPairs(using: bfs.allPairs()).distance(from: 2, to: 3) == .finite(1))
+    #expect(graph.allPairs.shortestPaths(using: bfs.allPairs()).distance(from: 2, to: 3) == .finite(1))
     #expect(graph.traverse(from: 0, using: bfs.stoppingAfterExpanding(1)).vertices == [0])
     #expect(graph.shortestPaths(from: 0, using: bfs.stoppingAfterExpanding(1)).distance(to: 2) == .infinite)
 }

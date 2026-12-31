@@ -4,7 +4,7 @@ import Testing
 @Test func distanceRowsKeepTheCompletionOfEachSearch() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
-    let rows = Array(graph.distanceRows(using: bfs))
+    let rows = Array(graph.allPairs.distanceRows(using: bfs))
     #expect(rows.map(\.isComplete) == [false, false, true])
     #expect(rows.map(\.distances) == [[0: 0], [1: 0], [2: 0]])
 }
@@ -40,7 +40,7 @@ private struct OnlyDistances: ShortestDistancesAlgorithm {
 @Test func distanceOnlyStrategiesReportProgressWithoutPaths() {
     let graph = InlineGraph(edges: [(0, 1)])
     var started: [Int] = []
-    let rows = graph.distanceRows(using: OnlyDistances().observing { started.append($0) })
+    let rows = graph.allPairs.distanceRows(using: OnlyDistances().observing { started.append($0) })
     var iterator = rows.makeIterator()
     #expect(started.isEmpty)
     #expect(iterator.next() == DistanceRow(source: 0, distances: [0: 0], isComplete: false))
@@ -54,7 +54,7 @@ private struct OnlyDistances: ShortestDistancesAlgorithm {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     var seen: [Int] = []
     let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().observing(.vertexExamined) { seen.append($0) }
-    let rows = graph.distanceRows(using: bfs)
+    let rows = graph.allPairs.distanceRows(using: bfs)
     var it = rows.makeIterator()
     #expect(seen.isEmpty)
     let value = it.next()
@@ -64,7 +64,7 @@ private struct OnlyDistances: ShortestDistancesAlgorithm {
     #expect(it.next()?.distances[2] == 1)
     #expect(first.distances[2] == 2)
     #expect(seen == [0, 1, 2, 1, 2])
-    let paths = graph.shortestPathRows(using: bfs)
+    let paths = graph.allPairs.shortestPathRows(using: bfs)
     #expect(paths.map(\.source) == [0, 1, 2])
     #expect(paths.first(where: { _ in true })?.path(to: 2, in: graph)?.vertices == [0, 1, 2])
 }
@@ -88,8 +88,8 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
     for count in 0 ... 2 {
         var listings = 0
         let graph = SinglePassVertices(vertexCount: count) { listings += 1 }
-        let distances = graph.distanceRows(using: .bfs())
-        let paths = graph.shortestPathRows(using: .bfs())
+        let distances = graph.allPairs.distanceRows(using: .bfs())
+        let paths = graph.allPairs.shortestPathRows(using: .bfs())
         var first = distances.makeIterator()
         var second = distances.makeIterator()
         var a = paths.makeIterator()
@@ -153,16 +153,16 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func aNegativeCycleInvalidatesOnlyTheSourcesThatReachIt() {
         let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
-        let paths = Array(roads.shortestPathRows(using: .bellmanFord(weight: .value)))
+        let paths = Array(roads.allPairs.shortestPathRows(using: .bellmanFord(weight: .value)))
         #expect(paths.map(\.status) == [.negativeCycle, .negativeCycle, .complete, .complete])
         #expect(paths.map(\.isComplete) == [true, true, true, true])
         #expect(paths.prefix(2).allSatisfy { $0.distance(to: 1) == nil })
         #expect(paths.filter { $0.status == .complete }.compactMap { $0.distance(to: 3) } == [.finite(2), .finite(0)])
 
-        let rows = Array(roads.distanceRows(using: .bellmanFord(weight: .value)))
+        let rows = Array(roads.allPairs.distanceRows(using: .bellmanFord(weight: .value)))
         #expect(rows.map(\.isComplete) == [false, false, true, true])
         #expect(rows.map(\.distances) == [[:], [:], [2: 0, 3: 2], [3: 0]])
-        #expect(roads.shortestPathsForAllPairs(using: .bellmanFord(weight: .value).allPairs()).status == .negativeCycle)
+        #expect(roads.allPairs.shortestPaths(using: .bellmanFord(weight: .value).allPairs()).status == .negativeCycle)
     }
 
     private final class SingleListingLine: IncidenceGraph, VertexListGraph, EdgeListGraph {
@@ -182,7 +182,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
     @Test func bellmanFordSharesOneListingAcrossSources() {
         let graph = SingleListingLine()
         var examined: [Int] = []
-        let sequence = graph.shortestPathRows(using: .bellmanFord(weight: .uniform(1)).observing(.vertexExamined) { examined.append($0) })
+        let sequence = graph.allPairs.shortestPathRows(using: .bellmanFord(weight: .uniform(1)).observing(.vertexExamined) { examined.append($0) })
         #expect(graph.listings == 0)
         let paths = Array(sequence)
         #expect(graph.listings == 1)
@@ -190,10 +190,10 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
         #expect(paths.map(\.source) == [0, 1])
         #expect(paths.first?.hasNegativeCycle == false)
         #expect(paths.first?.distance(to: 1) == .finite(1))
-        let rows = Array(SingleListingLine().distanceRows(using: .bellmanFord(weight: .uniform(1))))
+        let rows = Array(SingleListingLine().allPairs.distanceRows(using: .bellmanFord(weight: .uniform(1))))
         #expect(rows.map(\.source) == [0, 1])
         #expect(rows.first?.distances[1] == 1)
-        let table = SingleListingLine().shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(1)).allPairs())
+        let table = SingleListingLine().allPairs.shortestPaths(using: .bellmanFord(weight: .uniform(1)).allPairs())
         #expect(table.distance(from: 0, to: 1) == .finite(1))
         #expect(table.distance(from: 1, to: 0) == .infinite)
     }
@@ -203,7 +203,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
         let strategy = BellmanFord<SingleListingLine, Int>(weight: .uniform(1))
         var examined: [Int] = []
         let projected = strategy.observing(.vertexExamined) { examined.append($0) }.distancesOnly().observing { _ in }
-        let rows = Array(graph.distanceRows(using: projected))
+        let rows = Array(graph.allPairs.distanceRows(using: projected))
         #expect(rows.map(\.source) == [0, 1])
         #expect(rows.first?.distances[1] == 1)
         #expect(graph.listings == 1)

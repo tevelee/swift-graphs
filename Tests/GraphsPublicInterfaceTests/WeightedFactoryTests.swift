@@ -41,7 +41,7 @@ struct WeightedFactoryTests {
         let row = graph.shortestPaths(from: 0, using: .uniformCostSearch(weight: .value))
         #expect(row.distance(to: 2) == .finite(2))
         #expect(row.distance(to: 3) == .infinite)
-        let pairs = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .value).allPairs())
+        let pairs = graph.allPairs.shortestPaths(using: .dijkstra(weight: .value).allPairs())
         #expect(pairs.distance(from: 0, to: 2) == row.distance(to: 2))
         #expect(pairs.distance(from: 3, to: 0) == .infinite)
     }

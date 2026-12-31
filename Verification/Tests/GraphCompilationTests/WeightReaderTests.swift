@@ -31,7 +31,7 @@ import Testing
         @Test func completeTheStrategyChain() async throws {
             for (query, adapter) in [
                 ("allShortestPaths(from: 0, to: 1, ", "recordingAllPredecessors()"),
-                ("shortestPathsForAllPairs(", "allPairs()"),
+                ("allPairs.shortestPaths(", "allPairs()"),
                 ("traverse(from: 0, ", "traversal()"),
             ] {
                 let client = """

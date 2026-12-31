@@ -102,7 +102,7 @@ struct OperationCountTests {
 
     @Test func distanceRowsPullOnlyRequestedSources() {
         let graph = GraphFamily.disconnected.make(size: 64).graph
-        let rows = graph.distanceRows(using: .bfs())
+        let rows = graph.allPairs.distanceRows(using: .bfs())
         #expect(graph.listings.isEmpty)
         var iterator = rows.makeIterator()
         let first = iterator.next()

@@ -121,6 +121,25 @@ existing protocol methods. The query stores the graph and runs each operation
 independently. To reuse a saved strong partition, call
 `result.condensation(in: graph)` as before.
 
+### Choose a table or rows for all pairs
+
+Use `graph.allPairs` for searches from every listed vertex. For a single
+source, keep calling `graph.shortestPaths(from:using:)`.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` | `graph.allPairs.shortestPaths(using: .johnson(weight: cost))` |
+| `graph.shortestPathsForAllPairs(weight: cost)` | `graph.allPairs.shortestPaths(weight: cost)` |
+| `graph.shortestPathsForAllPairs(using: search.allPairs())` | `graph.allPairs.shortestPaths(repeating: search)` |
+| `graph.distanceRows(using: search)` | `graph.allPairs.distanceRows(using: search)` |
+| `graph.shortestPathRows(using: search)` | `graph.allPairs.shortestPathRows(using: search)` |
+
+Pass an existing all-pairs algorithm, including one built with `search.allPairs()`,
+to `shortestPaths(using:)`. Use `repeating:` for a single-source strategy.
+Rows still run on demand. A saved table stores all pairs, including entries
+for unreachable destinations. A custom algorithm keeps its
+`shortestPathsForAllPairs(in:observation:)` implementation.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

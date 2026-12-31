@@ -14,9 +14,9 @@ struct SavedRowCompletionTests {
             #expect(row.bound(to: graph).distance(to: 1) == nil)
             #expect(graph.shortestPaths(from: 2, using: .bellmanFord()).status == .complete)
             let tables = [
-                graph.shortestPathsForAllPairs(weight: .value),
-                graph.shortestPathsForAllPairs(using: .johnson()),
-                graph.shortestPathsForAllPairs(using: .bellmanFord().allPairs()),
+                graph.allPairs.shortestPaths(weight: .value),
+                graph.allPairs.shortestPaths(using: .johnson()),
+                graph.allPairs.shortestPaths(repeating: .bellmanFord()),
             ]
             for table in tables {
                 #expect(table.status == .negativeCycle)
@@ -28,16 +28,16 @@ struct SavedRowCompletionTests {
 
         @Test func emptyAndZeroCostGraphsSucceed() {
             let empty = WeightedGraph<Int, Int>()
-            #expect(empty.shortestPathsForAllPairs(weight: .value).status == .complete)
-            #expect(empty.shortestPathsForAllPairs(using: .johnson()).status == .complete)
-            #expect(empty.shortestPathsForAllPairs(using: .bellmanFord().allPairs()).status == .complete)
+            #expect(empty.allPairs.shortestPaths(weight: .value).status == .complete)
+            #expect(empty.allPairs.shortestPaths(using: .johnson()).status == .complete)
+            #expect(empty.allPairs.shortestPaths(repeating: .bellmanFord()).status == .complete)
             let graph = WeightedGraph<Int, Double>(edges: [(0, 1, -2), (1, 0, 2)])
-            let table = graph.shortestPathsForAllPairs(weight: .value)
+            let table = graph.allPairs.shortestPaths(weight: .value)
             #expect(table.status == .complete)
             #expect(table.shortestPaths(from: 0)?.status == .complete)
             #expect(table.shortestPaths(from: 2) == nil)
             let cycle = WeightedGraph<Int, Double>(edges: [(0, 1, -2), (1, 0, 1)])
-            #expect(cycle.shortestPathsForAllPairs(weight: .value).status == .negativeCycle)
+            #expect(cycle.allPairs.shortestPaths(weight: .value).status == .negativeCycle)
         }
     #endif
 
@@ -55,11 +55,11 @@ struct SavedRowCompletionTests {
         #expect(routes.source == 0)
         #expect(routes.status == .incomplete)
         #expect(routes.distance(to: 1) == .finite(1))
-        #expect(graph.shortestPathsForAllPairs(using: capped.allPairs()).status == .incomplete)
+        #expect(graph.allPairs.shortestPaths(repeating: capped).status == .incomplete)
         #expect(routes.path(to: 1)?.vertices == [0, 1])
         #expect(routes.tree() == nil)
-        #expect(graph.shortestPathsForAllPairs(using: capped.allPairs()).distances.isEmpty)
-        #expect(graph.shortestPathRows(using: capped).first { $0.source == 0 }?.isComplete == false)
+        #expect(graph.allPairs.shortestPaths(repeating: capped).distances.isEmpty)
+        #expect(graph.allPairs.shortestPathRows(using: capped).first { $0.source == 0 }?.isComplete == false)
         #expect(graph.shortestPaths(from: 0, using: bfs.stoppingAfterExpanding(3)).isComplete)
         #expect(graph.shortestPaths(from: 3, using: bfs.stoppingAfterExpanding(1)).isComplete)
         #expect(!graph.shortestPaths(from: 3, using: bfs.stoppingAfterExpanding(0)).isComplete)
@@ -104,7 +104,7 @@ struct SavedRowCompletionTests {
                 }
             }
             let graph = WeightedGraph<Int, Int>(edges: edges)
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value))
+            let result = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value))
             #expect(result.status == .negativeCycle)
             #expect(result.distances.isEmpty)
         }

@@ -62,7 +62,7 @@
                         default: break
                     }
                 }
-                let table = graph.shortestPathsForAllPairs(using: strategy)
+                let table = graph.allPairs.shortestPaths(using: strategy)
                 #expect(table.distance(from: graph.start, to: graph.end) == .finite(1))
                 #expect(table.path(from: graph.start, to: graph.end, in: graph)?.edges == [count - 1])
                 #expect(table.predecessors[graph.end]?.isEmpty == true)
@@ -75,7 +75,7 @@
             try await Task {
                 let graph = Offers(count: 1, cancelOnDestination: true)
                 let view = try graph.withTaskCancellation { $0 }
-                let table = view.shortestPathsForAllPairs(using: .johnson(weight: .uniform(1)))
+                let table = view.allPairs.shortestPaths(using: .johnson(weight: .uniform(1)))
                 #expect(Task.isCancelled && table.distances.isEmpty && table.predecessors.isEmpty)
                 #expect(graph.probe.lateEvents == 0)
             }.value
@@ -87,7 +87,7 @@
                 let vertices = (0 ... 256).map { Vertex(id: $0, probe: probe) }
                 let graph = InlineGraph(edges: vertices.dropFirst().map { (vertices[0], $0) })
                 _ = try? graph.withTaskCancellation { view in
-                    let result = view.shortestPathsForAllPairs(
+                    let result = view.allPairs.shortestPaths(
                         using: .johnson(weight: .uniform(1.0)).observing { event in
                             if case .dijkstraStarted(let source) = event, source.id == 0 { probe.armed = true }
                         }
@@ -124,7 +124,7 @@
                 let probe = Probe()
                 _ = try? graph.withTaskCancellation { view in
                     let weight = Distance(value: 1, probe: probe)
-                    let result = view.shortestPathsForAllPairs(
+                    let result = view.allPairs.shortestPaths(
                         using: .johnson(weight: .uniform(weight)).observing { event in
                             if Task.isCancelled { probe.lateEvents += 1 }
                             switch event {

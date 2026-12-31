@@ -283,8 +283,8 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
         @Test func allPairsDistancesCarryACertificate() async {
             await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
                 let built = Built(spec)
-                let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
-                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
+                let floyd = built.graph.allPairs.shortestPaths(using: .floydWarshall(weight: built.weight))
+                let johnson = built.graph.allPairs.shortestPaths(using: .johnson(weight: built.weight))
                 for (name, result) in [("Floyd–Warshall", floyd), ("Johnson", johnson)] {
                     for s in spec.vertices {
                         let distances = built.vertices.map { result.distance(from: built.vertices[s], to: $0)?.finiteValue }

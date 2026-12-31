@@ -28,7 +28,7 @@ struct SpelledOutFactoryTests {
         #expect(steps.shortestPaths(from: 0, using: .breadthFirst()).distance(to: 4) == steps.shortestPaths(from: 0, using: .bfs()).distance(to: 4))
         #expect(steps.shortestPathCount(from: 0, to: 4, using: .breadthFirst()) == 2)
         #expect(steps.allShortestPaths(from: 0, to: 4, using: .breadthFirst().recordingAllPredecessors()).count == 2)
-        let pairs = steps.shortestPathsForAllPairs(using: .breadthFirst().allPairs())
+        let pairs = steps.allPairs.shortestPaths(using: .breadthFirst().allPairs())
         #expect(pairs.distance(from: 0, to: 4) == .finite(3))
     }
 

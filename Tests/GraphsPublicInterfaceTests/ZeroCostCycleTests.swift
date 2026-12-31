@@ -20,8 +20,8 @@
             return switch method {
                 case .bellmanFord: row(graph.shortestPaths(from: source, using: .bellmanFord(weight: .value)))
                 case .spfa: row(graph.shortestPaths(from: source, using: .spfa(weight: .value)))
-                case .johnson: table(graph.shortestPathsForAllPairs(using: .johnson(weight: .value)))
-                case .floydWarshall: table(graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value)))
+                case .johnson: table(graph.allPairs.shortestPaths(using: .johnson(weight: .value)))
+                case .floydWarshall: table(graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value)))
             }
         }
 
@@ -94,11 +94,11 @@
                         using: .spfa(weight: .value).observing { if case .negativeCycleDetected = $0 { reported += 1 } }
                     )
                     #expect(fast.hasNegativeCycle && fast.path(to: size - 1, in: graph) == nil)
-                    let sparse = graph.shortestPathsForAllPairs(
+                    let sparse = graph.allPairs.shortestPaths(
                         using: .johnson(weight: .value).observing { if case .negativeCycleDetected = $0 { reported += 1 } }
                     )
                     #expect(sparse.distances.isEmpty)
-                    #expect(graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value)).distances.isEmpty)
+                    #expect(graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value)).distances.isEmpty)
                     #expect(reported == 3)
                 }
             }
@@ -137,7 +137,7 @@
         @Test func reducedCostsAreNotNegative() {
             let graph = Self.twoWay(Self.branchingRoads(stops: 12, spread: 5))
             var reduced: [Double] = []
-            _ = graph.shortestPathsForAllPairs(
+            _ = graph.allPairs.shortestPaths(
                 using: .johnson(weight: .value).observing { if case .edgeReweighted(let value) = $0 { reduced.append(value.weight) } }
             )
             #expect(reduced.count == 22)

@@ -41,10 +41,11 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
 
 extension RepeatedSingleSource: Sendable where Base: Sendable {}
 extension SingleSourceShortestPathAlgorithm {
-    /// Adapts a strategy for `shortestPathsForAllPairs(using:)`.
+    /// Adapts a single-source strategy for APIs that take an all-pairs algorithm.
+    /// To build a table directly, call `graph.allPairs.shortestPaths(repeating: strategy)`.
     /// The table stores a distance for every pair of listed vertices, using
     /// `.infinite` for destinations omitted from a complete row. This takes O(V²)
-    /// space. Use `shortestPathRows(using:)` to read individual rows instead.
+    /// space. Use `allPairs.shortestPathRows(using:)` to read individual rows instead.
     @inlinable
     public func allPairs() -> RepeatedSingleSource<Self> { .init(base: self) }
 }

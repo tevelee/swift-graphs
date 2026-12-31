@@ -41,7 +41,7 @@
 
     precondition(roads.traverse(from: "Home", using: local).vertices == ["Home", "Park", "Depot"])
     precondition(roads.shortestPaths(from: "Home", using: local).distance(to: "Market") == .infinite)
-    precondition(roads.shortestPathsForAllPairs(using: local.allPairs()).distance(from: "Park", to: "Market") == .finite(1))
+    precondition(roads.allPairs.shortestPaths(repeating: local).distance(from: "Park", to: "Market") == .finite(1))
     precondition(roads.traverse(from: "Home", using: budget.traversal(edges: .relaxed)).edges.count == 3)
     let limited = roads.search(from: "Home", using: .bfs().stoppingAfterDiscovering(2))
     precondition(limited.map(\.currentVertex) == ["Home", "Park"])

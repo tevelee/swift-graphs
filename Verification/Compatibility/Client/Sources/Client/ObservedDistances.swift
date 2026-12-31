@@ -43,8 +43,12 @@ func observedDistances() {
         using strategy: ObservedAlgorithm<A>,
         expected: [Int: A.Distance]
     ) where A.Graph == Network, A.Distance == A.Weight {
-        let sparse = Array(graph.distanceRows(using: strategy))
-        let saved = Array(graph.shortestPathRows(using: strategy))
+        let pairs = graph.allPairs
+        let sparse = Array(pairs.distanceRows(using: strategy))
+        let saved = Array(pairs.shortestPathRows(using: strategy))
+        let table = pairs.shortestPaths(repeating: strategy)
+        precondition(table.distances[0] == saved[0].distances)
+        precondition(table.distances[2] == saved[2].distances)
         precondition(sparse.map(\.source) == [0, 1, 2])
         precondition(saved.compactMap(\.source) == [0, 1, 2])
         precondition(sparse[0].distances == expected)
