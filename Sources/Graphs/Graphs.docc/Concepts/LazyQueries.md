@@ -84,6 +84,26 @@ Choose `stronglyConnectedComponents(using: .tarjan())` for the same ordering as 
 Keep a collected partition for repeated membership queries and use its own
 component indices throughout.
 
+## Schedule ready tasks
+
+With Connectivity, Kahn’s algorithm yields the tasks that can run together.
+A cycle can block part of a schedule while other tasks are ready.
+
+```swift
+import Graphs
+
+let jobs = InlineGraph(edges: [
+    ("Compile", "Package"), ("A", "B"), ("B", "A")
+])
+let batches = jobs.lazy.topologicalGenerations()
+precondition(Array(batches) == [["Compile"], ["Package"]])
+precondition(jobs.topologicalGenerations() == nil)
+```
+
+The first request counts incoming edges across the graph. Exhausting the
+stream reports any remaining cycle to observers. If every task must be
+schedulable before you start work, use the collected query.
+
 ## Find a team whose members all know each other
 
 With the Cliques trait, use Bron–Kerbosch to look for a team of at least four

@@ -138,8 +138,6 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
-        @_alwaysEmitIntoClient
         public func acyclicView() -> DAGView<Self>? { disabledTrait() }
         @_alwaysEmitIntoClient
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
@@ -334,6 +332,8 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func topologicalGenerations() -> LazyAlgorithmResults<[Base.VertexDescriptor], Never> { disabledTrait() }
         @_alwaysEmitIntoClient
         public func connectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient

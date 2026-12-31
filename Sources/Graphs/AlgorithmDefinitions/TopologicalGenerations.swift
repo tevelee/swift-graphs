@@ -141,15 +141,16 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Yields ready batches in vertex order after a scan of all edges for in-degrees.
+    extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+        /// Yields one ready batch at a time in vertex order using Kahn’s algorithm.
+        /// The first request scans all edges to count incoming edges.
         /// The first batch and singleton batches need no sorting. The first later batch
         /// with multiple vertices builds a reusable O(V) position index. Sorting each
         /// such batch of size k takes O(k log k) time.
         /// A cycle leaves a partial schedule. Exhaustion reports a remaining cycle to observers.
-        /// Use `topologicalGenerations()` to validate the entire graph before executing any work.
-        @inlinable public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Kahn<Self>.Event> {
-            Kahn<Self>().readyGenerations(in: self)
+        /// Use `graph.topologicalGenerations()` to validate the entire graph before executing any work.
+        @inlinable public func topologicalGenerations() -> LazyAlgorithmResults<[Base.VertexDescriptor], Kahn<Base>.Event> {
+            .init(Kahn<Base>().readyGenerations(in: graph))
         }
     }
 #endif

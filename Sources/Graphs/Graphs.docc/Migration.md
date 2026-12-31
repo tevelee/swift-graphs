@@ -11,12 +11,15 @@ Use `graph.lazy` to consume one result at a time. Each new iterator starts fresh
 | Previous call | Replacement |
 | --- | --- |
 | `graph.shortestPathSequence(from: a, to: b)` | `graph.lazy.allShortestPaths(from: a, to: b)` |
+| `graph.readyGenerations()` | `graph.lazy.topologicalGenerations()` |
 | `graph.weakComponentSequence()` | `graph.lazy.connectedComponents()` |
 | `graph.strongComponentSequence()` | `graph.lazy.stronglyConnectedComponents()` |
 | `graph.maximalCliques()` | `graph.lazy.cliques()` |
 | `graph.distanceRows(using: strategy)` | `graph.lazy.shortestDistancesForAllPairs(repeating: strategy)` |
 | `graph.shortestPathRows(using: strategy)` | `graph.lazy.shortestPathsForAllPairs(repeating: strategy)` |
 | `graph.labelWeaklyConnectedComponents(storingIn: &labels)` | `graph.connectedComponents(storingIn: &labels)` |
+
+For a dependency graph, `graph.lazy.topologicalGenerations()` can yield ready batches before discovering a cycle. Use `graph.topologicalGenerations()` when every task must be schedulable before work starts.
 
 Keep `weight:` or `using:` on tied paths and `using:` on cliques. Both row queries default to BFS. Distance rows omit predecessors. Path rows retain them for reconstructing routes. Use `graph.shortestPathsForAllPairs(repeating:)` to keep the whole table.
 
@@ -780,7 +783,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | Point-query `.johnson` or `.floydWarshall` | Save `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` or the Floyd–Warshall table and call `table.path(from: a, to: b, in: graph)`. |
 | Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |
 | Point-query `.yen` | Use `kShortestPaths(from:to:k:using:)` for ranked alternatives. |
-| `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
+| `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `graph.lazy.topologicalGenerations()` can yield work before a cycle blocks progress. |
 | `weakComponents()` and `strongComponents()` | Use `lazy.connectedComponents()` and `lazy.stronglyConnectedComponents()`. Each new iterator starts fresh work. |
 | `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
 | `orderVerticesForBandwidthReduction()` | Use `vertexOrder(using: .reverseCuthillMcKee())`. |

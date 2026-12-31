@@ -164,7 +164,7 @@ import Testing
         func readyGenerationsResumeAtBatchBoundaries(layers: Int) {
             let graph = GraphFamily.diamonds.make(size: layers).graph
             var examined = 0
-            let batches = graph.readyGenerations().observing { event in
+            let batches = graph.lazy.topologicalGenerations().observing { event in
                 if case .edgeExamined = event { examined += 1 }
             }.makeIterator()
             #expect(batches.next() == [0])

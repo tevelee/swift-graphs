@@ -221,7 +221,6 @@ struct GraphMemberCompletionTests {
             reachableVertices(from: Int) → Set<Int>
             reachableVertices(fromAnyOf: Sequence) → Set<Int>
             reachableVertices(fromAnyOf: Sequence, using: TraversalAlgorithm) → Set<Hashable>
-            readyGenerations() → AlgorithmResults<[Int], Kahn<WeightedGraph<Int, UInt>>.Event>
             remove(edge: KeyedEdge<Int>) → Void
             remove(vertex: Int) → Void
             removeEdges(from: Int, to: Int) → Void

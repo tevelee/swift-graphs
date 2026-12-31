@@ -301,7 +301,7 @@
                 guard result.generations(in: graph) == expected, graph.listings == 1, graph.opened.count == 5,
                     Input(links, listing: listing).topologicalGenerations(using: .dfs()) == expected,
                     Input(links, listing: listing).topologicalGenerations() == expected,
-                    Array(Input(links, listing: listing).readyGenerations()) == batches
+                    Array(Input(links, listing: listing).lazy.topologicalGenerations()) == batches
                 else {
                     Issue.record("Wrong generation schedule for mask \(mask)")
                     return
@@ -407,7 +407,7 @@
 
         @Test func lazyBatchesSortTiesInVertexOrder() {
             let graph = Input()
-            let batches = graph.readyGenerations()
+            let batches = graph.lazy.topologicalGenerations()
             #expect(graph.listings == 0)
             #expect(Array(batches) == [[0, 4], [1, 2], [3]])
             #expect(graph.opened == [0, 1, 2, 3, 4])

@@ -64,14 +64,14 @@ extension Fixture {
         output.reads = single.reads
 
         if strategy == "kahn" {
-            output.storedReady = graph.readyGenerations().map { $0.map(vertex) }
-            let lazy = ScheduleInput(input)
+            output.storedReady = graph.lazy.topologicalGenerations().map { $0.map(vertex) }
+            let schedule = ScheduleInput(input)
             var stream = Topology.Stream()
-            let batches = lazy.readyGenerations().observing { event in
+            let batches = schedule.lazy.topologicalGenerations().observing { event in
                 if case .cycleDetected(let cycle) = event { stream.cycles.append(cycle) }
             }
             stream.batches = Array(batches)
-            stream.reads = lazy.reads
+            stream.reads = schedule.reads
             output.stream = stream
         }
         return output

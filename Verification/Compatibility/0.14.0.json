@@ -3974,5 +3974,29 @@
       "func IncidenceGraph.maximalCliques() has been removed",
       "func IncidenceGraph.maximalCliques(using:) has been removed"
     ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The incremental schedule shares the collected query name on the lazy view. It can yield runnable batches before a cycle blocks progress.",
+    "migration": "Replace graph.readyGenerations() with graph.lazy.topologicalGenerations(). Keep graph.topologicalGenerations() for a validated schedule.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func readyGenerations() -> AlgorithmResults<[Self.VertexDescriptor], Kahn<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "LazyGraphQueries",
+        "",
+        "func topologicalGenerations() -> LazyAlgorithmResults<[Base.VertexDescriptor], Kahn<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.readyGenerations() has been removed"
+    ]
   }
 ]

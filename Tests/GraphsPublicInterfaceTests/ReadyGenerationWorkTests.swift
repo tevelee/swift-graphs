@@ -38,7 +38,7 @@
             let fifo = graph.topologicalSort(using: .kahn())
             let scanAndRelease = probe.hashes
             probe.hashes = 0
-            let batches = Array(graph.readyGenerations())
+            let batches = Array(graph.lazy.topologicalGenerations())
             let hashes = probe.hashes
             #expect(batches.count == (chain ? jobs.count : 1))
             #expect(Array(batches.joined()) == fifo.sortedVertices)
@@ -53,7 +53,7 @@
                     job.id == 0 ? [jobs[2], jobs[1]] : []
                 }
                 let result = try? graph.withTaskCancellation { view in
-                    let batches = view.readyGenerations().observing { event in
+                    let batches = view.lazy.topologicalGenerations().observing { event in
                         if case .vertexFinished(let job) = event, job.id == 1 {
                             probe.cancelDuringRanking = true
                         }
