@@ -18,6 +18,13 @@ and runs a [client](Wasm/Sources/main.swift) with 32-bit integers. A graph with 
 vertices needs only one edge to overflow a key computed as `source * vertexCount + destination`.
 The client checks both outgoing rows and a listed graph with a nonplanar component.
 
+These checks cover planarity only. Algorithms that use a queue can still fail at
+runtime. With the Swift 6.3.3 Wasm SDK and Swift Collections 1.7.8,
+creating an empty `Deque<Int>` traps in `_swift_stdlib_immortalize` under Wasmtime.
+A minimum-cost flow client reaches that initializer before its first search.
+When investigating a trap, record the SDK and the version in `Package.resolved`
+alongside the failing graph.
+
 Use a Swift toolchain with WasmKit and a matching WebAssembly SDK.
 Choose the identifier from `swift sdk list`, for example
 
