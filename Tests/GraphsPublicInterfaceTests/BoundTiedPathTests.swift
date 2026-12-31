@@ -19,6 +19,10 @@ struct BoundTiedPathTests {
         #expect(!partial.isComplete && !partial.hasPath(to: 0))
         #expect(partial.pathCount(to: 0) == nil)
         #expect(partial.allPaths(to: 3).isEmpty)
+        #expect(partial.closestVertex { _ in true } == nil)
+        #expect(partial.shortestDistance { _ in true } == nil)
+        #expect(partial.shortestPath { _ in true } == nil)
+        #expect(partial.predecessorSubgraph(to: 3) == nil)
     }
 
     private final class Roads: IncidenceGraph {
@@ -76,6 +80,52 @@ struct BoundTiedPathTests {
             #expect(routes.pathCount(to: 1) == nil)
             #expect(routes.distance(to: 1) == nil)
             #expect(graph.reads == 1)
+        }.value
+    }
+
+    @Test func selectTheClosestStopBeforeInspectingItsAlternatives() throws {
+        let graph = InlineGraph(vertices: 0 ... 5, edges: [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4)])
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let trips = saved.bound(to: graph)
+        let stops: Set<Int> = [3, 5]
+        let stop = try #require(trips.closestVertex(where: stops.contains))
+        #expect(stop == 3)
+        #expect(trips.shortestDistance(where: stops.contains) == 2)
+        #expect(trips.shortestPath(where: stops.contains)?.edges == trips.path(to: stop)?.edges)
+        #expect(trips.pathCount(to: stop) == 2)
+        let selected = try #require(trips.predecessorSubgraph(to: stop))
+        #expect(Set(selected.vertices()) == [0, 1, 2, 3])
+        #expect(selected.edgeCount == 4)
+        #expect(trips.predecessorSubgraph(to: 5) == nil)
+        #expect(trips.closestVertex { $0 == 5 } == nil)
+        #expect(trips.shortestDistance { $0 == 5 } == nil)
+        #expect(trips.shortestPath { $0 == 5 } == nil)
+    }
+
+    @Test func interruptedGoalSelectionDoesNotReadPredecessors() async throws {
+        try await Task {
+            let graph = Roads()
+            let view = try graph.withTaskCancellation { $0 }
+            let saved = ShortestPathsWithAllPredecessors<Int, Int, Int>(
+                source: 0,
+                distances: [0: .finite(0), 1: .finite(1)],
+                predecessors: [1: [1, 2]]
+            )
+            let routes = saved.bound(to: view)
+            #expect(routes.closestVertex { $0 != 0 } == 1)
+            #expect(routes.shortestDistance { $0 != 0 } == 1)
+            var calls = 0
+            let stop: (Int) -> Bool = { _ in
+                calls += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+                return true
+            }
+            #expect(routes.closestVertex(where: stop) == nil)
+            #expect(routes.shortestDistance(where: stop) == nil)
+            #expect(routes.shortestPath(where: stop) == nil)
+            #expect(routes.predecessorSubgraph(to: 1) == nil)
+            #expect(calls == 1)
+            #expect(graph.reads == 0)
         }.value
     }
 }
