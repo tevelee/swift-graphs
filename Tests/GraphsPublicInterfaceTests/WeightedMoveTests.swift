@@ -3,6 +3,15 @@
     import Testing
 
     struct WeightedMoveTests {
+        @Test func parallelWeakLinksContributeTheirCombinedStrength() {
+            let weak = Array(repeating: (2, 3, 0x1p-53), count: 4)
+            let graph = WeightedGraph<Int, Double>(vertices: [0, 1, 2, 3], edges: [(0, 1, 0x1p1023)] + weak)
+            let result = graph.communities(using: .louvain(resolution: 2).weighted(by: .value))
+            // Each weak link's share rounds to zero. Together their share is 2⁻¹⁰⁷⁴.
+            #expect(result.communities == [[0], [1], [2, 3]])
+            #expect(result.modularity == Double.leastNonzeroMagnitude)
+        }
+
         @Test(arguments: [false, true])
         func weakLinkPaysTheResolutionPenaltyBeforeJoining(reversed: Bool) {
             let weak = 0x1p-600

@@ -172,10 +172,10 @@
 
             guard !cancellation.hasRunOut else { return .init(communities: []) }
 
-            // Dividing by the largest weight can round equal link sums differently.
-            // Its power of two keeps the largest strength below two without rounding
-            // representable binary ratios. Empty and all-zero inputs have no rows to scale.
-            let scale = largest.binade
+            // A power of two preserves ties. Leave 64 bits of exponent range
+            // for weak links to add up before dividing by the total. Even with
+            // Int.max links the scaled total stays below 2¹²⁸, so its square fits.
+            let scale = largest < 1 ? largest.binade : max(1, largest.binade / 0x1p64)
             var outStrength = Array(repeating: 0.0, count: vertices.count)
             var inStrength = outStrength
             for v in vertices.indices {
