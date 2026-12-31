@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When you pass an inline edge field to `.value(…)`, the compiler now suggests `.edge(…)` to read it from the descriptor.
 - When a named edge cost cannot be read, the compiler now points to `EdgePropertyGraph` and explains when to use `.value` or `.edge` instead.
 - On indexed trees and forests, `path(from:to:)` now follows saved edges in time proportional to the path length. Neither it nor `path(to:)` on a rooted index needs to read endpoints from the original graph.
 - Compute a planar embedding or drawing from a vertex list and outgoing rows. Existing calls keep their spelling. A helper that reads the edge list through an embedding or drawing strategy `A` now needs `where A.Graph: EdgeListGraph`.

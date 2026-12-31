@@ -15,8 +15,9 @@ extension KeyedGraph: EdgeValuedGraph {
     public typealias Payload = EdgeValue
 }
 extension CostDefinition where Graph: EdgeValuedGraph, Cost == Graph.Payload {
-    /// Uses the entire stored edge value as a cost. For a record, select a field with `.value(\.minutes)`.
+    /// Reads the whole stored value of an `EdgeValuedGraph`. For a field on the edge descriptor, use `.edge(\.minutes)`.
     ///
+    /// For a field on a stored record, use `.value(\.minutes)`.
     /// A strategy called without `weight:` or `capacity:` reads this value, so `.bellmanFord()` is `.bellmanFord(weight: .value)`.
     /// For signed values known to be nonnegative, pass `.nonnegative(.value)` explicitly.
     public static var value: Self { .init { edge, graph in graph[edge] } }
