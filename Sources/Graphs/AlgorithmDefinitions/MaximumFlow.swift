@@ -53,9 +53,9 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     /// The total residual capacity for each distinct descriptor, summed across occurrences.
     public let residualCapacities: [Edge: Flow]
 
-    // A generic EdgeListGraph caller can only see the stored orientation. Retain the
-    // oriented descriptors from the residual network for undirected inputs.
-    @usableFromInline var orientedEdges: [Edge]?
+    // A listing may be single-pass. The maps cannot reconstruct repeated
+    // occurrences or the position of an isolated vertex.
+    @usableFromInline var inputOrder: (vertices: ArraySlice<Vertex>, edges: [Edge])?
 
     /// Edges crossing from the source side to the sink side, including repeated occurrences.
     public let cutEdges: [Edge]
