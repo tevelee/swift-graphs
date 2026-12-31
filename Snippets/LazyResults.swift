@@ -16,7 +16,14 @@
     let open = ranked.first { !$0.vertices.contains("Bridge") }
     precondition(open?.vertices == ["Home", "Market", "Park"])
 
-    // The first two routes tied for the best time
+    // Only consider ties for the best time. Stop at the first one that avoids Bridge.
+    let alternatives = roads.lazy.allShortestPaths(from: "Home", to: "Park", weight: .value)
+        .filter { !$0.vertices.contains("Bridge") }
+        .map(\.vertices)
+        .prefix(1)
+    precondition(Array(alternatives) == [["Home", "Market", "Park"]])
+
+    // Keep the search result to explore tied routes to several destinations.
     let saved = roads.shortestPaths(from: "Home", using: .dijkstra(weight: .value).recordingAllPredecessors())
     let options = saved.paths(to: "Park", in: roads)
     let iterator = options.makeIterator()
@@ -25,6 +32,6 @@
     precondition(first?.vertices != second?.vertices)
     // snippet.hide
     precondition(first != nil && second != nil && iterator.next() == nil)
-    precondition(Array(roads.distanceRows(using: .bfs()).prefix(2)).count == 2)
-    precondition(Array(roads.shortestPathRows(using: .dijkstra(weight: .value)).prefix(1)).count == 1)
+    precondition(Array(roads.lazy.shortestDistancesForAllPairs(repeating: .bfs()).prefix(2)).count == 2)
+    precondition(Array(roads.lazy.shortestPathsForAllPairs(repeating: .dijkstra(weight: .value)).prefix(1)).count == 1)
 #endif
