@@ -144,6 +144,14 @@ class NameTests(unittest.TestCase):
 
 
 class GuideTests(unittest.TestCase):
+    def test_update_only_the_installation_link(self):
+        guide = (
+            "[installed-readme]: https://github.com/tevelee/swift-graphs/blob/0.12.0/README.md\n"
+            "[history]: https://github.com/tevelee/swift-graphs/blob/0.12.0/README.md\n"
+        )
+        self.assertEqual(require(guide, "1.0.0"), guide.replace("0.12.0", "1.0.0", 1))
+        self.assertEqual(required_versions(guide), [])
+
     def test_every_requirement_gets_the_version(self):
         guide = """
         .package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))

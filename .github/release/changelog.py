@@ -116,8 +116,13 @@ def name_version(text, version, title, date):
     return re.sub(rf"^{UNRELEASED} *$", lambda _: f"{UNRELEASED}\n\n{heading}", text, count=1, flags=re.MULTILINE)
 
 
+def installed_readme(version):
+    return f"[installed-readme]: {REPOSITORY}/blob/{version}/README.md"
+
+
 def require(text, version):
     """Ask for this version in the installation instructions of a guide."""
+    text = re.sub(r"^\[installed-readme\]:.*$", installed_readme(version), text, flags=re.MULTILINE)
     return REQUIREMENT.sub(rf"\g<1>{version}\g<3>", text)
 
 
@@ -192,6 +197,8 @@ def main():
             if set(versions := required_versions(guide.read_text())) != {newest}:
                 raise ValueError(f"{newest} is the newest version, but {guide} installs {', '.join(versions) or 'none'}. "
                                  f"Run python3 .github/release/changelog.py name {newest}")
+        if installed_readme(newest) not in Path("README.md").read_text().splitlines():
+            raise ValueError(f"README.md must link to the installed release with {installed_readme(newest)}")
     elif args.command == "name":
         CHANGELOG.write_text(name_version(text, args.version, args.title, datetime.now(timezone.utc).date()))
         for guide in GUIDES:
