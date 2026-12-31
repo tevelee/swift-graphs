@@ -553,6 +553,56 @@
             #expect(totals == [.min, -100])
         }
 
+        /// Five edges per route make the partial total exceed two machine words.
+        /// Equal shipments at opposite prices leave exactly zero cost.
+        @Test func largeShipmentsOffsetAcrossLongPaths() {
+            let price = Int.max
+            let amount = Int.max / 2
+            let graph = WeightedGraph<Int, Int>(edges: [
+                (0, 1, -price), (1, 2, -price), (2, 3, -price), (3, 4, -price), (4, 9, -price),
+                (0, 5, price), (5, 6, price), (6, 7, price), (7, 8, price), (8, 9, price),
+            ])
+            typealias Strategy = SuccessiveShortestPaths<WeightedGraph<Int, Int>, Int>
+            var totals: [Int] = []
+            let strategy = Strategy(capacity: .uniform(amount), unitCost: .value)
+                .observing(Strategy.EventCases.iterationCompleted) { totals.append($0.totalCost) }
+            let result = graph.minimumCostFlow(from: 0, to: 9, using: strategy)
+            #expect(result.flowValue == 2 * amount)
+            #expect(result.totalCost == 0)
+            #expect(totals == [.min, 0])
+        }
+
+        #if compiler(>=6.0)
+            @Test func productHighWordCanExceedInt() {
+                if #available(macOS 15, iOS 18, watchOS 11, tvOS 18, visionOS 2, *) {
+                    let amount = Int128.max / 2
+                    let graph = WeightedGraph<Int, Int128>(edges: [(0, 1, -Int128.max), (0, 1, Int128.max - 1)])
+                    let result = graph.minimumCostFlow(from: 0, to: 1, capacity: .uniform(amount), unitCost: .value)
+                    #expect(result.flowValue == 2 * amount)
+                    #expect(result.totalCost == -amount)
+                }
+            }
+        #endif
+
+        @Test func narrowProductsAgreeWithMachineIntegers() {
+            let words: [Int8] = [.min, -127, -1, 0, 1, 126, .max]
+            for wraps in [-257, -2, -1, 0, 1, 2, 257] {
+                for word in words {
+                    let price = RelaxationDistance(word, wraps: wraps)
+                    for amount: Int8 in [1, 2, 63, 126, 127] {
+                        var cost = FlowCost<Int8>()
+                        cost.add(RelaxationDistance(37), times: 1)
+                        cost.add(price, times: amount)
+                        let expected = 37 + (wraps * 256 + Int(word)) * Int(amount)
+                        #expect(cost.exactValue == Int8(exactly: expected))
+                        #expect(cost.nearestValue == Int8(clamping: expected))
+                        cost.add(.zero - price, times: amount)
+                        #expect(cost.exactValue == 37)
+                    }
+                }
+            }
+        }
+
         /// A credit at the end can bring an expensive path back into range.
         @Test func aNegativeCostCanBringAPathBackIntoRange() {
             let costs: [Int8] = [100, 100, -100]

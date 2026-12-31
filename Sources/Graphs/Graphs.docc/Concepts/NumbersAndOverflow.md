@@ -34,5 +34,6 @@ Some queries add up something other than the cost of a result:
 
 - `shortestPathCount(from:to:)` returns `nil` if the count does not fit the integer type you ask for.
 - ``PathSumIndex`` stores the total from the root to every vertex. Each of those totals has to fit, even if the sums you ask for are small.
+- Minimum-cost flow keeps the full integer cost between augmentations. If an intermediate total is too large or too small, the `iterationCompleted` event reports the nearest representable bound. Later shipments can bring the total back into range.
 - `verify` throws ``VerificationError/overflow`` if it cannot add up the capacities of a flow.
 - `.timeDependentDijkstra` leaves the arithmetic to your `arrival` closure. Return `nil` for a connection that cannot be taken.
