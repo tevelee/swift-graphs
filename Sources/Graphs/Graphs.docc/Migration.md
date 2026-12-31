@@ -96,6 +96,10 @@ In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as 
 
 You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
 
+### Check a tree from outgoing rows
+
+Keep existing calls to `isTree()` and `isTree(using:)`. The built-in checks need all vertices and outgoing rows. With a custom strategy, the graph only needs to supply outgoing edges and hashable vertices. If a generic helper reads `edges()` or `edgeCount` through a `TreePropertyAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to that helper.
+
 ### Select several starting vertices
 
 Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Queries from one vertex still take `from:`.

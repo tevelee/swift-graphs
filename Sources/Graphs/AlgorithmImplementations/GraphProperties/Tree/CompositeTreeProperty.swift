@@ -1,5 +1,5 @@
 /// Checks for a tree using a rooted search or separate connectivity and cycle algorithms.
-public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
     /// The number of edges that a tree with these vertices has, and the number that the graph has.
     public struct EdgeCount {
         /// One edge less than there are vertices.

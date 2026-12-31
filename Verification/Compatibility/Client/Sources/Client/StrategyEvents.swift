@@ -118,7 +118,17 @@ func strategyEvents() {
 
     // These strategies were renamed together with their events, so only the factories reach both.
     precondition(roads.isCyclic(using: .dfs()) && roads.isCyclic(using: .unionFind()))
-    precondition(!roads.isTree(using: .dfs()) && !roads.isTree(using: .singlePass()))
+    func count<A: TreePropertyAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int where A.Graph: EdgeListGraph {
+        graph.edgeCount
+    }
+    precondition(count(roads, using: .bfs()) == 4)
+    precondition(!roads.isTree() && !roads.isTree(using: .dfs()) && !roads.isTree(using: .singlePass()))
+    check { matched in
+        let strategy = CompositeTreeProperty<Roads>.bfs().observing(CompositeTreeProperty<Roads>.EventCases.edgeCountChecked) { pair in
+            if pair.expected == 2 && pair.actual == 4 { matched() }
+        }
+        _ = roads.isTree(using: strategy)
+    }
     check { matched in _ = roads.isConnected(using: .bfs().observing { _ in matched() }) }
     check { matched in _ = roads.isBipartite(using: .bfs().observing { _ in matched() }) }
     check { matched in _ = roads.isBipartite(using: .dfs().observing { _ in matched() }) }

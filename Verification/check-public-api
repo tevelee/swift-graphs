@@ -427,6 +427,22 @@ routes(saved)
 '
 fi
 
+expected_diagnostic='VertexListGraph' check_client '
+import Graphs
+typealias Rows = IncidenceGraph & VertexListGraph
+' '
+func query<G: Rows>(_ graph: G) where G.VertexDescriptor: Hashable {
+    _ = graph.isTree()
+    _ = graph.isTree(using: .bfs())
+    _ = graph.isTree(using: .singlePass())
+}
+func apply<A: TreePropertyAlgorithm>(_ graph: A.Graph, using strategy: A) {
+    _ = graph.isTree(using: strategy)
+}
+' \
+    'func test<G: IncidenceGraph>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isTree() }' \
+    'func test<G: IncidenceGraph>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isTree(using: .dfs()) }'
+
 # Only configured strategies can supply an omitted goal.
 expected_diagnostic="Specify a destination or set a goal" check_client '
 import Graphs
