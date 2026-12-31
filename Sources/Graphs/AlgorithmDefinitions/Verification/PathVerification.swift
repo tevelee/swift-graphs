@@ -1,3 +1,18 @@
+// EdgeStorage.endpoints(of:) returns nil for a removed edge. Only views that keep
+// all the edges and forward both endpoint queries can carry that guarantee.
+@usableFromInline
+protocol LiveEdgeEndpoints {}
+
+extension StorageBackedAdjacencyList: LiveEdgeEndpoints {}
+#if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+    extension StorageBackedBipartiteAdjacencyList: LiveEdgeEndpoints {}
+#endif
+extension BipartiteGraphView: LiveEdgeEndpoints where Base: LiveEdgeEndpoints {}
+extension CancellableGraphView: LiveEdgeEndpoints where Base: LiveEdgeEndpoints {}
+extension ComputedEdgePropertyGraph: LiveEdgeEndpoints where Base: LiveEdgeEndpoints {}
+extension ComputedVertexPropertyGraph: LiveEdgeEndpoints where Base: LiveEdgeEndpoints {}
+extension ReversedGraphView: LiveEdgeEndpoints where Base: LiveEdgeEndpoints {}
+
 extension GraphPath where Vertex: Hashable, Edge: Equatable {
     /// Checks that every vertex is listed and each saved edge still joins the recorded vertices in traversal order.
     ///
@@ -5,7 +20,8 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
     /// The check uses descriptor equality and makes no claim about cost or optimality.
     /// - Throws: `VerificationError.invalidPath` for a missing vertex or invalid step.
     /// - Complexity: O(V + P + D) expected time for P steps and constant-time endpoint lookups.
-    ///   With hashable edges, D counts outgoing incidences once per distinct source on the path.
+    ///   D is zero for storage-backed adjacency lists and views that preserve their endpoint lookups.
+    ///   For other graphs with hashable edges, D counts outgoing incidences once per distinct source.
     ///   Otherwise D counts them once per visit to their source. Each row is opened at most once.
     ///   Uses O(P + 1) extra space.
     @inlinable
@@ -40,9 +56,8 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
                 guard end == vertices[index + 1] else { throw VerificationError.invalidPath }
             }
 
-            // Direct ordered and COO stores look up live endpoints by descriptor.
-            // Asking them for each outgoing row would scan the whole store repeatedly.
-            if graph is any ScannedIncidences {
+            // Ask the view itself so reversals and cancellation still apply.
+            if graph is any LiveEdgeEndpoints {
                 for index in edges.indices { try check(edges[index], at: index) }
                 return
             }
