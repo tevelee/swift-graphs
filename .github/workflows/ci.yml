@@ -87,7 +87,7 @@ jobs:
           changed build '^(Sources/|Tests/|Verification/(check-(documentation|public-api|public-dependencies|specialization|strategy-families)|modules-path|test-public-api|Un(documented|specialized)\.txt)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/Graph(Completion|Compilation|Snapshot)Tests/|Sources/VerificationEngine/Reporting\.swift$))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
-          changed diagrams '^(Sources/GraphsSwiftUI/.*\.swift$|Package[^/]*\.swift$)'
+          changed diagrams '^(Sources/GraphsSwiftUI/.*\.swift$|Package[^/]*\.swift$|Verification/Compatibility/(Client/Sources/Client/(DiagramArrowheads|PartitionClusters)\.swift|Client/Package[^/]*\.swift|check-clients|verified-clients\.awk)$|\.github/workflows/source-compatibility\.yml$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
           changed getting_started '^(README\.md|Snippets/(QuickStart|FastestTrip)\.swift|Sources/Graphs/Graphs\.docc/GettingStarted\.md|Verification/check-getting-started|Package[^/]*\.swift|\.github/actions/check-getting-started/.*)$'

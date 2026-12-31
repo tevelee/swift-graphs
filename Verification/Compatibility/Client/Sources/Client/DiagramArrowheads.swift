@@ -16,6 +16,7 @@ func diagramArrowheads() {
                 default: _ = EmptyView().graphArrowhead(shape, size: 12, inset: 3)
             }
         }
+        print("Verified swiftUIArrowheads()")
     #endif
     print("Verified \(#function)")
 }

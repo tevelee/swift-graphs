@@ -4,7 +4,11 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 ## Run locally
 
-From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. On macOS, the release check also compares declarations that require Apple’s `simd` module and, for releases that include it, the `GraphsSwiftUI` library. CI runs the macOS comparison on pull requests that change Swift sources under `Sources/GraphsSwiftUI` or a package manifest, on pushes to `main` and on manual runs. Other pull requests that need a comparison use Linux for `Graphs`. The client logs used by both declaration jobs come from Linux. Run the command below on macOS to exercise the SwiftUI client locally.
+Use a separate checkout for the release. On Linux the comparison covers `Graphs`. On macOS it also covers declarations that require Apple’s `simd` module and, for releases that include it, `GraphsSwiftUI`.
+
+CI runs the macOS comparison on pushes to `main`, manual runs and pull requests that touch diagram sources, package manifests, the diagram clients, their runner or the comparison workflow. The macOS job runs the default client against both versions and requires the SwiftUI arrowhead and cluster calls to complete on each. Core and Full reuse the Linux client logs.
+
+To repeat just the diagram check on macOS, run `REQUIRE_DIAGRAMS=1 Verification/Compatibility/check-clients "$work/published" . default` while the release checkout below exists.
 
 The release report prefixes diagram declarations and diagnostics with `GraphsSwiftUI`. For example, removing a method on `GraphsSwiftUI.GraphDiagram` requires its own review even if a type in `Graphs` has the same method.
 

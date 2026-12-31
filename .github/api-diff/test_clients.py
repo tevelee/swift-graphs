@@ -30,9 +30,9 @@ esac
 """)
         swift.chmod(0o755)
 
-    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0, saved=None, tag="0.12.0"):
+    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0, saved=None, tag="0.12.0", diagrams=False):
         env = dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ["PATH"], CLIENT_RESULTS=str(self.root),
-                   RELEASE_TAG=tag, COMMANDS=str(self.root / "commands"), RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate,
+                   RELEASE_TAG=tag, REQUIRE_DIAGRAMS=str(int(diagrams)), COMMANDS=str(self.root / "commands"), RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate,
                    RELEASE_EXIT=str(release_exit), CANDIDATE_EXIT=str(candidate_exit))
         if saved is not None:
             env["SAVED_RELEASE_LOG"] = str(saved)
@@ -127,6 +127,18 @@ esac
                 result = self.run_clients("core", incomplete, incomplete)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(list(self.root.glob("core-*.log")))
+
+    def test_diagram_job_requires_both_swiftui_calls_in_both_clients(self):
+        ordinary = client_log("default")
+        markers = ["Verified swiftUIArrowheads()\n", "Verified swiftUIClusters()\n"]
+        passed = "".join(markers) + ordinary
+        self.assertEqual(self.run_clients("default", passed, passed, diagrams=True).returncode, 0)
+        for marker in markers:
+            skipped = passed.replace(marker, "")
+            for left, right in ((passed, skipped), (skipped, passed), (skipped, skipped)):
+                result = self.run_clients("default", left, right, diagrams=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(marker.split()[1][:-2], result.stderr)
 
     def test_missing_completion_rejects_the_comparison(self):
         passed = client_log("core")
