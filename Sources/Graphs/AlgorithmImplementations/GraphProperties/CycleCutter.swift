@@ -44,7 +44,7 @@
         // Parallel edges form one link with their total weight.
         @usableFromInline var outgoing: [[Link]]
         @usableFromInline var incoming: [[Link]]
-        @usableFromInline var slots: [Int: (outgoing: Int, incoming: Int)] = [:]
+        @usableFromInline var slots: [Pair<Int, Int>: (outgoing: Int, incoming: Int)] = [:]
 
         @inlinable
         init(vertexCount: Int) {
@@ -52,14 +52,11 @@
             incoming = outgoing
         }
 
-        /// A number for the link between two vertices.
-        @inlinable
-        func link(from source: Int, to destination: Int) -> Int { source * outgoing.count + destination }
-
         @inlinable
         mutating func add(from source: Int, to destination: Int, weight: Weight) {
             var weight = Total(weight)
-            if let slot = slots[link(from: source, to: destination)] {
+            let key = Pair(source, destination)
+            if let slot = slots[key] {
                 let sum = outgoing[source][slot.outgoing].weight + weight
                 // Finite weights can have an infinite sum.
                 weight = Total(sum.finite)
@@ -67,15 +64,15 @@
                 outgoing[source][slot.outgoing].weight = weight
                 incoming[destination][slot.incoming].weight = weight
             } else {
-                slots[link(from: source, to: destination)] = (outgoing[source].count, incoming[destination].count)
+                slots[key] = (outgoing[source].count, incoming[destination].count)
                 outgoing[source].append((destination, weight))
                 incoming[destination].append((source, weight))
             }
         }
 
-        /// Returns the numbers of the links to cut.
+        /// Returns the directed endpoint pairs to cut.
         @inlinable
-        func cut(_ cancellation: GraphCancellation) -> Set<Int> {
+        func cut(_ cancellation: GraphCancellation) -> Set<Pair<Int, Int>> {
             let order = outgoing.count <= 12 ? cheapestOrder() : improved(greedyOrder(cancellation), cancellation)
             return needed(order, cancellation)
         }
@@ -243,7 +240,7 @@
 
         /// Puts back every backward link that does not close a cycle, heaviest first, and returns the rest.
         @inlinable
-        func needed(_ start: [Int], _ cancellation: GraphCancellation) -> Set<Int> {
+        func needed(_ start: [Int], _ cancellation: GraphCancellation) -> Set<Pair<Int, Int>> {
             guard start.count == outgoing.count else { return [] }
             var positions = places(start)
             var next = outgoing.indices.map { vertex in outgoing[vertex].map(\.vertex).filter { positions[$0] > positions[vertex] } }
@@ -251,7 +248,7 @@
             let backward = outgoing.indices.flatMap { source in
                 outgoing[source].filter { positions[$0.vertex] < positions[source] }.map { (source: source, destination: $0.vertex, weight: $0.weight) }
             }
-            var needed: Set<Int> = []
+            var needed: Set<Pair<Int, Int>> = []
             var ahead = Reach(vertexCount: outgoing.count)
             var behind = ahead
             for link in backward.sorted(by: { $0.weight > $1.weight }) {
@@ -271,7 +268,7 @@
                         }
                     }
                     guard !closesCycle else {
-                        needed.insert(self.link(from: link.source, to: link.destination))
+                        needed.insert(Pair(link.source, link.destination))
                         continue
                     }
                     // Move what leads to the source before what the destination leads to, using the same places.

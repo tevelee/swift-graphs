@@ -66,6 +66,17 @@
             #expect(reads == 1)
         }
 
+        #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
+            @Test func oneEdgeBreaksALargeSparseCycle() throws {
+                // A flattened endpoint pair can exceed Int.max on a 32-bit platform.
+                let ring = CycleGraph(vertexCount: 50_000)
+                let cut = ring.edgesBreakingCycles()
+                let edge = try #require(cut.first)
+                #expect(cut.count == 1)
+                #expect(ring.edges().contains(edge))
+            }
+        #endif
+
         @Test func anAcyclicGraphNeedsNoCut() {
             #expect(InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")]).edgesBreakingCycles().isEmpty)
             #expect(InlineGraph<String, SimpleEdge<String>>().edgesBreakingCycles().isEmpty)
