@@ -21,6 +21,11 @@ permissions:
 
 jobs:
   compare:
+    name: Compare ${{ matrix.client }} clients
+    strategy:
+      fail-fast: false
+      matrix:
+        client: ${{ fromJSON(inputs.core_consumers && '["ordinary", "generic", "core"]' || '["ordinary", "generic"]') }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -38,7 +43,7 @@ jobs:
           xcode-version: "26.4"
       - name: Measure both revisions on the same runner
         env:
-          CORE_CONSUMERS: ${{ inputs.core_consumers }}
+          CLIENT: ${{ matrix.client }}
           BUILD_STATS: ${{ inputs.build_stats }}
         run: |
           mkdir results
@@ -46,26 +51,50 @@ jobs:
             git -C base rev-parse HEAD
             git -C head rev-parse HEAD
             swift --version
-          } | tee results/revisions.txt
-          for fixture in ordinary generic; do
-            for traits in default full; do
-              flags=(-c release --output "results/$fixture-$traits.json")
-              if [[ "$BUILD_STATS" == true ]]; then flags+=(--build-stats); fi
-              if [[ "$fixture" == generic ]]; then flags+=(--generic); fi
-              if [[ "$traits" == full ]]; then flags+=(--full); fi
-              python3 -B head/Benchmarks/Compilation/measure.py "${flags[@]}" base head
-            done
-          done
-          if [[ "$CORE_CONSUMERS" == true ]]; then
-            for fixture in import-only route views; do
-              flags=(-c release --core --output "results/core-$fixture.json")
-              if [[ "$BUILD_STATS" == true ]]; then flags+=(--build-stats); fi
-              if [[ "$fixture" != route ]]; then flags+=("--$fixture"); fi
-              python3 -B head/Benchmarks/Compilation/measure.py "${flags[@]}" base head
-            done
+          } | tee "results/$CLIENT-revisions.txt"
+          flags=(-c release)
+          if [[ "$BUILD_STATS" == true ]]; then flags+=(--build-stats); fi
+          if [[ "$CLIENT" == core ]]; then
+            flags+=(--core)
+            fixtures=(import-only route views)
+          else
+            if [[ "$CLIENT" == generic ]]; then flags+=(--generic); fi
+            fixtures=(default full)
           fi
+          for fixture in "${fixtures[@]}"; do
+            options=("${flags[@]}" --output "results/$CLIENT-$fixture.json")
+            case "$fixture" in
+              full|import-only|views) options+=("--$fixture") ;;
+            esac
+            python3 -B head/Benchmarks/Compilation/measure.py "${options[@]}" base head
+          done
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: client-compilation
+          name: client-results-${{ matrix.client }}
           path: results/
+          if-no-files-found: error
+
+  report:
+    needs: compare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: client-results-*
+          path: results
+          merge-multiple: true
+      - name: Check that the revisions and compiler match
+        run: |
+          cd results
+          for file in *-revisions.txt; do
+            cmp ordinary-revisions.txt "$file"
+          done
+          cp ordinary-revisions.txt revisions.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: client-compilation
+          path: |
+            results/revisions.txt
+            results/*.json
+          if-no-files-found: error
