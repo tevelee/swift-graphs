@@ -265,6 +265,8 @@ For repeated lookups, pair the result with the original graph. `let trips = save
 
 Use `saved.pathCount(to: "School", in: roads)` to count both four-minute routes without building either path. For an acyclic set of predecessors, the count reuses the total at Park each time a route passes through it. Zero-cost cycles can make counting exponential because a path cannot visit the same stop twice. Parallel edges count separately.
 
+To count the fastest routes to School alone, call `roads.shortestPathCount(from: "East", to: "School", using: .backtrackingDijkstra())`. With a configured strategy, pass `fastest.recordingAllPredecessors()` instead. The search finishes the destination’s cost level, including zero-cost ties, then counts from predecessor edges without constructing the trips. The count is zero for an unreachable stop and `nil` for interruption or integer overflow.
+
 The default `shortestPathCount(from:to:)` counts routes with the fewest hops. Only East → Park → School takes two hops, so the count is one. The route via Bridge takes three hops even though it is just as fast.
 
 Check `saved.isComplete` before interpreting a missing route. If a work limit interrupts the search, the result has empty maps. A completed search records `.infinite` for listed vertices it could not reach under the chosen rules.

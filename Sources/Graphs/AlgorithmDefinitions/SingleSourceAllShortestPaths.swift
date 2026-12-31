@@ -146,14 +146,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
         let cancellation = GraphCancellation(type(of: graph))
         guard isComplete, !cancellation.hasRunOut, let distance = distances[destination], !cancellation.hasRunOut else { return nil }
         guard case .finite = distance else { return 0 }
-        if destination == source { return cancellation.checkedRead(1) }
-
-        func checked<Integer: FixedWidthInteger>(_: Integer.Type) -> Count? {
-            let result: Integer? = countPaths(to: destination, in: graph, adding: addingRouteCounts)
-            return result as? Count
-        }
-        if let integer = countType as? any FixedWidthInteger.Type { return checked(integer) }
-        return countPaths(to: destination, in: graph) { $0 + $1 }
+        return countPredecessorPaths(from: source, to: destination, in: graph, predecessors: predecessors, as: countType)
     }
 
     /// Enumerates only the requested destination's vertex-simple routes in the original graph.
