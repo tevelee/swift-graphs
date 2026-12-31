@@ -763,19 +763,19 @@
     // The Analysis trait declares these with its own message when it is disabled too.
     #if GRAPHS_ANALYSIS
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-        extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        extension DistanceMetricQueries {
             @_alwaysEmitIntoClient
-            public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
+            public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Eccentricities<Base.VertexDescriptor, W.Distance> {
                 disabledTrait()
             }
             @_alwaysEmitIntoClient
-            public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+            public func eccentricity<W: NonnegativeWeight>(of source: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> Cost<W.Distance>? {
                 disabledTrait()
             }
             @_alwaysEmitIntoClient
-            public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+            public func radius<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? { disabledTrait() }
             @_alwaysEmitIntoClient
-            public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+            public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? { disabledTrait() }
         }
     #endif
 #endif

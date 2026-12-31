@@ -542,7 +542,7 @@ struct CancellationTests {
             .init(name: "BFS predecessors") { _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).allPaths(to: 5, in: $0) },
             .init(name: "Dial predecessors") { _ = $0.shortestPaths(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one).recordingAllPredecessors()) },
             .init(name: "Dijkstra predecessors") { _ = $0.shortestPaths(from: 0, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },
-            .init(name: "eccentricities") { _ = $0.eccentricities(using: .bfs()) },
+            .init(name: "eccentricities") { _ = $0.distanceMetrics.eccentricities(using: .bfs()) },
             .init(name: "shortestPath dag") { _ = $0.shortestPath(from: 0, to: 5, using: .dag(weight: one)) },
             .init(name: "longestPath dag") { _ = $0.longestPath(from: 0, to: 5, using: .dag(weight: one)) },
             .init(name: "tied dijkstra") { _ = $0.allShortestPaths(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },

@@ -2556,7 +2556,7 @@ let roads = WeightedGraph<String, UInt> {
 }
 let closeness = roads.centrality(using: .closeness(using: .dijkstra(weight: .value)))
 let harmonic = roads.centrality(using: .harmonic(using: .bfs()))
-let reach = roads.eccentricities(weight: .value)
+let reach = roads.distanceMetrics.eccentricities(weight: .value)
 let stops = ["Depot", "Pier", "Park", "Museum"]
 let groups = stops.grouped(by: reach)
 precondition(reach.radius == .finite(4) && reach.diameter == .infinite)
@@ -2569,9 +2569,9 @@ The depot reaches both stops. Neither stop has a route back, so both have infini
 
 Closeness is the reciprocal of the mean distance to the other vertices. A missing destination or a zero total gives zero. Harmonic centrality sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero. Use nonnegative finite distances for both measures.
 
-Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
+Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.distanceMetrics.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
 
-A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. Check `reach.isComplete` to distinguish an interrupted search from a complete result for an empty graph. A vertex that cannot reach every destination still contributes an infinite eccentricity to a complete result.
+A work limit can leave reachable destinations unsettled. If that happens, `distanceMetrics.eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `distanceMetrics.eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. Check `reach.isComplete` to distinguish an interrupted search from a complete result for an empty graph. A vertex that cannot reach every destination still contributes an infinite eccentricity to a complete result.
 
 ### Eigenvector Centrality
 

@@ -64,7 +64,7 @@ struct AllPairsEccentricityTests {
                 let links = edges.indices.filter { mask & (1 << $0) != 0 }.map { edges[$0] }
                 let graph = InlineGraph(vertices: [0, 1, 2], edges: links)
                 let saved = graph.shortestPathsForAllPairs(using: .bfs().allPairs()).eccentricities()
-                let fresh = graph.eccentricities(using: .bfs())
+                let fresh = graph.distanceMetrics.eccentricities(using: .bfs())
                 #expect(saved.isComplete && saved.values == fresh.values, "Edges: \(links)")
             }
         }

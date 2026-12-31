@@ -343,7 +343,7 @@ the other stops, so its eccentricity is infinite.
 
 `table.eccentricities()` reads the saved distances without repeating any
 searches. If you only need eccentricities, the Analysis trait's
-`routes.eccentricities(using: .bfs())` processes one row at a time
+`routes.distanceMetrics.eccentricities(using: .bfs())` processes one row at a time
 without storing an all-pairs table.
 
 ## Keep a separate search for each origin

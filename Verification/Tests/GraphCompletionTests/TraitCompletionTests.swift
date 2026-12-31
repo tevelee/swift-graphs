@@ -21,6 +21,17 @@ struct TraitCompletionTests {
         }
     #endif
 
+    @Test func distanceMetricsRequireAnalysis() throws {
+        let client = "func use(_ graph: WeightedGraph<Int, UInt>) { _ = graph.1️⃣ }"
+        let names = Set(try completions(in: client).filter { $0.module == "Graphs" }.map(\.baseName))
+        #expect(names.isDisjoint(with: ["eccentricity", "eccentricities", "radius", "diameter"]))
+        #if FULL_COMPLETIONS
+            #expect(names.contains("distanceMetrics"))
+        #else
+            #expect(!names.contains("distanceMetrics"))
+        #endif
+    }
+
     @Test func selectingSourcesScopesTheQueries() throws {
         func members(_ expression: String) throws -> [Completion] {
             let client = "func use(_ graph: WeightedGraph<Int, UInt>) { _ = \(expression).1️⃣ }"

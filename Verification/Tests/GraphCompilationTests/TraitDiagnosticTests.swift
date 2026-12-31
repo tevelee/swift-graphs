@@ -152,6 +152,33 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func distanceMetrics() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.distanceMetrics.radius(using: .bfs())
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.distanceMetrics.radius(using: .bfs())
+                              ˄
+                              ╰─ error: 'distanceMetrics' is unavailable: \
+                Enable the "Analysis" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func colorMap() async {
         await assertCompilation {
             """

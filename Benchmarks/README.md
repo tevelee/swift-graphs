@@ -370,7 +370,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `JSON.swift` | JSON serialization | Integer, string, optional string and mixed properties |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
-| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Eigenvector, Betweenness, Closeness |
+| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Eigenvector, Betweenness, Closeness, distance metrics |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `DOT.swift` | DOT serialization | Plain, decimal and quoted vertex identifiers |
 | `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
@@ -678,6 +678,10 @@ count run outside the timer.
   the first route with collecting all nondominated routes at each width.
 
 ### Centrality
+
+`Centrality/DistanceMetrics` measures one BFS per source on a 500-vertex
+sparse graph. It reads both radius and diameter from the same
+`graph.distanceMetrics.eccentricities(using: .bfs())` result.
 
 Compare ranking and routing queries with the same filter on both revisions.
 

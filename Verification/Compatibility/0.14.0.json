@@ -623,5 +623,125 @@
       "func IncidenceGraph.shortestPath(fromAnyOf:to:weight:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:until:weight:) has been removed"
     ]
+  },
+  {
+    "client": "distanceMetrics",
+    "traits": [
+      "full"
+    ],
+    "reason": "Grouping outgoing distance metrics keeps the eight strategy and weight overloads together under a single graph member.",
+    "migration": "Insert distanceMetrics before eccentricity, eccentricities, radius or diameter. For example, use graph.distanceMetrics.radius(using: .bfs()). Tree and saved all-pairs queries keep their spelling.",
+    "edits": [
+      [
+        "DistanceMetricQueries",
+        "",
+        "extension DistanceMetricQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "extension DistanceMetricQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func diameter<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func diameter<W>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricities<A>(using strategy: A) -> Eccentricities<Base.VertexDescriptor, A.Distance> where Base == A.Graph, A : ShortestDistancesAlgorithm, A.Distance : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricities<W>(weight: CostDefinition<Base, W>) -> Eccentricities<Base.VertexDescriptor, W.Distance> where W : NonnegativeWeight"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricity<D>(of source: Base.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricity<W>(of source: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func radius<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func radius<W>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct DistanceMetricQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var distanceMetrics: DistanceMetricQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func diameter<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func diameter<W>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricities<A>(using strategy: A) -> Eccentricities<Self.VertexDescriptor, A.Distance> where Self == A.Graph, A : ShortestDistancesAlgorithm, A.Distance : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricities<W>(weight: CostDefinition<Self, W>) -> Eccentricities<Self.VertexDescriptor, W.Distance> where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricity<D>(of source: Self.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricity<W>(of source: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func radius<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func radius<W>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.diameter(using:) has been removed",
+      "func IncidenceGraph.diameter(weight:) has been removed",
+      "func IncidenceGraph.eccentricities(using:) has been removed",
+      "func IncidenceGraph.eccentricities(weight:) has been removed",
+      "func IncidenceGraph.eccentricity(of:using:) has been removed",
+      "func IncidenceGraph.eccentricity(of:weight:) has been removed",
+      "func IncidenceGraph.radius(using:) has been removed",
+      "func IncidenceGraph.radius(weight:) has been removed"
+    ]
   }
 ]
