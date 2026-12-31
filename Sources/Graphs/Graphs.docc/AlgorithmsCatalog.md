@@ -380,7 +380,7 @@ let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 
 If you already have a configured breadth-first search, call `search.shortestPathCount(from: depot, to: school, in: routes)` for one destination. For several destinations, run `search.recordingAllPredecessors().shortestPaths(from: depot, in: routes)` once and use `pathCount(to:in:)` on the saved result.
 
-To enumerate tied routes with a configured BFS, use `.bfs().withinHops(3).recordingAllPredecessors()` with `allShortestPaths` or `shortestPathSequence`. Attach observers after `recordingAllPredecessors()`. For a count alone, pass `.bfs().withinHops(3)` directly to `shortestPathCount`.
+To enumerate tied routes with a configured BFS, use `.bfs().withinHops(3).recordingAllPredecessors()` with `allShortestPaths` or `lazy.allShortestPaths`. Attach observers after `recordingAllPredecessors()`. For a count alone, pass `.bfs().withinHops(3)` directly to `shortestPathCount`.
 
 BFS combines all routes that reach a vertex at the same depth. If the count at the destination exceeds the requested integer range, the result is `nil`. Overflow on a branch that contributes no shortest path to the destination has no effect.
 
@@ -507,7 +507,7 @@ let tree = trips?.bound(to: routes).tree()
 
 The default counts hops with one BFS per source, even on a weighted graph. For a different cost, pass `weight:` or choose a single-source strategy with `repeating:`. Reusing the table avoids repeating those searches.
 
-For one source at a time, `routes.shortestDistanceRows()` yields sparse hop counts and `routes.shortestPathRows()` also keeps predecessors. Use `routes.lazy.shortestDistancesForAllPairs()` or `routes.lazy.shortestPathsForAllPairs()` to keep subsequent transformations lazy.
+For one source at a time, `routes.lazy.shortestDistancesForAllPairs()` yields sparse hop counts and `routes.lazy.shortestPathsForAllPairs()` also keeps predecessors. Both defer mapping and filtering until you request a result.
 
 Use `shortestPaths(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
 If you select a single-source search after `using:`, append `.allPairs()` to adapt it.
@@ -694,17 +694,17 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-For row-by-row processing, `shortestPathRows(using:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
+For row-by-row processing, `lazy.shortestPathsForAllPairs(repeating:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
 
 ```swift
 let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
-for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
+for row in roads.lazy.shortestPathsForAllPairs(repeating: .bellmanFord(weight: .value)) {
     guard row.status == .complete else { continue }
     if let cost = row.distance(to: 3) { print(cost) } // Sources 2 and 3 print 2 and 0.
 }
 ```
 
-If you only need costs, `shortestDistanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
+If you only need costs, `lazy.shortestDistancesForAllPairs(repeating:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
 Each ``DistanceRow`` is a read-only property map. To compare delivery zones
 for two depots, list them first and request just those two rows. Grouping
@@ -723,7 +723,7 @@ let roads = InlineGraph(vertices: ["Depot", "Pier", "Island"], edges: [
     ("Depot", "East"), ("Depot", "West"), ("West", "Park"), ("Pier", "Park")
 ])
 let stops = ["West", "Park", "Island", "East"]
-let rows = Array(roads.shortestDistanceRows(using: .bfs()).prefix(2))
+let rows = Array(roads.lazy.shortestDistancesForAllPairs(repeating: .bfs()).prefix(2))
 precondition(rows.allSatisfy { $0.isComplete })
 
 let zones = stops.grouped(by: rows[0])
@@ -1040,7 +1040,7 @@ Uses the **Connectivity** trait (enabled by default).
 
 Group vertices by weak connectivity. Both DFS and union–find ignore edge direction. Use `reachableVertices(from:)` to follow outgoing edges or strongly connected components to require paths in both directions.
 
-The default `connectedComponents()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `connectedComponentSequence()` to consume one component at a time or `connectedComponents(storingIn:)` to write the labels into a vertex map.
+The default `connectedComponents()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `lazy.connectedComponents()` to consume one component at a time or `connectedComponents(storingIn:)` to write the labels into a vertex map.
 
 ### DFS-Based Connected Components
 
@@ -1104,7 +1104,7 @@ Uses the **Connectivity** trait (enabled by default).
 
 Find maximal strongly connected subgraphs in directed graphs.
 
-The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `stronglyConnectedComponentSequence()` in reverse topological order.
+The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `lazy.stronglyConnectedComponents()` in reverse topological order.
 
 ### Tarjan's Algorithm
 
@@ -2418,7 +2418,7 @@ let cliques = graph.cliques(using: .bronKerbosch())
 For a group of at least four that includes a particular member, start with that member and search only among its neighbors. The search skips branches too small to qualify.
 
 ```swift
-let groups = graph.maximalCliques(using: .bronKerbosch().containing(member).minimumSize(4))
+let groups = graph.lazy.cliques(using: .bronKerbosch().containing(member).minimumSize(4))
 let examples = Array(groups.prefix(3))
 ```
 
@@ -2426,7 +2426,7 @@ By default either edge direction connects two members. For a mutual-follow group
 
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
-In Core, call `strategy.maximalCliques(in: graph)` to stream groups or `strategy.cliques(in: graph)` to collect them. Enable Cliques for Bron–Kerbosch and the `graph.maximalCliques(using:)` and `graph.cliques(using:)` queries.
+In Core, call `strategy.maximalCliques(in: graph)` to stream groups or `strategy.cliques(in: graph)` to collect them. Enable Cliques for Bron–Kerbosch and the `graph.lazy.cliques(using:)` and `graph.cliques(using:)` queries.
 
 To write a strategy of your own, conform to ``MaximalCliqueSequenceAlgorithm`` and implement `maximalCliques(in:)`. The default `cliques(in:observation:)` collects the stream in order and forwards its events. Supply your own implementation if the search has a faster way to collect every clique.
 

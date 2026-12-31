@@ -28,7 +28,7 @@ struct ChainedGoalTests {
                 return vertex == 1
             }
         var seen: [Int] = []
-        let paths = graph.shortestPathSequence(from: 0, to: 3, using: routes)
+        let paths = graph.lazy.allShortestPaths(from: 0, to: 3, using: routes)
             .observing(.vertexExamined) { seen.append($0) }
         #expect(starts == 0 && seen.isEmpty)
         let expected = [[0, 1, 3], [0, 2, 3]]
@@ -145,7 +145,7 @@ struct ChainedGoalTests {
                 (0, 3, 2)
             }
             let routes = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors().until { $0 != 0 })
-            let explicit = graph.shortestPathSequence(
+            let explicit = graph.lazy.allShortestPaths(
                 from: 0,
                 to: 3,
                 using: .dijkstra(weight: .value).recordingAllPredecessors().until { $0 != 0 }

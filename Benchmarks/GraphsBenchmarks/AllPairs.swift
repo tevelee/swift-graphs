@@ -41,7 +41,7 @@ private func registerSnapshotRows() {
 
         Benchmark("SnapshotRows/BFSFirst/2048-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()
-            var rows = graph.shortestDistanceRows(using: .bfs()).makeIterator()
+            var rows = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs()).makeIterator()
             let first = rows.next()
             benchmark.stopMeasurement()
             precondition(first?.distances.count == 2048)
@@ -53,7 +53,7 @@ private func registerSnapshotRows() {
             // The same reachable pairs as BFSFirst, through a lazy row.
             let filtered = graph.filterEdges { $0.destination > $0.source }
             benchmark.startMeasurement()
-            var rows = filtered.shortestDistanceRows(using: .bfs()).makeIterator()
+            var rows = filtered.lazy.shortestDistancesForAllPairs(repeating: .bfs()).makeIterator()
             let first = rows.next()
             benchmark.stopMeasurement()
             precondition(first?.distances.count == 2048)
@@ -64,7 +64,7 @@ private func registerSnapshotRows() {
         let expected = 96 * 97 / 2
         Benchmark("SnapshotRows/BFS/96-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()
-            let count = graph.shortestDistanceRows(using: .bfs()).reduce(0) { $0 + $1.distances.count }
+            let count = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs()).reduce(0) { $0 + $1.distances.count }
             benchmark.stopMeasurement()
             precondition(count == expected)
         } setup: {
@@ -72,7 +72,7 @@ private func registerSnapshotRows() {
         }
         Benchmark("SnapshotRows/Dijkstra/96-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()
-            let count = graph.shortestDistanceRows(using: .dijkstra(weight: .uniform(UInt(1)))).reduce(0) { $0 + $1.distances.count }
+            let count = graph.lazy.shortestDistancesForAllPairs(repeating: .dijkstra(weight: .uniform(UInt(1)))).reduce(0) { $0 + $1.distances.count }
             benchmark.stopMeasurement()
             precondition(count == expected)
         } setup: {
@@ -80,7 +80,7 @@ private func registerSnapshotRows() {
         }
         Benchmark("SnapshotRows/DAG/96-d\(width)", configuration: configuration) { benchmark, dag in
             benchmark.startMeasurement()
-            let count = dag.shortestDistanceRows(using: .dag(weight: .uniform(-1))).reduce(0) { $0 + $1.distances.count }
+            let count = dag.lazy.shortestDistancesForAllPairs(repeating: .dag(weight: .uniform(-1))).reduce(0) { $0 + $1.distances.count }
             benchmark.stopMeasurement()
             precondition(count == expected)
         } setup: {

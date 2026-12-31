@@ -206,7 +206,7 @@ twice among the reachable vertices, both operations return `nil`.
 
 For a single-pass vertex list, the built-in strategies keep the original
 order with the saved result. You can build both projections from one
-search. Rows from `shortestPathRows(using:)` share that order, as do
+search. Rows from `lazy.shortestPathsForAllPairs(repeating:)` share that order, as do
 rows you extract from an all-pairs table with `table.shortestPaths(from:)`.
 
 If your own strategy reads the list once, keep the vertices in their original

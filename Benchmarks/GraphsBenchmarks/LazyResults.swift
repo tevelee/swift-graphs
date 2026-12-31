@@ -39,7 +39,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.allShortestPaths(from: 0, to: 36, using: .bfs().recordingAllPredecessors()),
-                stream: graph.shortestPathSequence(from: 0, to: 36, using: .bfs().recordingAllPredecessors())
+                stream: graph.lazy.allShortestPaths(from: 0, to: 36, using: .bfs().recordingAllPredecessors())
             )
         }
         Benchmark("Results/Weak/1024-cycles/\(mode.rawValue)", configuration: config) { b in
@@ -47,7 +47,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.connectedComponents(using: .dfs()).components,
-                stream: graph.connectedComponentSequence()
+                stream: graph.lazy.connectedComponents()
             )
         }
         Benchmark("Results/Tarjan/1024-cycles/\(mode.rawValue)", configuration: config) { b in
@@ -55,7 +55,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.stronglyConnectedComponents(using: .tarjan()).components,
-                stream: graph.stronglyConnectedComponentSequence()
+                stream: graph.lazy.stronglyConnectedComponents()
             )
         }
         Benchmark("Results/Cliques/7-parts-of-3/\(mode.rawValue)", configuration: config) { b in
@@ -64,7 +64,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.cliques().cliques,
-                stream: graph.maximalCliques()
+                stream: graph.lazy.cliques()
             )
         }
         Benchmark("Results/Generations/DAG-4k-d8/\(mode.rawValue)", configuration: config) { b in
@@ -80,7 +80,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.vertices().map { DistanceRow(source: $0, distances: graph.shortestDistances(from: $0, using: .bfs()), isComplete: true) },
-                stream: graph.shortestDistanceRows(using: .bfs())
+                stream: graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())
             )
         }
         Benchmark("Results/PathRows/128-ring/\(mode.rawValue)", configuration: config) { b in
@@ -88,7 +88,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.vertices().map { graph.shortestPaths(from: $0, using: .bfs()) },
-                stream: graph.shortestPathRows(using: .bfs())
+                stream: graph.lazy.shortestPathsForAllPairs(repeating: .bfs())
             )
         }
         Benchmark("Results/Prim/undirected-2k-d8/\(mode.rawValue)", configuration: config) { b in

@@ -664,13 +664,6 @@
         ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
         @_alwaysEmitIntoClient
-        public func shortestPathSequence<Weight>(
-            from source: VertexDescriptor,
-            to destination: VertexDescriptor,
-            weight: CostDefinition<Self, Weight>
-        ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, Never> { disabledTrait() }
-
-        @_alwaysEmitIntoClient
         public func allShortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,

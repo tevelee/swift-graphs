@@ -3834,38 +3834,13 @@
     ]
   },
   {
-    "client": "observedDistances",
-    "traits": [
-      "core",
-      "default",
-      "full"
-    ],
-    "reason": "Distance-only rows and rows with predecessors now share the shortest prefix. Both still run on demand.",
-    "migration": "Rename distanceRows(using:) to shortestDistanceRows(using:). Keep shortestPathRows(using:) for paths.",
-    "edits": [
-      [
-        "IncidenceGraph",
-        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "",
-        "func shortestDistanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
-      ]
-    ],
-    "warnings": [
-      "func IncidenceGraph.distanceRows(using:) has been renamed to func shortestDistanceRows(using:)"
-    ]
-  },
-  {
     "client": "strategyEvents",
     "traits": [
       "default",
       "full"
     ],
-    "reason": "Weak components share connectedComponents across results and map writers. Both component sequences use the stem of their corresponding complete query.",
-    "migration": "Use connectedComponents(storingIn:), connectedComponentSequence() and stronglyConnectedComponentSequence().",
+    "reason": "Component streams use the same names as complete queries on graph.lazy. The map writer shares the connectedComponents name.",
+    "migration": "Use connectedComponents(storingIn:), lazy.connectedComponents() and lazy.stronglyConnectedComponents().",
     "edits": [
       [
         "BidirectionalGraph",
@@ -3876,11 +3851,6 @@
         "BidirectionalGraph",
         "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph",
         ""
-      ],
-      [
-        "IncidenceGraph",
-        "",
-        "func connectedComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
       ],
       [
         "IncidenceGraph",
@@ -3899,11 +3869,6 @@
       ],
       [
         "IncidenceGraph",
-        "",
-        "func stronglyConnectedComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
         "func weakComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
         ""
       ]
@@ -3913,6 +3878,101 @@
       "func IncidenceGraph.weakComponentSequence() has been removed",
       "func BidirectionalGraph.labelWeaklyConnectedComponents(storingIn:) has been renamed to func connectedComponents(storingIn:)",
       "func IncidenceGraph.labelWeaklyConnectedComponents(storingIn:) has been renamed to func connectedComponents(storingIn:)"
+    ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The lazy all-pairs queries run one search per requested source.",
+    "migration": "Use lazy.shortestDistancesForAllPairs(repeating:) for distances or lazy.shortestPathsForAllPairs(repeating:) for predecessor trees.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathRows<W>(using strategy: some SingleSourceShortestPathAlgorithm) -> some Sequence<SingleSourceShortestPaths<(some SingleSourceShortestPathAlgorithm).Graph.VertexDescriptor, (some SingleSourceShortestPathAlgorithm).Graph.EdgeDescriptor, W>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.distanceRows(using:) has been removed",
+      "func IncidenceGraph.shortestPathRows(using:) has been removed"
+    ]
+  },
+  {
+    "client": "goalFactories",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Tied shortest paths stream through the lazy view.",
+    "migration": "Use lazy.allShortestPaths(from:to:) or pass the streaming strategy with using:.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPathSequence(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> AlgorithmResults<GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>, BreadthFirstSearch<Self>.Event> where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathSequence<A, W>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, using strategy: A) -> AlgorithmResults<GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>, A.Event> where Self == A.Graph, A : ShortestPathSequenceAlgorithm, W == A.Weight",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathSequence(from:to:) has been removed",
+      "func IncidenceGraph.shortestPathSequence(from:to:using:) has been removed"
+    ]
+  },
+  {
+    "client": "goalFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Weighted tied paths use the same lazy view as minimum-hop paths.",
+    "migration": "Call lazy.allShortestPaths(from:to:weight:) with the same cost definition.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPathSequence<Weight>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> AlgorithmResults<GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>, BacktrackingDijkstra<Self, Weight>.Event> where Weight : NonnegativeWeight, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathSequence(from:to:weight:) has been removed"
+    ]
+  },
+  {
+    "client": "queryNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "The lazy view streams maximal cliques in discovery order.",
+    "migration": "Call lazy.cliques() or lazy.cliques(using:) with the same strategy.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func maximalCliques() -> AlgorithmResults<[Self.VertexDescriptor], BronKerbosch<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximalCliques<A>(using strategy: A) -> AlgorithmResults<[Self.VertexDescriptor], A.Event> where Self == A.Graph, A : MaximalCliqueSequenceAlgorithm, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.maximalCliques() has been removed",
+      "func IncidenceGraph.maximalCliques(using:) has been removed"
     ]
   }
 ]

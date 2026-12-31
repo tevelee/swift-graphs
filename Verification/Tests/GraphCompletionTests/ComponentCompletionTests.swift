@@ -28,7 +28,7 @@ struct ComponentCompletionTests {
         #else
             #expect(try queries(graph, on: "graph.lazy") == (strategies + ["connectedComponents()", "stronglyConnectedComponents()"]).sorted())
             let builtIns = [
-                "connectedComponents()", "stronglyConnectedComponents()", "connectedComponentSequence()", "stronglyConnectedComponentSequence()",
+                "connectedComponents()", "stronglyConnectedComponents()",
                 "connectedComponents(storingIn:)",
                 "condensation()", "condensation(using:)",
             ]

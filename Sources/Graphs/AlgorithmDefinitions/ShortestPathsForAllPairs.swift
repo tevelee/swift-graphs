@@ -181,7 +181,7 @@ extension IncidenceGraph where Self: VertexListGraph {
     ///
     /// The table takes O(V²) space. A negative cycle or an interrupted search
     /// invalidates the entire table. For individual row status and predecessors,
-    /// use `shortestPathRows(using:)`.
+    /// use `lazy.shortestPathsForAllPairs(repeating:)`.
     @inlinable
     public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
         repeating strategy: some SingleSourceShortestPathAlgorithm<Self, Weight>
@@ -194,7 +194,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Builds a shortest-path table by counting hops from every vertex with BFS.
     ///
     /// Edge weights are ignored. Pass `weight:` to minimize a cost instead.
-    /// The table takes O(V²) space. Use `shortestPathRows()` to request one
+    /// The table takes O(V²) space. Use `lazy.shortestPathsForAllPairs()` to request one
     /// source at a time. An interrupted search invalidates the entire table.
     @inlinable
     public func shortestPathsForAllPairs() -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Int> {

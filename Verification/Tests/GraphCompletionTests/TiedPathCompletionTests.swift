@@ -7,7 +7,6 @@ struct TiedPathCompletionTests {
         for query in [
             "allShortestPaths(from: 0, to: 1",
             "allShortestPaths(from: 0, until: { $0 == 1 }",
-            "shortestPathSequence(from: 0, to: 1",
             "lazy.allShortestPaths(from: 0, to: 1",
         ] {
             for strategy in [".bfs()", ".bfs().withinHops(3)"] {

@@ -44,7 +44,7 @@ extension SingleSourceShortestPathAlgorithm {
     /// Adapts a strategy for `shortestPathsForAllPairs(using:)`.
     /// The table stores a distance for every pair of listed vertices, using
     /// `.infinite` for destinations omitted from a complete row. This takes O(V²)
-    /// space. Use `shortestPathRows(using:)` to read individual rows instead.
+    /// space. Use `lazy.shortestPathsForAllPairs(repeating:)` to read individual rows instead.
     @inlinable
     public func allPairs() -> RepeatedSingleSource<Self> { .init(base: self) }
 }

@@ -42,9 +42,9 @@ struct QuerySyntaxTests {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         let table = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
         #expect(table.distances == graph.shortestPathsForAllPairs(repeating: .bfs()).distances)
-        let rows = graph.shortestDistanceRows(using: .bfs()).map(\.distances)
+        let rows = Array(graph.lazy.shortestDistancesForAllPairs(repeating: .bfs()).map(\.distances))
         #expect(rows.count == 3)
-        let paths = graph.shortestPathRows(using: .bfs()).map(\.distances)
+        let paths = Array(graph.lazy.shortestPathsForAllPairs(repeating: .bfs()).map(\.distances))
         #expect(paths.count == rows.count)
         for (row, path) in zip(rows, paths) {
             for (vertex, distance) in row { #expect(path[vertex] == .finite(distance)) }

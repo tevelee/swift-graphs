@@ -12,10 +12,11 @@ func observedRoutes() {
     precondition(graph.shortestPathsForAllPairs(using: .bfs().allPairs()).distance(from: 0, to: 2) == .finite(2))
     #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
         precondition(graph.distanceRows(using: .bfs()).map(\.source).count == 4)
+        precondition(graph.shortestPathRows(using: .bfs()).map(\.isComplete).count == 4)
     #else
-        precondition(graph.shortestDistanceRows(using: .bfs()).map(\.source).count == 4)
+        precondition(Array(graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())).count == 4)
+        precondition(Array(graph.lazy.shortestPathsForAllPairs(repeating: .bfs())).count == 4)
     #endif
-    precondition(graph.shortestPathRows(using: .bfs()).map(\.isComplete).count == 4)
     // Clients can name the concrete traversal or use the strategy's associated type.
     let visits: MultiSourceVisits<BreadthFirstSearchVisits<Network>, Int> = BreadthFirstSearch<Network>().search(
         fromAnyOf: [0, 3],

@@ -110,7 +110,7 @@ Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. 
 
 ### Adapting a strategy you already have
 
-Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `graph.shortestPathsForAllPairs(repeating: strategy)` to run it once per listed vertex. Use `strategy.allPairs()` when another function needs a ``ShortestPathsForAllPairsAlgorithm`` value. The table stores a distance for every pair of listed vertices. A complete row can omit unreachable destinations and the table fills them with `.infinite`. A destination outside the graph returns `nil`. To avoid storing a quadratic table, consume one row at a time with `shortestPathRows(using:)`.
+Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `graph.shortestPathsForAllPairs(repeating: strategy)` to run it once per listed vertex. Use `strategy.allPairs()` when another function needs a ``ShortestPathsForAllPairsAlgorithm`` value. The table stores a distance for every pair of listed vertices. A complete row can omit unreachable destinations and the table fills them with `.infinite`. A destination outside the graph returns `nil`. To avoid storing a quadratic table, consume one row at a time with `lazy.shortestPathsForAllPairs(repeating:)`.
 
 ```swift
 import Graphs

@@ -13,7 +13,7 @@
         }
 
         @Test func spfaRetainsTheRemainingSources() {
-            let rows = Array(Line().shortestPathRows(using: .spfa(weight: .uniform(1))))
+            let rows = Array(Line().lazy.shortestPathsForAllPairs(repeating: .spfa(weight: .uniform(1))))
             #expect(rows.map(\.source) == [0, 1])
             #expect(rows.first?.distance(to: 1) == .infinite)
             #expect(rows.last?.distance(to: 0) == .finite(1))
@@ -67,7 +67,7 @@
                     return [6, 2, 5, -3, 4][edge]
                 }
             ).observing(.edgeExamined) { events.append($0) }
-            var rows = graph.shortestPathRows(using: strategy).makeIterator()
+            var rows = graph.lazy.shortestPathsForAllPairs(repeating: strategy).makeIterator()
             #expect(graph.listings == 0 && graph.opened.isEmpty)
             #expect(rows.next()?.distance(to: 3) == .finite(3))
             #expect(graph.opened == [0, 1, 2, 3])
@@ -96,7 +96,7 @@
 
         @Test func onlySourcesThatReachTheNegativeCycleReportIt() {
             let graph = Input([(0, 1), (1, 1), (2, 3)])
-            let rows = Array(graph.shortestPathRows(using: .spfa(weight: .uniform(-1))))
+            let rows = Array(graph.lazy.shortestPathsForAllPairs(repeating: .spfa(weight: .uniform(-1))))
             #expect(rows.map(\.hasNegativeCycle) == [true, true, false, false, false])
             #expect(rows[2].distance(to: 3) == .finite(-1))
             #expect(graph.opened == [0, 1, 2, 3, 4])
@@ -108,7 +108,7 @@
             let table = first.shortestPathsForAllPairs(using: strategy.allPairs())
             #expect(table.distance(from: 1, to: 2) == .finite(1))
             let second = Input([(0, 1), (1, 3)])
-            let rows = Array(second.shortestDistanceRows(using: strategy.distancesOnly()))
+            let rows = Array(second.lazy.shortestDistancesForAllPairs(repeating: strategy.distancesOnly()))
             #expect(rows[1].distances == [1: 0, 3: 1])
             #expect(second.opened == [0, 1, 3, 2, 4])
             #expect(first.opened == [0, 1, 2, 3, 4])
@@ -144,7 +144,7 @@
                     let strategy = SPFA<View, Int>(weight: .uniform(1))
                         .observing(.vertexExamined) { vertex in probe.cancelOnRead = vertex == target }
                     if shared {
-                        let rows = Array(view.shortestPathRows(using: strategy))
+                        let rows = Array(view.lazy.shortestPathsForAllPairs(repeating: strategy))
                         #expect(rows.isEmpty)
                     } else {
                         let row = view.shortestPaths(from: source, using: strategy)
@@ -176,7 +176,7 @@
                             if examined == limit { withUnsafeCurrentTask { $0?.cancel() } }
                         }
                     }
-                    let rows = Array(view.shortestPathRows(using: strategy))
+                    let rows = Array(view.lazy.shortestPathsForAllPairs(repeating: strategy))
                     #expect(rows.count == (limit == 8 ? 1 : 0))
                 }
                 #expect(completed == nil)

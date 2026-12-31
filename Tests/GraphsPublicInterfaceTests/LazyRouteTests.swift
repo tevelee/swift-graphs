@@ -37,9 +37,9 @@ import Testing
         #expect(routes.map(\.vertices) == saved.allPaths(to: 3, in: g).map(\.vertices))
         #expect(saved.paths(to: 0, in: g).map(\.vertices) == [[0]])
         #expect(Array(saved.paths(to: 9, in: g)).isEmpty)
-        let direct = g.shortestPathSequence(from: 0, to: 3, using: .dijkstra(weight: .value).recordingAllPredecessors())
+        let direct = g.lazy.allShortestPaths(from: 0, to: 3, using: .dijkstra(weight: .value).recordingAllPredecessors())
         #expect(Set(direct.map(\.vertices)) == Set(routes.map(\.vertices)))
-        #expect(g.shortestPathSequence(from: 0, to: 3, using: .bfs().recordingAllPredecessors()).map(\.vertices) == [[0, 1, 3], [0, 2, 3]])
+        #expect(g.lazy.allShortestPaths(from: 0, to: 3, using: .bfs().recordingAllPredecessors()).map(\.vertices) == [[0, 1, 3], [0, 2, 3]])
     }
 
     @Test func yenSeparatesPointQueriesFromAlternatives() {
@@ -108,7 +108,7 @@ import Testing
         }
         var events: [String] = []
         let strategy = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).recordingAllPredecessors()
-        let paths = graph.shortestPathSequence(
+        let paths = graph.lazy.allShortestPaths(
             from: 0,
             to: 2,
             using: strategy.observing {
@@ -122,7 +122,7 @@ import Testing
         #expect(it.next() != nil)
         #expect(events == ["strategy", "sequence", "strategy", "sequence"])
         let limited = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).stoppingAfterExpanding(1)
-        #expect(Array(graph.shortestPathSequence(from: 0, to: 2, using: limited.recordingAllPredecessors())).isEmpty)
+        #expect(Array(graph.lazy.allShortestPaths(from: 0, to: 2, using: limited.recordingAllPredecessors())).isEmpty)
     }
 #endif
 

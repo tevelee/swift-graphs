@@ -174,19 +174,19 @@ let graph = InlineGraph(edges: [(0, 1)])
 ' '
 _ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
 _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(2).recordingAllPredecessors())
-_ = graph.shortestPathSequence(from: 0, to: 1, using: .bfs().recordingAllPredecessors().observing(.edgeExamined) { _ in })
+_ = graph.lazy.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors().observing(.edgeExamined) { _ in })
 
 func tied<G: IncidenceGraph, A: ShortestPathCountAlgorithm<G> & AllShortestPathsUntilAlgorithm & ShortestPathSequenceAlgorithm>(
     _ graph: G, using strategy: A
 ) where G.VertexDescriptor == Int, A.Event == BreadthFirstSearch<G>.Event {
     _ = graph.allShortestPaths(from: 0, to: 1, using: strategy)
     _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: strategy)
-    _ = graph.shortestPathSequence(from: 0, to: 1, using: strategy)
+    _ = graph.lazy.allShortestPaths(from: 0, to: 1, using: strategy)
 }
 ' \
     '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())' \
     '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(2))' \
-    '_ = graph.shortestPathSequence(from: 0, to: 1, using: .bfs().observing(.edgeExamined) { _ in })'
+    '_ = graph.lazy.allShortestPaths(from: 0, to: 1, using: .bfs().observing(.edgeExamined) { _ in })'
 
 # A strategy can answer both point questions. Only ordered graphs can also supply a DAG distance map.
 dagClient='
@@ -216,8 +216,8 @@ func run(_ strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
     _ = strategy.observing { _ in }.cliques(in: graph)
 }
 ' \
-        'func stream(_ s: some MaximalCliqueSequenceAlgorithm<Network>) { _ = graph.maximalCliques(using: s) }' \
-        '_ = graph.maximalCliques(using: .bronKerbosch().containing(0).minimumSize(4))' \
+        'func stream(_ s: some MaximalCliqueSequenceAlgorithm<Network>) { _ = graph.lazy.cliques(using: s) }' \
+        '_ = graph.lazy.cliques(using: .bronKerbosch().containing(0).minimumSize(4))' \
         '_ = graph.cliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))' \
         '_ = BronKerbosch<Network>().maximalCliques(in: graph)'
     expected_diagnostic='is unavailable: Enable the "SpecializedStorage" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
@@ -237,7 +237,7 @@ fi
 observedDAGCalls=(
     '_ = graph.shortestPath(from: 0, to: 1, using: .dag().observing(.edgeExamined) { _ in })'
     '_ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value).observing(.cases().edgeExamined) { (edge: KeyedEdge<Int>) in _ = edge })'
-    'func rows(_ ordered: Ordered) { _ = ordered.shortestDistanceRows(using: .dag().observing { if case .edgeExamined = $0 {} }) }'
+    'func rows(_ ordered: Ordered) { _ = ordered.lazy.shortestDistancesForAllPairs(repeating: .dag().observing { if case .edgeExamined = $0 {} }) }'
     'all(.dag(weight: .value).observing(.edgeExamined) { _ in })'
     'paths(DAGPaths<Network, Int>(weight: .value).observing(.edgeExamined) { _ in })'
 )
@@ -251,9 +251,9 @@ fi
 # A DAG pass over whole rows requires a complete order, even with an observer.
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
     expected_diagnostic='acyclicView()' check_client "$dagClient" \
-        '_ = graph.acyclicView()?.shortestDistanceRows(using: .dag())' \
-        '_ = graph.shortestDistanceRows(using: .dag())' \
-        '_ = graph.shortestDistanceRows(using: .dag(weight: .value).observing { _ in })'
+        '_ = graph.acyclicView()?.lazy.shortestDistancesForAllPairs(repeating: .dag())' \
+        '_ = graph.lazy.shortestDistancesForAllPairs(repeating: .dag())' \
+        '_ = graph.lazy.shortestDistancesForAllPairs(repeating: .dag(weight: .value).observing { _ in })'
     if [[ ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
         for query in 'eccentricity(of: 0, ' 'eccentricities(' 'radius(' 'diameter('; do
             expected_diagnostic='acyclicView()' check_client "$dagClient" \
@@ -274,8 +274,8 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
         '_ = order.longestPath(in: graph, weight: .value)' \
         '_ = order.transitiveReduction(in: graph)' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))' \
-        '_ = graph.shortestDistanceRows(using: .dag())' \
-        '_ = graph.shortestDistanceRows(using: .dag(weight: .value))' \
+        '_ = graph.lazy.shortestDistancesForAllPairs(repeating: .dag())' \
+        '_ = graph.lazy.shortestDistancesForAllPairs(repeating: .dag(weight: .value))' \
         'paths(.dag())' \
         'paths(.dag(weight: .value))' \
         'shortest(.dag())' \
@@ -928,7 +928,7 @@ _ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 })
 _ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
 let _: Int? = graph.shortestDistance(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
-_ = graph.shortestPathSequence(from: 0, to: 1)
+_ = graph.lazy.allShortestPaths(from: 0, to: 1)
 func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
     _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
 }
@@ -941,7 +941,7 @@ func search<G: IncidenceGraph, Cost>(
 ' \
         '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
-        '_ = graph.shortestPathSequence(from: 0, to: 1, weight: .unit)' \
+        '_ = graph.lazy.allShortestPaths(from: 0, to: 1, weight: .unit)' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
         'let _: UInt? = graph.shortestDistance(fromAnyOf: [0, 2], until: { $0 == 1 }, weight: .uniform(UInt(1)))' \
         '_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, weight: .unit)' \

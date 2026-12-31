@@ -59,7 +59,7 @@ struct SavedRowCompletionTests {
         #expect(routes.path(to: 1)?.vertices == [0, 1])
         #expect(routes.tree() == nil)
         #expect(graph.shortestPathsForAllPairs(repeating: capped).distances.isEmpty)
-        #expect(graph.shortestPathRows(using: capped).first { $0.source == 0 }?.isComplete == false)
+        #expect(graph.lazy.shortestPathsForAllPairs(repeating: capped).first { $0.source == 0 }?.isComplete == false)
         #expect(graph.shortestPaths(from: 0, using: bfs.stoppingAfterExpanding(3)).isComplete)
         #expect(graph.shortestPaths(from: 3, using: bfs.stoppingAfterExpanding(1)).isComplete)
         #expect(!graph.shortestPaths(from: 3, using: bfs.stoppingAfterExpanding(0)).isComplete)

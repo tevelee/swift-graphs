@@ -124,7 +124,7 @@ events.
 client-defined conditional conformance for point queries and a generic helper
 that returns the base strategy’s distance type. The same observed strategy
 produces sparse distance rows, saved path rows and a complete table through
-`shortestDistanceRows(using:)`, `shortestPathRows(using:)` and `shortestPathsForAllPairs(repeating:)`. At a sink, the saved row and the repeated table both record
+`lazy.shortestDistancesForAllPairs(repeating:)`, `lazy.shortestPathsForAllPairs(repeating:)` and `shortestPathsForAllPairs(repeating:)`. At a sink, the saved row and the repeated table both record
 infinite distances to the other vertices. The sparse row omits them. Core checks
 BFS hop counts. The default and Full clients check Dijkstra costs. The default
 client also names the observed BFS and Dijkstra distance types directly.

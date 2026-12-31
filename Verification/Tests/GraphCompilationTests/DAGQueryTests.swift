@@ -7,14 +7,14 @@ import Testing
     @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
     struct DAGQueryTests {
         @Test func distanceQueriesOfferOneOfEachDAGFactory() async throws {
-            let rows = ["shortestDistanceRows("]
+            let rows = ["lazy.shortestDistancesForAllPairs(repeating: "]
             #if FULL_COMPLETIONS
                 let queries =
                     rows + [
-                        "eccentricity(of: 0, ",
-                        "eccentricities(",
-                        "radius(",
-                        "diameter(",
+                        "eccentricity(of: 0, using: ",
+                        "eccentricities(using: ",
+                        "radius(using: ",
+                        "diameter(using: ",
                     ]
             #else
                 let queries = rows
@@ -23,7 +23,7 @@ import Testing
                 let client = """
                     import Graphs
                     func plan(_ trips: WeightedGraph<Int, Int>) {
-                        _ = trips.\(query)using: .1️⃣)
+                        _ = trips.\(query).1️⃣)
                     }
                     """
                 let choices = try completions(in: client).filter { $0.baseName == "dag" }
