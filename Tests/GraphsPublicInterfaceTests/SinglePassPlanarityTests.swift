@@ -117,6 +117,23 @@
             #expect(input.vertexReads == 1 && input.edgeReads == 1)
         }
 
+        @Test func aGenericRowClientStillUsesTheListedShortcut() {
+            func fits<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> Bool where G.VertexDescriptor: Hashable {
+                graph.satisfiesPlanarEdgeBound()
+            }
+            let sparse = Input(6, Self.bipartite)
+            #expect(fits(sparse))
+            #expect(sparse.vertexReads == 1 && sparse.edgeReads == 1)
+            #expect(sparse.sources.isEmpty && sparse.destinations.isEmpty)
+
+            let dense = Input(6, Self.complete, storedCounts: true)
+            let check = dense.satisfiesPlanarEdgeBound
+            #expect(!check(true))
+            #expect(dense.vertexReads == 0 && dense.edgeReads == 0)
+            #expect(!check(false))
+            #expect(dense.vertexReads == 1 && dense.edgeReads == 1)
+        }
+
         @Test func cheapDecisionsDoNotResolveEndpoints() {
             let simple = Input(6, Self.complete, storedCounts: true)
             #expect(!simple.satisfiesPlanarEdgeBound(assumingSimpleGraph: true))

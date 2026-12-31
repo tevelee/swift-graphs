@@ -13,6 +13,7 @@
             var listings = 0
             var rows: [Int] = []
             var links = 0
+            var cancelAt: Int?
 
             init(_ stops: [[Int]]) {
                 self.stops = stops
@@ -29,6 +30,7 @@
                 return AnyIterator {
                     guard let end = iterator.next() else { return nil }
                     self.links += 1
+                    if self.links == self.cancelAt { withUnsafeCurrentTask { $0?.cancel() } }
                     return Service(from: v, to: end)
                 }
             }
@@ -36,6 +38,42 @@
             func outDegree(of v: Int) -> Int { stops[v].count }
             func source(of edge: Service) -> Int? { edge.from }
             func destination(of edge: Service) -> Int? { edge.to }
+        }
+
+        @Test func theBoundCountsDistinctPairsAndIncludesIsolatedStops() {
+            let stops = [[0, 1, 1, 2, 3, 4], [0, 2, 3, 4], [3, 4], [4, 0], [1]]
+            let dense = Lines(stops)
+            #expect(!dense.satisfiesPlanarEdgeBound())
+            #expect(dense.listings == 1 && dense.rows == [0, 1, 2, 3] && dense.links == 13)
+
+            // Ten distinct pairs exceed the limit of nine on five vertices, but fit on six.
+            let isolated = Lines(stops + [[]])
+            #expect(isolated.satisfiesPlanarEdgeBound())
+            #expect(isolated.listings == 1 && isolated.rows == Array(0 ... 5) && isolated.links == 15)
+
+            let small = Lines([[1], [2], [3], [0]])
+            #expect(small.satisfiesPlanarEdgeBound())
+            #expect(small.listings == 1 && small.rows.isEmpty)
+        }
+
+        @Test func aPassingBoundDoesNotDecidePlanarity() {
+            let services = [[3, 4, 5], [3, 4, 5], [3, 4, 5], [], [], []]
+            #expect(Lines(services).satisfiesPlanarEdgeBound())
+            #expect(!Lines(services).planarEmbedding().isPlanar)
+        }
+
+        @Test func interruptionStopsInsideTheCurrentRow() async {
+            await Task {
+                let input = Lines([[1, 2, 3], [4], [], [], []])
+                input.cancelAt = 2
+                let fits = try? input.withTaskCancellation { graph in
+                    let result = graph.satisfiesPlanarEdgeBound()
+                    #expect(!result)
+                    return result
+                }
+                #expect(fits == nil)
+                #expect(input.rows == [0] && input.links == 2)
+            }.value
         }
 
         @Test func aRingAndAnIsolateNeedOnePassOverTheRows() throws {

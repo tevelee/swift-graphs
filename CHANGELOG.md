@@ -47,6 +47,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Check Euler’s planar edge bound from a vertex list and outgoing rows with `satisfiesPlanarEdgeBound()`. The count-only shortcut still requires an edge list.
 - Fill a fresh property map in one expression with `map.updating { ... }`. The closure receives mutable access and can throw.
 - Use `GridGraph.Directions` to name a grid’s allowed moves or to iterate a preset such as `GridGraph.Directions.orthogonal`.
 - Count hops to the nearest match with `shortestDistance(from:until:storingIn:)` or `fromAnyOf(_:).shortestDistance(until:storingIn:)`. A caller-owned map supports vertices without equality or hashing.

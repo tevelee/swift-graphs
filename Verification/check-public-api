@@ -529,11 +529,17 @@ func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable {
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarEmbedding() }' \
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarDrawing() }' \
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.satisfiesPlanarEdgeBound() }'
+    expected_diagnostic='EdgeListGraph' check_client '
+import Graphs
+typealias Rows = IncidenceGraph & VertexListGraph
+' 'func bound<G: Rows>(_ g: G) -> Bool where G.VertexDescriptor: Hashable { g.satisfiesPlanarEdgeBound() }' \
+        'func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.satisfiesPlanarEdgeBound(assumingSimpleGraph: true) }'
     expected_diagnostic="isPlanar() requires EdgeListGraph. With VertexListGraph, use 'planarEmbedding().isPlanar'" check_client '
 import Graphs
 typealias Rows = IncidenceGraph & VertexListGraph
 ' '
 func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable {
+    _ = g.satisfiesPlanarEdgeBound()
     _ = g.planarEmbedding().isPlanar
     _ = g.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))
 }

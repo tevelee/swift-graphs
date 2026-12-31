@@ -57,11 +57,13 @@
     @available(*, unavailable, message: "Enable the \"Planarity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool { disabledTrait() }
+        public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) -> Bool { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Planarity\" trait of swift-graphs in Package.swift.")
     extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func satisfiesPlanarEdgeBound() -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
         public func planarEmbedding() -> PlanarEmbeddingResult<VertexDescriptor> { disabledTrait() }
         @_alwaysEmitIntoClient

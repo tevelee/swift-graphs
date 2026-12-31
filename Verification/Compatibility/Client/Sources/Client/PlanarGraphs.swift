@@ -24,6 +24,9 @@ func planarGraphs() {
         let drawing = square.planarDrawing(using: .straightLine().embedding(using: .leftRight()))
         precondition(drawing?.positions.count == 4)
         precondition(square.isPlanar() && square.satisfiesPlanarEdgeBound())
+        let bound = square.satisfiesPlanarEdgeBound
+        precondition(bound(false) && bound(true))
+        precondition(square.satisfiesPlanarEdgeBound(assumingSimpleGraph: true))
         precondition(square.isPlanar(using: .leftRight()) && square.isPlanar(using: .eulerFormula()))
         precondition(square.planarEmbedding(using: .leftRight()).embedding?.faceCount == 2)
         precondition(square.planarDrawing(using: .chrobakPayne())?.positions.count == 4)

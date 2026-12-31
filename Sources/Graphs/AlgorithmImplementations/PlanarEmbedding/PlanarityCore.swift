@@ -102,13 +102,25 @@
             stopAtDensityViolation: Bool = false
         ) -> IndexedGraph<Graph.VertexDescriptor>? where Graph.VertexDescriptor: Hashable {
             let input = Input(graph, requiringIndex: true)
-            guard !graph.hasRunOut, let index = input.index else { return nil }
             let limit = stopAtDensityViolation && input.count >= 3 ? maximumEdges(for: input.count) : Int.max
-            // A supplied edge list determines the rotation and certificate order.
+            return projection(input, minimumEdges: 0, stoppingAbove: limit)
+        }
+
+        // Reuse the vertex index when counting consumed the only listing.
+        @inlinable
+        static func projection<Graph>(
+            _ input: Input<Graph>,
+            minimumEdges: Int,
+            stoppingAbove limit: Int
+        ) -> IndexedGraph<Graph.VertexDescriptor>? {
+            let graph = input.graph
+            guard !graph.hasRunOut else { return nil }
+            // An edge list keeps its ordering and cheap count checks through a generic caller.
             if let listed = input as? any PlanarEdgeListing {
-                return listed.projection(minimumEdges: 0, stoppingAbove: limit) as? IndexedGraph<Graph.VertexDescriptor>
+                return listed.projection(minimumEdges: minimumEdges, stoppingAbove: limit) as? IndexedGraph<Graph.VertexDescriptor>
             }
 
+            let index = input.index ?? graph.vertexIndex()
             let cancellation = GraphCancellation(Graph.self)
             var adjacency = Array(repeating: [Int](), count: input.count)
             var seen = Set<Int>()

@@ -2636,6 +2636,19 @@ let fitsDensityBound = graph.satisfiesPlanarEdgeBound()
 let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: true)
 ```
 
+A vertex list and outgoing rows suffice for the density check. It counts each unordered pair of distinct endpoints once. An isolated station changes the bound even though it adds no routes.
+
+```swift
+let routes = [[1, 2, 3, 4], [2, 3, 4], [3, 4], [4], [], []]
+let stations = LazyIncidenceGraph(neighbors: { (v: Int) in routes[v] })
+let express = stations.withVertices(0 ..< 5)
+let regional = stations.withVertices(0 ..< 6)
+precondition(!express.satisfiesPlanarEdgeBound()) // Ten pairs exceed the limit of nine.
+precondition(regional.satisfiesPlanarEdgeBound()) // The limit rises to twelve.
+```
+
+With single-pass input, choose the bound alone for a quick rejection or call `planarEmbedding()` directly for an exact answer.
+
 **Characteristics:**
 Both selectors use the Left–Right decision. Euler’s bound can reject dense graphs early. A graph
 such as K₃,₃ passes the bound and still requires the full decision. Use `planarEmbedding()`
