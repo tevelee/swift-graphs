@@ -234,6 +234,16 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = graph.flow(from: a, to: b).maximum(using: .dinic(capacity: .property(\.distance)))
     _ = graph.flow(from: a, to: b).maximum(using: .edmondsKarp(capacity: .property(\.distance)))
     _ = graph.flow(from: a, to: b).maximum(using: .fordFulkerson(capacity: .property(\.distance)))
+    _ = graph.flow(from: a, to: b).maximum(
+        storingEdgeFlowsIn: &flows,
+        using: .dinic(capacity: .uniform(1)).observing(.cases().levelAssigned) { _ = $0.vertex }
+    )
+    _ = graph.flow(from: a, to: b).maximum(
+        using: .edmondsKarp(capacity: .uniform(1)).observing(.cases().pathSearchStarted) { _ = $0.sink }
+    )
+    _ = graph.flow(from: a, to: b).maximum(
+        using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .bfs()).observing(.cases().flowUpdated) { _ = $0.edge }
+    )
     _ = graph.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .property(\.distance))
     _ = graph.flow(from: a, to: b).minimumCost(using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
     _ = graph.minimumCut(weight: .property(\.distance))
