@@ -28,28 +28,6 @@
             case matchingAugmented(Int)
         }
 
-        /// Typed selectors for Edmonds’ blossom algorithm.
-        public enum EventCases {
-            /// Selects even-depth vertices removed from the queue.
-            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> { .vertexExamined }
-
-            /// Selects the base vertex of each contracted odd cycle.
-            public static var blossomContracted: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .blossomContracted(let base) = $0 else { return nil }
-                    return base
-                }
-            }
-
-            /// Selects the number of matched pairs after each augmentation.
-            public static var matchingAugmented: AlgorithmEventCase<Event, Int> {
-                .init {
-                    guard case .matchingAugmented(let size) = $0 else { return nil }
-                    return size
-                }
-            }
-        }
-
         /// Creates a maximum-cardinality matching strategy.
         @inlinable
         public init() {}
@@ -112,8 +90,6 @@
             return .init(vertices: vertices, pairs: pairs)
         }
     }
-
-    extension EdmondsBlossom.Event: Sendable where Graph.VertexDescriptor: Sendable {}
 
     extension EdmondsBlossom.Event: VertexExaminedEvent {
         @inlinable
@@ -268,3 +244,35 @@
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension EdmondsBlossom {
+    /// Typed selectors for Edmonds’ blossom algorithm.
+    public enum EventCases {
+        /// Selects even-depth vertices removed from the queue.
+        public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> { .vertexExamined }
+
+        /// Selects the base vertex of each contracted odd cycle.
+        public static var blossomContracted: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .blossomContracted(let base) = $0 else { return nil }
+                return base
+            }
+        }
+
+        /// Selects the number of matched pairs after each augmentation.
+        public static var matchingAugmented: AlgorithmEventCase<Event, Int> {
+            .init {
+                guard case .matchingAugmented(let size) = $0 else { return nil }
+                return size
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension EdmondsBlossom.Event: Sendable where Graph.VertexDescriptor: Sendable {}
