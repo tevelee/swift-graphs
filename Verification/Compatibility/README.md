@@ -214,6 +214,13 @@ Each reviewed function ends with `print("Verified \(#function)")` after its asse
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. For each overload present in both symbol graphs, the comparison also reports a higher minimum platform version, an earlier obsoletion or a platform that loses the overload entirely. Deprecating a call or making it available on more versions does not narrow its availability. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
+Swift can omit an availability restriction from its symbol graph. For example,
+adding `@available(*, noasync)` stops an async caller from using a synchronous
+method in Swift 6. The API digester records the attribute without naming the
+restriction. If the number of unreported availability attributes increases,
+the comparison asks for review. Check the source to identify the restriction.
+Replacing one omitted attribute with another can leave the count unchanged.
+
 The symbol graph omits `@_disfavoredOverload`. The comparison reads this
 attribute from the API digester by matching Swift declaration identifiers.
 Moving it between existing overloads can change which function a client saves

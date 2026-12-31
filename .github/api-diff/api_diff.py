@@ -178,17 +178,17 @@ def constrained(declaration, constraints):
     return declaration + (", " if " where " in declaration else " where ") + ", ".join(sorted(predicates))
 
 
-def disfavored_overloads(directory):
-    # The symbol graph omits @_disfavoredOverload. The digester records it
-    # per declaration, but does not diagnose a preference change.
+def declaration_attributes(directory):
+    # The digester records attributes that the symbol graph omits, including
+    # @_disfavoredOverload and the presence of @available(*, noasync).
     def visit(node):
-        if "DisfavoredOverload" in node.get("declAttributes", []):
-            yield node["usr"]
+        if "usr" in node and "declAttributes" in node:
+            yield node["usr"], node["declAttributes"]
         for child in node.get("children", []):
             yield from visit(child)
 
     baseline = json.loads((directory / "baseline.json").read_text())
-    return set(visit(baseline["ABIRoot"]))
+    return dict(visit(baseline["ABIRoot"]))
 
 
 def source_declaration(fragments):
@@ -209,7 +209,7 @@ def source_declaration(fragments):
 def symbols(directory, locations, module="Graphs"):
     # Extensions on types from other modules have their own symbol graphs.
     paths = [directory / f"{module}.symbols.json", *directory.glob(f"{module}@*.symbols.json")]
-    disfavored = disfavored_overloads(directory)
+    attributes = declaration_attributes(directory)
     declarations = defaultdict(set)
     protocols, visible, foreign = set(), set(), set()
     names = {}
@@ -230,7 +230,8 @@ def symbols(directory, locations, module="Graphs"):
             names[identifier] = ".".join(symbol["pathComponents"])
             key = ".".join(parents) or module, symbol["kind"]["identifier"], name
             declaration = source_declaration(symbol["declarationFragments"])
-            if identifier in disfavored:
+            modifiers = attributes.get(identifier, [])
+            if "DisfavoredOverload" in modifiers:
                 declaration = "@_disfavoredOverload " + declaration
             constraints = symbol.get("swiftExtension", {}).get("constraints", [])
             extra = [c for c in constraints if c not in inherited.get(tuple(parents), [])]
@@ -238,9 +239,12 @@ def symbols(directory, locations, module="Graphs"):
             if identifier in defaults:
                 declaration += " // default implementation"
             declarations[key].add(declaration)
-            availability[identifier] = (key[0], declaration, {
-                item["domain"]: item for item in symbol.get("availability", [])
-            })
+            limits = symbol.get("availability", [])
+            domains = {item["domain"]: item for item in limits}
+            # The digester calls every availability attribute "Available".
+            # Compare only the excess over the symbol graph's platform entries.
+            unreported = max(0, modifiers.count("Available") - len(limits))
+            availability[identifier] = key[0], declaration, domains, unreported
             if key[1] == "swift.protocol":
                 protocols.add(identifier)
             if "/DisabledTraits/" not in symbol.get("location", {}).get("uri", "") and not any(
@@ -307,13 +311,15 @@ def availability_changes(before, after):
         return f"{major}.{minor}" + (f".{patch}" if patch else "")
 
     for identifier in sorted(before.keys() & after.keys()):
-        owner, declaration, domains = after[identifier]
-        previous = before[identifier][2]
+        owner, declaration, domains, unreported = after[identifier]
+        _, _, previous, old_unreported = before[identifier]
+        subject = f"{owner}: {declaration}"
+        if unreported > old_unreported:
+            yield f"{subject} has an additional availability attribute missing from the symbol graph"
         for domain, current in sorted(domains.items()):
             old = previous.get(domain, {})
             if old.get("isUnconditionallyUnavailable"):
                 continue
-            subject = f"{owner}: {declaration}"
             if current.get("isUnconditionallyUnavailable"):
                 yield f"{subject} is now unavailable on {domain}"
                 continue

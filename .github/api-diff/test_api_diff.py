@@ -184,10 +184,25 @@ class APIDiffTests(unittest.TestCase):
                         public static func plan() {{}}
                         {"@available(iOS, deprecated)" if package == pr else ""}
                         public static func legacy() {{}}
+                        @available(macOS 13, *)
+                        {"@available(*, noasync)" if package == pr else ""}
+                        public static func wait() {{}}
+                        {"@available(*, noasync)" if package == base else ""}
+                        public static func wait(from: Int) {{}}
+                        @available(*, noasync)
+                        public static func unchanged() {{}}
                     }}
                 """)
 
             edits, warnings, _ = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            asynchronous = Path(root) / "Async.swift"
+            asynchronous.write_text("import Graphs\n@available(macOS 13, *) func use() async { Routes.wait() }\n")
+            for package in (base, pr):
+                result = subprocess.run(["swiftc", "-swift-version", "6", "-typecheck", "-I", modules(package), asynchronous],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, package == base, result.stderr)
+                if package == pr:
+                    self.assertIn("unavailable from asynchronous contexts", result.stderr)
             if sys.platform == "darwin":
                 client = Path(root) / "Client.swift"
                 client.write_text("import Graphs\n@available(macOS 13, *) func use() { Routes.search() }\n")
@@ -201,6 +216,8 @@ class APIDiffTests(unittest.TestCase):
             self.assertTrue(any("search()" in p and "macOS 99" in p for p in problems), problems)
             self.assertTrue(any("walk()" in p and "watchOS" in p for p in problems), problems)
             self.assertTrue(any("plan()" in p and "tvOS 18.1" in p for p in problems), problems)
+            self.assertTrue(any("wait()" in p and "availability" in p for p in problems), problems)
+            self.assertFalse(any("wait(from:" in p or "unchanged()" in p for p in problems), problems)
             self.assertFalse(any("search(from:" in p or "legacy()" in p or "iOS 16" in p for p in problems), problems)
 
     def test_implied_conformances_are_shown_only_without_another_constraint(self):
