@@ -67,12 +67,13 @@ def compare_snapshots(base, pr, locations=None, renames=None, module="Graphs"):
     breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
                       "-input-paths", pr / "baseline.json", "-compiler-style-diags")
     old, new = {}, {}
-    before, previous = symbols(base, old, module)
-    after, current = symbols(pr, new, module)
+    before, previous, published_limits = symbols(base, old, module)
+    after, current, limits = symbols(pr, new, module)
     if renames:
         published = {path(owner, name) for owner, _, name in before}
         before = renamed(before, renames)
         breaks = [message for message in breaks if not follows(message, renames, published)]
+    breaks.extend(availability_changes(published_limits, limits))
     edits = changes(before, after)
     if locations is not None:
         for edit in edits:
@@ -213,6 +214,7 @@ def symbols(directory, locations, module="Graphs"):
     protocols, visible, foreign = set(), set(), set()
     names = {}
     sources = {}
+    availability = {}
     relationships = []
     for path in paths:
         graph = json.loads(path.read_text())
@@ -236,6 +238,9 @@ def symbols(directory, locations, module="Graphs"):
             if identifier in defaults:
                 declaration += " // default implementation"
             declarations[key].add(declaration)
+            availability[identifier] = (key[0], declaration, {
+                item["domain"]: item for item in symbol.get("availability", [])
+            })
             if key[1] == "swift.protocol":
                 protocols.add(identifier)
             if "/DisabledTraits/" not in symbol.get("location", {}).get("uri", "") and not any(
@@ -288,7 +293,36 @@ def symbols(directory, locations, module="Graphs"):
     def selectors(items):
         return Counter((owner, kind, name) for owner, kind, name, _ in items)
 
-    return declarations, (selectors(methods), properties, selectors(factories), selectors(foreign))
+    return declarations, (selectors(methods), properties, selectors(factories), selectors(foreign)), availability
+
+
+def availability_changes(before, after):
+    """The same overload can stop compiling on one platform without changing its declaration."""
+    def version(item, field):
+        parts = item.get(field, {})
+        return tuple(parts.get(key, 0) for key in ("major", "minor", "patch"))
+
+    def display(parts):
+        major, minor, patch = parts
+        return f"{major}.{minor}" + (f".{patch}" if patch else "")
+
+    for identifier in sorted(before.keys() & after.keys()):
+        owner, declaration, domains = after[identifier]
+        previous = before[identifier][2]
+        for domain, current in sorted(domains.items()):
+            old = previous.get(domain, {})
+            if old.get("isUnconditionallyUnavailable"):
+                continue
+            subject = f"{owner}: {declaration}"
+            if current.get("isUnconditionallyUnavailable"):
+                yield f"{subject} is now unavailable on {domain}"
+                continue
+            start = version(current, "introduced")
+            if start > version(old, "introduced"):
+                yield f"{subject} now requires {domain} {display(start)}"
+            end = version(current, "obsoleted")
+            if "obsoleted" in current and ("obsoleted" not in old or end < version(old, "obsoleted")):
+                yield f"{subject} is now obsolete from {domain} {display(end)}"
 
 
 def surface_changes(previous, current):

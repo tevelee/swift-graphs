@@ -212,7 +212,7 @@ without repeating the graph capabilities in the generic helpers.
 
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
-The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
+The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. For each overload present in both symbol graphs, the comparison also reports a higher minimum platform version, an earlier obsoletion or a platform that loses the overload entirely. Deprecating a call or making it available on more versions does not narrow its availability. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
 The symbol graph omits `@_disfavoredOverload`. The comparison reads this
 attribute from the API digester by matching Swift declaration identifiers.
