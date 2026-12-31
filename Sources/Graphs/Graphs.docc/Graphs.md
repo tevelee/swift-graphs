@@ -5,6 +5,8 @@ Find routes, schedule dependencies, match pairs and analyze networks in Swift.
 ## Where to start
 
 - <doc:GettingStarted> takes you from package installation to a working train timetable.
+- <doc:LazyQueries> helps you take just the paths, groups or source rows you need.
+- <doc:UnderstandingLaziness> traces the work behind the first result and each later request.
 - <doc:ReusingResults> shows when to save, resume or memoize a search.
 - <doc:VerifyingResults> checks saved orders, cycles, bipartitions, matchings and flows.
 - <doc:Recipes> starts from a real problem and shows a runnable solution.
@@ -172,6 +174,20 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:Stability>
 - <doc:AddingAnAlgorithm>
 - <doc:ChoosingStorageBackend>
+
+### Lazy Queries
+
+- <doc:LazyQueries>
+- <doc:UnderstandingLaziness>
+- ``IncidenceGraph/lazy``
+- ``LazyGraphQueries``
+- ``LazyComponentQueries``
+- ``LazyAllPairsQueries``
+- ``LazyAlgorithmResults``
+- ``WeakComponentSequenceAlgorithm``
+- ``StrongComponentSequenceAlgorithm``
+- ``ShortestPathSequenceAlgorithm``
+- ``MaximalCliqueSequenceAlgorithm``
 
 ### Graph Implementations
 

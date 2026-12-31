@@ -539,7 +539,9 @@ accept multiple starting vertices.
 For connected components, `graph.components.` offers `weak(using:)` and
 `strong(using:)` in this helper. A custom strategy can supply its own vertex
 domain. With ``VertexListGraph`` and Connectivity, you can also call `weak()`
-or `strong()` and stream groups with `weakSequence()` or `strongSequence()`.
+or `strong()`. To take a prefix of matching groups, use
+`graph.lazy.components.weak()` or `graph.lazy.components.strong()`.
+See <doc:LazyQueries> for strategy choices and component order.
 
 A vertex list also makes `graph.allPairs` available. Use
 `shortestPaths(repeating: .bfs())` there to save a table of hop counts and

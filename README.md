@@ -206,6 +206,34 @@ The observer prints `Center`, `Harbor`, then `Airport`. The direct train wins. T
 
 [More ways to read costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) · [Observe algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md)
 
+## Stop after the first matches
+
+Suppose you want two routes with the fewest stops that avoid a particular
+station. If every shortest route uses that station, you want an empty list.
+Use `graph.lazy` to reconstruct tied routes until two pass the filter.
+
+```swift
+import Graphs
+
+let routes = InlineGraph(edges: [
+    ("Home", "Bridge"), ("Bridge", "Park"),
+    ("Home", "Market"), ("Market", "Park"),
+    ("Home", "Pier"), ("Pier", "Park")
+])
+let choices = routes.lazy.allShortestPaths(from: "Home", to: "Park")
+    .filter { !$0.vertices.contains("Bridge") }
+    .map(\.vertices)
+    .prefix(2)
+let trips = Array(choices)
+precondition(trips.count == 2)
+```
+
+The first request still runs BFS through the destination level. Further
+requests reuse that search. [Choose a lazy query](Sources/Graphs/Graphs.docc/Concepts/LazyQueries.md)
+for tied routes, components, maximal cliques or all-pairs rows.
+[Trace the work behind each result](Sources/Graphs/Graphs.docc/Concepts/UnderstandingLaziness.md)
+or run [`swift run LazyDemand`](Snippets/LazyDemand.swift) on a graph with 256 tied routes.
+
 ## Reuse results across calls
 
 A passenger asks about Junction, then the airport. Keep a single Dijkstra search and let each request advance it as far as necessary.

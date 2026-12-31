@@ -208,9 +208,13 @@ precondition(sizes.sorted() == [1, 2])
 
 Depth-first search and Tarjan can report a component while other vertices
 remain unexplored. Union-find reports its groups after reading all edges.
-Kosaraju reports each group during its second pass. On `components.weakSequence()`
-and `components.strongSequence()`, the observer runs as the iterator yields
-each group. Custom event streams can conform to ``ComponentFinishedEvent``.
+Kosaraju reports each group during its second pass. On `lazy.components.weak()`
+and `lazy.components.strong()`, attach `observing(.componentFinished)` before
+a filter to count every group the traversal produces, including rejected groups.
+The same events are available on `components.weakSequence()` and
+`components.strongSequence()`. Custom event streams can conform to
+``ComponentFinishedEvent``. See <doc:UnderstandingLaziness> for a worked
+example that counts search and reconstruction events separately.
 
 ### Observe color assignments
 

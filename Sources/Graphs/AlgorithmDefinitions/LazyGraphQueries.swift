@@ -1,5 +1,13 @@
 /// Graph queries that produce results on demand. Keep the graph and its inputs
 /// stable during iteration. Each iterator starts an independent computation.
+///
+/// Choose a result with `graph.lazy`, then configure the algorithm as usual.
+/// For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)`
+/// reconstructs paths until two match or the ties run out. A prefix limits
+/// the number of matches. The first request can still explore the whole graph.
+///
+/// See <doc:LazyQueries> for available strategies and <doc:UnderstandingLaziness>
+/// for the work required before each result.
 public struct LazyGraphQueries<Base: IncidenceGraph> {
     @usableFromInline let graph: Base
 
@@ -11,6 +19,10 @@ extension LazyGraphQueries: Sendable where Base: Sendable {}
 extension IncidenceGraph {
     /// Selects queries whose results support lazy transformations such as
     /// `map` and `filter`. Selecting a query reads no graph data.
+    ///
+    /// The built-in queries delay their search until the first request. Keep
+    /// the iterator to resume the same search. See <doc:LazyQueries>.
+    ///
     /// If this graph also conforms to `Sequence`, an unqualified `graph.lazy`
     /// keeps Swift's sequence view. Chain a graph query to select this view.
     @_disfavoredOverload
@@ -19,6 +31,9 @@ extension IncidenceGraph {
 
 /// Observable results that defer transformations until an element is requested.
 /// Attach observers before mapping or filtering to see the underlying algorithm's events.
+/// An observer sees work for rejected candidates too. Repeating the iteration
+/// repeats the work and its events, so the input must support another traversal.
+/// See <doc:UnderstandingLaziness> for an example that counts reconstructed paths.
 public struct LazyAlgorithmResults<Element, Event>: LazySequenceProtocol, AlgorithmObservationSequence {
     @usableFromInline let results: AlgorithmResults<Element, Event>
 
@@ -74,6 +89,11 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
 /// Shortest paths or distances for one source at a time, in vertex order.
 /// Each iterator can retain up to O(V + E) space to reuse single-pass outgoing rows.
+///
+/// The first request opens the vertex list. Each subsequent request advances
+/// to the next source and runs the supplied strategy. Attach observers to that
+/// strategy to measure each search. Within `withTaskCancellation`, cancellation
+/// ends iteration and discards the row in progress. See <doc:LazyQueries>.
 public struct LazyAllPairsQueries<Base: IncidenceGraph & VertexListGraph> where Base.VertexDescriptor: Hashable {
     @usableFromInline let queries: AllPairsQueries<Base>
 
@@ -104,11 +124,15 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
     #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         /// Indexes adjacency on first demand, then yields maximal cliques in
         /// Bron–Kerbosch discovery order. The first clique need not be the largest.
+        /// The Cliques trait supplies this operation. An edge in either direction
+        /// connects two members. Use `.requiringReciprocalEdges()` to require both.
         @inlinable public func cliques() -> LazyAlgorithmResults<[Base.VertexDescriptor], BronKerbosch<Base>.Event> {
             .init(graph.maximalCliques())
         }
 
         /// Yields maximal cliques that meet the strategy's membership and size requirements.
+        /// With Bron–Kerbosch, `.minimumSize(_:)` and `.containing(_:)` let the
+        /// algorithm prune branches before constructing a clique.
         @inlinable public func cliques<A: MaximalCliqueSequenceAlgorithm<Base>>(
             using strategy: A
         ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {

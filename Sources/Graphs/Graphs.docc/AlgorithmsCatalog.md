@@ -12,6 +12,10 @@ Print a result to see its answer. `print(graph.components.weak())` lists one com
 
 For an introduction to choosing a strategy, passing a comparison closure and combining algorithms, see <doc:AlgorithmInterfaces>. For rules shared across searches, including edge filters, work limits and event handlers, see <doc:ObservingAlgorithms>.
 
+Use <doc:LazyQueries> to compare collected results with `graph.lazy` queries.
+See <doc:UnderstandingLaziness> for the setup cost of each stream and the
+work a prefix can save.
+
 ## Shortest Path Algorithms
 
 Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra, and for routes through several stops. Grid examples also use GridGraph.

@@ -277,68 +277,40 @@ Check `saved.isComplete` before interpreting a missing route. If a work limit in
 
 ## Stop after the results you need
 
-If the fastest route crosses a closed bridge, the next usable route might cost more. Yen yields simple paths in nondecreasing cost order. The first request runs Dijkstra. Further requests consider deviations from previously accepted routes. If only ties for the fastest time qualify, use `roads.lazy.allShortestPaths(from:to:weight:)`. It stops when the tied routes run out, even if a slower route avoids the bridge.
-
-Run `swift run LazyResults` with Pathfinding, enabled by default.
-
-@Snippet(path: "Graphs/Snippets/LazyResults")
-
-Use `graph.lazy` when you want to filter or transform results before taking a prefix.
-For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)`
-reconstructs routes until two pass the filter or the search runs out of ties.
-The same query through `graph.shortestPathSequence(from: a, to: b)` needs
-`.lazy.filter(isOpen)` to avoid building the entire filtered array.
-
-Keep the iterator to resume where you stopped. Calling `makeIterator()` again starts over.
-Attach `observing` before `filter` or `map` to see the events for each path, component
-or clique the algorithm examines. For all-pairs rows, attach the observer to the repeated strategy.
-
-| Query | One element | Work before the first result |
-| --- | --- | --- |
-| `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
-| `lazy.allShortestPaths(from:to:)` or `lazy.allShortestPaths(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
-| `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
-| `lazy.allPairs.shortestDistances(repeating:)` or `lazy.allPairs.shortestPaths(repeating:)` | Costs or a predecessor tree for one source | Run one single-source query |
-| `lazy.components.weak()` | One weak component | Index incoming edges and explore the first component |
-| `lazy.components.strong()` | One strongly connected component | Run Tarjan until a component closes |
-| `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
-| `lazy.cliques()` | One maximal clique | Index neighbors and explore the first successful branch |
-| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
-
-Each all-pairs row runs a search from one source. Check `isComplete` on a distance row
-or `status` on a path row. The iterator can retain outgoing edges across sources, using
-up to O(V + E) space.
-
-`lazy.components.strong()` uses Tarjan and yields each component after the ones it leads to.
-On bidirectional graphs the collected `components.strong()` uses Kosaraju and gives the
-opposite topological order. Use `components.strong(using: .tarjan())` to collect in Tarjan order.
-
-Component and scheduling queries use Connectivity. Clique enumeration uses Cliques. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
-
-With the Cliques trait, ask Bron–Kerbosch for teams of at least four
-people who all know one another and include member 1. People 4 and 5
-each know the first three members but have never met each other. The
-search can prune groups that cannot meet the constraints.
+A passenger asks for a route with the fewest stops, then an alternative.
+Keep the iterator to continue from the same point. With a saved result that
+records all predecessors, you can also switch destinations without running
+the search again.
 
 ```swift
 import Graphs
 
-let network = InlineGraph(edges: [
-    (1, 2), (1, 3), (2, 3),
-    (1, 4), (2, 4), (3, 4),
-    (1, 5), (2, 5), (3, 5)
-])
-let teams = network.lazy.cliques(using: .bronKerbosch().containing(1).minimumSize(4))
-let candidates = teams.makeIterator()
-let first = candidates.next()
-let second = candidates.next()
-
-let groups = [first, second].compactMap { $0 }.map { Set($0) }
-precondition(Set(groups) == [[1, 2, 3, 4], [1, 2, 3, 5]])
-precondition(candidates.next() == nil)
+let roads = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
+let saved = roads.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+let routes = saved.paths(to: 3, in: roads).makeIterator()
+let first = routes.next()
+let second = routes.next()
+precondition(first != nil && second != nil && routes.next() == nil)
+precondition(saved.path(to: 1, in: roads)?.vertices == [0, 1])
 ```
 
-Each call to `next()` resumes the same search. Use `cliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
+For one destination, `roads.lazy.allShortestPaths(from: 0, to: 3)` handles
+the search and reconstruction together. See <doc:LazyQueries> to choose a
+result and <doc:UnderstandingLaziness> to compare resuming, replaying and
+collecting a prefix.
+
+Some operations already produce a sequence directly.
+
+| Query | One element | Work before the first result |
+| --- | --- | --- |
+| `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
+| `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
+| `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
+| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
+
+Yen uses Pathfinding, ready batches use Connectivity, and spanning edges use
+Optimization. Pass `.prim(weight: cost).startingAt(depot)` to
+`spanningTreeEdges(using:)` to restrict the stream to the depot’s component.
 
 Check `status` on a saved row, its bound view or an all-pairs table. A completed search on an empty graph returns a `.complete` table. A budget can leave an `.incomplete` row with usable settled distances. An incomplete all-pairs search discards every row.
 

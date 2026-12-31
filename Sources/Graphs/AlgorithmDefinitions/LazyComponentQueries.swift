@@ -45,6 +45,11 @@ extension ObservedAlgorithm: StrongComponentSequenceAlgorithm where Base: Strong
 }
 
 /// Queries that yield the vertices of each component as the strategy finishes it.
+///
+/// The Connectivity trait supplies DFS for weak components and Tarjan for strong
+/// components. Use `graph.lazy.components.strong().first { $0.contains(vertex) }`
+/// to stop at the group containing a vertex. For repeated membership checks,
+/// keep the partition from `graph.components.strong()`. See <doc:LazyQueries>.
 public struct LazyComponentQueries<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable {
     @usableFromInline let graph: Base
 
