@@ -161,6 +161,65 @@ class APIDiffTests(unittest.TestCase):
             self.assertTrue(check("default", edits, warnings, [], set()))
             self.assertFalse(any(additions.values()))
 
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
+    def test_platform_restrictions_break_an_unchanged_call(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""// swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", targets: [.target(name: "Graphs")])
+                """)
+                (sources / "Graphs.swift").write_text(f"""
+                    public enum Routes {{
+                        @available(macOS {"13" if package == base else "99"}, iOS 16, *)
+                        public static func search() {{}}
+                        @available(iOS {"16" if package == base else "15"}, *)
+                        public static func search(from: Int) {{}}
+                        {"@available(watchOS, unavailable)" if package == pr else ""}
+                        public static func walk() {{}}
+                        @available(tvOS, introduced: 14, obsoleted: {"18.2" if package == base else "18.1"})
+                        public static func plan() {{}}
+                        {"@available(iOS, deprecated)" if package == pr else ""}
+                        public static func legacy() {{}}
+                        @available(macOS 13, *)
+                        {"@available(*, noasync)" if package == pr else ""}
+                        public static func wait() {{}}
+                        {"@available(*, noasync)" if package == base else ""}
+                        public static func wait(from: Int) {{}}
+                        @available(*, noasync)
+                        public static func unchanged() {{}}
+                    }}
+                """)
+
+            edits, warnings, _ = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            asynchronous = Path(root) / "Async.swift"
+            asynchronous.write_text("import Graphs\n@available(macOS 13, *) func use() async { Routes.wait() }\n")
+            for package in (base, pr):
+                result = subprocess.run(["swiftc", "-swift-version", "6", "-typecheck", "-I", modules(package), asynchronous],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, package == base, result.stderr)
+                if package == pr:
+                    self.assertIn("unavailable from asynchronous contexts", result.stderr)
+            if sys.platform == "darwin":
+                client = Path(root) / "Client.swift"
+                client.write_text("import Graphs\n@available(macOS 13, *) func use() { Routes.search() }\n")
+                for package in (base, pr):
+                    result = subprocess.run(["swiftc", "-typecheck", "-I", modules(package), client],
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode == 0, package == base, result.stderr)
+                    if package == pr:
+                        self.assertIn("macOS 99", result.stderr)
+            problems = check("default", edits, warnings, [], set())
+            self.assertTrue(any("search()" in p and "macOS 99" in p for p in problems), problems)
+            self.assertTrue(any("walk()" in p and "watchOS" in p for p in problems), problems)
+            self.assertTrue(any("plan()" in p and "tvOS 18.1" in p for p in problems), problems)
+            self.assertTrue(any("wait()" in p and "availability" in p for p in problems), problems)
+            self.assertFalse(any("wait(from:" in p or "unchanged()" in p for p in problems), problems)
+            self.assertFalse(any("search(from:" in p or "legacy()" in p or "iOS 16" in p for p in problems), problems)
+
     def test_implied_conformances_are_shown_only_without_another_constraint(self):
         def conformances(*protocols):
             return [dict(kind="conformance", lhs="T", rhs=name) for name in protocols]
