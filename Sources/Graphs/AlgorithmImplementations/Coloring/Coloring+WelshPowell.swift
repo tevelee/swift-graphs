@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension ColoringAlgorithm where Color == Int {
-        /// Creates a Welsh-Powell coloring algorithm.
+        /// Assigns `Int` colors in Welsh-Powell order. Use `WelshPowell()` to infer a different palette.
         ///
         /// - Returns: A Welsh-Powell coloring algorithm instance.
         @inlinable

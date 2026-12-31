@@ -1562,7 +1562,16 @@ Assign colors to vertices so adjacent vertices differ.
 let coloring = graph.coloring(using: .greedy())
 ```
 
-The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
+The shorthand factories assign `Int` colors starting at zero. For a finite palette, the strategy initializer can infer the color type from your map or the result.
+
+```swift
+let conflicts = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+var colors = IndexedPropertyMap(count: 3, repeating: NamedColor?.none)
+let summary = conflicts.coloring(storingIn: &colors, using: DSatur())
+let plan: GraphColoring<Int, NamedColor> = conflicts.coloring(using: GreedyColoring())
+```
+
+The same rule applies to `WelshPowell()` and `SequentialColoring(using: .sorted(by: <))`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
 
 Greedy coloring depends on which vertex goes first. Choose an ordering strategy or supply a comparison. The graph only needs to list vertices and outgoing edges. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 

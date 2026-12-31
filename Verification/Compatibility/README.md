@@ -49,6 +49,12 @@ or Connectivity. It also checks the single-source search result type on
 `DisabledAlgorithm`. That conformance exists only when Pathfinding is disabled,
 so a build that accidentally enables the defaults fails this check.
 
+[Graph capabilities](Client/Sources/Client/GraphCapabilities.swift) checks the
+disabled ordering strategy in Core and default builds. Both versions accept
+a graph that can list incoming edges. The new conformance also accepts
+an outgoing-only graph, so a call to `.sequential(orderUsing: .sorted(by: <))`
+can point to the Analysis trait on either graph.
+
 [Adjacency storage](Client/Sources/Client/AdjacencyStorage.swift) passes the
 indexed ordered store through a generic `EdgeStorage` constraint and assigns
 the result to both `AdjacencyList` and its explicit four-store type. It checks

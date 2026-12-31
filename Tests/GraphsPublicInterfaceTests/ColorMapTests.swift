@@ -16,6 +16,21 @@
             #expect(colors[3] == nil)
         }
 
+        @Test func strategyInitializersInferThePaletteFromTheMapOrResult() {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+            var colors = IndexedPropertyMap(count: 3, repeating: NamedColor?.none)
+            let summary = graph.coloring(storingIn: &colors, using: DSatur())
+            #expect(summary.isProper && summary.colorCount == 3)
+            #expect(Set((0 ..< 3).compactMap { colors[$0] }).count == 3)
+
+            let greedy: GraphColoring<Int, NamedColor> = graph.coloring(using: GreedyColoring())
+            let welsh: GraphColoring<Int, NamedColor> = graph.coloring(using: WelshPowell())
+            let sequential: GraphColoring<Int, NamedColor> = graph.coloring(using: SequentialColoring(using: .sorted(by: <)))
+            for plan in [greedy, welsh, sequential] {
+                #expect(plan.isProper && plan.colorCount == 3)
+            }
+        }
+
         /// A clique of five needs five colors, one more than the palette has.
         @Test func aPaletteThatRunsOutLeavesTheRestUncolored() {
             func check<G: IncidenceGraph & VertexListGraph>(
