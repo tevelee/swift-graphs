@@ -76,6 +76,43 @@ struct CancellableSequenceTests {
         #expect(MatchingResult(matchingEdges: [0, 3], in: input) == nil)
     }
 
+    @Test func restoringASinglePassSelection() throws {
+        let input = Input()
+        let edges = AnyIterator([3, 0].makeIterator())
+        let restored = try #require(MatchingResult(matchingEdges: edges, in: input))
+        #expect(restored.matchingEdges == [3, 0])
+        #expect(restored.partner(of: 3) == 1 && restored.partner(of: 0) == 2)
+        #expect(input.trace.filter { $0 == "source" || $0 == "destination" } == ["source", "destination", "source", "destination"])
+
+        var visited: [Int] = []
+        let overlapping = [0, 0, 3].lazy.map { edge in
+            visited.append(edge)
+            return edge
+        }
+        #expect(MatchingResult(matchingEdges: overlapping, in: input) == nil)
+        #expect(visited == [0, 0])
+    }
+
+    @Test func cancellationWhileReadingSelectedEdges() async {
+        for stop in 1 ... 3 {
+            await Task {
+                let input = Input()
+                var reads = 0
+                var iterator = [0, 3].makeIterator()
+                let edges = AnyIterator<Int> {
+                    reads += 1
+                    if reads == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                    return iterator.next()
+                }
+                _ = try? input.withTaskCancellation { graph in
+                    #expect(MatchingResult(matchingEdges: edges, in: graph) == nil)
+                }
+                #expect(Task.isCancelled && reads == stop)
+                #expect(input.trace.filter { $0 == "source" }.count == stop - 1)
+            }.value
+        }
+    }
+
     @Test func restoringEdgesStopsAtEachRead() async throws {
         let input = Input()
         let edges = [0, 3]

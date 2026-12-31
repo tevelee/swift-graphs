@@ -20,6 +20,15 @@ func graphInputs() {
     precondition(line.edgeCount == 0)
     precondition(Line(vertices: [3], edges: []).vertexCount == 1)
 
+    typealias Jobs = BipartiteGraphView<Line>
+    typealias Selection = MatchingResult<Int, SimpleEdge<Int>>
+    let restore: ([SimpleEdge<Int>], Jobs) -> Selection? = Selection.init(matchingEdges:in:)
+    let jobs = Jobs(literal) { $0 == 1 ? .left : .right }!
+    let chosen = literal.edges()[0]
+    precondition(restore([chosen], jobs)?.partner(of: 2) == 1)
+    precondition(MatchingResult(matchingEdges: [chosen], in: jobs)?.matchingEdges == [chosen])
+    precondition(MatchingResult(matchingEdges: [], in: jobs)?.unmatchedVertices == [1, 2])
+
     typealias Network = WeightedGraph<Int, Int>
     let build: ([Int], () -> [(Int, Int, Int)]) -> Network = Network.init(vertices:edges:)
     let network = build([3]) { [(1, 2, 5)] }

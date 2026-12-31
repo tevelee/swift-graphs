@@ -67,7 +67,7 @@ import Graphs
 
 let shifts = InlineGraph(edges: [("Ada", "Mon"), ("Bea", "Mon"), ("Cy", "Tue")])
 let slots: Set<String> = ["Mon", "Tue"]
-let selected = shifts.edges().filter { $0.source == "Ada" || $0.source == "Cy" }
+let selected = shifts.edges().lazy.filter { $0.source == "Ada" || $0.source == "Cy" }
 if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .left }),
     let matching = MatchingResult(matchingEdges: selected, in: jobs)
 {

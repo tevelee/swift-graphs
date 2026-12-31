@@ -287,6 +287,8 @@ The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
 `graphInputs()` builds inline and weighted graphs from array literals and saves
 references to their initializers as the inputs broaden to sequences.
+It also restores a bipartite matching through the original array-typed initializer
+reference and checks populated and empty array literals on both releases.
 Only a graph creates its vertex and edge sequences, and only an algorithm its events.
 `graphSequences()` reads them through the graph, as clients of both releases can.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
