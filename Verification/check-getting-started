@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the two Getting Started programs as a downstream Swift package of a checkout."""
+"""Build the Getting Started programs as a downstream Swift package of a checkout."""
 
 import re
 import subprocess
@@ -19,8 +19,8 @@ def example(name):
     return textwrap.dedent(source.split("// snippet.show\n")[-1].split("// snippet.hide")[0]).strip()
 
 
-def run_trip(package, name, expected):
-    (package / "Sources/main.swift").write_text(example(name) + "\n")
+def run_trip(package, name, source, expected):
+    (package / "Sources/main.swift").write_text(source + "\n")
     output = subprocess.check_output(
         ["swift", "run", "-Xswiftc", "-warnings-as-errors", "Trip"], cwd=package, text=True
     )
@@ -46,5 +46,6 @@ with tempfile.TemporaryDirectory() as root:
     (package / "Sources").mkdir(parents=True)
     local = manifest.replace(dependency, '.package(path: "../swift-graphs")')
     (package / "Package.swift").write_text(local + "\n")
-    run_trip(package, "QuickStart", ["2"])
-    run_trip(package, "FastestTrip", ['["Center", "Airport"]', "Center → Junction → Airport", "25"])
+    run_trip(package, "QuickStart", example("QuickStart"), ["2"])
+    run_trip(package, "FastestTrip", example("FastestTrip"), ['["Center", "Airport"]', "Center → Junction → Airport", "25"])
+    run_trip(package, "Nearest terminal", swift_block(guide, "## Choose a route"), [])
