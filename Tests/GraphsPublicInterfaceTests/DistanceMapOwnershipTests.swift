@@ -32,6 +32,55 @@ struct DistanceMapOwnershipTests {
         }
     }
 
+    @Test func updatingPreservesUniqueStorageAndRetainedValues() {
+        let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+        let counter = Counter()
+        let hops = Distances(counter).updating {
+            routes.shortestDistances(from: 0, storingIn: &$0, using: .bfs())
+        }
+        #expect(hops[2] == 2)
+        #expect(counter.copies == 0)
+
+        let changed = hops.updating { $0[2] = 9 }
+        #expect(changed[0] == 0)
+        #expect(changed[2] == 9)
+        #expect(hops[2] == 2)
+        #expect(counter.copies == 1)
+    }
+
+    @Test func updatingCanRejectAnIncompleteSearch() {
+        struct Incomplete: Error {}
+        let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+        #expect(throws: Incomplete.self) {
+            _ = try routes.makeVertexMap(default: Int?.none).updating { hops in
+                guard routes.shortestDistances(from: 0, storingIn: &hops, using: .bfs().stoppingAfterExpanding(1)) else {
+                    throw Incomplete()
+                }
+            }
+        }
+    }
+
+    @Test func throwingUpdateLeavesSharedWritesVisible() {
+        struct Stop { let index: Int }
+        final class Labels: MutablePropertyMap {
+            var values = [0]
+            subscript(stop: Stop) -> Int {
+                get { values[stop.index] }
+                set { values[stop.index] = newValue }
+            }
+        }
+        struct Interrupted: Error {}
+        let labels = Labels()
+        let start = Stop(index: 0)
+        #expect(throws: Interrupted.self) {
+            _ = try labels.updating {
+                $0[start] += 1
+                throw Interrupted()
+            }
+        }
+        #expect(labels[start] == 1)
+    }
+
     @Test func zeroHopsAreRecordedInSharedStorage() {
         final class SharedDistances: MutablePropertyMap {
             var values: [Int: Int] = [:]
