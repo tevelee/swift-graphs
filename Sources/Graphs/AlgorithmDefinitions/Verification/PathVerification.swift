@@ -4,8 +4,9 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
     /// Repeated vertices and edges are allowed. A path with no edges needs only its starting vertex.
     /// The check uses descriptor equality and makes no claim about cost or optimality.
     /// - Throws: `VerificationError.invalidPath` for a missing vertex or invalid step.
-    /// - Complexity: O(V + P + D) expected time for P steps and D outgoing incidences counted once per
-    ///   visit to their source, assuming constant-time endpoint lookups. Each row is opened at most once.
+    /// - Complexity: O(V + P + D) expected time for P steps and constant-time endpoint lookups.
+    ///   With hashable edges, D counts outgoing incidences once per distinct source on the path.
+    ///   Otherwise D counts them once per visit to their source. Each row is opened at most once.
     ///   Uses O(P + 1) extra space.
     @inlinable
     public func verify<G: IncidenceGraph<Vertex, Edge> & VertexListGraph>(in graph: G) throws {
@@ -20,6 +21,7 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
                 missing.insert(vertex)
             }
             try cancellation.check()
+            let distinctVertices = missing.count == vertices.count
             for vertex in cancellation.elements(graph.vertices()) {
                 missing.remove(vertex)
                 if missing.isEmpty { break }
@@ -45,6 +47,41 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
                 return
             }
 
+            // A simple path never needs to group steps by source.
+            if distinctVertices {
+                for index in edges.indices {
+                    try cancellation.check()
+                    let row = graph.outgoingEdges(of: vertices[index])
+                    guard let edge = cancellation.elements(row).first(where: { edges[index] == $0 }) else {
+                        throw VerificationError.invalidPath
+                    }
+                    try check(edge, at: index)
+                }
+                return
+            }
+
+            // On repeated departures, one live descriptor can witness several steps.
+            // Those steps must agree on their destination, even if the path was built by hand.
+            func checkDepartures<Key: Hashable>(_: Key.Type, from vertex: Vertex, steps: [Int]) throws {
+                var required: [Key: Int] = [:]
+                for step in steps {
+                    try cancellation.check()
+                    guard let key = edges[step] as? Key else { throw VerificationError.invalidPath }
+                    if let previous = required.updateValue(step, forKey: key) {
+                        try cancellation.check()
+                        guard vertices[previous + 1] == vertices[step + 1] else { throw VerificationError.invalidPath }
+                    }
+                }
+                try cancellation.check()
+                for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
+                    guard let key = edge as? Key else { throw VerificationError.invalidPath }
+                    guard let step = required.removeValue(forKey: key) else { continue }
+                    try check(edge, at: step)
+                    if required.isEmpty { return }
+                }
+                throw VerificationError.invalidPath
+            }
+
             // Other graphs may read endpoints straight from an absent descriptor.
             // Match live incidences against all visits to their source in a single pass.
             var visits: [Vertex: [Int]] = [:]
@@ -57,6 +94,10 @@ extension GraphPath where Vertex: Hashable, Edge: Equatable {
                 let vertex = vertices[index]
                 guard var pending = visits.removeValue(forKey: vertex) else { continue }
                 try cancellation.check()
+                if pending.count > 1, let type = Edge.self as? any Hashable.Type {
+                    try checkDepartures(type, from: vertex, steps: pending)
+                    continue
+                }
                 for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
                     try pending.removeAll { step in
                         try cancellation.check()
