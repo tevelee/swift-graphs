@@ -17,7 +17,7 @@ func registerConnectivityBenchmarks() {
         let (graph, _) = makeUndirectedSparseGraph(n: 10_000, avgDegree: 8)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.components.weak(using: .dfs())
+            let result = graph.connectedComponents(using: .dfs())
             blackHole(result)
         }
     }
@@ -28,7 +28,7 @@ func registerConnectivityBenchmarks() {
         let (graph, _) = makeSparseGraph(n: 10_000, avgDegree: 8)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.components.strong(using: .kosaraju())
+            let result = graph.stronglyConnectedComponents(using: .kosaraju())
             blackHole(result)
         }
     }
@@ -37,7 +37,7 @@ func registerConnectivityBenchmarks() {
         let (graph, _) = makeSparseGraph(n: 10_000, avgDegree: 8)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.components.strong(using: .tarjan())
+            let result = graph.stronglyConnectedComponents(using: .tarjan())
             blackHole(result)
         }
     }
@@ -95,7 +95,7 @@ func registerConnectivityBenchmarks() {
         }
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.eulerian.hasCycle())
+            blackHole(graph.hasEulerianCycle())
         }
     }
 }

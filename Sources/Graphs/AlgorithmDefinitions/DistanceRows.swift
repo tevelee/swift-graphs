@@ -6,7 +6,7 @@ public struct DistanceRow<Vertex: Hashable, Distance> {
     public let distances: [Vertex: Distance]
     /// Whether the strategy finished with a valid row for analysis.
     /// A missing entry in an incomplete row can still be reachable. For a strategy that
-    /// detects negative cycles, use `allPairs.shortestPathRows(using:)` and inspect each row’s
+    /// detects negative cycles, use `shortestPathRows(using:)` and inspect each row’s
     /// `status` when you need to distinguish a negative cycle from an interruption.
     public let isComplete: Bool
 
@@ -49,7 +49,7 @@ extension DistanceRow where Distance: Comparable {
 extension DistanceRow: Sendable where Vertex: Sendable, Distance: Sendable {}
 extension DistanceRow: Equatable where Distance: Equatable {}
 
-extension AllPairsQueries {
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Runs one distance query per requested source, in vertex order. Each dictionary
     /// is independent and can contain a partial result when a search has a work limit.
     /// Check `row.isComplete` before treating missing entries as unreachable.
@@ -59,11 +59,11 @@ extension AllPairsQueries {
     /// Each iterator opens its vertex list on the first request. Inside `withTaskCancellation`,
     /// cancellation ends iteration and discards the row in progress.
     @inlinable public func distanceRows<D>(
-        using strategy: some ShortestDistancesAlgorithm<Base, D>
-    ) -> some Sequence<DistanceRow<Base.VertexDescriptor, D>> {
-        RowSources(graph, using: strategy, sparse: true) { strategy, source in
-            var map = SparsePropertyMap<Base.VertexDescriptor, D>()
-            let complete = graph.shortestDistances(from: source, storingIn: &map, using: strategy)
+        using strategy: some ShortestDistancesAlgorithm<Self, D>
+    ) -> some Sequence<DistanceRow<VertexDescriptor, D>> {
+        RowSources(self, using: strategy, sparse: true) { strategy, source in
+            var map = SparsePropertyMap<VertexDescriptor, D>()
+            let complete = self.shortestDistances(from: source, storingIn: &map, using: strategy)
             return DistanceRow(source: source, distances: map.values, isComplete: complete)
         }
     }
@@ -71,15 +71,15 @@ extension AllPairsQueries {
     /// Runs a single-source strategy on demand for each listed vertex, in order.
     /// Check `row.status` before interpreting missing routes. A search can finish with
     /// `isComplete == true` and `status == .negativeCycle`. Later sources can still yield
-    /// valid paths. Use `shortestPaths(repeating:)` when you need one table validated across all sources.
+    /// valid paths. Use `allPairs()` when you need one table validated across all sources.
     /// BFS, Dijkstra, uniform-cost search, Dial and 0–1 BFS retain single-pass outgoing
     /// rows for later sources in the same iterator.
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.
     /// Each iterator opens its vertex list on the first request. Inside `withTaskCancellation`,
     /// cancellation ends iteration and discards the row in progress.
     @inlinable public func shortestPathRows<W: AdditiveArithmetic & Comparable>(
-        using strategy: some SingleSourceShortestPathAlgorithm<Base, W>
-    ) -> some Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, W>> {
-        RowSources(graph, using: strategy) { graph.shortestPaths(from: $1, using: $0) }
+        using strategy: some SingleSourceShortestPathAlgorithm<Self, W>
+    ) -> some Sequence<SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, W>> {
+        RowSources(self, using: strategy) { self.shortestPaths(from: $1, using: $0) }
     }
 }

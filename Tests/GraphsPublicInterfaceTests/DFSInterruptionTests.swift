@@ -325,7 +325,7 @@ struct DFSInterruptionTests {
                 var late = false
                 var transpose = false
                 let completed = try? input.withTaskCancellation { graph in
-                    let result = graph.components.strong(
+                    let result = graph.stronglyConnectedComponents(
                         using: .kosaraju().observing { event in
                             if Task.isCancelled { late = true }
                             switch event {
@@ -353,7 +353,7 @@ struct DFSInterruptionTests {
                 input.cancelSource = cancelInTranspose
                 var finished = 0
                 let completed = try? input.withTaskCancellation { graph in
-                    let result = graph.components.strong(
+                    let result = graph.stronglyConnectedComponents(
                         using: .kosaraju().observing { event in
                             input.record("component event")
                             if case .componentFinished = event {

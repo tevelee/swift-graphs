@@ -13,7 +13,7 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS, Dijkstra or uniform-cost search |
 | The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
 | Different starts share a set of destinations | `flowField(toward:using:)` | One reverse search for next steps and complete routes |
-| Several origins compete for each destination | `fromAnyOf(sources).search(using:).settledPaths()` | One winning origin and distance per settled vertex |
+| Several origins compete for each destination | `search(fromAnyOf:using:).settledPaths()` | One winning origin and distance per settled vertex |
 | You need every cheapest route from one origin | `shortestPaths(from:using:)` with `recordingAllPredecessors()` | All optimal incoming edges for later reconstruction |
 | You need separate answers for each origin | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
 | Only generating neighbors is expensive | `graph.memoized(capacity:)` | Incidences by vertex, shared across searches |
@@ -223,7 +223,7 @@ stop after expanding Center and Junction, the cost to Junction is final.
 Airport and Island both show `.infinite` because neither has a settled
 distance. Only a completed search can tell you that Island is unreachable.
 The bound result’s `tree()` returns `nil` for an incomplete search, and
-`allPairs.shortestPaths(repeating:)` discards the table if any row is incomplete.
+`shortestPathsForAllPairs(repeating:)` discards the table if any row is incomplete.
 
 For costs alone, pass an empty property map by reference. With a budget of
 two expansions the search settles Center and Junction. The return value
@@ -290,9 +290,9 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
 | `shortestPathSequence(from:to:)` or `shortestPathSequence(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
-| `allPairs.distanceRows(using:)` or `allPairs.shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
-| `components.weakSequence()` | One weak component | Index incoming edges and explore the first component |
-| `components.strongSequence()` | One strongly connected component | Run Tarjan until a component closes |
+| `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
+| `weakComponentSequence()` | One weak component | Index incoming edges and explore the first component |
+| `strongComponentSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
@@ -339,7 +339,7 @@ it takes two trips to reach the Pier. No shuttle leaves the Pier.
 import Graphs
 
 let routes = InlineGraph(edges: [("Hub", "Pier"), ("Hub", "Park"), ("Park", "Hub")])
-let table = routes.allPairs.shortestPaths(repeating: .bfs())
+let table = routes.shortestPathsForAllPairs(repeating: .bfs())
 let reach = table.eccentricities()
 
 precondition(reach.center == ["Hub"] && reach.radius == .finite(1))
@@ -353,7 +353,7 @@ the other stops, so its eccentricity is infinite.
 
 `table.eccentricities()` reads the saved distances without repeating any
 searches. If you only need eccentricities, the Analysis trait's
-`routes.distanceMetrics.eccentricities(using: .bfs())` processes one row at a time
+`routes.eccentricities(using: .bfs())` processes one row at a time
 without storing an all-pairs table.
 
 ## Keep a separate search for each origin
@@ -379,7 +379,7 @@ precondition(direct?.vertices == ["Junction", "Airport"])
 precondition(connection?.vertices == ["Center", "Junction", "Airport"])
 ```
 
-Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `allPairs.shortestPaths(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
+Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
 
 ## Find a stop on the way
 
@@ -515,7 +515,7 @@ Copies of a memoized graph share storage. Memoized maps and settled searches als
 In a Cartesian product, both `(a, x)` and `(a, y)` can request the outgoing
 edges of `a`. A cache on the product stores those pairs separately. If each
 factor supplies its rows only once, cache them before forming the product
-with `left.memoized().products(with: right.memoized()).cartesian()`. This shares
+with `left.memoized().cartesianProduct(with: right.memoized())`. This shares
 each row across pairs while it stays in the cache. Vertex and edge listings
 still come directly from the factors.
 

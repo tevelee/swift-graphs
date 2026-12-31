@@ -9,9 +9,9 @@ distinguish a table algorithm passed to `using:` from a single-source strategy
 passed to `repeating:`. The positive and negative examples use the same search.
 
 [Component queries](Tests/GraphCompletionTests/ComponentCompletionTests.swift) check that
-`graph.components` offers only operations supported by the graph and enabled traits.
+the graph offers only the component operations supported by its capabilities and enabled traits.
 The [dispatch tests](../Tests/GraphsPublicInterfaceTests/ComponentDispatchTests.swift)
-exercise both default strong-component orders and check that selecting the query reads no edges.
+exercise both default strong-component orders and check that each operation reads the graph independently.
 
 Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on Linux. The command builds Core, default and Full clients plus clients enabling only Tours, Cliques or Isomorphism in turn. Each run checks both the suggestions at a call site and the calls that should compile there. Full also checks the complete suggestion lists and [text snapshots](Tests/GraphSnapshotTests/).
 
@@ -23,7 +23,7 @@ The [member tests](Tests/GraphCompletionTests/GraphMemberCompletionTests.swift) 
 
 [TraitCompletionTests](Tests/GraphCompletionTests/TraitCompletionTests.swift) checks the generic helpers described in [Graph Concepts](../Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper). Start with an incidence graph and hashable vertices, then add a vertex list, an edge list and hashable edges. Check the first point where each operation should appear. The [compilation benchmark](../Benchmarks/Compilation/Queries.swift) exercises the same constraints with real calls.
 
-Check both suggestions and compilation. For example, `fromAnyOf(sources).search(using:)` should offer only strategies that seed a shared frontier. SourceKit can still suggest a factory whose weight requirements the graph does not meet. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
+Check both suggestions and compilation. For example, `search(fromAnyOf:using:)` should offer only strategies that seed a shared frontier. SourceKit can still suggest a factory whose weight requirements the graph does not meet. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
 
 [SearchFactoryTests](Tests/GraphCompilationTests/SearchFactoryTests.swift) uses the same client twice. First it asks SourceKit which factories appear after the dot. Then it compiles each supported example in isolation, including the stored-weight and explicit-weight forms. When adding a factory, supply its name with labels and a call with concrete arguments. The empty `diagnostics` string requires a clean compile.
 

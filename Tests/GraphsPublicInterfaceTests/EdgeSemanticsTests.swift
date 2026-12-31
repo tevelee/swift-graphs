@@ -13,7 +13,7 @@ struct EdgeSemanticsTests {
         #expect(reverse.edgeCount == 1)
         #expect(Array(reverse.edges()) == Array(reverse.outgoingEdges(of: b)))
         #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-            #expect(reverse.flow(from: b, to: a).maximum(capacity: .uniform(1)).flowValue == 1)
+            #expect(reverse.maximumFlow(from: b, to: a, capacity: .uniform(1)).flowValue == 1)
         #endif
 
         roads.addEdge(from: b, to: c)
@@ -202,11 +202,10 @@ extension EdgeSemanticsTests {
                 #expect(product.vertices().reduce(0) { $0 + product.outDegree(of: $1) } == count)
             }
             func checkFactors<G: IncidenceGraph & EdgeListGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
-                let products = graph.products(with: graph)
-                check(products.cartesian())
-                check(products.tensor())
-                check(products.strong())
-                check(products.lexicographic())
+                check(graph.cartesianProduct(with: graph))
+                check(graph.tensorProduct(with: graph))
+                check(graph.strongProduct(with: graph))
+                check(graph.lexicographicProduct(with: graph))
             }
             var roads = AdjacencyList()
             checkFactors(roads.undirected())
@@ -218,7 +217,7 @@ extension EdgeSemanticsTests {
             roads.addEdge(from: b, to: b)
             checkFactors(roads.undirected())
             checkFactors(roads.undirected().filterEdges { $0.flipped })
-            check(roads.products(with: roads.undirected()).cartesian())
+            check(roads.cartesianProduct(with: roads.undirected()))
         }
     }
 #endif
@@ -265,12 +264,12 @@ extension EdgeSemanticsTests {
             let graph = InlineGraph(edges: [(0, 1), (0, 1), (0, 2), (0, 2)])
             let used = SimpleEdge(source: 0, destination: 1)
             let unused = SimpleEdge(source: 0, destination: 2)
-            let result = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1))
+            let result = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1))
             #expect(result.flowValue == 2)
             #expect(result.flow(through: used) == 2)
             #expect(result.residualCapacity(of: unused) == 2)
             var loads = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: -1)
-            _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &loads)
+            _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &loads)
             #expect(loads[used] == 2)
             #expect(loads[unused] == 0)
         }

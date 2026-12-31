@@ -14,15 +14,14 @@ func hopMaps() {
     precondition(graph.shortestDistance(from: 0, to: 2) == 2)
     let goal = { (vertex: Int) in vertex == 2 }
     precondition(graph.shortestDistance(from: 0, until: goal) == 2)
-    let starts = graph.fromAnyOf([0, 3])
-    precondition(starts.shortestDistance(to: 2, using: .bfs()) == 1)
-    precondition(starts.shortestDistance(until: goal) == 1)
+    precondition(graph.shortestDistance(fromAnyOf: [0, 3], to: 2, using: .bfs()) == 1)
+    precondition(graph.shortestDistance(fromAnyOf: [0, 3], until: goal) == 1)
 
     let empty = Hops(defaultValue: nil)
     var single = empty
     var several = empty
     graph.shortestDistances(from: 0, storingIn: &single)
-    graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &several)
+    graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &several)
     let project: (Hops) -> [Int?] = [0, 1, 2, 3].map
     precondition(project(single) == [0, 1, 2, nil])
     precondition([0, 1, 2, 3].map(several) == [0, 1, 1, 0])
@@ -65,12 +64,12 @@ func hopMaps() {
 
     // A statement can still ignore the completion flag and read the settled labels.
     var partial = empty
-    graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
+    graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
     precondition(labels(partial) == [0, nil, nil, 0])
 
     // Bind the sources inside a closure to keep the original writer type.
     let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = { sources, map, strategy in
-        graph.fromAnyOf(sources).shortestDistances(storingIn: &map, using: strategy)
+        graph.shortestDistances(fromAnyOf: sources, storingIn: &map, using: strategy)
     }
     var saved = empty
     write([0, 3], &saved, .bfs())

@@ -26,8 +26,8 @@ func boundRoutes() throws {
         precondition(edges == route.edges)
         let reached: Set<Int> = [0, 1, 2]
         precondition(graph.reachableVertices(from: 0, using: .bfs()) == reached)
-        precondition(tree.fromAnyOf([0, 1, 0]).reachableVertices() == reached)
-        precondition(copy.fromAnyOf([0, 1, 0]).reachableVertices(using: .bfs()) == reached)
+        precondition(tree.reachableVertices(fromAnyOf: [0, 1, 0]) == reached)
+        precondition(copy.reachableVertices(fromAnyOf: [0, 1, 0], using: .bfs()) == reached)
 
         copy.remove(vertex: 1)
         precondition(copy.reachableVertices(from: 0) == [0])

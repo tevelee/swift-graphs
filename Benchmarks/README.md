@@ -373,7 +373,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `PathVerification.swift` | Saved paths | Verify 256 or 4,096 steps on unindexed ordered edges, directly and through task cancellation. Only verification is timed. |
 | `ResidualFlow.swift` | Residual networks | Dinic, Edmonds–Karp, Ford–Fulkerson and minimum-cost flow |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
-| `MultiSource.swift` | Searches from several roots with `fromAnyOf(_:)` | Distances, visits, paths, forests and flow fields with BFS, Dijkstra, uniform cost and Dial |
+| `MultiSource.swift` | Searches from several roots with `search(fromAnyOf:using:)` | Distances, visits, paths, forests and flow fields with BFS, Dijkstra, uniform cost and Dial |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
@@ -591,8 +591,8 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 
 All edges have unit capacity and unit cost. Compare wall time and allocation
 counts for the same shape and strategy across revisions. The measurement
-includes selecting the endpoints with `graph.flow(from:to:)`, building
-the residual network and computing the result. Setup
+includes building the residual network and computing the result for the
+specified source and sink. Setup
 builds the input graph once. After each sample, the benchmark checks the
 flow value and verifies the maximum-flow certificate or checks feasibility
 and total cost for minimum-cost flow.
@@ -699,7 +699,7 @@ count run outside the timer.
 
 `Centrality/DistanceMetrics` measures one BFS per source on a 500-vertex
 sparse graph. It reads both radius and diameter from the same
-`graph.distanceMetrics.eccentricities(using: .bfs())` result.
+`graph.eccentricities(using: .bfs())` result.
 
 Compare ranking and routing queries with the same filter on both revisions.
 
@@ -1132,7 +1132,7 @@ rounded up.
 
 ### Building all-pairs tables with repeated BFS
 
-`graph.allPairs.shortestPaths(repeating: .bfs())` builds the complete table.
+`graph.shortestPathsForAllPairs(repeating: .bfs())` builds the complete table.
 For consumers that stop early, the `Results/Rows` and `Results/PathRows` cases
 measure `distanceRows(using:)` and `shortestPathRows(using:)` on the same query.
 
@@ -1202,9 +1202,9 @@ checks of feasibility, total flow, cost and every edge flow run outside it.
 
 ## Lazy algorithm results
 
-The `Results/Weak` and `Results/Tarjan` cases compare `graph.components.weak(using: .dfs())`
-and `graph.components.strong(using: .tarjan())` with `weakSequence()` and
-`strongSequence()` respectively. The Tarjan case selects the strategy explicitly
+The `Results/Weak` and `Results/Tarjan` cases compare `graph.connectedComponents(using: .dfs())`
+and `graph.stronglyConnectedComponents(using: .tarjan())` with `weakComponentSequence()` and
+`strongComponentSequence()` respectively. The Tarjan case selects the strategy explicitly
 so a graph with incoming edges runs the same algorithm in both measurements.
 
 Most `Results/` cases measure the same fixtures three ways. `eager` uses the existing

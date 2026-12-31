@@ -19,7 +19,7 @@
                     Arc(source: start, target: entry, weight: 1),
                 ]
                 let built = Built(GraphSpec(vertexCount: start + 3, arcs: original.arcs + prefix))
-                let table = built.graph.allPairs.shortestPaths(using: .johnson(weight: built.weight))
+                let table = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
                 let expected = original.distances(from: entry)
                 let source = built.vertices[start]
                 for b in original.vertices {

@@ -5,14 +5,14 @@ import VerificationModel
 extension WalkQueries {
     func eulerian() -> EulerianReport {
         EulerianReport(
-            hasPath: query("path") { $0.eulerian.hasPath() },
-            hasCycle: query("cycle") { $0.eulerian.hasCycle() },
-            bfsPath: query("BFS path") { $0.eulerian.hasPath(using: .bfs()) },
-            bfsCycle: query("BFS cycle") { $0.eulerian.hasCycle(using: .bfs()) },
-            dfsPath: query("DFS path") { $0.eulerian.hasPath(using: .dfs()) },
-            dfsCycle: query("DFS cycle") { $0.eulerian.hasCycle(using: .dfs()) },
-            path: query("Hierholzer path") { $0.eulerian.path() }.map(route),
-            cycle: query("Hierholzer cycle") { $0.eulerian.cycle() }.map(route),
+            hasPath: query("path") { $0.hasEulerianPath() },
+            hasCycle: query("cycle") { $0.hasEulerianCycle() },
+            bfsPath: query("BFS path") { $0.hasEulerianPath(using: .bfs()) },
+            bfsCycle: query("BFS cycle") { $0.hasEulerianCycle(using: .bfs()) },
+            dfsPath: query("DFS path") { $0.hasEulerianPath(using: .dfs()) },
+            dfsCycle: query("DFS cycle") { $0.hasEulerianCycle(using: .dfs()) },
+            path: query("Hierholzer path") { $0.eulerianPath() }.map(route),
+            cycle: query("Hierholzer cycle") { $0.eulerianCycle() }.map(route),
             rereads: rereads
         )
     }

@@ -18,7 +18,7 @@
         }
 
         @Test func everyDistanceFromTheNearestSource() {
-            let distances = roads.fromAnyOf(["LA", "Vegas"]).shortestDistances(weight: .value)
+            let distances = roads.shortestDistances(fromAnyOf: ["LA", "Vegas"], weight: .value)
             #expect(distances == ["LA": 0, "Vegas": 0, "Phoenix": 300])
         }
 

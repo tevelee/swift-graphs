@@ -138,7 +138,7 @@ if complete { print(distances["T"] as Any) }
 
 Only reachable vertices generate edge examinations. Use `.map(costs)`
 for edge costs from a separate property map. The same strategy also
-works with `allPairs.distanceRows(using:)` for on-demand analysis from several
+works with `distanceRows(using:)` for on-demand analysis from several
 sources. See <doc:PropertiesAndPropertyMaps> and <doc:ObservingAlgorithms>.
 
 ## Choose the right scope and precision

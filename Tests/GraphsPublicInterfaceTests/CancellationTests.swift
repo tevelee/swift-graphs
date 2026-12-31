@@ -82,7 +82,8 @@ struct CancellationTests {
             var discoveries = 0
             var examined = 0
             let result = try? graph.withTaskCancellation { view in
-                view.fromAnyOf(0 ..< 100).shortestDistances(
+                view.shortestDistances(
+                    fromAnyOf: 0 ..< 100,
                     using: .bfs().observing { event in
                         switch event {
                             case .vertexDiscovered:
@@ -110,7 +111,8 @@ struct CancellationTests {
                 _ = try? graph.withTaskCancellation { view in
                     let strategy: Dial<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>> =
                         binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
-                    return view.fromAnyOf(0 ..< 100).shortestDistances(
+                    return view.shortestDistances(
+                        fromAnyOf: 0 ..< 100,
                         using: strategy.observing(.vertexExamined) { _ in
                             examined += 1
                             withUnsafeCurrentTask { $0?.cancel() }
@@ -127,7 +129,8 @@ struct CancellationTests {
                 let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
                 var examined = 0
                 _ = try? graph.withTaskCancellation { view in
-                    view.fromAnyOf(0 ..< 100).shortestDistances(
+                    view.shortestDistances(
+                        fromAnyOf: 0 ..< 100,
                         using: .dijkstra(weight: .uniform(UInt(1))).observing(.vertexExamined) { _ in
                             examined += 1
                             withUnsafeCurrentTask { $0?.cancel() }
@@ -434,7 +437,7 @@ struct CancellationTests {
         @Test(arguments: 1 ..< 60) func adjustedWeightsAreNotUsedAfterACancellation(limit: Int) async {
             func run<Graph: VertexListGraph & IncidenceGraph>(on graph: Graph) where Graph.VertexDescriptor == Int {
                 let weight = CostDefinition<Graph, Int> { edge, graph in (graph.destination(of: edge) ?? 0) % 3 - 2 }
-                _ = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
+                _ = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             }
             let edges = (0 ..< 8).flatMap { source in ((source + 1) ..< 9).filter { $0 < 8 }.map { (source, $0) } }
             await Task {
@@ -483,8 +486,8 @@ struct CancellationTests {
     private var longRunningAlgorithms: [(name: String, run: (CancellableGraph, @escaping () -> Void) -> Void)] {
         let one = CostDefinition<CancellableGraph, Double>.uniform(1)
         var algorithms: [(name: String, run: (CancellableGraph, @escaping () -> Void) -> Void)] = [
-            ("floydWarshall", { graph, step in _ = graph.allPairs.shortestPaths(using: .floydWarshall(weight: one).observing { _ in step() }) }),
-            ("johnson", { graph, step in _ = graph.allPairs.shortestPaths(using: .johnson(weight: one).observing { _ in step() }) }),
+            ("floydWarshall", { graph, step in _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: one).observing { _ in step() }) }),
+            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(weight: one).observing { _ in step() }) }),
             ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
             ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
             ("dsatur", { graph, step in _ = graph.coloring(using: .dsatur().observing { _ in step() }) }),
@@ -493,7 +496,7 @@ struct CancellationTests {
             ("closeness", { graph, step in _ = graph.centrality(using: .closeness().observing { _ in step() }) }),
             ("pageRank", { graph, step in _ = graph.centrality(using: .pageRank(tolerance: 0).observing { _ in step() }) }),
             ("eigenvector", { graph, step in _ = graph.centrality(using: .eigenvector(tolerance: 0).observing { _ in step() }) }),
-            ("edmondsKarp", { graph, step in _ = graph.flow(from: 0, to: 30).maximum(using: .edmondsKarp(capacity: one).observing { _ in step() }) }),
+            ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacity: one).observing { _ in step() }) }),
             ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
             (
                 "kShortestPaths",
@@ -570,8 +573,8 @@ struct CancellationTests {
             .init(name: "allPaths") { _ = $0.allPaths(from: 0, to: 5) },
             .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: .nonnegative(real))) },
             .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: .nonnegative(real))) },
-            .init(name: "floydWarshall") { _ = $0.allPairs.shortestPaths(using: .floydWarshall(weight: one)) },
-            .init(name: "johnson") { _ = $0.allPairs.shortestPaths(using: .johnson(weight: real)) },
+            .init(name: "floydWarshall") { _ = $0.shortestPathsForAllPairs(using: .floydWarshall(weight: one)) },
+            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(weight: real)) },
             .init(name: "topologicalSort kahn") { _ = $0.topologicalSort(using: .kahn()) },
             .init(name: "topologicalSort dfs") { _ = $0.topologicalSort(using: .dfs()) },
             .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },
@@ -580,7 +583,7 @@ struct CancellationTests {
             .init(name: "BFS predecessors") { _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).allPaths(to: 5, in: $0) },
             .init(name: "Dial predecessors") { _ = $0.shortestPaths(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one).recordingAllPredecessors()) },
             .init(name: "Dijkstra predecessors") { _ = $0.shortestPaths(from: 0, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },
-            .init(name: "eccentricities") { _ = $0.distanceMetrics.eccentricities(using: .bfs()) },
+            .init(name: "eccentricities") { _ = $0.eccentricities(using: .bfs()) },
             .init(name: "shortestPath dag") { _ = $0.shortestPath(from: 0, to: 5, using: .dag(weight: one)) },
             .init(name: "longestPath dag") { _ = $0.longestPath(from: 0, to: 5, using: .dag(weight: one)) },
             .init(name: "tied dijkstra") { _ = $0.allShortestPaths(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },
@@ -588,18 +591,18 @@ struct CancellationTests {
             .init(name: "longestPath") { _ = $0.longestPath(from: 0, to: 5, weight: one) },
             .init(name: "critical path") { _ = $0.longestPath(weight: one) },
             .init(name: "findCycle") { _ = $0.findCycle() },
-            .init(name: "condensation") { _ = $0.components.condensation() },
-            .init(name: "condensation kosaraju") { _ = $0.components.condensation(using: .kosaraju()) },
-            .init(name: "connectedComponents dfs") { _ = $0.components.weak(using: .dfs()) },
-            .init(name: "connectedComponents unionFind") { _ = $0.components.weak(using: .unionFind()) },
+            .init(name: "condensation") { _ = $0.condensation() },
+            .init(name: "condensation kosaraju") { _ = $0.condensation(using: .kosaraju()) },
+            .init(name: "connectedComponents dfs") { _ = $0.connectedComponents(using: .dfs()) },
+            .init(name: "connectedComponents unionFind") { _ = $0.connectedComponents(using: .unionFind()) },
             .init(name: "articulationPoints") { _ = $0.articulationPoints(using: .tarjan()) },
             .init(name: "kruskal") { _ = $0.minimumSpanningTree(using: .kruskal(weight: one)) },
             .init(name: "prim") { _ = $0.minimumSpanningTree(using: .prim(weight: one)) },
             .init(name: "boruvka") { _ = $0.minimumSpanningTree(using: .boruvka(weight: one)) },
-            .init(name: "fordFulkerson") { _ = $0.flow(from: 0, to: 5).maximum(using: .fordFulkerson(capacity: one)) },
-            .init(name: "edmondsKarp") { _ = $0.flow(from: 0, to: 5).maximum(using: .edmondsKarp(capacity: one)) },
-            .init(name: "dinic") { _ = $0.flow(from: 0, to: 5).maximum(using: .dinic(capacity: one)) },
-            .init(name: "minimumCostFlow") { _ = $0.flow(from: 0, to: 5).minimumCost(using: .successiveShortestPaths(capacity: one, unitCost: one)) },
+            .init(name: "fordFulkerson") { _ = $0.maximumFlow(from: 0, to: 5, using: .fordFulkerson(capacity: one)) },
+            .init(name: "edmondsKarp") { _ = $0.maximumFlow(from: 0, to: 5, using: .edmondsKarp(capacity: one)) },
+            .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacity: one)) },
+            .init(name: "minimumCostFlow") { _ = $0.minimumCostFlow(from: 0, to: 5, using: .successiveShortestPaths(capacity: one, unitCost: one)) },
             .init(name: "stoerWagner") { _ = $0.minimumCut(using: .stoerWagner(weight: one)) },
             .init(name: "coloring greedy") { _ = $0.coloring(using: .greedy()) },
             .init(name: "coloring dsatur") { _ = $0.coloring(using: .dsatur()) },
@@ -611,8 +614,8 @@ struct CancellationTests {
             .init(name: "isConnected") { _ = $0.isConnected() },
             .init(name: "isCyclic") { _ = $0.isCyclic() },
             .init(name: "isTree") { _ = $0.isTree() },
-            .init(name: "hasEulerianPath") { _ = $0.eulerian.hasPath() },
-            .init(name: "hasEulerianCycle") { _ = $0.eulerian.hasCycle() },
+            .init(name: "hasEulerianPath") { _ = $0.hasEulerianPath() },
+            .init(name: "hasEulerianCycle") { _ = $0.hasEulerianCycle() },
             .init(name: "isPlanar leftRight") { _ = $0.isPlanar(using: .leftRight()) },
             .init(name: "isPlanar eulerFormula") { _ = $0.isPlanar(using: .eulerFormula()) },
             .init(name: "planarEmbedding") { _ = $0.planarEmbedding(using: .leftRight()) },
@@ -627,15 +630,15 @@ struct CancellationTests {
         ]
         #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
             common.append(contentsOf: [
-                .init(name: "eulerianPath") { _ = $0.eulerian.path(using: .hierholzer()) },
-                .init(name: "eulerianCycle") { _ = $0.eulerian.cycle(using: .hierholzer()) },
-                .init(name: "hamiltonianPath") { _ = $0.hamiltonian.path(using: .backtracking()) },
-                .init(name: "hamiltonianPath from") { _ = $0.hamiltonian.path(from: 0, using: .backtracking()) },
-                .init(name: "hamiltonianCycle") { _ = $0.hamiltonian.cycle(using: .backtracking()) },
-                .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonian.path(using: .heuristic()) },
-                .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonian.cycle(using: .heuristic()) },
-                .init(name: "satisfiesDirac") { _ = $0.hamiltonian.satisfiesDirac() },
-                .init(name: "satisfiesOre") { _ = $0.hamiltonian.satisfiesOre() },
+                .init(name: "eulerianPath") { _ = $0.eulerianPath(using: .hierholzer()) },
+                .init(name: "eulerianCycle") { _ = $0.eulerianCycle(using: .hierholzer()) },
+                .init(name: "hamiltonianPath") { _ = $0.hamiltonianPath(using: .backtracking()) },
+                .init(name: "hamiltonianPath from") { _ = $0.hamiltonianPath(from: 0, using: .backtracking()) },
+                .init(name: "hamiltonianCycle") { _ = $0.hamiltonianCycle(using: .backtracking()) },
+                .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonianPath(using: .heuristic()) },
+                .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonianCycle(using: .heuristic()) },
+                .init(name: "satisfiesDirac") { _ = $0.satisfiesDirac() },
+                .init(name: "satisfiesOre") { _ = $0.satisfiesOre() },
             ])
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES

@@ -1,16 +1,16 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
-extension EulerianQueries {
+extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Finds an Eulerian path using the specified algorithm.
     ///
     /// - Parameter algorithm: The algorithm to use for finding the path.
     /// - Returns: An Eulerian path, if one exists.
     @inlinable
-    public func path(
-        using algorithm: some EulerianPathAlgorithm<Base>
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        algorithm.eulerianPath(in: graph, observation: nil)
+    public func eulerianPath(
+        using algorithm: some EulerianPathAlgorithm<Self>
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.eulerianPath(in: self, observation: nil)
     }
 
     /// Finds an Eulerian cycle using the specified algorithm.
@@ -18,31 +18,34 @@ extension EulerianQueries {
     /// - Parameter algorithm: The algorithm to use for finding the cycle.
     /// - Returns: An Eulerian cycle, if one exists.
     @inlinable
-    public func cycle(
-        using algorithm: some EulerianCycleAlgorithm<Base>
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        algorithm.eulerianCycle(in: graph, observation: nil)
+    public func eulerianCycle(
+        using algorithm: some EulerianCycleAlgorithm<Self>
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.eulerianCycle(in: self, observation: nil)
     }
+
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
-    extension EulerianQueries {
-        /// Finds an Eulerian path using Hierholzer’s algorithm.
+    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        /// Finds an Eulerian path using Hierholzer's algorithm as the default.
+        /// This is the most efficient algorithm for finding Eulerian paths.
         ///
         /// - Returns: An Eulerian path, if one exists.
         @inlinable
-        public func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            path(using: .hierholzer())
+        public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            eulerianPath(using: .hierholzer())
         }
 
-        /// Finds an Eulerian cycle using Hierholzer’s algorithm.
+        /// Finds an Eulerian cycle using Hierholzer's algorithm as the default.
+        /// This is the most efficient algorithm for finding Eulerian cycles.
         ///
         /// - Returns: An Eulerian cycle, if one exists.
         @inlinable
-        public func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            cycle(using: .hierholzer())
+        public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            eulerianCycle(using: .hierholzer())
         }
     }
 #endif

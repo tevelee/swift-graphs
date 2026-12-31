@@ -99,6 +99,39 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
             shortestDistance(from: source, to: destination, using: .dijkstra(weight: weight))
         }
 
+        /// Returns the minimum cost from any of the sources to the destination.
+        ///
+        /// Dijkstra starts each distinct source at zero and stops when the destination settles.
+        /// Returns nil for empty sources or an unreachable destination. Use
+        /// `shortestPath(fromAnyOf:to:weight:)` to also identify the winning source.
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        public func shortestDistance<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? {
+            shortestDistance(fromAnyOf: sources, to: destination, using: .dijkstra(weight: weight))
+        }
+
+        /// Returns the minimum cost from any source to a matching vertex using Dijkstra.
+        /// Returns nil for empty sources or if no match settles.
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        public func shortestDistance<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? {
+            shortestDistance(fromAnyOf: sources, until: isGoal, using: .dijkstra(weight: weight))
+        }
+
         /// Returns the minimum cost to the nearest vertex satisfying the predicate using Dijkstra, or nil if none was settled.
         #if compiler(>=6.3)
             @export(implementation)
@@ -111,42 +144,6 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
             weight: CostDefinition<Self, W>
         ) -> W.Distance? {
             shortestDistance(from: source, until: isGoal, using: .dijkstra(weight: weight))
-        }
-    }
-#endif
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-
-    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
-        /// Returns the minimum cost from any of the sources to the destination.
-        ///
-        /// Dijkstra starts each distinct source at zero and stops when the destination settles.
-        /// Returns nil for empty sources or an unreachable destination. Use
-        /// `shortestPath(to:weight:)` to also identify the winning source.
-        #if compiler(>=6.3)
-            @export(implementation)
-        #else
-            @inlinable
-        #endif
-        public func shortestDistance<W: NonnegativeWeight>(
-            to destination: Base.VertexDescriptor,
-            weight: CostDefinition<Base, W>
-        ) -> W.Distance? {
-            shortestDistance(to: destination, using: .dijkstra(weight: weight))
-        }
-
-        /// Returns the minimum cost from any source to a matching vertex using Dijkstra.
-        /// Returns nil for empty sources or if no match settles.
-        #if compiler(>=6.3)
-            @export(implementation)
-        #else
-            @inlinable
-        #endif
-        public func shortestDistance<W: NonnegativeWeight>(
-            until isGoal: (Base.VertexDescriptor) -> Bool,
-            weight: CostDefinition<Base, W>
-        ) -> W.Distance? {
-            shortestDistance(until: isGoal, using: .dijkstra(weight: weight))
         }
     }
 #endif

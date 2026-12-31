@@ -1,10 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension ComponentQueries where Base: VertexListGraph {
+    extension BidirectionalGraph where Self: VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
         /// Labels start at zero in the order components appear in `vertices()`.
         /// Replaces prior labels on graph vertices and leaves other entries alone.
-        /// Selecting `components` on a bidirectional graph uses the map to track visits
+        /// A bidirectional graph uses the map to track visits
         /// without hashing vertices. With only outgoing rows, union-find groups the
         /// vertices first, then writes one final label per vertex.
         ///
@@ -17,31 +17,40 @@
         ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
         ///   input to replay shared rows in both directions.
         @inlinable
-        public func weak(
-            storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        public func labelWeaklyConnectedComponents(
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int {
-            // Swift 5.9 through 6.0 need a generic context to open the strategy metatype.
-            func apply<Strategy: WeakComponentLabeling<Base>>(_ strategy: Strategy.Type) -> Int {
-                strategy.label(in: graph, vertices: graph.vertices, storingIn: &labels)
-            }
-            return apply(labeling)
+            BidirectionalWeakLabels<Self>.label(in: self, vertices: vertices, storingIn: &labels)
         }
     }
 
-    // Only the operation needs a vertex list. The query can be selected earlier
-    // in a helper that knows just the graph's outgoing incidences.
-    @usableFromInline
-    protocol WeakComponentLabeling<Base>: Sendable {
-        associatedtype Base: IncidenceGraph
-        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
-            in graph: Base,
-            vertices: () -> Vertices,
-            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
-        ) -> Int
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        /// Labels vertices in the same weakly connected component with the same integer.
+        ///
+        /// Labels start at zero in the order components appear in `vertices()`.
+        /// Replaces prior labels on graph vertices and leaves other entries alone.
+        /// A bidirectional graph uses the map to track visits
+        /// without hashing vertices. With only outgoing rows, union-find groups the
+        /// vertices first, then writes one final label per vertex.
+        ///
+        /// On an undirected view, a road kept in either direction connects its endpoints.
+        /// Computed properties and outgoing row order do not affect the labels.
+        ///
+        /// - Returns: The number of components, including isolated vertices.
+        /// - Complexity: With constant-time map access and linear row traversal, O(V + E)
+        ///   for bidirectional graphs or expected O(V + E α(V)) for union-find.
+        ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
+        ///   input to replay shared rows in both directions.
+        @inlinable
+        public func labelWeaklyConnectedComponents(
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
+        ) -> Int {
+            OutgoingWeakLabels<Self>.label(in: self, vertices: vertices, storingIn: &labels)
+        }
     }
 
     @usableFromInline
-    enum BidirectionalWeakLabels<Base: BidirectionalGraph & VertexListGraph>: WeakComponentLabeling {
+    enum BidirectionalWeakLabels<Base: BidirectionalGraph & VertexListGraph> {
         @inlinable
         static func label<Vertices: Sequence<Base.VertexDescriptor>>(
             in graph: Base,
@@ -155,7 +164,7 @@
     }
 
     @usableFromInline
-    enum OutgoingWeakLabels<Base: IncidenceGraph>: WeakComponentLabeling where Base.VertexDescriptor: Hashable {
+    enum OutgoingWeakLabels<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable {
         @inlinable
         static func label<Vertices: Sequence<Base.VertexDescriptor>>(
             in graph: Base,

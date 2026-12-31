@@ -61,21 +61,21 @@
         @Test func detectsEulerianPath() {
             let graph = createEulerianPathGraph()
 
-            #expect(graph.eulerian.hasPath())
-            #expect(!graph.eulerian.hasCycle())
+            #expect(graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle())
         }
 
         @Test func detectsEulerianCycle() {
             let graph = createEulerianCycleGraph()
 
-            #expect(graph.eulerian.hasPath())
-            #expect(graph.eulerian.hasCycle())
+            #expect(graph.hasEulerianPath())
+            #expect(graph.hasEulerianCycle())
         }
 
         @Test func findsEulerianPath() throws {
             let graph = createEulerianPathGraph()
 
-            let path = try #require(graph.eulerian.path(using: Hierholzer()))
+            let path = try #require(graph.eulerianPath(using: Hierholzer()))
 
             #expect(path.source != path.destination)
             #expect(path.edges.count == 5)
@@ -95,7 +95,7 @@
         @Test func findsEulerianCycle() throws {
             let graph = createEulerianCycleGraph()
 
-            let cycle = try #require(graph.eulerian.cycle(using: Hierholzer()))
+            let cycle = try #require(graph.eulerianCycle(using: Hierholzer()))
 
             #expect(cycle.source == cycle.destination)
             #expect(cycle.vertices.first == cycle.vertices.last)
@@ -116,20 +116,20 @@
         @Test func noEulerianPath() {
             let graph = createNoEulerianPathGraph()
 
-            #expect(!graph.eulerian.hasPath())
-            #expect(!graph.eulerian.hasCycle())
+            #expect(!graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle())
 
-            let path = graph.eulerian.path(using: Hierholzer())
+            let path = graph.eulerianPath(using: Hierholzer())
             #expect(path == nil)
         }
 
         @Test func singleVertex() throws {
             let graph = createSingleVertexGraph()
 
-            #expect(graph.eulerian.hasPath())
-            #expect(graph.eulerian.hasCycle())
+            #expect(graph.hasEulerianPath())
+            #expect(graph.hasEulerianCycle())
 
-            let path = try #require(graph.eulerian.path(using: Hierholzer()))
+            let path = try #require(graph.eulerianPath(using: Hierholzer()))
 
             let a = graph.findVertex(labeled: "A")!
             #expect(path.vertices == [a])
@@ -140,10 +140,10 @@
         @Test func emptyGraph() {
             let graph = AdjacencyList()
 
-            #expect(!graph.eulerian.hasPath())
-            #expect(!graph.eulerian.hasCycle())
+            #expect(!graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle())
 
-            let path = graph.eulerian.path(using: Hierholzer())
+            let path = graph.eulerianPath(using: Hierholzer())
             #expect(path == nil)
         }
 
@@ -155,17 +155,17 @@
             let inserted = graph.addEdge(from: source, to: sink)
             let edge = try #require(inserted)
 
-            #expect(graph.eulerian.hasPath())
+            #expect(graph.hasEulerianPath())
             var discoveries: [AdjacencyList.VertexDescriptor] = []
             let algorithm = TraversalBasedConnectedProperty<AdjacencyList, BreadthFirstSearch<AdjacencyList>>.bfs()
                 .observing { if case .vertexDiscovered(let vertex) = $0 { discoveries.append(vertex) } }
-            #expect(graph.eulerian.hasPath(using: algorithm))
+            #expect(graph.hasEulerianPath(using: algorithm))
             #expect(discoveries == [source, sink])
-            #expect(!graph.eulerian.hasCycle())
-            let path = try #require(graph.eulerian.path())
+            #expect(!graph.hasEulerianCycle())
+            let path = try #require(graph.eulerianPath())
             #expect(path.vertices == [source, sink])
             #expect(path.edges == [edge])
-            #expect(graph.eulerian.cycle() == nil)
+            #expect(graph.eulerianCycle() == nil)
         }
 
         @Test func disconnectedBalancedRegionsCannotProducePartialTrails() {
@@ -174,10 +174,10 @@
             for (a, b) in [(0, 1), (1, 0), (2, 3), (3, 2)] {
                 graph.addEdge(from: v[a], to: v[b])
             }
-            #expect(!graph.eulerian.hasPath())
-            #expect(!graph.eulerian.hasCycle(using: .bfs()))
-            #expect(graph.eulerian.path() == nil)
-            #expect(graph.eulerian.cycle() == nil)
+            #expect(!graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle(using: .bfs()))
+            #expect(graph.eulerianPath() == nil)
+            #expect(graph.eulerianCycle() == nil)
         }
 
         @Test func parallelEdgesAndLoopsKeepTheirIdentityInBothDirections() throws {
@@ -188,7 +188,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
             graph.addEdge(from: b, to: b)
-            let path = try #require(graph.eulerian.path())
+            let path = try #require(graph.eulerianPath())
             #expect(path.source == a && path.destination == b)
             #expect(path.edges.count == graph.edgeCount)
             #expect(Set(path.edges) == Set(graph.edges()))
@@ -198,9 +198,9 @@
             }
 
             let view = graph.undirected()
-            #expect(view.eulerian.hasPath(using: .dfs()))
-            #expect(!view.eulerian.hasCycle())
-            let undirectedPath = try #require(view.eulerian.path())
+            #expect(view.hasEulerianPath(using: .dfs()))
+            #expect(!view.hasEulerianCycle())
+            let undirectedPath = try #require(view.eulerianPath())
             #expect(undirectedPath.edges.count == graph.edgeCount)
             #expect(Set(undirectedPath.edges.map(\.base)) == Set(graph.edges()))
             for (i, edge) in undirectedPath.edges.enumerated() {
@@ -217,7 +217,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: a, to: a)
             let view = graph.undirected().reversed()
-            let cycle = try #require(view.eulerian.cycle())
+            let cycle = try #require(view.eulerianCycle())
             #expect(cycle.source == cycle.destination)
             #expect(cycle.edges.count == graph.edgeCount)
             #expect(Set(cycle.edges.map(\.base)) == Set(graph.edges()))
@@ -231,9 +231,9 @@
             var graph = AdjacencyList()
             let first = graph.addVertex()
             _ = graph.addVertex()
-            #expect(graph.eulerian.hasPath(using: .dfs()))
-            #expect(graph.eulerian.hasCycle())
-            let cycle = try #require(graph.eulerian.cycle())
+            #expect(graph.hasEulerianPath(using: .dfs()))
+            #expect(graph.hasEulerianCycle())
+            let cycle = try #require(graph.eulerianCycle())
             #expect(cycle.vertices == [first])
             #expect(cycle.edges.isEmpty)
         }
@@ -244,12 +244,12 @@
             let sink = graph.addVertex()
             graph.addEdge(from: source, to: sink)
             graph.addEdge(from: source, to: sink)
-            #expect(!graph.eulerian.hasPath())
-            #expect(!graph.eulerian.hasCycle())
-            #expect(graph.eulerian.path() == nil)
+            #expect(!graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle())
+            #expect(graph.eulerianPath() == nil)
             let undirected = graph.undirected()
-            #expect(undirected.eulerian.hasCycle())
-            #expect(undirected.eulerian.cycle()?.edges.count == 2)
+            #expect(undirected.hasEulerianCycle())
+            #expect(undirected.eulerianCycle()?.edges.count == 2)
         }
 
         @Test func threeVertexDirectedGraphsMatchEdgeWalks() {
@@ -271,8 +271,8 @@
 
                 for closed in [false, true] {
                     let expected = vertices.indices.contains { coversAllEdges(from: $0, at: $0, remaining: mask, closed: closed) }
-                    let actual = closed ? graph.eulerian.cycle() : graph.eulerian.path()
-                    #expect((closed ? graph.eulerian.hasCycle() : graph.eulerian.hasPath()) == expected)
+                    let actual = closed ? graph.eulerianCycle() : graph.eulerianPath()
+                    #expect((closed ? graph.hasEulerianCycle() : graph.hasEulerianPath()) == expected)
                     #expect((actual != nil) == expected)
                     if let actual {
                         #expect(actual.edges.count == graph.edgeCount)
@@ -312,7 +312,7 @@
                 .observing(Hierholzer<AdjacencyList>.EventCases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Hierholzer<AdjacencyList>.EventCases.edgeAddedToPath) { _ in edgesAdded2 += 1 }
                 .observing(Hierholzer<AdjacencyList>.EventCases.vertexExamined) { _ in examined2 += 1 }
-            _ = graph.eulerian.cycle(using: observed)
+            _ = graph.eulerianCycle(using: observed)
 
             #expect(edgesAdded1 == 4, "addEdgeToPath must fire once per edge in the 4-cycle")
             #expect(edgesAdded2 == 4)

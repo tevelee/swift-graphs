@@ -84,7 +84,7 @@ struct EventCaseCompletionTests {
                 try selectors(
                     """
                     func solve(_ network: WeightedGraph<Int, Int>) {
-                        _ = network.flow(from: 0, to: 1).maximum(
+                        _ = network.maximumFlow(from: 0, to: 1,
                             using: \(strategy).observing(.cases().1️⃣) { _ in }
                         )
                     }
@@ -112,7 +112,7 @@ struct EventCaseCompletionTests {
             let names = try selectors(
                 """
                 func ship(_ network: WeightedGraph<Int, Int>) {
-                    _ = network.flow(from: 0, to: 1).minimumCost(
+                    _ = network.minimumCostFlow(from: 0, to: 1,
                         demand: 2,
                         using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
                             .observing(.cases().flowUpdated) { _ in }

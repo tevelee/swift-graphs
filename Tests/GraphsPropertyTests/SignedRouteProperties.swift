@@ -29,7 +29,7 @@
                 let costs = arcs.map { palette[$0.weight + 3] }
                 let ids = built.edgeIDs
                 let weight = CostDefinition<AdjacencyList, Double> { edge, _ in costs[ids[edge]!] }
-                let table = built.graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
+                let table = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
 
                 for a in spec.vertices {
                     for b in spec.vertices {

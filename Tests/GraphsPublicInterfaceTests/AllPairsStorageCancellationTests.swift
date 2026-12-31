@@ -43,16 +43,16 @@ struct AllPairsStorageCancellationTests {
     ) -> AllPairsShortestPaths<Vertex, G.EdgeDescriptor, Int> where G.VertexDescriptor == Vertex {
         switch method {
             case .repeated:
-                return graph.allPairs.shortestPaths(repeating: Isolate<G>(ready: ready))
+                return graph.shortestPathsForAllPairs(repeating: Isolate<G>(ready: ready))
             #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                 case .floydWarshall:
-                    return graph.allPairs.shortestPaths(
+                    return graph.shortestPathsForAllPairs(
                         using: .floydWarshall(weight: .uniform(1)).observing { event in
                             if case .intermediateVertexCompleted = event { ready() }
                         }
                     )
                 case .johnson:
-                    return graph.allPairs.shortestPaths(
+                    return graph.shortestPathsForAllPairs(
                         using: .johnson(weight: .uniform(1)).observing { event in
                             if case .dijkstraCompleted = event { ready() }
                         }
@@ -118,7 +118,7 @@ struct AllPairsStorageCancellationTests {
                     if Task.isCancelled { lateHashes += 1 }
                 }
                 let view = try graph.withTaskCancellation { $0 }
-                let table = view.allPairs.shortestPaths(using: .floydWarshall(weight: .uniform(1)))
+                let table = view.shortestPathsForAllPairs(using: .floydWarshall(weight: .uniform(1)))
                 #expect(Task.isCancelled)
                 #expect(table.status == .incomplete)
                 #expect(table.distances.isEmpty && table.predecessors.isEmpty)
@@ -152,7 +152,7 @@ struct AllPairsStorageCancellationTests {
         var listings = 0
         let graph = Isolates(listed: [a, b]) { listings += 1 }
         var searches = 0
-        let table = graph.allPairs.shortestPaths(repeating: Isolate<Isolates> { searches += 1 })
+        let table = graph.shortestPathsForAllPairs(repeating: Isolate<Isolates> { searches += 1 })
 
         #expect(table.status == .complete)
         #expect(table.distance(from: a, to: a) == .finite(0))
@@ -180,7 +180,7 @@ struct AllPairsStorageCancellationTests {
                 }
             }
             _ = try? graph.withTaskCancellation { view in
-                let table = custom ? Self.run(.repeated, in: view, ready: {}) : view.allPairs.shortestPaths(repeating: .bfs())
+                let table = custom ? Self.run(.repeated, in: view, ready: {}) : view.shortestPathsForAllPairs(repeating: .bfs())
                 #expect(table.status == .incomplete)
                 #expect(table.distances.isEmpty && table.predecessors.isEmpty)
             }

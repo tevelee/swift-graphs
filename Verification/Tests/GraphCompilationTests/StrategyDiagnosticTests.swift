@@ -149,7 +149,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.allPairs.shortestPaths(repeating: search)
+                    _ = graph.shortestPathsForAllPairs(repeating: search)
                 }
                 """
             } diagnostics: {
@@ -161,7 +161,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.allPairs.shortestPaths(using: search)
+                    _ = graph.shortestPathsForAllPairs(using: search)
                 }
                 """
             } diagnostics: {
@@ -169,9 +169,9 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.allPairs.shortestPaths(using: search)
-                                       ˄
-                                       ╰─ error: 'shortestPaths(using:)' is unavailable: Use 'shortestPaths(repeating:)' to run this strategy from each vertex.
+                    _ = graph.shortestPathsForAllPairs(using: search)
+                              ˄
+                              ╰─ error: 'shortestPathsForAllPairs(using:)' is unavailable: Use 'shortestPathsForAllPairs(repeating:)' to run this strategy from each vertex.
                 }
                 """
             }
@@ -217,7 +217,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     _ = graph.search(from: 0, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
-                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra(weight: .unit))
+                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra(weight: .unit))
                 }
                 """
             } diagnostics: {
@@ -228,20 +228,20 @@ struct StrategyDiagnosticTests {
                 """
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
-                    _ = graph.fromAnyOf([0, 1]).search(using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
+                    _ = graph.search(fromAnyOf: [0, 1], using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
                 }
                 """
             } diagnostics: {
                 """
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
-                    _ = graph.fromAnyOf([0, 1]).search(using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
-                                                               ˄
-                                                               ╰─ error: type 'MultiSourceSearchAlgorithm' has no member 'aStar'
-                                                                              ˄
-                                                                              ╰─ error: cannot infer contextual base in reference to member 'unit'
-                                                                                                ˄
-                                                                                                ╰─ error: cannot infer contextual base in reference to member 'uniform'
+                    _ = graph.search(fromAnyOf: [0, 1], using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
+                                                                ˄
+                                                                ╰─ error: type 'MultiSourceSearchAlgorithm' has no member 'aStar'
+                                                                               ˄
+                                                                               ╰─ error: cannot infer contextual base in reference to member 'unit'
+                                                                                                 ˄
+                                                                                                 ╰─ error: cannot infer contextual base in reference to member 'uniform'
                 }
                 """
             }

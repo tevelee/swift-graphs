@@ -21,7 +21,7 @@ struct SearchFactoryConsistencyTests {
         #expect(steps.shortestPaths(from: 0, using: .bfs()).distance(to: 4) == .finite(3))
         #expect(steps.shortestPathCount(from: 0, to: 4, using: .bfs()) == 2)
         #expect(steps.allShortestPaths(from: 0, to: 4, using: .bfs().recordingAllPredecessors()).count == 2)
-        let pairs = steps.allPairs.shortestPaths(using: .bfs().allPairs())
+        let pairs = steps.shortestPathsForAllPairs(using: .bfs().allPairs())
         #expect(pairs.distance(from: 0, to: 4) == .finite(3))
     }
 
@@ -34,7 +34,7 @@ struct SearchFactoryConsistencyTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func componentsAndOrdersAgree() {
-            #expect(steps.components.weak(using: .dfs()).components == steps.components.weak().components)
+            #expect(steps.connectedComponents(using: .dfs()).components == steps.connectedComponents().components)
             #expect(steps.topologicalSort(using: .dfs()).sortedVertices.count == 5)
         }
     #endif
@@ -48,8 +48,8 @@ struct SearchFactoryConsistencyTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         @Test func augmentingPathSearchesAgree() {
             let pipes = WeightedGraph<Int, Int>(edges: [(0, 1, 3), (0, 2, 2), (1, 3, 2), (2, 3, 2)])
-            #expect(pipes.flow(from: 0, to: 3).maximum(using: .fordFulkerson(capacity: .value).augmentingPaths(using: .bfs())).flowValue == 4)
-            #expect(pipes.flow(from: 0, to: 3).maximum(using: .fordFulkerson(capacity: .value).augmentingPaths(using: .dfs())).flowValue == 4)
+            #expect(pipes.maximumFlow(from: 0, to: 3, using: .fordFulkerson(capacity: .value).augmentingPaths(using: .bfs())).flowValue == 4)
+            #expect(pipes.maximumFlow(from: 0, to: 3, using: .fordFulkerson(capacity: .value).augmentingPaths(using: .dfs())).flowValue == 4)
         }
     #endif
 }

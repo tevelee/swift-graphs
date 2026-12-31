@@ -110,13 +110,13 @@ private func registerBreadthFirstForestBenchmarks(configuration: Benchmark.Confi
 
         Benchmark("BFSForest/\(shape)/endpoints", configuration: configuration) { benchmark in
             benchmark.startMeasurement()
-            let order = graph.fromAnyOf(roots).search(using: endpoints).map(\.currentVertex)
+            let order = graph.search(fromAnyOf: roots, using: endpoints).map(\.currentVertex)
             benchmark.stopMeasurement()
             precondition(order == vertices)
         }
         Benchmark("BFSForest/\(shape)/contextual", configuration: configuration) { benchmark in
             benchmark.startMeasurement()
-            let order = graph.fromAnyOf(roots).search(using: contextual).map(\.currentVertex)
+            let order = graph.search(fromAnyOf: roots, using: contextual).map(\.currentVertex)
             benchmark.stopMeasurement()
             precondition(order == vertices)
         }

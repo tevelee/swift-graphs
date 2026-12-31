@@ -124,7 +124,7 @@ events.
 client-defined conditional conformance for point queries and a generic helper
 that returns the base strategy’s distance type. The same observed strategy
 produces sparse distance rows, saved path rows and a complete table through
-`graph.allPairs`. At a sink, the saved row and the repeated table both record
+`distanceRows(using:)`, `shortestPathRows(using:)` and `shortestPathsForAllPairs(repeating:)`. At a sink, the saved row and the repeated table both record
 infinite distances to the other vertices. The sparse row omits them. Core checks
 BFS hop counts. The default and Full clients check Dijkstra costs. The default
 client also names the observed BFS and Dijkstra distance types directly.
@@ -150,14 +150,13 @@ drawing, which need the Planarity trait after 0.12.0.
 [Graph properties and tour factories](Client/Sources/Client/main.swift)
 check Eulerian eligibility on an open trail in all configurations. The Full
 client also constructs a path and cycle on a directed triangle. The release
-adapter forwards these calls to the original graph methods.
+adapter forwards these calls to the grouped methods in 0.14.0.
 
 [Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
 implements the Dirac and Ore protocols and runs the strategy directly in every
 configuration. The Full client also checks the built-in conditions, which need
-the Advanced trait after 0.12.0, and passes a search to `hamiltonian.hasCycle(using:)`
-and `hamiltonian.hasPath(using:)`. The release adapter delegates these queries
-to the graph methods in 0.12.0 and 0.13.0.
+the Tours trait, and passes a search to `hasHamiltonianCycle(using:)`
+and `hasHamiltonianPath(using:)`. The adapter uses the grouped methods in 0.14.0.
 
 [Search routes](Client/Sources/Client/SearchRoutes.swift) reads how a search
 reached a vertex. An optional variable accepts the predecessor of both releases.
@@ -312,7 +311,7 @@ types, as `VertexStorage` does with its vertex type. `graphCapabilities()` keeps
 Several algorithms had a second public type that ran them on one graph.
 `strategyEvents()` checks custom weak and strong component strategies on a
 one-way road in every configuration. With Connectivity it also observes DFS,
-union-find, Tarjan and Kosaraju through `graph.components`.
+union-find, Tarjan and Kosaraju through `connectedComponents(using:)` and `stronglyConnectedComponents(using:)`.
 `strategyEvents()` observes the strategies that replace both through the event names
 that the two releases share. `Engine(on: graph)` calls have no equivalent and move to
 a graph query.

@@ -10,11 +10,11 @@ struct WeightedSearchDiagnosticTests {
             func run(_ graph: WeightedGraph<Int, UInt>) {
                 _ = graph.search(from: 0, using: .dijkstra().excluding([2])).map(\\.currentVertex)
                 _ = graph.searchStrategy(.aStar(heuristic: .uniform(UInt(0))).allowing { _, to in to != 2 })
-                _ = graph.fromAnyOf([0, 3]).search(using: .uniformCostSearch(weight: .value).disallowing { from, _ in from == 2 })
+                _ = graph.search(fromAnyOf: [0, 3], using: .uniformCostSearch(weight: .value).disallowing { from, _ in from == 2 })
                 _ = graph.search(from: 0, using: .dijkstra(weight: .value).observing(.edgeRelaxed) { _ = $0.newCost })
-                _ = graph.fromAnyOf([0, 3]).search(using: .dijkstra().excluding([2]).observing(.edgeRelaxed) { _ = $0.newCost })
+                _ = graph.search(fromAnyOf: [0, 3], using: .dijkstra().excluding([2]).observing(.edgeRelaxed) { _ = $0.newCost })
                 _ = graph.search(from: 0, using: .dial(maximumEdgeWeight: 3).observing(.edgeRelaxed) { _ = $0.newCost })
-                _ = graph.fromAnyOf([0, 3]).search(using: .zeroOneBFS().observing(.edgeRelaxed) { _ = $0.newCost })
+                _ = graph.search(fromAnyOf: [0, 3], using: .zeroOneBFS().observing(.edgeRelaxed) { _ = $0.newCost })
             }
             """
         } diagnostics: {
@@ -30,25 +30,25 @@ struct WeightedSearchDiagnosticTests {
                                               ˄
                                               ╰─ error: 'aStar(heuristic:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
-                    _ = graph.fromAnyOf([0, 3]).search(using: .uniformCostSearch(weight: .value).disallowing { from, _ in from == 2 })
-                                                               ˄
-                                                               ╰─ error: 'uniformCostSearch(weight:)' is unavailable: \
+                    _ = graph.search(fromAnyOf: [0, 3], using: .uniformCostSearch(weight: .value).disallowing { from, _ in from == 2 })
+                                                                ˄
+                                                                ╰─ error: 'uniformCostSearch(weight:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                     _ = graph.search(from: 0, using: .dijkstra(weight: .value).observing(.edgeRelaxed) { _ = $0.newCost })
                                                       ˄
                                                       ╰─ error: 'dijkstra(weight:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
-                    _ = graph.fromAnyOf([0, 3]).search(using: .dijkstra().excluding([2]).observing(.edgeRelaxed) { _ = $0.newCost })
-                                                               ˄
-                                                               ╰─ error: 'dijkstra()' is unavailable: \
+                    _ = graph.search(fromAnyOf: [0, 3], using: .dijkstra().excluding([2]).observing(.edgeRelaxed) { _ = $0.newCost })
+                                                                ˄
+                                                                ╰─ error: 'dijkstra()' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                     _ = graph.search(from: 0, using: .dial(maximumEdgeWeight: 3).observing(.edgeRelaxed) { _ = $0.newCost })
                                                       ˄
                                                       ╰─ error: 'dial(maximumEdgeWeight:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
-                    _ = graph.fromAnyOf([0, 3]).search(using: .zeroOneBFS().observing(.edgeRelaxed) { _ = $0.newCost })
-                                                               ˄
-                                                               ╰─ error: 'zeroOneBFS()' is unavailable: \
+                    _ = graph.search(fromAnyOf: [0, 3], using: .zeroOneBFS().observing(.edgeRelaxed) { _ = $0.newCost })
+                                                                ˄
+                                                                ╰─ error: 'zeroOneBFS()' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                 }
                 """

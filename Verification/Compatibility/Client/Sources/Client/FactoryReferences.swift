@@ -70,8 +70,8 @@ import Graphs
         let binary = Buckets.zeroOneBFS
         let allBinary = All.zeroOneBFS
         let tiedBinary = Predecessors.zeroOneBFS
-        let buckets = graph.allPairs.shortestPaths(repeating: allDial(8, .value))
-        let hops = graph.allPairs.shortestPaths(repeating: allBinary(.uniform(1)))
+        let buckets = graph.shortestPathsForAllPairs(repeating: allDial(8, .value))
+        let hops = graph.shortestPathsForAllPairs(repeating: allBinary(.uniform(1)))
         precondition(buckets.distance(from: 0, to: 2) == .finite(5))
         precondition(hops.distance(from: 0, to: 2) == .finite(1))
         for factory in [dial, tiedDial] {

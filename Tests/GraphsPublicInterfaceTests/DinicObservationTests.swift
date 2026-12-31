@@ -29,10 +29,10 @@
             }
             if writeMap {
                 var flows = DictionaryPropertyMap<Edge, Int>(defaultValue: -1)
-                let value = graph.flow(from: 0, to: 2).maximum(storingEdgeFlowsIn: &flows, using: algorithm)
+                let value = graph.maximumFlow(from: 0, to: 2, storingEdgeFlowsIn: &flows, using: algorithm)
                 #expect(value == 2 && flows[inlet] == 2 && flows[outlet] == 2)
             } else {
-                let result = graph.flow(from: 0, to: 2).maximum(using: algorithm)
+                let result = graph.maximumFlow(from: 0, to: 2, using: algorithm)
                 #expect(result.flowValue == 2)
                 #expect(result.cutEdges == [outlet])
             }
@@ -58,7 +58,7 @@
                     default: break
                 }
             }
-            let result = graph.flow(from: 0, to: 5).maximum(using: algorithm)
+            let result = graph.maximumFlow(from: 0, to: 5, using: algorithm)
             #expect(result.flowValue == 2)
             #expect(searches == 1)
             #expect(
@@ -72,7 +72,9 @@
         @Test func reroutingKeepsTheOriginalDescriptorForBackwardArcs() {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (1, 4), (2, 3), (3, 5), (4, 5)])
             var paths: [[Edge]] = []
-            let result = graph.flow(from: 0, to: 5).maximum(
+            let result = graph.maximumFlow(
+                from: 0,
+                to: 5,
                 using: .dinic(capacity: .uniform(1)).observing { event in
                     if case .pathAugmentationStarted(let path) = event { paths.append(path.edges) }
                 }

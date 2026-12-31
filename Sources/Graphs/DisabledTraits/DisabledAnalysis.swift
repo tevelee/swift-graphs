@@ -153,40 +153,33 @@
         public static func smallestLastVertex<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
-    /// Queries about the greatest distance from each vertex to any destination.
-    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
-    public struct DistanceMetricQueries<Base: IncidenceGraph & VertexListGraph> where Base.VertexDescriptor: Hashable {
-        @_alwaysEmitIntoClient
-        public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<Base.VertexDescriptor, A.Distance>
-        where A.Graph == Base, A.Distance: Comparable { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func eccentricity<D: Comparable>(of source: Base.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Base, D>) -> Cost<D>? {
-            disabledTrait()
-        }
-        @_alwaysEmitIntoClient
-        public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Base, D>) -> Cost<D>? { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Base, D>) -> Cost<D>? { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Eccentricities<Base.VertexDescriptor, W.Distance> {
-            disabledTrait()
-        }
-        @_alwaysEmitIntoClient
-        public func eccentricity<W: NonnegativeWeight>(of source: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> Cost<W.Distance>? {
-            disabledTrait()
-        }
-        @_alwaysEmitIntoClient
-        public func radius<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? { disabledTrait() }
-    }
-
     // MARK: - Graphs
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public var distanceMetrics: DistanceMetricQueries<Self> { disabledTrait() }
+        public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
+        where A.Graph == Self, A.Distance: Comparable { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
+            disabledTrait()
+        }
+        @_alwaysEmitIntoClient
+        public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
+            disabledTrait()
+        }
+        @_alwaysEmitIntoClient
+        public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+            disabledTrait()
+        }
+        @_alwaysEmitIntoClient
+        public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
         @_alwaysEmitIntoClient
         public func centrality() -> CentralityResult<VertexDescriptor> { disabledTrait() }
         @_alwaysEmitIntoClient

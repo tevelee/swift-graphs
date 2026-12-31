@@ -8,7 +8,7 @@ func registerCentralityBenchmarks() {
         let (graph, _) = makeSparseGraph(n: 500, avgDegree: 8)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let distances = graph.distanceMetrics.eccentricities(using: .bfs())
+            let distances = graph.eccentricities(using: .bfs())
             blackHole(distances.radius)
             blackHole(distances.diameter)
         }

@@ -55,8 +55,8 @@
                 }
                 let weight = CostDefinition<G, Double>.property(\.weight)
                 for (name, result) in [
-                    ("Floyd-Warshall", graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))),
-                    ("Johnson", graph.allPairs.shortestPaths(using: .johnson(weight: weight))),
+                    ("Floyd-Warshall", graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))),
+                    ("Johnson", graph.shortestPathsForAllPairs(using: .johnson(weight: weight))),
                 ] {
                     #expect(result.distances.count == count, "\(backend) \(name)")
                     for (i, source) in vertices.enumerated() {
@@ -99,8 +99,8 @@
             let first = try #require(graph.addEdge(from: a, to: b) { $0.weight = 3 })
             let second = try #require(graph.addEdge(from: b, to: c) { $0.weight = -2 })
             let last = try #require(graph.addEdge(from: c, to: d) { $0.weight = 0 })
-            let johnson = graph.allPairs.shortestPaths(using: .johnson(weight: .property(\.weight)))
-            let floyd = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .property(\.weight)))
+            let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
+            let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
             #expect(johnson.distances == floyd.distances)
             #expect(johnson.distance(from: a, to: d) == 1.0)
             #expect(johnson.path(from: a, to: d, in: graph)?.edges == [first, second, last])
@@ -119,7 +119,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 1 }
             graph.addEdge(from: c, to: a) { $0.weight = -3 }  // Creates negative cycle
 
-            let result = graph.allPairs.shortestPaths(using: .johnson(weight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             // Johnson's algorithm should detect the negative cycle and return empty result
             #expect(result.distances.isEmpty)
@@ -136,7 +136,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 2 }
             // No edge c→a, so c cannot reach a
 
-            let result = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
 
             #expect(result.hasPath(from: a, to: b), "a can reach b directly")
             #expect(result.hasPath(from: a, to: c), "a can reach c via b")
@@ -152,7 +152,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 1 }
             graph.addEdge(from: b, to: c) { $0.weight = 2 }
 
-            let result = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
             let path = result.path(from: a, to: c, in: graph)
 
             #expect(path != nil, "path(from:to:in:) must return non-nil when a path exists")
@@ -173,7 +173,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 5 }
 
             // allPairs.shortestPaths(weight:) is the no-algorithm default — exercises the convenience API
-            let result = graph.allPairs.shortestPaths(weight: .property(\.weight))
+            let result = graph.shortestPathsForAllPairs(weight: .property(\.weight))
             #expect(result.distance(from: a, to: b) == 5.0, "default convenience should find a→b with cost 5")
             #expect(result.distance(from: a, to: a) == 0.0, "self-distance is always 0")
         }
@@ -193,8 +193,8 @@
             graph.addEdge(from: source, to: source) { $0.weight = 7 }
             let last = graph.addEdge(from: middle, to: sink) { $0.weight = -1 }
             let first = try #require(cheap)
-            let floyd = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .property(\.weight)))
-            let johnson = graph.allPairs.shortestPaths(using: .johnson(weight: .property(\.weight)))
+            let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
+            let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             for result in [floyd, johnson] {
                 #expect(result.distance(from: source, to: middle) == 2.0)
@@ -264,7 +264,7 @@
                     completed2 += 1
                     completionOrder.append(2)
                 }
-            _ = graph.allPairs.shortestPaths(using: algorithm)
+            _ = graph.shortestPathsForAllPairs(using: algorithm)
 
             // Floyd-Warshall iterates over each vertex as an intermediate: 3 vertices → 3 completions
             #expect(completed1 == 3, "intermediateVertexCompleted must fire once per vertex (3 vertices)")
@@ -305,7 +305,7 @@
                 .observing(Johnson<AdjacencyList, Double>.EventCases.dijkstraCompleted) { _ in
                     completed2 += 1
                 }
-            _ = graph.allPairs.shortestPaths(using: algorithm)
+            _ = graph.shortestPathsForAllPairs(using: algorithm)
 
             // Johnson runs Dijkstra from each of the 3 vertices → start/complete each fire 3 times
             #expect(started1 == 3, "dijkstraStarted must fire once per vertex (3 vertices)")

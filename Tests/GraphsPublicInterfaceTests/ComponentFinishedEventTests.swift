@@ -36,22 +36,22 @@ struct ComponentFinishedEventTests {
             var groups: [[Int]] = []
             let record = { (vertices: [Int]) in groups.append(vertices) }
 
-            let dfs = roads.components.weak(using: .dfs().observing(.componentFinished, record))
+            let dfs = roads.connectedComponents(using: .dfs().observing(.componentFinished, record))
             #expect(groups == dfs.components)
             #expect(groups.count == 2)
 
             groups.removeAll()
-            let sets = roads.components.weak(using: recording(UnionFindConnectedComponents<Roads>(), record))
+            let sets = roads.connectedComponents(using: recording(UnionFindConnectedComponents<Roads>(), record))
             #expect(groups == sets.components)
             #expect(groups.count == 2)
 
             groups.removeAll()
-            let tarjan = roads.components.strong(using: .tarjan().observing(.componentFinished, record))
+            let tarjan = roads.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
             #expect(groups == tarjan.components)
             #expect(groups.count == 4)
 
             groups.removeAll()
-            let kosaraju = roads.components.strong(using: recording(Kosaraju<Roads>(), record))
+            let kosaraju = roads.stronglyConnectedComponents(using: recording(Kosaraju<Roads>(), record))
             #expect(groups == kosaraju.components)
             #expect(groups.count == 4)
         }

@@ -64,11 +64,11 @@
                     }
                     let value: Int
                     switch method {
-                        case .edmondsKarp: value = graph.flow(from: 0, to: 1).maximum(using: .edmondsKarp(capacity: capacity)).flowValue
-                        case .fordFulkerson: value = graph.flow(from: 0, to: 1).maximum(using: .fordFulkerson(capacity: capacity)).flowValue
-                        case .dinic: value = graph.flow(from: 0, to: 1).maximum(using: .dinic(capacity: capacity)).flowValue
+                        case .edmondsKarp: value = graph.maximumFlow(from: 0, to: 1, using: .edmondsKarp(capacity: capacity)).flowValue
+                        case .fordFulkerson: value = graph.maximumFlow(from: 0, to: 1, using: .fordFulkerson(capacity: capacity)).flowValue
+                        case .dinic: value = graph.maximumFlow(from: 0, to: 1, using: .dinic(capacity: capacity)).flowValue
                         case .minimumCost:
-                            let result = graph.flow(from: 0, to: 1).minimumCost(capacity: capacity, unitCost: .uniform(1))
+                            let result = graph.minimumCostFlow(from: 0, to: 1, capacity: capacity, unitCost: .uniform(1))
                             #expect(!result.isFeasible)
                             value = result.flowValue
                     }

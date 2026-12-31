@@ -48,7 +48,7 @@ For a single edge `A → B`, asking whether the network is connected and asking 
 | Can I travel from B to A? | `shortestPath(from: "B", to: "A")` | No |
 | Can I inspect roads entering B? | `predecessors(of: "B")` on a bidirectional graph | A |
 | Are A and B in the same weak component? | `isConnected()` | Yes |
-| Can both reach each other by following the arrows? | `components.strong()` | Two components |
+| Can both reach each other by following the arrows? | `stronglyConnectedComponents()` | Two components |
 | Can I walk back along the same road? | `undirected().shortestPath(from: "B", to: "A")` | Yes |
 
 @Snippet(path: "Graphs/Snippets/OneWayStreet")
@@ -71,8 +71,8 @@ both charge the same toll.
 ### Choose the connectivity question
 
 - **Directed reachability** follows outgoing edges from a specified start. `reachableVertices(from:)` includes the start.
-- **Weak connectivity** ignores direction while grouping vertices. `isConnected()` considers the empty graph connected. `components.weak()` returns zero components for it.
-- **Strong connectivity** groups vertices that can reach one another in both directions. On graphs with only outgoing edges, `components.strong()` uses Tarjan and lists each group after its successors. Choose `.kosaraju()` to list each group before its successors.
+- **Weak connectivity** ignores direction while grouping vertices. `isConnected()` considers the empty graph connected. `connectedComponents()` returns zero components for it.
+- **Strong connectivity** groups vertices that can reach one another in both directions. On graphs with only outgoing edges, `stronglyConnectedComponents()` uses Tarjan and lists each group after its successors. Choose `.kosaraju()` to list each group before its successors.
 
 Both component queries use the Connectivity trait. Checking weak connectivity leaves subsequent route queries directed. A snapshot of an undirected view records each outgoing incidence as a separate directed edge. Run undirected cycle checks before taking the snapshot.
 
@@ -478,13 +478,13 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Question or operation | Additional capability | Trait |
 | --- | --- | --- |
 | Explore from a start, count hops, find a fewest-edge path | None | Core |
-| Find a route from several starts with `fromAnyOf(starts).shortestPath(to: stop)` | None | Core |
-| Find the center with `distanceMetrics.eccentricities(using: .bfs()).center` | `VertexListGraph` | Analysis |
-| Compute `flow(from: source, to: sink).maximum(capacity: .unit)` | `VertexListGraph` and hashable edge descriptors | Optimization |
+| Find a route from several starts with `shortestPath(fromAnyOf: starts, to: stop)` | None | Core |
+| Find the center with `eccentricities(using: .bfs()).center` | `VertexListGraph` | Analysis |
+| Compute `maximumFlow(from: source, to: sink, capacity: .unit)` | `VertexListGraph` and hashable edge descriptors | Optimization |
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
-| Get components, sort dependencies or call `components.strong()` | `VertexListGraph` | Connectivity |
-| Call `components.strong(using: .kosaraju())` | `VertexListGraph` | Connectivity |
+| Get components, sort dependencies or call `stronglyConnectedComponents()` | `VertexListGraph` | Connectivity |
+| Call `stronglyConnectedComponents(using: .kosaraju())` | `VertexListGraph` | Connectivity |
 | Search backward with `reversed()` | `BidirectionalGraph` | Core |
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
@@ -523,7 +523,7 @@ import Graphs
 func departure<G: IncidenceGraph>(
     in graph: G, from stations: [G.VertexDescriptor], to stop: G.VertexDescriptor
 ) -> G.VertexDescriptor? where G.VertexDescriptor: Hashable {
-    graph.fromAnyOf(stations).shortestPath(to: stop)?.source
+    graph.shortestPath(fromAnyOf: stations, to: stop)?.source
 }
 
 let trains = InlineGraph(edges: [("West", "Park"), ("Park", "School"), ("East", "School")])
@@ -533,23 +533,22 @@ precondition(station == "East")
 
 Inside `departure`, Swift offers operations that the constraints on `G`
 support. For one departure, call `graph.shortestPath(from:to:)` directly.
-For several, type `graph.fromAnyOf(stations).` to see the operations that
-accept multiple starting vertices.
+For several, call `graph.shortestPath(fromAnyOf: stations, to: stop)`.
 
-For connected components, `graph.components.` offers `weak(using:)` and
-`strong(using:)` in this helper. A custom strategy can supply its own vertex
-domain. With ``VertexListGraph`` and Connectivity, you can also call `weak()`
-or `strong()` and stream groups with `weakSequence()` or `strongSequence()`.
+Use `connectedComponents(using:)` or `stronglyConnectedComponents(using:)`
+with a custom strategy that supplies its own vertex domain. With
+``VertexListGraph`` and Connectivity you can also use the default strategies
+or stream groups with `weakComponentSequence()` and `strongComponentSequence()`.
 
-A vertex list also makes `graph.allPairs` available. Use
-`shortestPaths(repeating: .bfs())` there to save a table of hop counts and
-predecessors. For just the costs, `distanceRows(using: .bfs())` starts each
-search as you request the next source.
+A vertex list also makes `shortestPathsForAllPairs(repeating: .bfs())`
+available. It saves a table of hop counts and predecessors. For just the
+costs, `distanceRows(using: .bfs())` starts each search as you request
+the next source.
 
-Even with all traits enabled, `distanceMetrics` needs a list of vertices
-to account for unreachable stops. Add ``VertexListGraph`` when you need
-that information. For `flow(from:to:)`, the network also needs hashable
-edge descriptors. A separate edge list is optional.
+Distance metrics such as `diameter(using:)` need a vertex list to account for
+unreachable stops. For `maximumFlow(from:to:using:)` and
+`minimumCostFlow(from:to:using:)` the network also needs hashable edge
+descriptors. A separate edge list is optional.
 
 ### When a call is unavailable
 

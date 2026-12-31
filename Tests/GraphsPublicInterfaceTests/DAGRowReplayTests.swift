@@ -46,7 +46,7 @@ import Testing
                         examined.append(edge)
                         if examined.count == 5 { withUnsafeCurrentTask { $0?.cancel() } }
                     }
-                    #expect(view.allPairs.distanceRows(using: strategy).map(\.source) == [1])
+                    #expect(view.distanceRows(using: strategy).map(\.source) == [1])
                 }
                 #expect(completed == nil)
                 #expect(examined == [1, 2, 3, 0, 1])
@@ -62,7 +62,7 @@ import Testing
             var examined: [Int] = []
             let strategy = DAGPaths<Input, Int>(weight: .edge { weights[$0] })
                 .observing(.edgeExamined) { examined.append($0) }
-            var rows = graph.allPairs.distanceRows(using: strategy).makeIterator()
+            var rows = graph.distanceRows(using: strategy).makeIterator()
             #expect(graph.listings == 0)
             let first = rows.next()
             #expect(first?.source == 1)

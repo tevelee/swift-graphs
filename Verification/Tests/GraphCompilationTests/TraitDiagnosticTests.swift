@@ -62,9 +62,9 @@ struct TraitDiagnosticTests {
             """
             import Graphs
             func label<G: BidirectionalGraph & VertexListGraph>(
-                _ query: ComponentQueries<G>, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+                _ graph: G, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
             ) {
-                _ = query.weak(storingLabelsIn: &labels)
+                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
             }
             """
         } diagnostics: {
@@ -72,12 +72,11 @@ struct TraitDiagnosticTests {
                 """
                 import Graphs
                 func label<G: BidirectionalGraph & VertexListGraph>(
-                    _ query: ComponentQueries<G>, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+                    _ graph: G, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
                 ) {
-                    _ = query.weak(storingLabelsIn: &labels)
+                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
                               ˄
-                              ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
-                Enable the "Connectivity" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: Enable the "Connectivity" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -92,7 +91,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run(_ graph: AdjacencyList) {
                 var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                _ = graph.components.weak(storingLabelsIn: &labels)
+                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
                 _ = graph.contractionHierarchy(weight: .unit)
             }
             """
@@ -102,14 +101,12 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run(_ graph: AdjacencyList) {
                     var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                    _ = graph.components.weak(storingLabelsIn: &labels)
-                                         ˄
-                                         ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
-                Enable the "Connectivity" trait of swift-graphs in Package.swift.
+                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                              ˄
+                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: Enable the "Connectivity" trait of swift-graphs in Package.swift.
                     _ = graph.contractionHierarchy(weight: .unit)
                               ˄
-                              ╰─ error: 'contractionHierarchy(weight:vertexRank:)' is unavailable: \
-                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'contractionHierarchy(weight:vertexRank:)' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -124,7 +121,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
-                _ = graph.products(with: graph).cartesian().edges()
+                _ = graph.cartesianProduct(with: graph).edges()
             }
             """
         } diagnostics: {
@@ -133,9 +130,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
-                    _ = graph.products(with: graph).cartesian().edges()
+                    _ = graph.cartesianProduct(with: graph).edges()
                               ˄
-                              ╰─ error: 'products(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'cartesianProduct(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -187,7 +184,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
-                _ = graph.distanceMetrics.radius(using: .bfs())
+                _ = graph.radius(using: .bfs())
             }
             """
         } diagnostics: {
@@ -196,10 +193,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
-                    _ = graph.distanceMetrics.radius(using: .bfs())
+                    _ = graph.radius(using: .bfs())
                               ˄
-                              ╰─ error: 'distanceMetrics' is unavailable: \
-                Enable the "Analysis" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'radius(using:)' is unavailable: Enable the "Analysis" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -243,7 +239,7 @@ struct TraitDiagnosticTests {
             import Graphs
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
-                _ = graph.hamiltonian.path(from: 0, to: 1)
+                _ = graph.hamiltonianPath(from: 0, to: 1)
             }
             """
         } diagnostics: {
@@ -252,9 +248,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
-                    _ = graph.hamiltonian.path(from: 0, to: 1)
+                    _ = graph.hamiltonianPath(from: 0, to: 1)
                               ˄
-                              ╰─ error: 'hamiltonian' is unavailable: Enable the "Tours" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'hamiltonianPath(from:to:)' is unavailable: Enable the "Tours" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -383,7 +379,7 @@ struct TraitDiagnosticTests {
             """
             import Graphs
             func ship(_ network: WeightedGraph<Int, Int>) {
-                _ = network.flow(from: 0, to: 1).minimumCost(
+                _ = network.minimumCostFlow(from: 0, to: 1,
                     demand: 2,
                     using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
                         .observing(.cases().flowUpdated) { _ = $0.flow }
@@ -396,15 +392,13 @@ struct TraitDiagnosticTests {
                 """
                 import Graphs
                 func ship(_ network: WeightedGraph<Int, Int>) {
-                    _ = network.flow(from: 0, to: 1).minimumCost(
+                    _ = network.minimumCostFlow(from: 0, to: 1,
                                 ˄
-                                ╰─ error: 'flow(from:to:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'minimumCostFlow(from:to:demand:using:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                         demand: 2,
                         using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
                                 ˄
-                                ╰─ error: 'successiveShortestPaths(capacity:unitCost:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'successiveShortestPaths(capacity:unitCost:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                             .observing(.cases().flowUpdated) { _ = $0.flow }
                             .observing(.cases().iterationCompleted) { _ = $0.totalCost }
                     )
@@ -422,14 +416,14 @@ struct TraitDiagnosticTests {
             import Graphs
             func solve(_ network: WeightedGraph<Int, Int>) {
                 var flows = DictionaryPropertyMap<KeyedEdge<Int>, Int>(defaultValue: 0)
-                _ = network.flow(from: 0, to: 1).maximum(
+                _ = network.maximumFlow(from: 0, to: 1,
                     storingEdgeFlowsIn: &flows,
                     using: .dinic().observing(.cases().levelAssigned) { _ = $0.level }
                 )
-                _ = network.flow(from: 0, to: 1).maximum(
+                _ = network.maximumFlow(from: 0, to: 1,
                     using: .edmondsKarp(capacity: .value).observing(.edgeExamined) { _ = $0.residualCapacity }
                 )
-                _ = network.flow(from: 0, to: 1).maximum(
+                _ = network.maximumFlow(from: 0, to: 1,
                     using: .fordFulkerson().augmentingPaths(using: .dfs()).observing(.cases().flowUpdated) { _ = $0.flow }
                 )
             }
@@ -440,33 +434,27 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func solve(_ network: WeightedGraph<Int, Int>) {
                     var flows = DictionaryPropertyMap<KeyedEdge<Int>, Int>(defaultValue: 0)
-                    _ = network.flow(from: 0, to: 1).maximum(
+                    _ = network.maximumFlow(from: 0, to: 1,
                                 ˄
-                                ╰─ error: 'flow(from:to:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'maximumFlow(from:to:storingEdgeFlowsIn:using:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                         storingEdgeFlowsIn: &flows,
                         using: .dinic().observing(.cases().levelAssigned) { _ = $0.level }
                                 ˄
-                                ╰─ error: 'dinic()' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'dinic()' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                     )
-                    _ = network.flow(from: 0, to: 1).maximum(
+                    _ = network.maximumFlow(from: 0, to: 1,
                                 ˄
-                                ╰─ error: 'flow(from:to:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'maximumFlow(from:to:using:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                         using: .edmondsKarp(capacity: .value).observing(.edgeExamined) { _ = $0.residualCapacity }
                                 ˄
-                                ╰─ error: 'edmondsKarp(capacity:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'edmondsKarp(capacity:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                     )
-                    _ = network.flow(from: 0, to: 1).maximum(
+                    _ = network.maximumFlow(from: 0, to: 1,
                                 ˄
-                                ╰─ error: 'flow(from:to:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'maximumFlow(from:to:using:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                         using: .fordFulkerson().augmentingPaths(using: .dfs()).observing(.cases().flowUpdated) { _ = $0.flow }
                                 ˄
-                                ╰─ error: 'fordFulkerson()' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'fordFulkerson()' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                     )
                 }
                 """
@@ -483,7 +471,7 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
-                _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                 guard let view = graph.bipartiteView() else { return }
                 _ = view.maximumMatching(
                     using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
@@ -497,19 +485,16 @@ struct TraitDiagnosticTests {
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
                     var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
-                    _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                    _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                               ˄
-                              ╰─ error: 'flow(from:to:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'maximumFlow(from:to:capacity:storingEdgeFlowsIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                     guard let view = graph.bipartiteView() else { return }
                     _ = view.maximumMatching(
                              ˄
-                             ╰─ error: 'maximumMatching(using:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                             ╰─ error: 'maximumMatching(using:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                         using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
                                 ˄
-                                ╰─ error: 'hungarian(minimizing:)' is unavailable: \
-                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                                ╰─ error: 'hungarian(minimizing:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                     )
                 }
                 """

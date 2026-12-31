@@ -31,9 +31,9 @@ import Testing
         @Test func distanceMeasuresReuseTheListingWithSignedStrategies() {
             func check(_ strategy: some ShortestDistancesAlgorithm<Ring, Int>) {
                 let single = Ring()
-                #expect(single.distanceMetrics.eccentricity(of: 0, using: strategy) == .finite(4))
+                #expect(single.eccentricity(of: 0, using: strategy) == .finite(4))
                 let all = Ring()
-                let result = all.distanceMetrics.eccentricities(using: strategy)
+                let result = all.eccentricities(using: strategy)
                 #expect(result.values.count == 5 && result.radius == .finite(4) && result.diameter == .finite(4))
                 let graph = Ring()
                 let scores = graph.centrality(using: .closeness(using: strategy))
@@ -55,18 +55,18 @@ import Testing
         let ring = LazyIncidenceGraph { (vertex: Int) in [(vertex + 1) % 3] }
         let graph = ring.withVertices([2, 0, 2, 1, 0])
         var examined: [Int] = []
-        let metrics = graph.distanceMetrics.eccentricities(using: .bfs().observing(.vertexExamined) { examined.append($0) })
+        let metrics = graph.eccentricities(using: .bfs().observing(.vertexExamined) { examined.append($0) })
 
         #expect(metrics.values == [0: .finite(2), 1: .finite(2), 2: .finite(2)])
         #expect(metrics.radius == .finite(2))
         #expect(metrics.diameter == .finite(2))
         #expect(examined == [2, 0, 1, 0, 1, 2, 1, 2, 0])
-        #expect(graph.distanceMetrics.eccentricity(of: 2, using: .bfs()) == .finite(2))
-        #expect(graph.distanceMetrics.eccentricity(of: 3, using: .bfs()) == nil)
+        #expect(graph.eccentricity(of: 2, using: .bfs()) == .finite(2))
+        #expect(graph.eccentricity(of: 3, using: .bfs()) == nil)
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-            #expect(graph.distanceMetrics.eccentricity(of: 0, weight: .uniform(UInt(2))) == .finite(4))
-            #expect(graph.distanceMetrics.diameter(weight: .uniform(UInt(2))) == .finite(4))
+            #expect(graph.eccentricity(of: 0, weight: .uniform(UInt(2))) == .finite(4))
+            #expect(graph.diameter(weight: .uniform(UInt(2))) == .finite(4))
         #endif
     }
 
@@ -77,9 +77,8 @@ import Testing
             checks += 1
             return true
         }
-        let queries = graph.distanceMetrics
         #expect(checks == 0)
-        let result = queries.eccentricities(using: .bfs())
+        let result = graph.eccentricities(using: .bfs())
         #expect(result.values.count == count)
         #expect(result.diameter == .infinite)
         // One listing and one outgoing incidence query per isolated vertex.
@@ -93,12 +92,12 @@ import Testing
         #expect(scores.values[0] == 2.0 / 3.0)
         #expect(scores.values[1] == 0)
         #expect(graph.centrality(using: .harmonic()).values == [0: 1.5, 1: 1, 2: 0])
-        let metrics = graph.distanceMetrics.eccentricities(using: .bfs())
+        let metrics = graph.eccentricities(using: .bfs())
         #expect(metrics.radius == .finite(2))
         #expect(metrics.diameter == .infinite)
-        #expect(graph.distanceMetrics.eccentricity(of: 0, using: .bfs()) == metrics.values[0])
-        #expect(graph.distanceMetrics.diameter(using: .bfs()) == metrics.diameter)
-        #expect(InlineGraph<Int, SimpleEdge<Int>>().distanceMetrics.radius(using: .bfs()) == nil)
+        #expect(graph.eccentricity(of: 0, using: .bfs()) == metrics.values[0])
+        #expect(graph.diameter(using: .bfs()) == metrics.diameter)
+        #expect(InlineGraph<Int, SimpleEdge<Int>>().radius(using: .bfs()) == nil)
     }
 #endif
 
@@ -114,7 +113,7 @@ import Testing
         #expect(scores.values[0] == 0.5)
         let other = graph.centrality(using: .closeness(using: .dijkstra(weight: .nonnegative(.value))))
         #expect(other.values == scores.values)
-        let metrics = graph.distanceMetrics.eccentricities(using: .dial(maximumEdgeWeight: 5, weight: .value))
+        let metrics = graph.eccentricities(using: .dial(maximumEdgeWeight: 5, weight: .value))
         #expect(metrics.radius == .finite(2))
         #expect(metrics.diameter == .finite(3))
         let zeros = WeightedGraph<Int, UInt> {

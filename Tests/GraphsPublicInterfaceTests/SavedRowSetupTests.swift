@@ -40,16 +40,16 @@ struct SavedRowSetupTests {
             }
             switch method {
                 case .bfs:
-                    check(view.allPairs.shortestPathRows(using: .bfs().observing { _ in events += 1 }))
+                    check(view.shortestPathRows(using: .bfs().observing { _ in events += 1 }))
                 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                     case .dijkstra:
-                        check(view.allPairs.shortestPathRows(using: .dijkstra(weight: .unit).observing { _ in events += 1 }))
+                        check(view.shortestPathRows(using: .dijkstra(weight: .unit).observing { _ in events += 1 }))
                     case .uniformCost:
-                        check(view.allPairs.shortestPathRows(using: .uniformCostSearch(weight: .unit).observing { _ in events += 1 }))
+                        check(view.shortestPathRows(using: .uniformCostSearch(weight: .unit).observing { _ in events += 1 }))
                     case .dial:
-                        check(view.allPairs.shortestPathRows(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)).observing { _ in events += 1 }))
+                        check(view.shortestPathRows(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)).observing { _ in events += 1 }))
                     case .zeroOne:
-                        check(view.allPairs.shortestPathRows(using: .zeroOneBFS(weight: .uniform(1)).observing { _ in events += 1 }))
+                        check(view.shortestPathRows(using: .zeroOneBFS(weight: .uniform(1)).observing { _ in events += 1 }))
                 #endif
             }
             #expect(Task.isCancelled)

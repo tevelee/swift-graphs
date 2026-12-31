@@ -94,7 +94,7 @@ import Testing
             #expect(complete)
             #expect(visited == [-2, -3, -1])
             #expect(map[0] == 0 && map[1] == -3 && map[2] == -4 && map[3] == nil)
-            let rows = dag.allPairs.distanceRows(using: .dag(weight: .value))
+            let rows = dag.distanceRows(using: .dag(weight: .value))
             #expect(rows.first { $0.source == 0 }?.distances == minimum)
         }
 

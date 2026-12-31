@@ -92,12 +92,12 @@
                     "graph.shortestPaths(from: v[\(s)], using: .spfa(weight: weight)).distance(to: v[\(t)])"
                 )
                 check(
-                    graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight)).distance(from: source, to: target),
-                    "graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                    graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
                 )
                 check(
-                    graph.allPairs.shortestPaths(using: .johnson(weight: weight)).distance(from: source, to: target),
-                    "graph.allPairs.shortestPaths(using: .johnson(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                    graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
                 )
             }
         }
@@ -137,9 +137,9 @@
                 )
                 if cycles.contains(true) {
                     check(
-                        graph.allPairs.shortestPaths(using: .johnson(weight: weight)).distances.isEmpty,
+                        graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distances.isEmpty,
                         true,
-                        "graph.allPairs.shortestPaths(using: .johnson(weight: weight)).distances.isEmpty"
+                        "graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distances.isEmpty"
                     )
                 }
             }
@@ -375,8 +375,8 @@
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
                 let expected = spec.vertices.map { spec.distances(from: $0).map { $0.map(Double.init) } }
-                let floyd = built.graph.allPairs.shortestPaths(using: .floydWarshall(weight: built.weight))
-                let johnson = built.graph.allPairs.shortestPaths(using: .johnson(weight: built.weight))
+                let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
+                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
                 for (name, result) in [("Floyd–Warshall", floyd), ("Johnson", johnson)] {
                     let actual = built.vertices.map { a in built.vertices.map { b in result.distance(from: a, to: b)?.finiteValue } }
                     #expect(actual == expected, "\(name) distances")

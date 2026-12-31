@@ -95,11 +95,11 @@ class CompilationTests(unittest.TestCase):
                 for call in calls:
                     self.assertIn("using: .bfs()", call)
 
-    def test_query_fixture_selects_all_three_contexts(self):
+    def test_query_fixture_calls_all_three_graph_operations(self):
         for generic in (False, True):
             source = measure.fixture(generic, queries=True)
             self.assertEqual(source.count("Paris"), 1)
-            for spelling in ("graph.fromAnyOf(", "graph.distanceMetrics.", "graph.flow("):
+            for spelling in ("graph.shortestPath(fromAnyOf:", "graph.eccentricities(", "graph.maximumFlow("):
                 self.assertIn(spelling, source)
                 self.assertNotIn(spelling, measure.fixture(generic))
 

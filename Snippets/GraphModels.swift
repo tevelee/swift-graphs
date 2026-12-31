@@ -21,11 +21,10 @@
     print(staffed.matchingSize)  // 3
 
     // Lazy graph products
-    let products = line.products(with: line)
-    let grid = products.cartesian()
-    let diagonal = products.tensor()
-    let both = products.strong()
-    let blocks = products.lexicographic()
+    let grid = line.cartesianProduct(with: line)
+    let diagonal = line.tensorProduct(with: line)
+    let both = line.strongProduct(with: line)
+    let blocks = line.lexicographicProduct(with: line)
 
     let start = Pair(0, 0)
     let goal = Pair(2, 2)
@@ -36,11 +35,11 @@
     }
 
     // Visit every edge or every vertex
-    let trail = ring.eulerian.path(using: .hierholzer())
-    let circuit = ring.eulerian.cycle(using: .hierholzer())
-    let tour = ring.hamiltonian.path(from: 0, to: 5, using: .backtracking())
-    let loop = ring.hamiltonian.cycle(using: .heuristic())
-    print(ring.eulerian.hasPath(), ring.eulerian.hasCycle())  // true true
+    let trail = ring.eulerianPath(using: .hierholzer())
+    let circuit = ring.eulerianCycle(using: .hierholzer())
+    let tour = ring.hamiltonianPath(from: 0, to: 5, using: .backtracking())
+    let loop = ring.hamiltonianCycle(using: .heuristic())
+    print(ring.hasEulerianPath(), ring.hasEulerianCycle())  // true true
 
     // Compare graphs with different vertex labels
     let abc = InlineGraph(edges: [("A", "B"), ("B", "C")])
@@ -90,7 +89,7 @@
     precondition(staffed.matchingSize == 3)
     precondition(grid.shortestPath(from: start, to: goal)?.edges.count == 4)
     precondition(both.shortestPath(from: start, to: goal)?.edges.count == 2)
-    precondition(ring.eulerian.hasPath() && ring.eulerian.hasCycle() && circuit?.edges.count == 6)
+    precondition(ring.hasEulerianPath() && ring.hasEulerianCycle() && circuit?.edges.count == 6)
     precondition(tour?.vertices.count == 6 && mapping?["B"] == "Y" && abc.isIsomorphic(to: xyz, using: .vf2()))
     precondition(copy.edges().map { copy[$0][Miles.self] } == [380])
     precondition(copy.vertices().map { copy[$0][City.self] }.sorted() == ["Los Angeles", "San Francisco"])
