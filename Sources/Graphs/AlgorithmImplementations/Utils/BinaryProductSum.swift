@@ -2,7 +2,7 @@
     /// An exact sum of finite binary products. The unit is the square of the
     /// smallest positive value, so even products below the subnormal range fit.
     @usableFromInline
-    struct FlowProductSum {
+    struct BinaryProductSum {
         // Each signed digit has magnitude below 2^32. Int64 leaves room for a
         // second digit and a carry, even when both terms have the same sign.
         private var digits: [Int64] = []

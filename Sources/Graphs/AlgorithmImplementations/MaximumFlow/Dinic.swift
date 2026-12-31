@@ -90,7 +90,7 @@
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             let cancellation = network.cancellation
-            var total = FlowTotal<Flow>()
+            var total = CompensatedSum<Flow>()
             while !cancellation.hasRunOut {
                 observation?.receive(.levelGraphBuildStarted)
                 var levels = Array(repeating: -1, count: network.vertices.count)
