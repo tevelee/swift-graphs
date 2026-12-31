@@ -92,10 +92,11 @@ private func exercise(_ input: GraphInput) {
 
     // Flows: the three maximum-flow strategies must agree.
     if s != t {
+        let transfer = graph.flow(from: s, to: t)
         let values = [
-            graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacity: capacity)).flowValue,
-            graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacity: capacity)).flowValue,
-            graph.maximumFlow(from: s, to: t, using: .dinic(capacity: capacity)).flowValue,
+            transfer.maximum(using: .fordFulkerson(capacity: capacity)).flowValue,
+            transfer.maximum(using: .edmondsKarp(capacity: capacity)).flowValue,
+            transfer.maximum(using: .dinic(capacity: capacity)).flowValue,
         ]
         precondition(Set(values).count == 1, "maximum-flow strategies disagree: \(values)")
         if spec.vertexCount <= 7 {
@@ -105,7 +106,7 @@ private func exercise(_ input: GraphInput) {
         // Total cost is flow times route cost. With 48 edges, 2^30 capacities and 2^20 unit costs it stays below 2^62.
         let smallCapacity = CostDefinition<AdjacencyList, Int> { edge, _ in min(spec.arcs[edgeIDs[edge]!].capacity, 1 << 30) }
         let unit = CostDefinition<AdjacencyList, Int> { edge, _ in min(spec.arcs[edgeIDs[edge]!].capacity, 1 << 20) }
-        _ = graph.minimumCostFlow(from: s, to: t, capacity: smallCapacity, unitCost: unit, demand: nil)
+        _ = transfer.minimumCost(capacity: smallCapacity, unitCost: unit, demand: nil)
     }
 
     // Structure and analysis: no traps, no hangs.

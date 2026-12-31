@@ -138,7 +138,7 @@ Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cos
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
 
-For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
+For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
 
 Choose a reader based on where the cost lives. To use a signed cost with Dijkstra when you know every value is nonnegative, wrap that reader in `.nonnegative(…)`.
 
@@ -823,8 +823,7 @@ guard let main = pipes.addEdge(from: pump, to: tank),
 }
 let capacities = DictionaryPropertyMap([main: 5, backupPipe: 2], defaultValue: 0)
 var loads = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: 0)
-let total = pipes.maximumFlow(
-    from: pump, to: tank, capacity: .map(capacities), storingEdgeFlowsIn: &loads
+let total = pipes.flow(from: pump, to: tank).maximum(capacity: .map(capacities), storingEdgeFlowsIn: &loads
 )
 let backupLoad = loads[backupPipe]
 precondition(total == 7 && loads[main] == 5 && backupLoad == 2)

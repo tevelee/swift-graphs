@@ -58,8 +58,8 @@ struct SpelledOutFactoryTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         @Test func augmentingPathSearchesAgree() {
             let pipes = WeightedGraph<Int, Int>(edges: [(0, 1, 3), (0, 2, 2), (1, 3, 2), (2, 3, 2)])
-            #expect(pipes.maximumFlow(from: 0, to: 3, using: .fordFulkerson(capacity: .value).augmentingPaths(using: .breadthFirst())).flowValue == 4)
-            #expect(pipes.maximumFlow(from: 0, to: 3, using: .fordFulkerson(capacity: .value).augmentingPaths(using: .depthFirst())).flowValue == 4)
+            #expect(pipes.flow(from: 0, to: 3).maximum(using: .fordFulkerson(capacity: .value).augmentingPaths(using: .breadthFirst())).flowValue == 4)
+            #expect(pipes.flow(from: 0, to: 3).maximum(using: .fordFulkerson(capacity: .value).augmentingPaths(using: .depthFirst())).flowValue == 4)
         }
     #endif
 }

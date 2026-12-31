@@ -259,6 +259,36 @@ import Graphs
 
 #if RELEASED_0_14_0
     #if FULL
+        extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+            func flow(from source: VertexDescriptor, to sink: VertexDescriptor) -> ReleasedFlowQueries<Self> {
+                .init(graph: self, source: source, sink: sink)
+            }
+        }
+
+        struct ReleasedFlowQueries<G: IncidenceGraph & EdgeListGraph & VertexListGraph>
+        where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+            let graph: G
+            let source: G.VertexDescriptor
+            let sink: G.VertexDescriptor
+
+            func maximum<A: MaximumFlowAlgorithm>(using strategy: A) -> MaximumFlowResult<G.VertexDescriptor, G.EdgeDescriptor, A.Flow>
+            where A.Graph == G {
+                graph.maximumFlow(from: source, to: sink, using: strategy)
+            }
+
+            func maximum<A: MaximumFlowAlgorithm>(
+                storingEdgeFlowsIn flows: inout some MutablePropertyMap<G.EdgeDescriptor, A.Flow>, using strategy: A
+            ) -> A.Flow where A.Graph == G {
+                graph.maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: strategy)
+            }
+
+            func minimumCost<A: MinimumCostFlowAlgorithm>(
+                demand: A.Value? = nil, using strategy: A
+            ) -> MinimumCostFlowResult<G.VertexDescriptor, G.EdgeDescriptor, A.Value> where A.Graph == G {
+                graph.minimumCostFlow(from: source, to: sink, demand: demand, using: strategy)
+            }
+        }
+
         extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
             var distanceMetrics: Self { self }
         }

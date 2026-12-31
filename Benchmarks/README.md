@@ -574,7 +574,8 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 
 All edges have unit capacity and unit cost. Compare wall time and allocation
 counts for the same shape and strategy across revisions. The measurement
-includes building the residual network and computing the result. Setup
+includes selecting the endpoints with `graph.flow(from:to:)`, building
+the residual network and computing the result. Setup
 builds the input graph once. After each sample, the benchmark checks the
 flow value and verifies the maximum-flow certificate or checks feasibility
 and total cost for minimum-cost flow.

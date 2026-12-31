@@ -611,7 +611,7 @@ struct ExhaustiveRepresentationChecks {
                 var last: [SimpleEdge<Int>: Int] = [:]
                 func agrees(_ strategy: some MaximumFlowAlgorithm<Network, Int>) -> Bool {
                     last.removeAll()
-                    let result = graph.maximumFlow(from: 0, to: 2, using: strategy)
+                    let result = graph.flow(from: 0, to: 2).maximum(using: strategy)
                     return result.flowValue == expected
                         && graph.edges().allSatisfy {
                             last[$0, default: 0] == result.flow(through: $0)
@@ -642,9 +642,9 @@ struct ExhaustiveRepresentationChecks {
                         let source = built.vertices[s]
                         let sink = built.vertices[t]
                         let results = [
-                            ("Ford–Fulkerson", built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: built.capacity))),
-                            ("Edmonds–Karp", built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: built.capacity))),
-                            ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: built.capacity))),
+                            ("Ford–Fulkerson", built.graph.flow(from: source, to: sink).maximum(using: .fordFulkerson(capacity: built.capacity))),
+                            ("Edmonds–Karp", built.graph.flow(from: source, to: sink).maximum(using: .edmondsKarp(capacity: built.capacity))),
+                            ("Dinic", built.graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: built.capacity))),
                         ]
                         for (name, result) in results {
                             let flows = built.edges.map(result.flow(through:))

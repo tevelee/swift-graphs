@@ -487,21 +487,16 @@ Now give each road capacity for ten trucks per day. All traffic into Denver shar
 ```swift
 // Flow and shipping costs
 let capacity = CostDefinition<Network, Int>.uniform(10)
-let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
-let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
-let fordFulkerson = roads.maximumFlow(
-    from: "SF",
-    to: "Denver",
-    using: .fordFulkerson(capacity: capacity)
-)
+let shipping = roads.flow(from: "SF", to: "Denver")
+let trucks = shipping.maximum(using: .dinic(capacity: capacity))
+let edmondsKarp = shipping.maximum(capacity: capacity)
+let fordFulkerson = shipping.maximum(using: .fordFulkerson(capacity: capacity))
 let bottleneck = trucks.minimumCut
 let saturated = trucks.saturatedEdges(in: roads)
 let residual = trucks.residualGraph(in: roads)
 print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
-let shipment = roads.minimumCostFlow(
-    from: "SF",
-    to: "Denver",
+let shipment = shipping.minimumCost(
     capacity: capacity,
     unitCost: .value { Int($0) },
     demand: 4

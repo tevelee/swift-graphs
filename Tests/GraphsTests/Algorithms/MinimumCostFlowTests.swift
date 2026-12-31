@@ -39,7 +39,7 @@
                 graph.source(of: edge) == "Hub" ? 1 : 2
             }
 
-            let result = roads.minimumCostFlow(from: "Depot", to: "Customers", capacity: lanes, unitCost: .value)
+            let result = roads.flow(from: "Depot", to: "Customers").minimumCost(capacity: lanes, unitCost: .value)
 
             #expect(result.flowValue == 2)
             #expect(abs(result.totalCost - 2.9) < 1e-12)
@@ -56,8 +56,8 @@
                 let whole = WeightedGraph(vertices: Array(0 ... 11), edges: edges)
                 let fractions = WeightedGraph(vertices: Array(0 ... 11), edges: edges.map { ($0.0, $0.1, Double($0.2) / denominator) })
 
-                let exact = whole.minimumCostFlow(from: 0, to: 11, capacity: .uniform(1), unitCost: .value)
-                let rounded = fractions.minimumCostFlow(from: 0, to: 11, capacity: .uniform(1), unitCost: .value)
+                let exact = whole.flow(from: 0, to: 11).minimumCost(capacity: .uniform(1), unitCost: .value)
+                let rounded = fractions.flow(from: 0, to: 11).minimumCost(capacity: .uniform(1), unitCost: .value)
 
                 #expect(rounded.flowValue == Double(exact.flowValue))
                 #expect(abs(rounded.totalCost * denominator - Double(exact.totalCost)) < 1e-9)
@@ -81,12 +81,12 @@
                 if edge == cheap { return .min }
                 return edge == alternate ? -1 : 0
             }
-            let first = graph.minimumCostFlow(from: s, to: t, capacity: .uniform(1), unitCost: price, demand: 1)
+            let first = graph.flow(from: s, to: t).minimumCost(capacity: .uniform(1), unitCost: price, demand: 1)
             #expect(first.totalCost == Int.min)
             #expect(first.flow(through: cheap) == 1)
 
             // The second path reaches b at -1 and returns to a at Int.max.
-            let both = graph.minimumCostFlow(from: s, to: t, capacity: .uniform(1), unitCost: price)
+            let both = graph.flow(from: s, to: t).minimumCost(capacity: .uniform(1), unitCost: price)
             #expect(both.flowValue == 2)
             #expect(both.totalCost == -1)
             #expect(both.flow(through: cheap) == 0)
@@ -131,9 +131,7 @@
                 edges.append(descriptor)
             }
 
-            let result = graph.minimumCostFlow(
-                from: source,
-                to: target,
+            let result = graph.flow(from: source, to: target).minimumCost(
                 capacity: .property(\.weight),
                 unitCost: .property(\.unitCost),
                 demand: demand
@@ -264,7 +262,7 @@
             var flows: [Int] = []
             let algorithm = Algorithm(capacity: .uniform(1), unitCost: .uniform(3))
                 .observing(Algorithm.EventCases.flowUpdated) { flows.append($0.flow) }
-            let result = graph.minimumCostFlow(from: 0, to: 1, demand: nil, using: algorithm)
+            let result = graph.flow(from: 0, to: 1).minimumCost(demand: nil, using: algorithm)
 
             #expect(result.flowValue == 2)
             #expect(result.totalCost == 6)
@@ -306,7 +304,7 @@
                 .observing(Algorithm.EventCases.flowUpdated) {
                     if $0.edge == firstAssignment { assignmentFlows.append($0.flow) }
                 }
-            let result = graph.minimumCostFlow(from: source, to: sink, demand: 2, using: algorithm)
+            let result = graph.flow(from: source, to: sink).minimumCost(demand: 2, using: algorithm)
 
             #expect(result.isFeasible)
             #expect(result.totalCost == 4)
@@ -346,9 +344,7 @@
             .observing(Cases.flowUpdated) { _ in updateFlowCount += 1 }
             .observing(Cases.iterationCompleted) { _ in iterationCount += 1 }
 
-            _ = graph.minimumCostFlow(
-                from: s,
-                to: t,
+            _ = graph.flow(from: s, to: t).minimumCost(
                 demand: nil,
                 using: algorithm
             )
@@ -379,9 +375,7 @@
             .observing(Cases.iterationCompleted) { _ in count1 += 1 }
             .observing(Cases.iterationCompleted) { _ in count2 += 1 }
 
-            _ = graph.minimumCostFlow(
-                from: s,
-                to: t,
+            _ = graph.flow(from: s, to: t).minimumCost(
                 demand: nil,
                 using: algorithm
             )
@@ -427,9 +421,7 @@
                 snapshots.append((completion.totalFlow, completion.totalCost))
             }
 
-            _ = graph.minimumCostFlow(
-                from: s,
-                to: t,
+            _ = graph.flow(from: s, to: t).minimumCost(
                 demand: nil,
                 using: algorithm
             )
@@ -449,7 +441,7 @@
             let capacity = CostDefinition<WeightedGraph<String, Double>, Double> { edge, graph in
                 graph[edge] < 0 ? tiny : 1
             }
-            let result = graph.minimumCostFlow(from: "s", to: "t", capacity: capacity, unitCost: .value, demand: 1 + tiny)
+            let result = graph.flow(from: "s", to: "t").minimumCost(capacity: capacity, unitCost: .value, demand: 1 + tiny)
             #expect(result.isFeasible)
             #expect(result.totalCost == -31)
         }
@@ -509,7 +501,7 @@
 
         @Test func infiniteCostsLeaveTheOtherRoutesUsable() {
             let graph = WeightedGraph<String, Double>(edges: [("s", "a", .infinity), ("a", "t", 1), ("s", "b", 2), ("b", "t", 0.5)])
-            let result = graph.minimumCostFlow(from: "s", to: "t", capacity: .uniform(1), unitCost: .value, demand: 1)
+            let result = graph.flow(from: "s", to: "t").minimumCost(capacity: .uniform(1), unitCost: .value, demand: 1)
             #expect(result.isFeasible)
             #expect(result.totalCost == 2.5)
         }
@@ -520,7 +512,7 @@
                 ("s", "alice", 0), ("s", "bob", 0), ("alice", "first", 1), ("alice", "second", 2), ("bob", "first", 2), ("bob", "second", .infinity),
                 ("first", "t", 0), ("second", "t", 0),
             ])
-            let result = graph.minimumCostFlow(from: "s", to: "t", capacity: .uniform(1), unitCost: .value)
+            let result = graph.flow(from: "s", to: "t").minimumCost(capacity: .uniform(1), unitCost: .value)
             #expect(result.flowValue == 2)
             #expect(result.totalCost == 4)
         }
@@ -532,7 +524,7 @@
             let costs: [Int8] = [100, 5, 100]
             let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 1), ("s", "t", 1), ("a", "t", 1)])
             let prices = Dictionary(uniqueKeysWithValues: zip(roads.edges(), costs))
-            let result = roads.minimumCostFlow(from: "s", to: "t", capacity: .value, unitCost: .edge { prices[$0]! }, demand: 1)
+            let result = roads.flow(from: "s", to: "t").minimumCost(capacity: .value, unitCost: .edge { prices[$0]! }, demand: 1)
             #expect(result.isFeasible)
             #expect(result.totalCost == 5)
         }
@@ -547,7 +539,7 @@
                 unitCost: .edge { $0.source == "a" ? 0 : $0.destination == "a" ? -100 : 100 }
             )
             let observed = strategy.observing(Strategy.EventCases.iterationCompleted) { totals.append($0.totalCost) }
-            let result = roads.minimumCostFlow(from: "s", to: "t", using: observed)
+            let result = roads.flow(from: "s", to: "t").minimumCost(using: observed)
             #expect(result.flowValue == 3)
             #expect(result.totalCost == -100)
             #expect(totals == [.min, -100])
@@ -558,7 +550,7 @@
             let costs: [Int8] = [100, 100, -100]
             let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 1), ("a", "b", 1), ("b", "t", 1)])
             let prices = Dictionary(uniqueKeysWithValues: zip(roads.edges(), costs))
-            let result = roads.minimumCostFlow(from: "s", to: "t", capacity: .value, unitCost: .edge { prices[$0]! })
+            let result = roads.flow(from: "s", to: "t").minimumCost(capacity: .value, unitCost: .edge { prices[$0]! })
             #expect(result.flowValue == 1)
             #expect(result.totalCost == 100)
         }
@@ -574,9 +566,7 @@
                 $0.unitCost = 4.0
             }
 
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
+            let result = graph.flow(from: s, to: t).minimumCost(
                 using: .successiveShortestPaths(
                     capacity: .property(\.weight),
                     unitCost: .property(\.unitCost)

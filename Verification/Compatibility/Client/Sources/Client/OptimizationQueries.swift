@@ -5,16 +5,17 @@
     func optimizationQueries() {
         func maximum<A: MaximumFlowAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int
         where A.Graph.VertexDescriptor == Int, A.Flow == Int {
-            let result = graph.maximumFlow(from: 0, to: 2, using: strategy)
+            let transfer = graph.flow(from: 0, to: 2)
+            let result = transfer.maximum(using: strategy)
             var amounts = DictionaryPropertyMap<A.Graph.EdgeDescriptor, Int>(defaultValue: -1)
-            let total = graph.maximumFlow(from: 0, to: 2, storingEdgeFlowsIn: &amounts, using: strategy)
+            let total = transfer.maximum(storingEdgeFlowsIn: &amounts, using: strategy)
             precondition(result.flowValue == total && graph.edges().allSatisfy { amounts[$0] == result.flow(through: $0) })
             return total
         }
 
         func cheapest<A: MinimumCostFlowAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int
         where A.Graph.VertexDescriptor == Int, A.Value == Int {
-            graph.minimumCostFlow(from: 0, to: 2, using: strategy).totalCost
+            graph.flow(from: 0, to: 2).minimumCost(using: strategy).totalCost
         }
 
         func cut<A: MinimumCutAlgorithm>(_ graph: A.Graph, using strategy: A) -> A.Weight? {

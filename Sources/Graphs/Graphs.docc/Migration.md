@@ -89,6 +89,18 @@ With Analysis enabled, select ``IncidenceGraph/distanceMetrics`` before calling 
 
 Each call runs its own searches. To read both extrema, save the result of `graph.distanceMetrics.eccentricities(using: .bfs())` and read its `radius` and `diameter` properties. Keep using `tree.eccentricities()` for a tree and `table.eccentricities()` for a saved all-pairs table.
 
+### Choose the source and sink for a flow
+
+With Optimization enabled, select the endpoints once with ``IncidenceGraph/flow(from:to:)``. Each call on the query computes a new flow. You can compare strategies or try a different demand without changing the graph.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `pipes.maximumFlow(from: a, to: b, capacity: capacity)` | `pipes.flow(from: a, to: b).maximum(capacity: capacity)` |
+| `pipes.maximumFlow(from: a, to: b, storingEdgeFlowsIn: &loads, using: strategy)` | `pipes.flow(from: a, to: b).maximum(storingEdgeFlowsIn: &loads, using: strategy)` |
+| `pipes.minimumCostFlow(from: a, to: b, demand: 5, using: strategy)` | `pipes.flow(from: a, to: b).minimumCost(demand: 5, using: strategy)` |
+
+Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom flow algorithm requirements and saved result verification keep their signatures.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

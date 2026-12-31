@@ -26,7 +26,7 @@
                     let one = min(a, b, c, d)
                     let both = min(a + d, b + c)
                     for (demand, expected) in [(1.0, one), (1.5, (one + both) / 2), (2.0, both)] {
-                        let result = graph.minimumCostFlow(from: 0, to: 5, capacity: .uniform(1), unitCost: unitCost, demand: demand)
+                        let result = graph.flow(from: 0, to: 5).minimumCost(capacity: .uniform(1), unitCost: unitCost, demand: demand)
                         if !result.isFeasible || result.flowValue != demand || result.totalCost != expected {
                             Issue.record("Costs \(costs), demand \(demand), expected cost \(expected), got \(result)")
                             return
@@ -58,7 +58,7 @@
                         first.flowValue == second.flowValue && second.totalCost == first.totalCost + offset,
                         else: Counterexample(
                             summary: "shifting costs by vertex potentials changed the optimum by more than flow × (p(t) − p(s))",
-                            call: "graph.minimumCostFlow(from: v[\(s)], to: v[\(t)], capacity: .property(\\.weight), unitCost: .property(\\.unitCost))",
+                            call: "graph.flow(from: v[\(s)], to: v[\(t)]).minimumCost(capacity: .property(\\.weight), unitCost: .property(\\.unitCost))",
                             spec: spec,
                             expected: "flow \(first.flowValue), cost \(first.totalCost) + \(offset)",
                             actual: "flow \(second.flowValue), cost \(second.totalCost)",
@@ -87,9 +87,7 @@
                 let built = Built(spec)
                 let ids = built.edgeIDs
                 let undirected = built.graph.undirected()
-                let result = undirected.minimumCostFlow(
-                    from: built.vertices[s],
-                    to: built.vertices[t],
+                let result = undirected.flow(from: built.vertices[s], to: built.vertices[t]).minimumCost(
                     capacity: undirected.costFromBase(built.weight),
                     unitCost: .init { edge, _ in Double(prices[ids[edge.base]!]) },
                     demand: demand
@@ -167,9 +165,7 @@
                     #expect(cost == step.totalCost)
                     #expect(net == spec.vertices.map { $0 == source ? completed : ($0 == sink ? -completed : 0) })
                 }
-            let result = built.graph.minimumCostFlow(
-                from: built.vertices[source],
-                to: built.vertices[sink],
+            let result = built.graph.flow(from: built.vertices[source], to: built.vertices[sink]).minimumCost(
                 demand: demand,
                 using: algorithm
             )
@@ -187,7 +183,7 @@
                 problem == nil,
                 else: Counterexample(
                     summary: "Successive Shortest Paths returned a flow that is not a minimum-cost flow: \(problem ?? "")",
-                    call: "graph.minimumCostFlow(from: v[\(source)], to: v[\(sink)], capacity: .property(\\.weight), unitCost: .property(\\.unitCost)"
+                    call: "graph.flow(from: v[\(source)], to: v[\(sink)]).minimumCost(capacity: .property(\\.weight), unitCost: .property(\\.unitCost)"
                         + (demand.map { ", demand: \($0))" } ?? ")"),
                     spec: spec,
                     expected: "a feasible flow of the demanded or maximum value with no negative residual cycle",
