@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- On indexed trees and forests, `path(from:to:)` now follows saved edges in time proportional to the path length. Neither it nor `path(to:)` on a rooted index needs to read endpoints from the original graph.
 - Compute a planar embedding or drawing from a vertex list and outgoing rows. Existing calls keep their spelling. A helper that reads the edge list through an embedding or drawing strategy `A` now needs `where A.Graph: EdgeListGraph`.
 - Compare graphs with `isIsomorphic(to:)` and `findIsomorphism(to:)` using just a vertex list and outgoing rows. If a generic helper reads an edge list through an isomorphism strategy `A`, add `where A.Graph: EdgeListGraph`.
 - When a graph lacks numeric edge values, the compiler now suggests how to supply capacities to `.dinic()`, `.edmondsKarp()` and `.fordFulkerson()`.
