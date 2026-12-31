@@ -98,7 +98,7 @@ def versioned_links(body, version):
     return body.replace(f"{REPOSITORY}/blob/main/", f"{REPOSITORY}/blob/{version}/")
 
 
-def name_version(text, version, title, date):
+def name_version(text, version, title, date, *, tagged=None):
     """Move the unreleased entries under a version. Keep a version that an earlier attempt named."""
     unreleased, newest = parse(text)[:2]
     if version == newest.version:
@@ -108,7 +108,12 @@ def name_version(text, version, title, date):
     unreleased.check_duplicates()
     if not unreleased.entries:
         raise ValueError(f"{UNRELEASED!r} has no entries to release")
-    heading = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - {date}"
+    # A manual rerun starts from the original commit. Reproduce the tagged
+    # date, but rebuild the notes and title from the checked inputs.
+    prefix = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - "
+    if tagged and (match := re.search(rf"^{re.escape(prefix)}(\d{{4}}-\d{{2}}-\d{{2}})", tagged, re.MULTILINE)):
+        date = match[1]
+    heading = f"{prefix}{date}"
     if title.strip():
         heading += f" — {title.strip()}"
     entries = versioned_links(unreleased.body, version)
@@ -193,7 +198,8 @@ def main():
                 raise ValueError(f"{newest} is the newest version, but {guide} installs {', '.join(versions) or 'none'}. "
                                  f"Run python3 .github/release/changelog.py name {newest}")
     elif args.command == "name":
-        CHANGELOG.write_text(name_version(text, args.version, args.title, datetime.now(timezone.utc).date()))
+        tagged = changelog_at(f"refs/tags/{args.version}")
+        CHANGELOG.write_text(name_version(text, args.version, args.title, datetime.now(timezone.utc).date(), tagged=tagged))
         for guide in GUIDES:
             guide.write_text(require(guide.read_text(), args.version))
     elif args.command == "newest":

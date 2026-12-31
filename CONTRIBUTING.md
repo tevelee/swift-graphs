@@ -266,17 +266,18 @@ python3 .github/release/changelog.py name 0.13.0 --title "Faster routes"
 
 This moves the entries in [CHANGELOG.md](CHANGELOG.md) under the version and updates the installation instructions. The headline is optional, and versions have no `v` prefix. When the commit lands, the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml)
 
-1. tags the commit,
-2. publishes a GitHub release with the entries and the merged PRs,
-3. compares benchmarks with the previous release.
+1. checks clients and public declarations against the latest published release with the [source compatibility workflow](.github/workflows/source-compatibility.yml),
+2. tags the checked commit if the comparison succeeds,
+3. publishes a GitHub release with the entries and the merged PRs,
+4. compares benchmarks with the previous release.
 
 The Documentation workflow publishes the website with the new version.
 
 No other change to the changelog releases anything. Text above the first category, such as an example or upgrade notes, opens the release notes.
 
-If you can't make a commit, run the workflow on GitHub with the version. It makes the commit for you and goes on to release it. A dry run only shows the notes in the run's summary.
+If you can't make a commit, run the workflow on GitHub with the version. It checks the selected revision of `main`, then updates only the changelog and installation guides for the release commit. If `main` advances before the push, start a new run to check the new revision. A dry run skips the compatibility comparison and only shows the notes in the run's summary.
 
-If a run fails, rerun it. It continues where the first attempt stopped.
+If a run fails after pushing the tag, rerun it. The workflow reuses the tag only when its files match the checked candidate, including the generated release notes in the changelog.
 
 ---
 

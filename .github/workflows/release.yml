@@ -45,6 +45,8 @@ jobs:
     name: Check the changelog
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      version: ${{ steps.pushed.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,13 +55,28 @@ jobs:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s .github/release
       - run: python3 -B .github/release/changelog.py check
+      - name: Detect a release commit
+        if: github.event_name == 'push'
+        id: pushed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 -B .github/release/changelog.py newest --since="$BEFORE" >> "$GITHUB_OUTPUT"
+
+  compatibility:
+    needs: check
+    if: >-
+      needs.check.outputs.version != '' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.dry-run)
+    uses: ./.github/workflows/source-compatibility.yml
 
   publish:
     name: Publish
-    needs: check
+    needs: [check, compatibility]
+    # Only a notes preview can proceed without a successful comparison.
     if: >-
-      github.event_name == 'push' ||
-      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || inputs.dry-run))
+      ${{ !cancelled() && needs.check.result == 'success' &&
+          (needs.compatibility.result == 'success' ||
+           (github.event_name == 'workflow_dispatch' && inputs.dry-run)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -70,9 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Start a requested release from the branch's latest commit. A rerun then continues
-          # from the version that the first attempt pushed.
-          ref: ${{ github.event_name == 'push' && github.sha || github.ref }}
+          # Check and publish the same revision even if main advances during the comparison.
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Name the unreleased changes
@@ -84,10 +100,7 @@ jobs:
 
       - name: Find the new version
         id: newest
-        env:
-          # Empty for a requested release, which can continue one that an earlier attempt named.
-          BEFORE: ${{ github.event.before }}
-        run: python3 -B .github/release/changelog.py newest --since="$BEFORE" >> "$GITHUB_OUTPUT"
+        run: python3 -B .github/release/changelog.py newest >> "$GITHUB_OUTPUT"
 
       - name: Check whether it is published
         id: release
@@ -126,7 +139,12 @@ jobs:
           NAME: ${{ steps.newest.outputs.name }}
         run: |
           # The tag exists if an earlier attempt failed after pushing it.
-          if ! git rev-parse --verify --quiet "refs/tags/$VERSION" > /dev/null; then
+          if git rev-parse --verify --quiet "refs/tags/$VERSION" > /dev/null; then
+            if ! git diff --quiet "refs/tags/$VERSION" --; then
+              echo "::error::Tag $VERSION differs from the checked release candidate."
+              exit 1
+            fi
+          else
             refs=("refs/tags/$VERSION")
             if ! git diff --quiet; then
               git commit --quiet --all --message "Release $VERSION"
