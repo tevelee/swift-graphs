@@ -11,6 +11,20 @@ This runs the all-traits property tests and, when present, the isolated Swift ve
 For protocol requirements, conditional conformances and strategy dispatch,
 see the [capability review](CapabilityReview.md) and its public client tests.
 
+## 32-bit WebAssembly checks
+
+The [Platforms workflow](../.github/workflows/platforms.yml) builds the Full library
+and runs a [client](Wasm/Sources/main.swift) with 32-bit integers. A graph with 50,000
+vertices needs only one edge to overflow a key computed as `source * vertexCount + destination`.
+The client checks both outgoing rows and a listed graph with a nonplanar component.
+
+Use a Swift toolchain with WasmKit and a matching WebAssembly SDK.
+Choose the identifier from `swift sdk list`, for example
+
+```sh
+swift run --package-path Verification/Wasm --disable-index-store --swift-sdk swift-6.3.3-RELEASE_wasm
+```
+
 ## Deterministic work bounds
 
 Run `swift test --filter OperationCount` for the [operation probes](../Tests/GraphsTests/Complexity).
