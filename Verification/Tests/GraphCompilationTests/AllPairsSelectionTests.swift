@@ -1,0 +1,54 @@
+import CompilationTesting
+import CompletionTesting
+import Testing
+
+@Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
+struct AllPairsSelectionTests {
+    @Test func repeatSingleSourceStrategies() async throws {
+        func client(_ query: String) -> String {
+            """
+            import Graphs
+            func plan(_ roads: WeightedGraph<Int, UInt>) {
+                \(query)
+            }
+            """
+        }
+
+        let choices = try completions(in: client("_ = roads.allPairs.shortestPaths(using: .1️⃣)")).filter(\.isStaticMethod)
+        let bfs = ("bfs()", "bfs()")
+        #if !CORE_COMPLETIONS
+            let factories = [
+                bfs,
+                ("bellmanFord()", "bellmanFord()"),
+                ("bellmanFord(weight:)", "bellmanFord(weight: .unit)"),
+                ("dial(maximumEdgeWeight:)", "dial(maximumEdgeWeight: 3)"),
+                ("dial(maximumEdgeWeight:weight:)", "dial(maximumEdgeWeight: 3, weight: .uniform(1))"),
+                ("dijkstra()", "dijkstra()"),
+                ("dijkstra(weight:)", "dijkstra(weight: .unit)"),
+                ("spfa()", "spfa()"),
+                ("spfa(weight:)", "spfa(weight: .unit)"),
+                ("uniformCostSearch()", "uniformCostSearch()"),
+                ("uniformCostSearch(weight:)", "uniformCostSearch(weight: .unit)"),
+                ("zeroOneBFS()", "zeroOneBFS()"),
+                ("zeroOneBFS(weight:)", "zeroOneBFS(weight: .uniform(1))"),
+            ]
+        #else
+            let factories = [bfs]
+        #endif
+
+        for (name, call) in factories {
+            let help = try #require(choices.first { $0.name == name }?.documentation, "\(name)")
+            #expect(help.contains("shortestPaths(repeating: .\(call))") && help.contains(".allPairs()"), "\(name)")
+            await assertCompilation(message: name) {
+                client(
+                    """
+                    _ = roads.allPairs.shortestPaths(repeating: .\(call))
+                    _ = roads.allPairs.shortestPaths(using: .\(call).allPairs())
+                    """
+                )
+            } diagnostics: {
+                ""
+            }
+        }
+    }
+}

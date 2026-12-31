@@ -57,7 +57,7 @@
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
-        /// Configures repeated single-source searches with `allPairs()`.
+        /// Use `shortestPaths(repeating: .bellmanFord(weight: .unit))`. With `using:`, append `.allPairs()`.
         @inlinable
         public static func bellmanFord<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
@@ -65,6 +65,7 @@
             .init(weight: weight)
         }
 
+        /// Use `shortestPaths(repeating: .bellmanFord())`. With `using:`, append `.allPairs()`.
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable

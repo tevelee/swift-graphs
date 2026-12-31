@@ -142,16 +142,16 @@
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
+        /// Use `shortestPaths(repeating: .dial(maximumEdgeWeight: 3, weight: .uniform(1)))`. With `using:`, append `.allPairs()`.
         /// Assign each edge an `Int` cost in `0...maximumEdgeWeight`, for example `.value(\.minutes)`.
-        /// Append `.allPairs()` to search from every vertex.
         @inlinable
         public static func dial<G: IncidenceGraph & VertexListGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Dial<G>
         where Self == RepeatedSingleSource<Dial<G>>, G.VertexDescriptor: Hashable {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
+        /// Use `shortestPaths(repeating: .dial(maximumEdgeWeight: 3))`. With `using:`, append `.allPairs()`.
         /// Reads stored integers in `0...maximumEdgeWeight`. For labels or records, use `.dial(maximumEdgeWeight:weight:)`.
-        /// Append `.allPairs()` to search from every vertex.
         @_disfavoredOverload
         @inlinable
         public static func dial<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Dial<G>
@@ -159,16 +159,16 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: .integerValue)
         }
 
+        /// Use `shortestPaths(repeating: .zeroOneBFS(weight: .uniform(1)))`. With `using:`, append `.allPairs()`.
         /// Assign each edge an `Int` cost of zero or one, for example `.value { $0 == "toll" ? 1 : 0 }`.
-        /// Append `.allPairs()` to search from every vertex.
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph>(weight: CostDefinition<G, Int>) -> Dial<G>
         where Self == RepeatedSingleSource<Dial<G>>, G.VertexDescriptor: Hashable {
             .init(binaryWeight: weight)
         }
 
+        /// Use `shortestPaths(repeating: .zeroOneBFS())`. With `using:`, append `.allPairs()`.
         /// Reads stored integer zeros and ones. For labels or records, use `.zeroOneBFS(weight:)`.
-        /// Append `.allPairs()` to search from every vertex.
         @_disfavoredOverload
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Dial<G>
