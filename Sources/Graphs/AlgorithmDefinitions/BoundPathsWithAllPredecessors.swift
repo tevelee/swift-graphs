@@ -57,6 +57,42 @@ where Base.VertexDescriptor: Hashable {
     }
 }
 
+extension BoundPathsWithAllPredecessors {
+    /// A closest matching vertex with a finite saved cost. Ties may resolve in any order.
+    /// Returns nil for no match, an incomplete search or a cancelled lookup.
+    /// - Complexity: One scan of the saved labels without reading edges.
+    @inlinable
+    public func closestVertex(where matches: (Base.VertexDescriptor) -> Bool) -> Base.VertexDescriptor? {
+        saved.distances.closestFiniteMatch(where: matches, cancellation: GraphCancellation(Base.self))?.vertex
+    }
+
+    /// The least finite cost among matching vertices, or nil if no answer is available.
+    /// - Complexity: One scan of the saved labels without reading edges.
+    @inlinable
+    public func shortestDistance(where matches: (Base.VertexDescriptor) -> Bool) -> Weight? {
+        saved.distances.closestFiniteMatch(where: matches, cancellation: GraphCancellation(Base.self))?.distance
+    }
+
+    /// Follows the first optimal predecessors to a closest finite match.
+    /// Equal-cost destinations may resolve in any order.
+    /// - Complexity: One scan of the saved labels followed by a walk of the chosen route.
+    @inlinable
+    public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        saved.shortestPath(where: matches, in: graph)
+    }
+}
+
+extension BoundPathsWithAllPredecessors where Base.EdgeDescriptor: Hashable {
+    /// Restricts the bound graph to the saved optimal predecessors leading to this vertex.
+    /// Zero-cost cycles remain visible. Returns nil for an unreachable target, an incomplete
+    /// search, an invalid predecessor or a cancelled lookup.
+    /// - Complexity: Linear in the visited predecessor region without enumerating routes.
+    @inlinable
+    public func predecessorSubgraph(to destination: Base.VertexDescriptor) -> FilteredGraphView<Base>? {
+        saved.predecessorSubgraph(to: destination, in: graph)
+    }
+}
+
 extension BoundPathsWithAllPredecessors: Sendable
 where Base: Sendable, Base.VertexDescriptor: Sendable, Base.EdgeDescriptor: Sendable, Weight: Sendable {}
 

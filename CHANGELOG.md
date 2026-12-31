@@ -6,8 +6,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When a custom strategy can save either one or all optimal predecessors, `shortestPaths(from:using:)` now infers `ShortestPathsWithAllPredecessors`. Specify `SingleSourceShortestPaths` to keep one predecessor.
 - Select one component with `.prim().startingAt(depot)` or `.prim(weight: cost).startingAt(depot)`. These replace the two `startVertex:` factories.
-- Core builds carry less code for weighted search and component observer diagnostics.
 - Core now points to the Pathfinding trait when a weighted search filters steps or observes edge relaxations, including searches from multiple sources.
 - A* now infers stored weights for strategies shared across search, path and distance queries.
 - Core now suggests enabling Pathfinding when a Dijkstra, uniform-cost or A* query uses a filter, limit or observer before `.until`.
@@ -51,12 +51,15 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When restoring a bipartite matching, a missing, unlisted or already matched source now skips the destination lookup.
 - Pass a lazy or single-pass sequence to `MatchingResult(matchingEdges:in:)`. Use `[]` for an empty selection previously written as `.init()`.
 - Check a saved bipartite matching with `matching.verify(in:)` when edge descriptors conform to `Equatable`. Only the vertices need to be hashable. The two partitions and outgoing edges suffice, even without a separate vertex list.
-- When a custom strategy can save either one or all optimal predecessors, `shortestPaths(from:using:)` now infers `ShortestPathsWithAllPredecessors`. Specify `SingleSourceShortestPaths` to keep one predecessor.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added
 
+- Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
+- Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
+- Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Bind saved tied routes to the original graph with `saved.bound(to: roads)` to count and enumerate alternatives without passing the graph again.
 - Call `search.shortestPathCount(from:to:in:)` or `search.recordingAllPredecessors().shortestPaths(from:in:)` directly on a configured breadth-first search. Both calls keep any observers attached to the strategy.
 - Use `UInt128` weights directly with Dijkstra and other nonnegative searches where Swift 6 provides the type. For `Int128` costs known to be nonnegative, use `.nonnegative(.value)`.
 - Generate scale-free graphs with any `MutableGraph` with hashable vertices. Preferential attachment now counts the edges it adds without querying the graph for degrees.
@@ -80,9 +83,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.
 - Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries. Inside `withTaskCancellation`, the default collector stops between members of a clique as well as between cliques.
-- Bind saved tied routes to the original graph with `saved.bound(to: roads)` to count and enumerate alternatives without passing the graph again.
-- Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
-- Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 
 ### Fixed
@@ -116,6 +116,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- Core builds carry less code for weighted search and component observer diagnostics.
 - When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
 - When Optimization is off, matching observer diagnostics add less code to the executable.
 - Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.

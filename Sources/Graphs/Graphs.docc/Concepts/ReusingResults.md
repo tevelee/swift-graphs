@@ -263,6 +263,10 @@ Both four-minute routes reach School over the same final edge. Keeping both inco
 
 For repeated lookups, pair the result with the original graph. `let trips = saved.bound(to: roads)` reads no edges. `trips.pathCount(to: "School")` counts both alternatives and `trips.paths(to: "School").prefix(1)` follows just the first route. Binding retains the graph. Repeat the search after editing the graph or its weights.
 
+Park is three minutes from East and School is four. The example uses `trips.closestVertex(where: stops.contains)` to choose Park, then counts two fastest routes and finds the three edges they use. Select the destination once so the count and the map refer to the same stop even if several stops tie.
+
+Use `trips.shortestDistance(where: stops.contains)` for the travel time alone or `trips.shortestPath(where: stops.contains)` for one trip.
+
 Use `saved.pathCount(to: "School", in: roads)` to count both four-minute routes without building either path. For an acyclic set of predecessors, the count reuses the total at Park each time a route passes through it. Zero-cost cycles can make counting exponential because a path cannot visit the same stop twice. Parallel edges count separately.
 
 To count the fastest routes to School alone, call `roads.shortestPathCount(from: "East", to: "School", using: .backtrackingDijkstra())`. With a configured strategy, pass `fastest.recordingAllPredecessors()` instead. The search finishes the destination’s cost level, including zero-cost ties, then counts from predecessor edges without constructing the trips. The count is zero for an unreachable stop and `nil` for interruption or integer overflow.
