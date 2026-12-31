@@ -473,8 +473,8 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
         await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
             let built = Built(spec)
             let results = [
-                ("Tarjan", built.graph.stronglyConnectedComponents(using: .tarjan())),
-                ("Kosaraju", built.graph.stronglyConnectedComponents(using: .kosaraju())),
+                ("Tarjan", built.graph.components.strong(using: .tarjan())),
+                ("Kosaraju", built.graph.components.strong(using: .kosaraju())),
             ]
             for (name, result) in results {
                 let problem = Certificates.strongComponents(spec, result.components.map { $0.map(built.id) })

@@ -64,7 +64,7 @@ struct Theater: View {
 
 ## Color components
 
-Use a `VertexPartition` to give each group a color and draw a background around its members. With the Connectivity trait you can obtain the same input from `radios.connectedComponents().partition`. For directed cycles, use `stronglyConnectedComponents().partition`.
+Use a `VertexPartition` to give each group a color and draw a background around its members. With the Connectivity trait you can obtain the same input from `radios.components.weak().partition`. For directed cycles, use `components.strong().partition`.
 
 ```swift
 struct RadioLinks: View {

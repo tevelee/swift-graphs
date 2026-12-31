@@ -56,8 +56,8 @@ struct VertexFinishedEventTests {
         @Test func connectivityStrategiesSupportTheSharedSelector() {
             check(Kahn<Roads>()) { _ = roads.topologicalSort(using: $0) }
             check(DepthFirstTopologicalSort<Roads>()) { _ = roads.topologicalSort(using: $0) }
-            check(TarjanStronglyConnectedComponents<Roads>()) { _ = roads.stronglyConnectedComponents(using: $0) }
-            check(Kosaraju<Roads>(), passes: 2) { _ = roads.stronglyConnectedComponents(using: $0) }
+            check(TarjanStronglyConnectedComponents<Roads>()) { _ = roads.components.strong(using: $0) }
+            check(Kosaraju<Roads>(), passes: 2) { _ = roads.components.strong(using: $0) }
             check(TarjanArticulationPoints<Roads>()) { _ = roads.articulationPoints(using: $0) }
         }
     #endif

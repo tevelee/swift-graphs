@@ -88,7 +88,7 @@ Keep the standard commands above for other toolchains and CI.
 
 Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/AlgorithmDefinitions/`. Add a strategy beside existing implementations of that operation in `Sources/Graphs/AlgorithmImplementations/`. See the [algorithm implementation guide](Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md).
 
-A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
+A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `components.condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
 
 Name the parts by their role:
 

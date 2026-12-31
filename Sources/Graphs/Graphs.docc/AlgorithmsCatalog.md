@@ -8,7 +8,7 @@ The headings below give the SwiftPM trait for each group of examples. Core opera
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 
-Print a result to see its answer. `print(graph.connectedComponents())` lists one component per line, such as `App, Core`, and `print(graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
+Print a result to see its answer. `print(graph.components.weak())` lists one component per line, such as `App, Core`, and `print(graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
 
 For an introduction to choosing a strategy, passing a comparison closure and combining algorithms, see <doc:AlgorithmInterfaces>. For rules shared across searches, including edge filters, work limits and event handlers, see <doc:ObservingAlgorithms>.
 
@@ -1008,14 +1008,14 @@ Uses the **Connectivity** trait (enabled by default).
 
 Group vertices by weak connectivity. Both DFS and union–find ignore edge direction. Use `reachableVertices(from:)` to follow outgoing edges or strongly connected components to require paths in both directions.
 
-The default `connectedComponents()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `weakComponentSequence()` to consume one component at a time or `labelWeaklyConnectedComponents(storingIn:)` to write the labels into a vertex map.
+The default `components.weak()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `components.weakSequence()` to consume one component at a time or `components.weak(storingLabelsIn:)` to write the labels into a vertex map.
 
 ### DFS-Based Connected Components
 
 **Best for:** Most use cases
 
 ```swift
-let components = graph.connectedComponents(using: .dfs())
+let components = graph.components.weak(using: .dfs())
 ```
 
 **Characteristics:**
@@ -1034,7 +1034,7 @@ let components = graph.connectedComponents(using: .dfs())
 **Best for:** Incremental graph construction
 
 ```swift
-let components = graph.connectedComponents(using: .unionFind())
+let components = graph.components.weak(using: .unionFind())
 ```
 
 **Characteristics:**
@@ -1072,14 +1072,14 @@ Uses the **Connectivity** trait (enabled by default).
 
 Find maximal strongly connected subgraphs in directed graphs.
 
-The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `strongComponentSequence()` in reverse topological order.
+The default `components.strong()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `components.strongSequence()` in reverse topological order.
 
 ### Tarjan's Algorithm
 
 **Best for:** Single-pass SCC detection
 
 ```swift
-let sccs = graph.stronglyConnectedComponents(using: .tarjan())
+let sccs = graph.components.strong(using: .tarjan())
 ```
 
 **Characteristics:**
@@ -1099,7 +1099,7 @@ Choose Kosaraju when you want to process each group before the groups it leads t
 For example, if an edge points from a prerequisite to a dependent module, the prerequisite's group comes first.
 
 ```swift
-let sccs = graph.stronglyConnectedComponents(using: .kosaraju())
+let sccs = graph.components.strong(using: .kosaraju())
 ```
 
 The first depth-first search follows outgoing edges. The second follows incoming edges in the order the graph supplies them.
@@ -1112,7 +1112,7 @@ Use `.tarjan()` if you prefer the reverse component order and a single traversal
 Once you know the strongly connected components, reuse their indices and members. A quotient keeps one edge per ordered pair of groups and stores all original crossing edges on it. The quotient of another partition, such as a set of communities, can still contain cycles.
 
 ```swift
-let components = imports.stronglyConnectedComponents(using: .tarjan())
+let components = imports.components.strong(using: .tarjan())
 let condensed = components.condensation(in: imports)
 let communities = imports.communities()
 let network = imports.quotient(by: communities.partition)
@@ -1136,7 +1136,7 @@ let totals = components.condensation(in: imports, initialEdgeValue: 0) { sum, ed
 **Best for:** Working with a graph that has cycles as if it had none
 
 ```swift
-let clusters = imports.condensation()
+let clusters = imports.components.condensation()
 for key in clusters.topologicalSort().sortedVertices {
     print(clusters[key] ?? [])  // The modules that import each other
 }
@@ -1789,7 +1789,7 @@ if let essential = modules.transitiveReduction() {
 ```
 
 The result is a view of the same graph that hides every edge implied by a longer route. It is `nil` when the graph has
-a cycle, in which case you can reduce its `condensation()`.
+a cycle, in which case you can reduce its `components.condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 

@@ -81,17 +81,17 @@
                             DepthFirstConnectedComponents<View>.EventCases.componentFinished,
                             finish
                         )
-                        check(graph.connectedComponents(using: strategy).partition)
+                        check(graph.components.weak(using: strategy).partition)
                     case .unionFind:
                         let strategy = UnionFindConnectedComponents<View>().observing(
                             UnionFindConnectedComponents<View>.EventCases.componentFinished,
                             finish
                         )
-                        check(graph.connectedComponents(using: strategy).partition)
-                    case .tarjan: check(graph.stronglyConnectedComponents(using: tarjan).partition)
-                    case .kosaraju: check(graph.stronglyConnectedComponents(using: kosaraju).partition)
-                    case .tarjanCondensation: #expect(graph.condensation(using: tarjan).vertexCount == 0)
-                    case .kosarajuCondensation: #expect(graph.condensation(using: kosaraju).vertexCount == 0)
+                        check(graph.components.weak(using: strategy).partition)
+                    case .tarjan: check(graph.components.strong(using: tarjan).partition)
+                    case .kosaraju: check(graph.components.strong(using: kosaraju).partition)
+                    case .tarjanCondensation: #expect(graph.components.condensation(using: tarjan).vertexCount == 0)
+                    case .kosarajuCondensation: #expect(graph.components.condensation(using: kosaraju).vertexCount == 0)
                 }
                 #expect(finished.count == input.vertexCount)
                 #expect(Task.isCancelled)
@@ -107,14 +107,14 @@
                 var examined = 0
                 #expect(throws: CancellationError.self) {
                     try Pair().withTaskCancellation { view in
-                        let iterator = view.weakComponentSequence().observing { event in
+                        let iterator = view.components.weakSequence().observing { event in
                             if case .edgeExamined = event { examined += 1 }
                         }.makeIterator()
                         #expect(iterator.next() == nil)
                     }
                 }
                 #expect(examined == 0)
-                #expect(Pair().connectedComponents().componentCount == 1)
+                #expect(Pair().components.weak().componentCount == 1)
             }.value
         }
 
@@ -125,7 +125,7 @@
                 var finished = 0
                 #expect(throws: CancellationError.self) {
                     try graph.withTaskCancellation { view in
-                        let iterator = view.weakComponentSequence().observing { event in
+                        let iterator = view.components.weakSequence().observing { event in
                             guard case .componentFinished = event else { return }
                             finished += 1
                             if finished == interrupted { withUnsafeCurrentTask { $0?.cancel() } }
@@ -154,11 +154,11 @@
                     try graph.withTaskCancellation { view in
                         let result: ConnectedComponentsResult<Int>
                         if unionFind {
-                            result = view.connectedComponents(
+                            result = view.components.weak(
                                 using: .unionFind().observing { if case .componentFinished = $0 { finish() } }
                             )
                         } else {
-                            result = view.connectedComponents(
+                            result = view.components.weak(
                                 using: .dfs().observing { if case .componentFinished = $0 { finish() } }
                             )
                         }
@@ -175,7 +175,7 @@
                 let graph = InlineGraph(vertices: 0 ..< 4) { $0 == 0 ? [1] : [] }
                 var groups: [[Int]] = []
                 let result = try? graph.withTaskCancellation { view in
-                    view.connectedComponents(
+                    view.components.weak(
                         using: .unionFind().observing { event in
                             switch event {
                                 case .vertexDiscovered where !cancelAfterFirstGroup:
@@ -206,7 +206,7 @@
                 var finishes = 0
                 var finishedVertices = 0
                 let result = try? graph.withTaskCancellation { view in
-                    view.stronglyConnectedComponents(
+                    view.components.strong(
                         using: .kosaraju().observing { event in
                             switch event {
                                 case .vertexFinished:
@@ -236,7 +236,7 @@
                 graph.addEdge(from: source, to: target)
                 var discoveries = 0
                 let result = try? graph.withTaskCancellation { view in
-                    view.stronglyConnectedComponents(
+                    view.components.strong(
                         using: .kosaraju().observing { event in
                             switch event {
                                 case .vertexDiscovered: discoveries += 1
@@ -259,7 +259,7 @@
                 var discovered = 0
                 let result = try? graph.withTaskCancellation { view in
                     Array(
-                        view.weakComponentSequence().observing { event in
+                        view.components.weakSequence().observing { event in
                             switch event {
                                 case .vertexDiscovered: discovered += 1
                                 case .edgeExamined:
@@ -283,9 +283,9 @@
                 let b = graph.addVertex()
                 graph.addEdge(from: a, to: b)
                 withUnsafeCurrentTask { $0?.cancel() }
-                #expect(graph.connectedComponents(using: .unionFind()).componentCount == 1)
-                #expect(graph.connectedComponents(using: .dfs()).componentCount == 1)
-                #expect(graph.stronglyConnectedComponents(using: .kosaraju()).componentCount == 2)
+                #expect(graph.components.weak(using: .unionFind()).componentCount == 1)
+                #expect(graph.components.weak(using: .dfs()).componentCount == 1)
+                #expect(graph.components.strong(using: .kosaraju()).componentCount == 2)
             }.value
         }
     }

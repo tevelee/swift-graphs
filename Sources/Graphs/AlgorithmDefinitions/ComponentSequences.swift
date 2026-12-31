@@ -1,16 +1,16 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> {
-            AlgorithmResults { DepthFirstConnectedComponentsRun(on: self).componentIterator(observation: $0) }
+        @inlinable public func weakSequence() -> AlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> {
+            AlgorithmResults { DepthFirstConnectedComponentsRun(on: graph).componentIterator(observation: $0) }
         }
 
         /// Yields each strongly connected component as Tarjan finishes it, in reverse topological order.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> {
+        @inlinable public func strongSequence() -> AlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> {
             AlgorithmResults { observation in
-                guard var components = TarjanRun<Self>.Components(graph: self, observation: observation) else { return AnyIterator { nil } }
+                guard var components = TarjanRun<Base>.Components(graph: graph, observation: observation) else { return AnyIterator { nil } }
                 return AnyIterator { components.next() }
             }
         }

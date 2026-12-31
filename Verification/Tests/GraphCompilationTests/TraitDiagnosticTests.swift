@@ -57,13 +57,42 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func bidirectionalLabelsDoNotRequireHashableVertices() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func label<G: BidirectionalGraph & VertexListGraph>(
+                _ query: ComponentQueries<G>, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+            ) {
+                _ = query.weak(storingLabelsIn: &labels)
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func label<G: BidirectionalGraph & VertexListGraph>(
+                    _ query: ComponentQueries<G>, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+                ) {
+                    _ = query.weak(storingLabelsIn: &labels)
+                              ˄
+                              ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
+                Enable the "Connectivity" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func componentLabelsAndHierarchyQueries() async {
         await assertCompilation {
             """
             import Graphs
             func run(_ graph: AdjacencyList) {
                 var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                _ = graph.components.weak(storingLabelsIn: &labels)
                 _ = graph.contractionHierarchy(weight: .unit)
             }
             """
@@ -73,9 +102,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run(_ graph: AdjacencyList) {
                     var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
-                              ˄
-                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: \
+                    _ = graph.components.weak(storingLabelsIn: &labels)
+                                         ˄
+                                         ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
                 Enable the "Connectivity" trait of swift-graphs in Package.swift.
                     _ = graph.contractionHierarchy(weight: .unit)
                               ˄

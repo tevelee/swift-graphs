@@ -34,15 +34,15 @@ struct StrategyEventTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func components() {
             let dfs = count(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished, of: DepthFirstConnectedComponents()) {
-                _ = roads.connectedComponents(using: $0)
+                _ = roads.components.weak(using: $0)
             }
             let unionFind = count(UnionFindConnectedComponents<Roads>.EventCases.componentFinished, of: UnionFindConnectedComponents()) {
-                _ = roads.connectedComponents(using: $0)
+                _ = roads.components.weak(using: $0)
             }
             let tarjan = count(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished, of: TarjanStronglyConnectedComponents()) {
-                _ = roads.stronglyConnectedComponents(using: $0)
+                _ = roads.components.strong(using: $0)
             }
-            let kosaraju = count(Kosaraju<Roads>.EventCases.componentFinished, of: Kosaraju()) { _ = roads.stronglyConnectedComponents(using: $0) }
+            let kosaraju = count(Kosaraju<Roads>.EventCases.componentFinished, of: Kosaraju()) { _ = roads.components.strong(using: $0) }
             let cuts = count(TarjanArticulationPoints<Roads>.EventCases.vertexDiscovered, of: TarjanArticulationPoints()) {
                 _ = roads.articulationPoints(using: $0)
             }

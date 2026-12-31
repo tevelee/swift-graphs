@@ -199,17 +199,17 @@ let roads = InlineGraph(edges: [("A", "B"), ("B", "A"), ("B", "C")])
 var sizes: [Int] = []
 let record = { (group: [String]) in sizes.append(group.count) }
 
-_ = roads.connectedComponents(using: .unionFind().observing(.componentFinished, record))
+_ = roads.components.weak(using: .unionFind().observing(.componentFinished, record))
 precondition(sizes == [3])
 sizes.removeAll()
-_ = roads.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
+_ = roads.components.strong(using: .tarjan().observing(.componentFinished, record))
 precondition(sizes.sorted() == [1, 2])
 ```
 
 Depth-first search and Tarjan can report a component while other vertices
 remain unexplored. Union-find reports its groups after reading all edges.
-Kosaraju reports each group during its second pass. On `weakComponentSequence()`
-and `strongComponentSequence()`, the observer runs as the iterator yields
+Kosaraju reports each group during its second pass. On `components.weakSequence()`
+and `components.strongSequence()`, the observer runs as the iterator yields
 each group. Custom event streams can conform to ``ComponentFinishedEvent``.
 
 ### Observe color assignments

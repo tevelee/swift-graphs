@@ -242,7 +242,7 @@ to explore each component or `.unionFind()` to join the endpoints of each edge.
 import Graphs
 
 let roads = InlineGraph(edges: [(0, 1), (2, 1), (3, 4)])
-let components = roads.connectedComponents(using: .unionFind())
+let components = roads.components.weak(using: .unionFind())
 precondition(components.componentCount == 2)
 precondition(components.vertexToComponent[0] == components.vertexToComponent[2])
 ```

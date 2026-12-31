@@ -7,15 +7,15 @@ struct TraitCompletionTests {
     #if !CORE_COMPLETIONS
         @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
-            for operation in ["stronglyConnectedComponents", "condensation"] {
-                let menu = try completions(in: "\(declaration) { _ = graph.\(operation)(using: .1️⃣) }")
+            for operation in ["strong", "condensation"] {
+                let menu = try completions(in: "\(declaration) { _ = graph.components.\(operation)(using: .1️⃣) }")
                 #expect(Set(menu.filter(\.isStaticMethod).map(\.name)) == ["kosaraju()", "tarjan()"])
             }
             func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
-                _ = graph.stronglyConnectedComponents(using: .kosaraju())
-                _ = graph.stronglyConnectedComponents(using: .tarjan())
-                _ = graph.condensation(using: .kosaraju())
-                _ = graph.condensation(using: .tarjan())
+                _ = graph.components.strong(using: .kosaraju())
+                _ = graph.components.strong(using: .tarjan())
+                _ = graph.components.condensation(using: .kosaraju())
+                _ = graph.components.condensation(using: .tarjan())
             }
             use(InlineGraph(edges: [(0, 1), (1, 0)]))
         }

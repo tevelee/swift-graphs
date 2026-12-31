@@ -843,5 +843,178 @@
       "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has been removed",
       "func IncidenceGraph.minimumCostFlow(from:to:demand:using:) has been removed"
     ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Selecting weak or strong connectivity explicitly keeps both strategy entry points together, including custom algorithms in Core.",
+    "migration": "Use graph.components.weak(using: strategy) or graph.components.strong(using: strategy). Keep algorithm conformances and observers unchanged.",
+    "edits": [
+      [
+        "ComponentQueries",
+        "",
+        "extension ComponentQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "extension ComponentQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strong(using algorithm: some StronglyConnectedComponentsAlgorithm<Base>) -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weak(using algorithm: some ConnectedComponentsAlgorithm<Base>) -> ConnectedComponentsResult<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct ComponentQueries<Base> where Base : IncidenceGraph"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var components: ComponentQueries<Self> { get } where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func connectedComponents(using algorithm: some ConnectedComponentsAlgorithm<Self>) -> ConnectedComponentsResult<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func stronglyConnectedComponents(using algorithm: some StronglyConnectedComponentsAlgorithm<Self>) -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.connectedComponents(using:) has been removed",
+      "func IncidenceGraph.stronglyConnectedComponents(using:) has been removed"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The Connectivity trait adds default strategies, streaming groups, weak labels and condensation to the component query.",
+    "migration": "Choose weak() or strong() on graph.components. Use weakSequence(), strongSequence(), weak(storingLabelsIn:) or condensation() on the same query.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "var components: ComponentQueries<Self> { get } where Self : VertexListGraph"
+      ],
+      [
+        "BidirectionalGraph",
+        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "@_disfavoredOverload func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func condensation() -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func condensation(using algorithm: some StronglyConnectedComponentsAlgorithm<Base>) -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strongSequence() -> AlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weak() -> ConnectedComponentsResult<Base.VertexDescriptor> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weakSequence() -> AlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func condensation() -> KeyedGraph<Int, [Self.VertexDescriptor], [Self.EdgeDescriptor]> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func condensation(using algorithm: some StronglyConnectedComponentsAlgorithm<Self>) -> KeyedGraph<Int, [Self.VertexDescriptor], [Self.EdgeDescriptor]> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func connectedComponents() -> ConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func strongComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func weakComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.labelWeaklyConnectedComponents(storingIn:) has been removed",
+      "func BidirectionalGraph.stronglyConnectedComponents() has been removed",
+      "func IncidenceGraph.condensation() has been removed",
+      "func IncidenceGraph.condensation(using:) has been removed",
+      "func IncidenceGraph.connectedComponents() has been removed",
+      "func IncidenceGraph.labelWeaklyConnectedComponents(storingIn:) has been removed",
+      "func IncidenceGraph.strongComponentSequence() has been removed",
+      "func IncidenceGraph.stronglyConnectedComponents() has been removed",
+      "func IncidenceGraph.weakComponentSequence() has been removed"
+    ]
   }
 ]

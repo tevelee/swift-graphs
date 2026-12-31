@@ -377,9 +377,9 @@ struct AlgorithmCompletionTests {
         }
     }
 
-    @Test func connectedComponents() {
+    @Test func weakComponents() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("connectedComponents(using: .1️⃣)")
+            client("components.weak(using: .1️⃣)")
         } matches: {
             """
             depthFirst() → ConnectedComponentsAlgorithm

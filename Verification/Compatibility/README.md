@@ -303,6 +303,9 @@ Every graph protocol now names its vertex and edge types as primary associated
 types, as `VertexStorage` does with its vertex type. `graphCapabilities()` keeps the
 `where` clauses that both releases accept.
 Several algorithms had a second public type that ran them on one graph.
+`strategyEvents()` checks custom weak and strong component strategies on a
+one-way road in every configuration. With Connectivity it also observes DFS,
+union-find, Tarjan and Kosaraju through `graph.components`.
 `strategyEvents()` observes the strategies that replace both through the event names
 that the two releases share. `Engine(on: graph)` calls have no equivalent and move to
 a graph query.

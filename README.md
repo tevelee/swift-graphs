@@ -445,14 +445,14 @@ for trip in options.prefix(3) {
 
 ### Connectivity and dependencies
 
-The cities form one connected region, but the one-way roads allow no round trips. Treat the roads as two-way links to find the one bridge that keeps Denver connected.
+The cities form one weak component when you ignore directions. Each city is a separate strong component because the one-way roads allow no round trips. Treat the roads as two-way links to find the one bridge that keeps Denver connected.
 
 ```swift
 // Components and points of failure
-let regions = roads.connectedComponents(using: .unionFind())
-let clusters = roads.connectedComponents(using: .dfs())
-let roundTrips = roads.stronglyConnectedComponents(using: .tarjan())
-let kosaraju = roads.stronglyConnectedComponents(using: .kosaraju())
+let regions = roads.components.weak(using: .unionFind())
+let clusters = roads.components.weak(using: .dfs())
+let roundTrips = roads.components.strong(using: .tarjan())
+let kosaraju = roads.components.strong(using: .kosaraju())
 let critical = twoWay.articulationPoints(using: .tarjan())
 print(regions.componentCount, roundTrips.componentCount)  // 1 6
 print(critical.cutVertices.sorted(), critical.bridges.count)  // ["Phoenix"] 1
@@ -463,7 +463,7 @@ let order = roads.topologicalSort(using: .kahn())
 let postorder = roads.topologicalSort(using: .dfs())
 let batches = roads.topologicalGenerations()
 let reduced = roads.transitiveReduction()
-let condensed = roads.condensation()
+let condensed = roads.components.condensation()
 let longest = roads.longestPath(from: "SF", to: "Denver", weight: miles)
 if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
 ```
