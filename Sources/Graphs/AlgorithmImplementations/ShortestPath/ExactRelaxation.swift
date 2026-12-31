@@ -2,25 +2,61 @@
     /// A sum of weights that keeps what each addition rounds away.
     @usableFromInline
     struct ExactSum<Weight: AdditiveArithmetic & Comparable>: Comparable {
-        // The parts share no digits and grow in size, so the last one decides the sign.
+        // Count whole multiples of the largest finite power of two separately.
+        // Two binary values smaller in magnitude than this unit always add to a finite value.
+        @usableFromInline var units: Int
+        // The remaining parts share no digits and grow in size.
         @usableFromInline var parts: [Weight]
 
-        @inlinable init(_ parts: [Weight] = []) { self.parts = parts }
+        @inlinable
+        init(_ parts: [Weight] = [], units: Int = 0) {
+            self.units = units
+            self.parts = parts
+        }
+
+        @inlinable
+        static var unit: Weight? {
+            guard let type = Weight.self as? any BinaryFloatingPoint.Type else { return nil }
+            return type.greatestFiniteMagnitude.binade as? Weight
+        }
+
+        // Removing the leading bit is exact. Do this before adding a new input
+        // and after each addition, before combining the next pair of parts.
+        @inlinable
+        mutating func split(_ value: Weight, at unit: Weight?) -> Weight {
+            guard let unit else { return value }
+            if value >= unit {
+                units += 1
+                return value - unit
+            }
+            if value <= .zero - unit {
+                units -= 1
+                return value + unit
+            }
+            return value
+        }
 
         @inlinable
         func adding(_ weight: Weight) -> Self {
-            var result = Self()
-            var carried = weight
+            guard weight - weight == .zero else { return Self([weight]) }
+            var result = Self(units: units)
+            let unit = Self.unit
+            var carried = result.split(weight, at: unit)
             for part in parts {
                 let sum = carried + part
                 guard sum - sum == .zero else { return Self([sum]) }
                 let used = sum - carried
                 let lost = (carried - (sum - used)) + (part - used)
                 if lost != .zero { result.parts.append(lost) }
-                carried = sum
+                carried = result.split(sum, at: unit)
             }
             if carried != .zero { result.parts.append(carried) }
             return result
+        }
+
+        @inlinable
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            !(lhs < rhs) && !(rhs < lhs)
         }
 
         @inlinable
@@ -28,6 +64,8 @@
             let (left, right) = (lhs.parts.last ?? .zero, rhs.parts.last ?? .zero)
             guard left - left == .zero, right - right == .zero else { return left < right }
             let difference = rhs.parts.reduce(lhs) { $0.adding(.zero - $1) }
+            // Only the difference has a remainder here. It cannot outweigh a whole unit.
+            if difference.units != rhs.units { return difference.units < rhs.units }
             return (difference.parts.last ?? .zero) < .zero
         }
     }
