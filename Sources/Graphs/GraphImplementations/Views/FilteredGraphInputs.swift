@@ -35,6 +35,10 @@ final class FilteredGraphInputs<Vertex, Edge> {
     var vertexListing: (any Collection)?
     var edgeListing: (any Sequence)?
 
+    // A view can share storage for a later symmetry check before any
+    // request needs to replay an incidence row.
+    @inlinable var retainsRows: Bool { row != nil || paired != nil || prefix != nil }
+
     @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>?)?
     @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
     @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?

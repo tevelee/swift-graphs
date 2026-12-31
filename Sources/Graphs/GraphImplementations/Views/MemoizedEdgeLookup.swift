@@ -213,7 +213,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
 
     private func retainingInput(at vertex: VertexDescriptor) -> Self {
         var view = self
-        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
+        if inputs?.retainsRows != true {
             view.inputs = Inputs()
             if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {
                 view.inputs?.prefix = { _, _, _ in start() }
