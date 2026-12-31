@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
 - Swift 6.2 and later now offer separate `Tours`, `Cliques` and `Isomorphism` traits. [Replace `Advanced`](Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) with the families you use. The defaults and `Full` are unchanged.
 - Filtered views count incoming and outgoing edges directly on ordinary directed rows, reducing the cost of degree queries.
 - When a custom strategy can save either one or all optimal predecessors, `shortestPaths(from:using:)` now infers `ShortestPathsWithAllPredecessors`. Specify `SingleSourceShortestPaths` to keep one predecessor.

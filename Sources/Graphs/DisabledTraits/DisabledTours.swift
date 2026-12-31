@@ -44,60 +44,114 @@
         public func satisfiesOre(in graph: Graph, observation: AlgorithmObservation<Never>?) -> Bool { disabledTrait() }
     }
 
-    /// The candidate choices accepted by the Tours Hamiltonian strategy.
+    // Keep the concrete event types available to the type checker for observed strategies.
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
-    public enum HeuristicHamiltonianPath<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        /// How to order unvisited successors.
-        public enum Heuristic {
-            /// Visit lower-degree vertices first.
-            case degreeBased
-            /// Try candidates in random order.
-            case random
-            /// Use the nearest-neighbor heuristic.
-            case nearestNeighbor
-        }
+    public struct Hierholzer<Graph: BidirectionalGraph & VertexListGraph>: EulerianPathAlgorithm, EulerianCycleAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        public init() { disabledTrait() }
+        public func eulerianPath(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func eulerianCycle(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
-    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
-        @_alwaysEmitIntoClient
-        public func orderingCandidates(by heuristic: HeuristicHamiltonianPath<Graph>.Heuristic) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
+    public struct BacktrackingHamiltonianPath<Graph: IncidenceGraph & VertexListGraph>: HamiltonianPathAlgorithm, HamiltonianCycleAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        public init() { disabledTrait() }
+        public func orderingCandidates(by heuristic: HeuristicHamiltonianPath<Graph>.Heuristic) -> HeuristicHamiltonianPath<Graph> { disabledTrait() }
+        public func orderingCandidates(
+            by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
+        ) -> HeuristicHamiltonianPath<Graph> { disabledTrait() }
         public func orderingCandidates(
             by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
-        ) -> Self { disabledTrait() }
+        ) -> HeuristicHamiltonianPath<Graph> { disabledTrait() }
+
+        public func hamiltonianPath(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func hamiltonianPath(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func hamiltonianPath(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func hamiltonianCycle(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
+    public struct HeuristicHamiltonianPath<Graph: IncidenceGraph & VertexListGraph>: HamiltonianPathAlgorithm, HamiltonianCycleAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        public init(heuristic: Heuristic = .degreeBased) { disabledTrait() }
+        public func hamiltonianPath(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func hamiltonianPath(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func hamiltonianPath(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+
+        public func hamiltonianCycle(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
     extension EulerianPathAlgorithm {
         @_alwaysEmitIntoClient
-        public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func hierholzer<Graph>() -> Self where Self == Hierholzer<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
-    extension EulerianCycleAlgorithm {
+    extension EulerianCycleAlgorithm where Self: EulerianPathAlgorithm {
         @_alwaysEmitIntoClient
-        public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func hierholzer<Graph>() -> Self where Self == Hierholzer<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
     extension HamiltonianPathAlgorithm {
         @_alwaysEmitIntoClient
-        public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonianPath<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
-        where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        where Self == HeuristicHamiltonianPath<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
-    extension HamiltonianCycleAlgorithm {
+    extension HamiltonianCycleAlgorithm where Self: HamiltonianPathAlgorithm {
         @_alwaysEmitIntoClient
-        public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonianPath<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
-        where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        where Self == HeuristicHamiltonianPath<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
