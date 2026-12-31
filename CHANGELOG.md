@@ -123,6 +123,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- Bellman–Ford and SPFA skip exact cycle checks on acyclic rows when rounded costs tie. SPFA reuses the captured rows without evaluating their weights again.
 - Core builds carry less code for weighted search and component observer diagnostics.
 - When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
 - When Optimization is off, matching observer diagnostics add less code to the executable.

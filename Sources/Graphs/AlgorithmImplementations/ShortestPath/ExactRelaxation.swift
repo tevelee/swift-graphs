@@ -84,7 +84,69 @@
         @inlinable
         static var canRound: Bool { !(Weight.zero is any FixedWidthInteger) }
 
-        /// Checks for a negative cycle when rounding can create or hide one.
+        /// Checks for a negative cycle that the rounded labels can hide. The search
+        /// has finished, so every reachable outgoing row is already available.
+        @inlinable
+        mutating func hiddenCycle<Row: Collection>(
+            cancellation: GraphCancellation,
+            outgoing: (Int) -> Row,
+            destination: (Int) -> Int,
+            weight: (Int) -> Weight
+        ) -> Int? where Row.Element == Int {
+            // A back edge is necessary for a cycle. For a DAG the proof ends here,
+            // without evaluating another weight or building any exact sums.
+            var seen = Array(repeating: false, count: distances.count)
+            var active = seen
+            var stack: [(vertex: Int, edges: Row.Iterator)] = []
+            var finished: [Int] = []
+            var hasCycle = false
+            for root in distances.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                guard distances[root] != nil, !seen[root] else { continue }
+                seen[root] = true
+                active[root] = true
+                stack.append((root, outgoing(root).makeIterator()))
+                while !stack.isEmpty {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let index = stack[stack.count - 1].edges.next() else {
+                        let vertex = stack.removeLast().vertex
+                        active[vertex] = false
+                        finished.append(vertex)
+                        continue
+                    }
+                    let next = destination(index)
+                    guard next >= 0 else { continue }
+                    if active[next] { hasCycle = true }
+                    guard !seen[next] else { continue }
+                    seen[next] = true
+                    active[next] = true
+                    stack.append((next, outgoing(next).makeIterator()))
+                }
+            }
+            guard hasCycle else { return nil }
+
+            // In reverse postorder every non-back edge goes forward. Improvements
+            // propagate down an entire chain even if the file listed its edges backwards.
+            var arcs: [(source: Int, weight: Weight, destination: Int)] = []
+            var offsets: [Int] = []
+            for vertex in finished.reversed() {
+                guard !cancellation.hasRunOut else { return nil }
+                for index in outgoing(vertex) {
+                    guard !cancellation.hasRunOut else { return nil }
+                    let next = destination(index)
+                    guard next >= 0 else { continue }
+                    guard let cost = cancellation.checkedRead(weight(index)) else { return nil }
+                    arcs.append((vertex, cost, next))
+                    offsets.append(index)
+                }
+            }
+            // Start every reached vertex at zero. The cost of reaching a cycle
+            // cannot then hide it, even when that cost is infinite.
+            guard case .negativeCycle(let arc) = untangle(from: finished, along: arcs, repairRoutes: false, cancellation: cancellation) else { return nil }
+            return offsets[arc]
+        }
+
+        /// Checks for a negative cycle and optionally repairs cyclic predecessor chains.
         ///
         /// Adding 2.7 and taking it away again can leave a label lower than it started, so
         /// a cycle that costs nothing looks worth repeating. Search again with exact sums, which
@@ -94,28 +156,16 @@
         mutating func untangle(
             from sources: some Sequence<Int>,
             along arcs: [(source: Int, weight: Weight, destination: Int)],
-            repairRoutes: Bool,
+            repairRoutes: Bool = true,
             cancellation: GraphCancellation
         ) -> ExactRoutes? {
             var sums = [ExactSum<Weight>?](repeating: nil, count: distances.count)
             var arrivals = Array(repeating: -1, count: distances.count)
             var changed = Array(repeating: -1, count: distances.count)
-            if repairRoutes {
-                for source in sources {
-                    guard !cancellation.hasRunOut else { return nil }
-                    sums[source] = ExactSum()
-                    changed[source] = 0
-                }
-            } else {
-                // Reachability is known. Start each reached vertex at zero so
-                // even an infinite approach cost cannot mask a negative loop.
-                for vertex in distances.indices {
-                    guard !cancellation.hasRunOut else { return nil }
-                    if distances[vertex] != nil {
-                        sums[vertex] = ExactSum()
-                        changed[vertex] = 0
-                    }
-                }
+            for source in sources {
+                guard !cancellation.hasRunOut else { return nil }
+                sums[source] = ExactSum()
+                changed[source] = 0
             }
 
             // A route visits each vertex once. An improvement in a later pass needs a negative cycle,
@@ -141,7 +191,7 @@
                 if let cycle { return .negativeCycle(arc: arrivals[cycle]) }
             }
 
-            // A valid predecessor tree keeps its original rounded distances and tie choices.
+            // Keep the original route and tie choices if we only needed a cycle check.
             guard repairRoutes else { return .arrivals([]) }
             guard let routes = relabel(from: sources, along: arcs, arrivals: arrivals, cancellation: cancellation) else { return nil }
             return .arrivals(routes)

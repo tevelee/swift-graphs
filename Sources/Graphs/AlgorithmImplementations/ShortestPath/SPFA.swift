@@ -262,6 +262,18 @@
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
+            if !repairRoutes {
+                let arc = labels.hiddenCycle(
+                    cancellation: cancellation,
+                    outgoing: { rows.ranges[$0] ?? 0 ..< 0 },
+                    destination: { rows.arcs[$0].destination },
+                    weight: { edgeWeight.costToExplore(rows.arcs[$0].edge, graph) }
+                )
+                guard let arc, !cancellation.hasRunOut else { return false }
+                observation?.receive(.negativeCycleDetected(numbering.vertices[rows.arcs[arc].destination]))
+                return true
+            }
+
             // Read every reachable row, reusing the ones the first search has seen.
             var arcs: [(source: Int, weight: Weight, destination: Int)] = []
             var offsets: [Int] = []
@@ -280,7 +292,7 @@
                     return true
                 }
             }
-            switch labels.untangle(from: CollectionOfOne(source), along: arcs, repairRoutes: repairRoutes, cancellation: cancellation) {
+            switch labels.untangle(from: CollectionOfOne(source), along: arcs, cancellation: cancellation) {
                 case .negativeCycle(let arc):
                     observation?.receive(.negativeCycleDetected(numbering.vertices[arcs[arc].destination]))
                     return true

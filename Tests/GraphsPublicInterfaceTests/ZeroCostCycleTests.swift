@@ -205,6 +205,44 @@
             func destination(of edge: Int) -> Int? { edges[edge].destination }
         }
 
+        @Test func roundedLabelsOnADAGDoNotReadSPFACostsAgain() {
+            // Every indirect offer ties the direct edge after rounding. No edge can close a cycle.
+            let graph = Stream([(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (2, 3), (3, 4)])
+            var reads: [Int] = []
+            let row = graph.shortestPaths(
+                from: 0,
+                using: .spfa(
+                    weight: .edge { edge in
+                        reads.append(edge)
+                        return edge < 4 ? 0x1p55 : -1.0
+                    }
+                )
+            )
+            #expect(row.status == .complete)
+            #expect(row.distance(to: 4) == .finite(0x1p55))
+            #expect(reads == Array(graph.edges.indices))
+            #expect(graph.reads == [0: 1, 1: 1, 2: 1, 3: 1, 4: 1])
+        }
+
+        @Test func aStrictlyWorseRoundedOfferDoesNotStartAnExactSearch() {
+            // 0.1 + 0.2 rounds up, but even its exact sum exceeds the direct cost of 0.25.
+            let graph = Stream([(0, 1), (0, 2), (1, 2), (2, 1)])
+            let costs = [0.1, 0.25, 0.2, -0.125]
+            var reads: [Int] = []
+            let row = graph.shortestPaths(
+                from: 0,
+                using: .spfa(
+                    weight: .edge { edge in
+                        reads.append(edge)
+                        return costs[edge]
+                    }
+                )
+            )
+            #expect(row.status == .complete)
+            #expect(row.distance(to: 2) == .finite(0.25))
+            #expect(reads == Array(graph.edges.indices))
+        }
+
         @Test func spfaReadsEachRowOnce() {
             let climbs = [2.4, -2.4, 2.7, -2.7, -0.4, 0.4, 0.9, -0.9]
             let graph = Stream([(0, 1), (1, 0), (1, 2), (2, 1), (2, 3), (3, 2), (1, 4), (4, 1)])

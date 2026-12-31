@@ -52,9 +52,9 @@
             switch outcome {
                 case .settled: return true
                 case .negativeCycle: return false
-                case .checkExactly(_, let repairRoutes):
+                case .tangled:
                     let weighed = arcs.map { (source: $0.source, weight: $0.edge.cost, destination: $0.destination) }
-                    guard case .arrivals = untangle(from: sources, along: weighed, repairRoutes: repairRoutes, cancellation: cancellation) else { return false }
+                    guard case .arrivals = untangle(from: sources, along: weighed, cancellation: cancellation) else { return false }
                     return true
             }
         }
