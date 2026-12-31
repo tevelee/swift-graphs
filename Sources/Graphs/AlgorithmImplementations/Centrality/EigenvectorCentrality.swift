@@ -22,7 +22,8 @@
 
         /// The convergence threshold.
         ///
-        /// The algorithm stops when the maximum change in centrality between iterations is less than this value.
+        /// The algorithm converges when the same vertices retain positive scores
+        /// and the maximum change in score is less than this value.
         public let tolerance: Double
 
         @usableFromInline var strength: CostDefinition<Graph, Double>?
@@ -257,8 +258,8 @@
                 var maxDiff = 0.0
                 for i in next.indices { maxDiff = max(maxDiff, abs(next[i] - scores[i])) }
                 guard !cancellation.hasRunOut else { return .incomplete }
+                let converged = maxDiff < tolerance && power.hasStableSupport(scores, next)
                 swap(&scores, &next)
-                let converged = maxDiff < tolerance
                 if let observation {
                     guard let values = index.centralityValues(scores, cancellation: cancellation) else { return .incomplete }
                     let snapshot = IterationSnapshot(iteration: iteration, values: values)
@@ -341,6 +342,16 @@
         init(safeSteps: Int) {
             self.safeSteps = safeSteps
             remaining = safeSteps
+        }
+
+        // A tiny score falling to zero can remove a large downstream contribution
+        // on the next step. Check which scores are positive before rounding for snapshots.
+        @usableFromInline
+        func hasStableSupport(_ scores: [Double], _ next: [Double]) -> Bool {
+            if current.isEmpty {
+                return zip(scores, next).allSatisfy { ($0 == 0) == ($1 == 0) }
+            }
+            return zip(buffer, current).allSatisfy { ($0 == .zero) == ($1 == .zero) }
         }
 
         @usableFromInline

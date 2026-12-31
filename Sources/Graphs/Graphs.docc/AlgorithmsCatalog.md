@@ -2645,6 +2645,8 @@ Use `.eigenvector().weighted(by: .edge { endorsements[$0] })` to multiply each i
 
 Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, tolerance: 1e-8)`. The defaults are 100 iterations and a tolerance of `1e-6`. Use `.converging(to:)` to adjust the tolerance while retaining the iteration budget.
 
+Convergence requires the same vertices to retain positive scores and every score to change by less than the tolerance. A tiny score dropping to zero can still cut off the only contribution to a highly ranked vertex on the next step. At the iteration limit you get the latest scores, even if they have yet to converge.
+
 For k iterations, the algorithm takes O(k × (V + E)) time with linear incidence enumeration and O(V + E) auxiliary space. With a nonpositive iteration limit it returns the initial scores without reading edges.
 
 ## Planarity
