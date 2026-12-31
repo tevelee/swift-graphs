@@ -2,8 +2,10 @@
 """Build and run the snippets from the package root with Swift 6.2 or newer."""
 
 import os
+import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -50,6 +52,45 @@ def run_documented(name, *traits):
     report(name, result)
 
 
+def run_core_results():
+    # Build exactly the published listings as a client with no default traits.
+    guide = Path("Sources/Graphs/Graphs.docc/Concepts/VerifyingResults.md").read_text()
+    sections = re.split(r"^## ", guide, flags=re.MULTILINE)[1:]
+    examples = {
+        "Explain a shortage": '["Ada", "Bea"] ["Mon"]',
+        "Check a flow against its cut": "3",
+    }
+    with tempfile.TemporaryDirectory() as root:
+        Path(root, "swift-graphs").symlink_to(Path.cwd(), target_is_directory=True)
+        client = Path(root, "Client")
+        main = client / "Sources/SavedResult/main.swift"
+        main.parent.mkdir(parents=True)
+        (client / "Package.swift").write_text("""// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "SavedResult",
+    platforms: [.macOS(.v13)],
+    dependencies: [.package(path: "../swift-graphs", traits: [])],
+    targets: [
+        .executableTarget(name: "SavedResult", dependencies: [.product(name: "Graphs", package: "swift-graphs")])
+    ]
+)
+""")
+        for heading, expected in examples.items():
+            section = next((text for text in sections if text.startswith(heading + "\n")), "")
+            listings = re.findall(r"^```swift\n(.*?)\n```$", section, re.MULTILINE | re.DOTALL)
+            if len(listings) != 1:
+                sys.exit(f"Expected one Swift listing under '{heading}' in VerifyingResults.md")
+            main.write_text(listings[0] + "\n")
+            output = subprocess.check_output(
+                ["swift", "run", *FLAGS, "SavedResult"], cwd=client, env=BUILD_ENV, text=True
+            )
+            if output.splitlines() != [expected]:
+                sys.exit(f"{heading} printed {output!r}, expected {expected!r}")
+            print(f"{heading} passed in Core", flush=True)
+
+
 # Optional snippets can compile to empty executables under the default traits.
 run_snippets()
 run_snippets("--traits", "Full")
@@ -65,3 +106,4 @@ run_documented("StrategyChoices", "--traits", "Analysis")
 run_documented("MatchFriends", "--traits", "Optimization")
 run_documented("SpanningForest", "--traits", "Optimization")
 run_documented("StaffShifts", "--traits", "BipartiteGraph,Optimization")
+run_core_results()
