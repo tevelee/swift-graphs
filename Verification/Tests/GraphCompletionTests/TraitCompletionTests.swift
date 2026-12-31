@@ -244,6 +244,16 @@ struct TraitCompletionTests {
         #expect(!choices.contains("prim"))
     }
 
+    @Test func edgeStorageFactories() throws {
+        let members = try completions(in: "let graph = AdjacencyList.with(edges: .1️⃣)").filter(\.isStaticMethod)
+        let choices = Set(members.map(\.name)).intersection(["ordered()", "csr()", "coo()", "binary()"])
+        #if FULL_COMPLETIONS
+            #expect(choices == ["ordered()", "csr()", "coo()", "binary()"])
+        #else
+            #expect(choices == ["ordered()"])
+        #endif
+    }
+
     @Test func edgeListPlanarity() throws {
         let client = "func test<G: IncidenceGraph & EdgeListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
         let members = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
