@@ -1992,6 +1992,8 @@ let bipartite = graph.isBipartite()
 
 `graph.isConnected()` ignores direction. `graph.canReachAll(from: root)` follows outgoing edges using BFS by default. For example, 0 → 1 ← 2 is weakly connected, but a traversal from 0 cannot reach 2. Supply `using: .dfs()` or your own traversal to change how the graph is explored.
 
+With `canReachAll(from:using:)`, the traversal must visit every vertex, including the root. A budget of zero therefore gives `false` even for a graph with one vertex. For weak connectivity, `isConnected(using: .traversing(using: search))` checks the remaining links even when the initial traversal visits no vertices. To restrict which links count, apply `filterEdges` to the graph first.
+
 For a tree, `.dfs()` and `.bfs()` start at the root and count the vertices they reach. In a graph with V vertices and V − 1 edges, reaching every vertex uses all the edges, so none can close a cycle. On a directed graph, each non-root vertex must have exactly one incoming edge. Use `.singlePass()` to observe individual DFS discoveries, edge examinations and back edges.
 
 These three strategies can work with single-pass listings. With only a vertex list and outgoing rows, they keep the rows for traversal while checking the edge count. Include every vertex, even a depot without any routes.

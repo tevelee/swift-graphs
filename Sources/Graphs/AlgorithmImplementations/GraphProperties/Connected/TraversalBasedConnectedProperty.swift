@@ -97,7 +97,9 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         let vertices = OrderedSet(JoinedSequences([start, second], IteratorSequence(roots)))
         guard !graph.hasRunOut else { return false }
         if reached.count == vertices.count { return true }
-        guard !symmetric, let first = reached.first, let anchor = vertices.firstIndex(of: first) else { return false }
+        // A zero budget can leave the reached set empty. In that case the
+        // forest starts with every vertex separate and checks every row.
+        guard !symmetric, let anchor = vertices.firstIndex(of: reached.first ?? start) else { return false }
         let cancellation = GraphCancellation(Graph.self)
         var forest = DisjointSetForest(count: vertices.count)
         for (index, vertex) in vertices.enumerated() {

@@ -108,6 +108,17 @@ struct ConnectedInputTests {
         #expect(!Input(edges).isConnected(using: .traversing(using: RootOnly(), startingVertex: 0)))
     }
 
+    @Test func weakConnectivityCanStartWithNoTraversalVisits() {
+        let stopped = BreadthFirstSearch<Input>().stoppingAfterExpanding(0)
+        let edges = [(0, 1), (2, 1)]
+        let graph = Input(edges)
+        #expect(graph.isConnected(using: .traversing(using: stopped)))
+        #expect(graph.listings == 1)
+        #expect(graph.opened.sorted() == [0, 1, 2])
+        #expect(!Input([(0, 1)]).isConnected(using: .traversing(using: stopped)))
+        #expect(!Input(edges).canReachAll(from: 0, using: stopped))
+    }
+
     private final class Probe: Hashable {
         var cancel = false
         var hashes = 0
