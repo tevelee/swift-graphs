@@ -182,6 +182,20 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Generation" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
         '_ = AdjacencyList.randomGraph(vertexCount: 4)' \
         '_ = AdjacencyList.randomSmallWorldGraph(vertexCount: 12, averageDegree: 4)'
+    expected_diagnostic='is unavailable: Enable the "Advanced" trait' check_client '
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+let graph = Network(edges: [(0, 1)])
+' '
+func run(_ strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
+    _ = strategy.maximalCliques(in: graph)
+    _ = strategy.observing { _ in }.cliques(in: graph)
+}
+' \
+        'func stream(_ s: some MaximalCliqueSequenceAlgorithm<Network>) { _ = graph.maximalCliques(using: s) }' \
+        '_ = graph.maximalCliques(using: .bronKerbosch().containing(0).minimumSize(4))' \
+        '_ = graph.cliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))' \
+        '_ = BronKerbosch<Network>().maximalCliques(in: graph)'
     expected_diagnostic='is unavailable: Enable the "SpecializedStorage" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
         '_ = AdjacencyList.CSR()' '_ = AdjacencyList.COO()' '_ = AdjacencyList.Binary()' \
         '_ = AdjacencyList.with(edges: .csr())' '_ = AdjacencyList.with(edges: .coo().indexed())' '_ = AdjacencyList.with(edges: .binary())'

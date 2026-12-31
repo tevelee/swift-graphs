@@ -47,6 +47,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries.
 - Check `isTree()` from a vertex list and outgoing rows. The built-in DFS and BFS checks can work with single-pass inputs. A custom `TreePropertyAlgorithm` can supply its own vertex domain.
 - Index trees and forests with a vertex list and outgoing rows using `rooted(at:)` and `rootedForest()`. Undirected graphs also support `tree()` and `forest()` without a separate edge list.
 - Check Euler’s planar edge bound from a vertex list and outgoing rows with `satisfiesPlanarEdgeBound()`. The count-only shortcut still requires an edge list.
