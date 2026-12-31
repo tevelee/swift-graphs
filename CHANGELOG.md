@@ -36,6 +36,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
+- Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
 - On an undirected network, `flow.isCutEdge(_:)` and `flow.minimumCut.isCutEdge(_:)` now recognize a crossing road from either end. Built-in maximum-flow strategies still list each crossing once toward the sink in `flow.cutEdges`.
 - Stop checking a saved maximum flow when a balance or cut-edge lookup cancels the task inside `withTaskCancellation`.

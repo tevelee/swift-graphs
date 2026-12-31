@@ -84,9 +84,21 @@ extension CliqueDetectionResult: CustomStringConvertible {
 
 extension GraphColoring: CustomStringConvertible {
     /// One line per color with its vertices, such as `0: A, B`.
+    /// When distinct colors print the same label and have no natural order, their printed vertices break the tie.
     public var description: String {
-        let rows = printingOrder(Set(vertexColors.values)).map { color in
-            "\(color): \(list(printingOrder(vertexColors.keys.filter { vertexColors[$0] == color })))"
+        var groups: [Color: [Vertex]] = [:]
+        for (vertex, color) in vertexColors {
+            groups[color, default: []].append(vertex)
+        }
+        let rows: [String]
+        if Color.self is any Comparable.Type {
+            rows = printingOrder(groups.keys).map { color in
+                "\(color): \(list(printingOrder(groups[color, default: []])))"
+            }
+        } else {
+            rows = groups.map { (color: "\($0.key)", vertices: list(printingOrder($0.value))) }
+                .sorted { ($0.color, $0.vertices) < ($1.color, $1.vertices) }
+                .map { "\($0.color): \($0.vertices)" }
         }
         return lines(isProper ? rows : rows + ["not proper"])
     }
