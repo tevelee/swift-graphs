@@ -7,13 +7,6 @@ extension TraversalAlgorithm {
     public static func dfs<Graph>(order: DepthFirstOrder<Graph> = .preorder) -> Self where Self == OrderedDepthFirstSearch<Graph> {
         .init(order: order)
     }
-
-    /// The same strategy as `dfs(order:)`, spelled out.
-    @_disfavoredOverload
-    @inlinable
-    public static func depthFirst<Graph>(order: DepthFirstOrder<Graph> = .preorder) -> Self where Self == OrderedDepthFirstSearch<Graph> {
-        .init(order: order)
-    }
 }
 
 extension OrderedDepthFirstSearch: TraversalAlgorithm {

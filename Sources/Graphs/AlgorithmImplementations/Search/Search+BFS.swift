@@ -4,12 +4,6 @@ extension SearchAlgorithm {
     public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @inlinable
-    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
-        .init()
-    }
 }
 
 /// The breadth-first strategy, which visits every vertex at distance k before any at distance k + 1.

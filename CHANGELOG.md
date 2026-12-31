@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Choose breadth-first and depth-first strategies with `.bfs()` and `.dfs()`. The concrete types keep their full names.
 - Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls still take `from:`. See [how to focus code completion](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) and [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).
 - Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.
 - Pass `storingIn: &map` to distance queries on a graph or on `graph.fromAnyOf(starts)`. Read the labels from that map.

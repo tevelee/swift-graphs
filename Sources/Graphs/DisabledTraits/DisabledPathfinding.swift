@@ -82,8 +82,6 @@
     extension AllPathsAlgorithm {
         @_alwaysEmitIntoClient
         public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G { disabledTrait() }
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self

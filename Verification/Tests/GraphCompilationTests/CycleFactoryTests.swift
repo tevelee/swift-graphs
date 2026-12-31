@@ -15,7 +15,8 @@ struct CycleFactoryTests {
         }
 
         let choices = try completions(in: client("1️⃣")).filter(\.isStaticMethod).map(\.name)
-        for factory in ["dfs()", "depthFirst()", "unionFind()"] {
+        #expect(!choices.contains("depthFirst()"))
+        for factory in ["dfs()", "unionFind()"] {
             #expect(choices.contains(factory))
             await assertCompilation(message: factory) {
                 client(factory)

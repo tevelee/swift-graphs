@@ -6,12 +6,6 @@ extension TraversalAlgorithm where Self: SearchAlgorithm {
     public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @inlinable
-    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
-        .init()
-    }
 }
 
 extension BreadthFirstSearch: TraversalAlgorithm {

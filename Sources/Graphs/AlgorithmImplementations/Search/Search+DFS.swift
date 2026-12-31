@@ -6,12 +6,6 @@ extension SearchAlgorithm {
     public static func dfs<Graph>() -> Self where Self == DepthFirstSearch<Graph> {
         .init()
     }
-
-    /// The same strategy as `dfs()`, spelled out.
-    @inlinable
-    public static func depthFirst<Graph>() -> Self where Self == DepthFirstSearch<Graph> {
-        .init()
-    }
 }
 
 /// The depth-first strategy, which follows each branch to its end before it backtracks.

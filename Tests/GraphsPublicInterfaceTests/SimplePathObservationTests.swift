@@ -54,7 +54,7 @@
                     let paths = input.allPaths(
                         from: 0,
                         to: target,
-                        using: .depthFirst().allowingTraversal { _ in
+                        using: .dfs().allowingTraversal { _ in
                             Issue.record("Rule ran after cancellation")
                             return true
                         }

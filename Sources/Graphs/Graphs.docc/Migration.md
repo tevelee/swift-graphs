@@ -174,6 +174,17 @@ With no strategy or weight, each edge counts as one step, even on a weighted gra
 
 Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
 
+### Use one factory name per search strategy
+
+Use the same short factory across searches, traversals, graph properties and path queries. Keep any arguments and modifiers. The concrete types `BreadthFirstSearch` and `DepthFirstSearch` are unchanged.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `.breadthFirst()` | `.bfs()` |
+| `.depthFirst()` | `.dfs()` |
+| `.depthFirst(order: .postorder)` | `.dfs(order: .postorder)` |
+| `.depthFirst(maxLength: 3)` | `.dfs(maxLength: 3)` |
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product
@@ -546,7 +557,7 @@ A strategy now has the name of its factory, so `.bfs()` makes a `BreadthFirstSea
 | `MaxFlowAlgorithm`, `MaxFlowResult` | `MaximumFlowAlgorithm`, `MaximumFlowResult` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
 
-The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The storage that `indexed()` returns is an `IndexedEdgeStorage` in place of a `CacheInOutEdges`. The factories `.bfs()` and `.dfs()` stay, and `.breadthFirst()` and `.depthFirst()` are the same strategies spelled out.
+The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The storage that `indexed()` returns is an `IndexedEdgeStorage` in place of a `CacheInOutEdges`. Use `.bfs()` and `.dfs()` for the factories.
 
 A search strategy returns a sequence of visits. That sequence has the strategy’s name with `Visits` added, and its elements are called `Visit` instead of `Result`. It takes `weight:` in place of `edgeWeight:`, like the strategy.
 

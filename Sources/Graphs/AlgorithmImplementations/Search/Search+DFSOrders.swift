@@ -9,12 +9,6 @@ extension SearchAlgorithm {
     public static func dfs<Graph>(order: DepthFirstOrder<Graph>) -> Self where Self == OrderedDepthFirstSearch<Graph> {
         .init(order: order)
     }
-
-    /// The same strategy as `dfs(order:)`, spelled out.
-    @inlinable
-    public static func depthFirst<Graph>(order: DepthFirstOrder<Graph>) -> Self where Self == OrderedDepthFirstSearch<Graph> {
-        .init(order: order)
-    }
 }
 
 /// A lazy depth-first search that emits vertices in the requested order.
