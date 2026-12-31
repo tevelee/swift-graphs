@@ -28,6 +28,8 @@ The check accepts repeated steps and requires every vertex to be listed, includi
 
 On a storage-backed adjacency list, verification checks the saved edge descriptors directly. Reversing the graph, computing properties, assigning a bipartition or opting into task cancellation keeps this shortcut. A filter can hide a live edge, so verification checks the filtered rows.
 
+A short route on an adjacency list can reuse the vertex index. If the vertex listing is a `UniqueElements` collection backed by a hash table or consecutive descriptor numbers, the verifier checks just the vertices on the path. Gaps in the numbers can make individual lookups more expensive. In that case the verifier checks the listing once.
+
 For a delivery route that returns to the depot, verification opens the depot's outgoing row at most once. With hashable edge descriptors, it looks up each outgoing road among the required departures. One live road can justify several trips to the same stop. Edges that support only equality also work, but each road may need a comparison with every remaining departure.
 
 ## Check the claim a result makes

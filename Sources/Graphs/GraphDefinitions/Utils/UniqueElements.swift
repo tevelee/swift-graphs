@@ -50,15 +50,17 @@ public struct UniqueElements<Element: Hashable> {
         }
     }
 
-    // A serial listing already has constant-time lookup when the numbers are consecutive.
-    // Check only when building an explicit index so ordinary listings stay cheap.
-    @inlinable var indexed: Self {
+    // A gap in a serial listing can turn each lookup into a binary search.
+    @inlinable var hasConstantTimeLookup: Bool {
         guard case .serial(let elements, _) = storage,
             let first = elements.first as? any SerialDescriptor,
-            let last = elements.last as? any SerialDescriptor,
-            last.serialNumber - first.serialNumber != elements.count - 1
-        else { return self }
-        return Self(orderedSet)
+            let last = elements.last as? any SerialDescriptor
+        else { return true }
+        return last.serialNumber - first.serialNumber == elements.count - 1
+    }
+
+    @inlinable var indexed: Self {
+        hasConstantTimeLookup ? self : Self(orderedSet)
     }
 
     /// Keeps the first occurrence of each element.
