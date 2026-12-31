@@ -3,6 +3,21 @@
     import Testing
 
     struct IsomorphismCandidateTests {
+        @Test func aLargeClassCanExhaustItsCandidates() {
+            let count = 24_000
+            let edges: [(Int, Int)] = []
+            let graph = InlineGraph(vertices: 0 ..< count, edges: edges)
+            // Reverse matches force the search into refinement with nearly 48,000 vertices in one class.
+            // Vertex 17 has no compatible target.
+            let found = graph.isIsomorphic(
+                to: graph,
+                using: .vf2().matchingVertices { left, right in
+                    left < 17 && right == count - left - 1
+                }
+            )
+            #expect(!found)
+        }
+
         @Test func everyThreeVertexCompatibilityRelationFindsTheFirstAllowedPermutation() {
             var graph = AdjacencyList()
             let vertices = (0 ..< 3).map { _ in graph.addVertex() }
