@@ -28,6 +28,7 @@ struct MultiSourceMenuTests {
         #expect(equatable == (strategies + [point, goal, all]).sorted())
         let hashable = try queries("where G.VertexDescriptor: Hashable")
         #expect(hashable.filter { $0 == goal }.count == 1)
+        #expect(hashable.contains("search(fromAnyOf:)"))
         #expect(hashable.contains("shortestDistance(fromAnyOf:until:)"))
         #expect(hashable.contains("shortestPath(fromAnyOf:to:using:)"))
         #expect(hashable.filter { $0 == "shortestDistances(fromAnyOf:storingIn:using:)" }.count == 1)

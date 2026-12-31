@@ -55,6 +55,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use `graph.search(fromAnyOf: starts)` for lazy breadth-first visits with the nearest source and hop count at each vertex.
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
 - Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.

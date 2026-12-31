@@ -1,5 +1,5 @@
 extension IncidenceGraph {
-    /// Performs a graph traversal using the specified algorithm.
+    /// Collects the visited vertices and edges before returning.
     ///
     /// - Parameters:
     ///   - source: The starting vertex for the traversal
@@ -30,7 +30,7 @@ extension IncidenceGraph {
 // MARK: - Default Implementations
 
 extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
-    /// Performs a depth-first traversal starting from the specified vertex.
+    /// Collects the vertices and edges of a depth-first traversal before returning.
     ///
     /// - Parameter source: The starting vertex for the traversal
     /// - Returns: A result containing the vertices and edges visited during traversal

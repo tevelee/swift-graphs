@@ -1,6 +1,22 @@
 import Graphs
 import Testing
 
+@Test func defaultMultiSourceSearchCountsHopsAndReplaysSinglePassRoots() {
+    let graph = WeightedGraph<Int, UInt> {
+        (0, 1, 1)
+        (1, 2, 1)
+        (3, 2, 20)
+    }
+    let starts = AnyIterator([0, 3, 0].makeIterator())
+    let visits = graph.search(fromAnyOf: starts)
+    #expect(visits.map(\.currentVertex) == [0, 3, 1, 2])
+    #expect(visits.map(\.origin) == [0, 3, 0, 3])
+    #expect(visits.map(\.settledDistance) == [0, 0, 1, 1])
+    #expect(visits.settledPaths().path(to: 2)?.vertices == [3, 2])
+    var empty = graph.search(fromAnyOf: []).makeIterator()
+    #expect(empty.next() == nil)
+}
+
 @Test func breadthFirstRootsAreSeededOnceBeforeExpansion() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2), (3, 4)])
     var seen: [Int] = []

@@ -140,6 +140,18 @@ extension IncidenceGraph {
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Yields breadth-first visits from the nearest source, counting one hop per edge.
+    ///
+    /// The finite source sequence is saved once. Each iterator starts a new search
+    /// with all distinct sources at distance zero. Edge weights have no effect.
+    /// Use `search(fromAnyOf:using:)` to choose another strategy.
+    @inlinable
+    public func search(
+        fromAnyOf sources: some Sequence<VertexDescriptor>
+    ) -> MultiSourceVisits<BreadthFirstSearchVisits<Self>, Int> {
+        search(fromAnyOf: sources, using: .bfs())
+    }
+
     /// Returns a path with the fewest edges from any of the sources, or nil if none reaches the destination.
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
