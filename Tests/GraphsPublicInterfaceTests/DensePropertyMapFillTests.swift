@@ -5,10 +5,10 @@ struct DensePropertyMapFillTests {
     @Test func aSecondSearchStartsWithNoDiscoveredVertices() {
         let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
         var hops = routes.vertexIndex().map(repeating: Int?.none)
-        routes.unweightedDistances(from: "Depot", storingIn: &hops)
+        routes.shortestDistances(from: "Depot", storingIn: &hops)
         let first = hops
         hops.fill(with: nil)
-        routes.unweightedDistances(from: "Park", storingIn: &hops)
+        routes.shortestDistances(from: "Park", storingIn: &hops)
         #expect(hops["Depot"] == nil)
         #expect(hops["Park"] == 0)
         #expect(hops["School"] == 1)

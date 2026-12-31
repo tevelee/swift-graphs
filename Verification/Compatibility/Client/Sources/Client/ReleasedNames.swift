@@ -295,6 +295,18 @@ import Graphs
     #endif
 
     extension IncidenceGraph {
+        func shortestDistance<M: MutablePropertyMap<VertexDescriptor, Int?>>(
+            from source: VertexDescriptor, to destination: VertexDescriptor, storingIn map: inout M
+        ) -> Int? where VertexDescriptor: Equatable {
+            unweightedDistance(from: source, to: destination, storingIn: &map)
+        }
+
+        func shortestDistances<M: MutablePropertyMap<VertexDescriptor, Int?>>(
+            from source: VertexDescriptor, storingIn map: inout M
+        ) {
+            unweightedDistances(from: source, storingIn: &map)
+        }
+
         func fromAnyOf(_ sources: [VertexDescriptor]) -> ReleasedMultiSourceQueries<Self> {
             .init(graph: self, sources: sources)
         }
@@ -319,7 +331,7 @@ import Graphs
             graph.shortestDistances(fromAnyOf: sources, storingIn: &map, using: strategy)
         }
 
-        func unweightedDistances<M: MutablePropertyMap<G.VertexDescriptor, Int?>>(storingIn map: inout M) {
+        func shortestDistances<M: MutablePropertyMap<G.VertexDescriptor, Int?>>(storingIn map: inout M) {
             graph.unweightedDistances(fromAnyOf: sources, storingIn: &map)
         }
 

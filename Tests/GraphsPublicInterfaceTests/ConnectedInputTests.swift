@@ -132,7 +132,7 @@ struct ConnectedInputTests {
         let jobs = (0 ..< 128).map { _ in Probe() }
         let graph = Network(vertices: jobs) { job in job === jobs[0] ? Array(jobs.dropFirst()) : [] }
         for job in jobs { job.hashes = 0 }
-        let distances = graph.unweightedDistances(from: jobs[0])
+        let distances = graph.shortestDistances(from: jobs[0])
         let scan = jobs.reduce(0) { $0 + $1.hashes }
         #expect(distances.count == jobs.count)
         for job in jobs { job.hashes = 0 }

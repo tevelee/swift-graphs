@@ -9,7 +9,7 @@ struct RouteForwardingTests {
             distance: (Int, Int) -> Int?,
             path: (Int, Int) -> GraphPath<Int, G.EdgeDescriptor>?
         ) where G.VertexDescriptor == Int {
-            (graph.unweightedDistance(from:to:), graph.shortestPath(from:to:))
+            (graph.shortestDistance(from:to:), graph.shortestPath(from:to:))
         }
 
         let query = queries(InlineGraph(edges: [(0, 1), (1, 2)]))

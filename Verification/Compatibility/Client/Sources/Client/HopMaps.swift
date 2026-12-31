@@ -13,13 +13,13 @@ func hopMaps() {
     let empty = Hops(defaultValue: nil)
     var single = empty
     var several = empty
-    graph.unweightedDistances(from: 0, storingIn: &single)
-    graph.fromAnyOf([0, 3]).unweightedDistances(storingIn: &several)
+    graph.shortestDistances(from: 0, storingIn: &single)
+    graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &several)
     let project: (Hops) -> [Int?] = [0, 1, 2, 3].map
     precondition(project(single) == [0, 1, 2, nil])
     precondition([0, 1, 2, 3].map(several) == [0, 1, 1, 0])
     var point = empty
-    precondition(graph.unweightedDistance(from: 0, to: 2, storingIn: &point) == 2)
+    precondition(graph.shortestDistance(from: 0, to: 2, storingIn: &point) == 2)
     precondition(point[2] == 2)
     precondition([0, 1, 2, 3].allSatisfy { empty[$0] == nil })
 
@@ -51,8 +51,8 @@ func hopMaps() {
     write([0, 3], &saved, .bfs())
     precondition(labels(saved) == [0, 1, 1, 0])
 
-    let row: (Int, inout Hops) -> Void = graph.unweightedDistances(from:storingIn:)
-    let distance: (Int, Int, inout Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)
+    let row: (Int, inout Hops) -> Void = graph.shortestDistances(from:storingIn:)
+    let distance: (Int, Int, inout Hops) -> Int? = graph.shortestDistance(from:to:storingIn:)
     var fromOne = empty
     var fromTwo = empty
     row(1, &fromOne)

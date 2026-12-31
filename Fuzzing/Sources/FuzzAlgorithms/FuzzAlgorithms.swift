@@ -87,7 +87,7 @@ private func exercise(_ input: GraphInput) {
     check("Johnson", johnson.path(from: s, to: t, in: graph))
     check("Floyd–Warshall", floyd.path(from: s, to: t, in: graph))
     _ = graph.kShortestPaths(from: s, to: t, k: 3, using: .yen(weight: .nonnegative(weight)))
-    let hops = graph.unweightedDistances(from: s)
+    let hops = graph.shortestDistances(from: s)
     precondition(vertices.map { hops[$0] } == spec.hops(from: input.source), "wrong hop distances")
 
     // Flows: the three maximum-flow strategies must agree.

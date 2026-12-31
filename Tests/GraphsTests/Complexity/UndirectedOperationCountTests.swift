@@ -8,7 +8,7 @@ struct UndirectedOperationCountTests {
     func discoveryOnlyRequestsTheFirstHalf(size: Int) {
         let graph = GraphFamily.star.make(size: size).graph
         let view = graph.undirected()
-        #expect(view.unweightedDistance(from: 0, to: 1) == 1)
+        #expect(view.shortestDistance(from: 0, to: 1) == 1)
         #expect(graph.rows == [0] && graph.edgePulls == 1)
         #expect(graph.incomingRows.isEmpty)
         #expect(graph.localOnly)

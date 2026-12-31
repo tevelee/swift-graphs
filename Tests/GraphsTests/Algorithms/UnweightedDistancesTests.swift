@@ -17,11 +17,11 @@ private struct UnweightedDistancesTests {
         graph.addEdge(from: right, to: finish)
 
         let expected = [start: 0, left: 1, right: 1, finish: 2]
-        #expect(graph.unweightedDistances(from: start) == expected)
+        #expect(graph.shortestDistances(from: start) == expected)
         #expect(graph.shortestDistances(from: start, using: .bfs()) == expected)
-        #expect(graph.unweightedDistances(from: isolated) == [isolated: 0])
-        #expect(graph.unweightedDistance(from: start, to: finish) == 2)
-        #expect(graph.unweightedDistance(from: isolated, to: finish) == nil)
+        #expect(graph.shortestDistances(from: isolated) == [isolated: 0])
+        #expect(graph.shortestDistance(from: start, to: finish) == 2)
+        #expect(graph.shortestDistance(from: isolated, to: finish) == nil)
     }
 
     @Test func multipleSourcesUseOneFrontierAndTheCallersMapForDiscovery() {
@@ -40,23 +40,23 @@ private struct UnweightedDistancesTests {
             return links[site.id].map(Site.init(id:))
         }
         var distances = Hops()
-        routes.fromAnyOf([]).unweightedDistances(storingIn: &distances)
+        routes.fromAnyOf([]).shortestDistances(storingIn: &distances)
         #expect(expanded.isEmpty)
         #expect(distances.values.allSatisfy { $0 == nil })
 
         let depots = [0, 3, 0].lazy.map(Site.init(id:))
-        routes.fromAnyOf(depots).unweightedDistances(storingIn: &distances)
+        routes.fromAnyOf(depots).shortestDistances(storingIn: &distances)
         #expect(distances.values == [0, 1, 2, 0, 1, nil])
         #expect(expanded.sorted() == [0, 1, 2, 3, 4])
     }
 
     @Test func multipleSourcesReturnDefaultAndCallerSelectedStorage() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
-        #expect(routes.fromAnyOf([]).unweightedDistances().isEmpty)
-        #expect(routes.fromAnyOf([3, 0]).unweightedDistances() == [3: 0, 0: 0, 2: 1, 1: 1])
+        #expect(routes.fromAnyOf([]).shortestDistances().isEmpty)
+        #expect(routes.fromAnyOf([3, 0]).shortestDistances() == [3: 0, 0: 0, 2: 1, 1: 1])
         let empty = IndexedPropertyMap(count: 4, repeating: Int?.none)
         var distances = empty
-        routes.fromAnyOf([1, 3]).unweightedDistances(storingIn: &distances)
+        routes.fromAnyOf([1, 3]).shortestDistances(storingIn: &distances)
         #expect([0, 1, 2, 3].map { distances[$0] } == [nil, 0, 1, 0])
         #expect(empty[1] == nil)
     }
@@ -68,9 +68,9 @@ private struct UnweightedDistancesTests {
             return vertex == 0 ? [1, 2] : [3]
         }
 
-        #expect(graph.unweightedDistance(from: 0, to: 0) == 0)
+        #expect(graph.shortestDistance(from: 0, to: 0) == 0)
         #expect(expanded.isEmpty)
-        #expect(graph.unweightedDistance(from: 0, to: 2) == 1)
+        #expect(graph.shortestDistance(from: 0, to: 2) == 1)
         #expect(expanded == [0])
     }
 
@@ -166,15 +166,15 @@ private struct UnweightedDistancesTests {
             let start = GridGraph.Vertex(x: 0, y: 1)
             let empty = grid.vertexMap(repeating: Int?.none)
             var distances = empty
-            track.unweightedDistances(from: start, storingIn: &distances)
+            track.shortestDistances(from: start, storingIn: &distances)
 
             #expect(distances[start] == 0)
             #expect(distances[.init(x: 1, y: 0)] == 2)
             #expect(distances[.init(x: 3, y: 1)] == nil)
             var reached = empty
-            #expect(track.unweightedDistance(from: start, to: .init(x: 1, y: 0), storingIn: &reached) == 2)
+            #expect(track.shortestDistance(from: start, to: .init(x: 1, y: 0), storingIn: &reached) == 2)
             var isolated = empty
-            #expect(track.unweightedDistance(from: start, to: .init(x: 3, y: 1), storingIn: &isolated) == nil)
+            #expect(track.shortestDistance(from: start, to: .init(x: 3, y: 1), storingIn: &isolated) == nil)
             #expect(empty[start] == nil)
         }
     #endif

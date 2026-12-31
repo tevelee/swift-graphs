@@ -16,7 +16,7 @@
     let fastest = roads.searchStrategy(.dijkstra())
 
     // Fewest hops from either station
-    let hops = departures.unweightedDistance(to: "School")
+    let hops = departures.shortestDistance(to: "School")
     precondition(hops == 2)
 
     // Travel time from the closest station

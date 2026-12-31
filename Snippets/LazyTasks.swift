@@ -9,6 +9,6 @@
     let order = project.topologicalSort()
     if order.isValid { print(order.sortedVertices) }
     // snippet.hide
-    precondition(tasks.unweightedDistance(from: "compile", to: "link") == 1)
+    precondition(tasks.shortestDistance(from: "compile", to: "link") == 1)
     precondition(order.isValid && order.sortedVertices.count == 3)
 #endif

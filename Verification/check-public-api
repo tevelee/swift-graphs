@@ -91,18 +91,18 @@ let graph = InlineGraph(edges: [(0, 1), (1, 2)])
 let starts = graph.fromAnyOf([0, 1])
 var hops = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
 ' '
-_ = graph.unweightedDistance(from: 0, to: 2, storingIn: &hops)
-graph.unweightedDistances(from: 0, storingIn: &hops)
+_ = graph.shortestDistance(from: 0, to: 2, storingIn: &hops)
+graph.shortestDistances(from: 0, storingIn: &hops)
 _ = graph.shortestDistances(from: 0, storingIn: &hops, using: .bfs())
-_ = starts.unweightedDistance(to: 2, storingIn: &hops)
-starts.unweightedDistances(storingIn: &hops)
+_ = starts.shortestDistance(to: 2, storingIn: &hops)
+starts.shortestDistances(storingIn: &hops)
 _ = starts.shortestDistances(storingIn: &hops, using: .bfs())
 ' \
-    '_ = graph.unweightedDistance(from: 0, to: 2, storingIn: hops)' \
-    '_ = graph.unweightedDistances(from: 0, storingIn: hops)' \
+    '_ = graph.shortestDistance(from: 0, to: 2, storingIn: hops)' \
+    '_ = graph.shortestDistances(from: 0, storingIn: hops)' \
     '_ = graph.shortestDistances(from: 0, storingIn: hops, using: .bfs())' \
-    '_ = starts.unweightedDistance(to: 2, storingIn: hops)' \
-    '_ = starts.unweightedDistances(storingIn: hops)' \
+    '_ = starts.shortestDistance(to: 2, storingIn: hops)' \
+    '_ = starts.shortestDistances(storingIn: hops)' \
     '_ = starts.shortestDistances(storingIn: hops, using: .bfs())'
 
 # An invalid ordinary closure must diagnose its missing member, even with Graphs imported.

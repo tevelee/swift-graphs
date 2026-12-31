@@ -120,7 +120,7 @@ Use a vertex map when a caller chooses the sources. The closure runs on each rea
 import Graphs
 
 let routes = InlineGraph(edges: [(0, 1), (1, 2)])
-let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }
+let hops = routes.vertexMap { routes.shortestDistances(from: $0) }
 let reachable = routes.vertexMap { routes.reachableVertices(from: $0) }
 let eccentricity = routes.vertexMap { source in
     let row = hops[source]
@@ -228,7 +228,7 @@ import Graphs
 let lines = InlineGraph(edges: [("A", "B"), ("A", "C"), ("D", "C")])
 let stops = lines.vertexIndex()
 var hops = stops.map(repeating: Int?.none)
-lines.unweightedDistances(from: "A", storingIn: &hops)
+lines.shortestDistances(from: "A", storingIn: &hops)
 let layers = lines.vertices().grouped(by: hops)
 // layers[1] contains B and C. layers[nil] contains D.
 ```
@@ -253,11 +253,11 @@ import Graphs
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
 let stops = routes.vertexIndex()
 var hops = stops.map(repeating: Int?.none)
-routes.unweightedDistances(from: "Depot", storingIn: &hops)
+routes.shortestDistances(from: "Depot", storingIn: &hops)
 let values = hops.values
 
 hops.fill(with: nil)
-routes.unweightedDistances(from: "Park", storingIn: &hops)
+routes.shortestDistances(from: "Park", storingIn: &hops)
 precondition(hops["Depot"] == nil && hops["School"] == 1)
 precondition(values == [0, 1, 2])
 ```
@@ -291,13 +291,13 @@ import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
 var hops: [String: Int] = [:]
-routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
+routes.shortestDistances(from: "Depot", storingIn: &hops.propertyMap)
 precondition(hops["School"] == 2)
 
 // Keep the first result and reuse a separate map for later searches.
 var distances = hops.propertyMap
 distances.removeAll(keepingCapacity: true)
-routes.unweightedDistances(from: "Park", storingIn: &distances)
+routes.shortestDistances(from: "Park", storingIn: &distances)
 precondition(distances["Depot"] == nil && distances["School"] == 1)
 precondition(hops["School"] == 2)
 ```
@@ -376,14 +376,14 @@ let network = InlineGraph(edges: [("depot", "junction"), ("terminal", "junction"
 var distances = DictionaryPropertyMap<String, Int?>(defaultValue: nil)
 for origin in ["depot", "terminal"] {
     distances.removeAll(keepingCapacity: true)
-    network.unweightedDistances(from: origin, storingIn: &distances)
+    network.shortestDistances(from: origin, storingIn: &distances)
     precondition(distances["junction"] == 1)
 }
 ```
 
 To find the fewest hops from several origins to one stop, supply the origins
 together. The search stops on first discovery, so the map can still have
-empty entries for reachable stops. Use `fromAnyOf(sources).unweightedDistances(storingIn:)`
+empty entries for reachable stops. Use `fromAnyOf(sources).shortestDistances(storingIn:)`
 to run a fresh search through every reachable stop.
 
 ```swift
@@ -392,11 +392,11 @@ import Graphs
 let routes = InlineGraph(edges: [("depot", "park"), ("terminal", "park"), ("park", "school")])
 let origins = ["depot", "terminal"]
 var hops: [String: Int] = [:]
-let closest = routes.fromAnyOf(origins).unweightedDistance(to: "park", storingIn: &hops.propertyMap)
+let closest = routes.fromAnyOf(origins).shortestDistance(to: "park", storingIn: &hops.propertyMap)
 precondition(closest == 1 && hops["school"] == nil)
 
 hops.removeAll(keepingCapacity: true)
-routes.fromAnyOf(origins).unweightedDistances(storingIn: &hops.propertyMap)
+routes.fromAnyOf(origins).shortestDistances(storingIn: &hops.propertyMap)
 precondition(hops["terminal"] == 0 && hops["school"] == 2)
 ```
 
@@ -451,7 +451,7 @@ struct Station {
 
 var stations = ["Depot", "Junction", "Terminal", "Isolated"].map { Station(name: $0) }
 stations.withPropertyMap(for: \.hops, index: \Stop.index) { hops in
-    routes.unweightedDistances(from: start, storingIn: &hops)
+    routes.shortestDistances(from: start, storingIn: &hops)
 }
 precondition(stations[end.index].hops == 1 && stations[isolated.index].hops == nil)
 ```
@@ -492,7 +492,7 @@ catalog.withPropertyMap(for: \.arrivals, default: { id in
 precondition(created == ["terminal"])
 
 catalog.withPropertyMap(for: \.hops, default: { Station(name: $0) }) { hops in
-    network.unweightedDistances(from: "depot", storingIn: &hops)
+    network.shortestDistances(from: "depot", storingIn: &hops)
 }
 precondition(catalog["depot"]?.hops == 0)
 precondition(catalog["junction"]?.name == "Main junction")
@@ -531,7 +531,7 @@ func cheapestSteps<G: IncidenceGraph, Cost: Comparable & AdditiveArithmetic>(
 let neighbors = [[1, 2, 4], [0, 3], [0, 3], [1, 2], [0]]
 let lanes = LazyIncidenceGraph { (vertex: Int) in neighbors[vertex] }
 var toGoal = IndexedPropertyMap(count: neighbors.count, repeating: Int?.none)
-lanes.unweightedDistances(from: 3, storingIn: &toGoal)
+lanes.shortestDistances(from: 3, storingIn: &toGoal)
 let choices = cheapestSteps(from: 0, in: lanes, distanceToGoal: { toGoal[$0] }, cost: { _ in 1 })
 precondition(choices.map(\.destination).sorted() == [1, 2])
 ```
@@ -777,7 +777,7 @@ across queries. Here two destinations share one search from the depot.
 import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
-let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }.memoized()
+let hops = routes.vertexMap { routes.shortestDistances(from: $0) }.memoized()
 precondition(hops["Depot"]["Park"] == 1)
 precondition(hops["Depot"]["School"] == 2)
 ```
@@ -1035,7 +1035,7 @@ let isolated = graph.addVertex()
 graph.addEdge(from: start, to: stop)
 
 var hops = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-graph.unweightedDistances(from: start, storingIn: &hops)
+graph.shortestDistances(from: start, storingIn: &hops)
 precondition(hops[start] == 0 && hops[stop] == 1 && hops[isolated] == nil)
 ```
 

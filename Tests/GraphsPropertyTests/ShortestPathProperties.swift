@@ -481,11 +481,11 @@
             }
         }
 
-        @Test func unweightedDistancesCountEdgesOnShortestRoutes() async {
+        @Test func shortestDistancesCountEdgesOnShortestRoutes() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
                 let s = pick % spec.vertexCount
                 let built = Built(spec)
-                let result = built.graph.unweightedDistances(from: built.vertices[s])
+                let result = built.graph.shortestDistances(from: built.vertices[s])
                 let actual = built.vertices.map { result[$0] }
                 #expect(actual == spec.hops(from: s))
             }

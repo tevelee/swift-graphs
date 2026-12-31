@@ -69,7 +69,7 @@ extension Fixture {
                 let result = graph.shortestDistances(from: source, using: .dial(maximumEdgeWeight: bound, weight: .edge { self.input.edges[self.edge($0)].weight }))
                 return vertices.map { result[$0] }
             case ("distance", "hops"):
-                let result = graph.unweightedDistances(from: source)
+                let result = graph.shortestDistances(from: source)
                 return vertices.map { result[$0] }
             case ("distance", "spfa"), ("distance", "bellmanFord"):
                 let result =

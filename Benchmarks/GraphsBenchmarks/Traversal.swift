@@ -8,11 +8,11 @@ func registerTraversalBenchmarks() {
     let endCell = GridGraph.Vertex(x: 255, y: 255)
     Benchmark("Traversal/BFS/fresh-map/point") { _ in
         var hops = room.vertexMap(repeating: Int?.none)
-        blackHole(room.unweightedDistance(from: start, to: endCell, storingIn: &hops))
+        blackHole(room.shortestDistance(from: start, to: endCell, storingIn: &hops))
     }
     Benchmark("Traversal/BFS/fresh-map/all") { _ in
         var hops = room.vertexMap(repeating: Int?.none)
-        room.unweightedDistances(from: start, storingIn: &hops)
+        room.shortestDistances(from: start, storingIn: &hops)
         blackHole(hops)
     }
 

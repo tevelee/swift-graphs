@@ -51,7 +51,7 @@ struct OperationCountTests {
         let (graph, reached) = family.make(size: size)
         let roots = CountedSequence([0, 0])
         var map = CountedMap<Int?>(nil)
-        graph.fromAnyOf(roots).unweightedDistances(storingIn: &map)
+        graph.fromAnyOf(roots).shortestDistances(storingIn: &map)
         #expect(roots.consumedOnce)
         #expect(map.writes.sorted() == Array(reached))
         #expect(map.reads.count <= roots.elements.count + graph.edgePulls)
@@ -79,7 +79,7 @@ struct OperationCountTests {
     @Test(arguments: [1, 8, 128])
     func stopsAtDiscovery(size: Int) {
         let graph = GraphFamily.star.make(size: size).graph
-        #expect(graph.unweightedDistance(from: 0, to: 1) == 1)
+        #expect(graph.shortestDistance(from: 0, to: 1) == 1)
         #expect(graph.localOnly && graph.rows == [0])
         #expect(graph.sequences.first?.pulls == 1)
 

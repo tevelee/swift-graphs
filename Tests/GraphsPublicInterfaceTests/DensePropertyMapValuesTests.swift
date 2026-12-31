@@ -32,7 +32,7 @@ struct DensePropertyMapValuesTests {
         let routes = InlineGraph(vertices: ["Park", "Island"], edges: [("Depot", "Park"), ("Park", "School")])
         let index = routes.vertexIndex()
         var hops = index.map(repeating: Int?.none)
-        routes.unweightedDistances(from: "Depot", storingIn: &hops)
+        routes.shortestDistances(from: "Depot", storingIn: &hops)
         #expect(hops.values == [1, nil, 0, 2])
         #expect(hops.values == index.descriptors.map(hops))
     }

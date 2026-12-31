@@ -48,7 +48,7 @@ struct DistanceMapOwnershipTests {
             return [1]
         }
         var distances = SharedDistances()
-        let result = graph.unweightedDistance(from: 0, to: 0, storingIn: &distances)
+        let result = graph.shortestDistance(from: 0, to: 0, storingIn: &distances)
         #expect(result == 0)
         #expect(distances.values == [0: 0])
         #expect(expanded.isEmpty)
@@ -61,10 +61,10 @@ struct DistanceMapOwnershipTests {
         var nearest = Distances(counter)
         var single = Distances(counter)
         var multiple = Distances(counter)
-        let distance = routes.unweightedDistance(from: 0, to: 2, storingIn: &point)
-        let closest = routes.fromAnyOf([0, 1]).unweightedDistance(to: 2, storingIn: &nearest)
-        routes.unweightedDistances(from: 0, storingIn: &single)
-        routes.fromAnyOf([0, 2]).unweightedDistances(storingIn: &multiple)
+        let distance = routes.shortestDistance(from: 0, to: 2, storingIn: &point)
+        let closest = routes.fromAnyOf([0, 1]).shortestDistance(to: 2, storingIn: &nearest)
+        routes.shortestDistances(from: 0, storingIn: &single)
+        routes.fromAnyOf([0, 2]).shortestDistances(storingIn: &multiple)
         #expect(distance == 2 && point[2] == 2)
         #expect(closest == 1 && nearest[2] == 1)
         #expect(single[2] == 2)
@@ -77,7 +77,7 @@ struct DistanceMapOwnershipTests {
         let counter = Counter()
         let empty = Distances(counter)
         var result = empty
-        routes.unweightedDistances(from: 0, storingIn: &result)
+        routes.shortestDistances(from: 0, storingIn: &result)
         #expect(result[2] == 2)
         #expect(empty[0] == nil)
         #expect(empty[2] == nil)

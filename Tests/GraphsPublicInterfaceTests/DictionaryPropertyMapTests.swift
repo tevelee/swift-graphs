@@ -72,10 +72,10 @@ struct DictionaryPropertyMapTests {
         let routes = InlineGraph(edges: [(0, 1), (2, 1)])
         var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
 
-        routes.unweightedDistances(from: 0, storingIn: &distances)
+        routes.shortestDistances(from: 0, storingIn: &distances)
         #expect(distances[0] == 0)
         distances.removeAll(keepingCapacity: true)
-        routes.unweightedDistances(from: 2, storingIn: &distances)
+        routes.shortestDistances(from: 2, storingIn: &distances)
         #expect(distances[0] == nil)
         #expect(distances[1] == 1)
         #expect(distances[2] == 0)

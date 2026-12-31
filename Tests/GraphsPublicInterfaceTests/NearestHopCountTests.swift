@@ -11,7 +11,7 @@ struct NearestHopCountTests {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
         let query = graph.fromAnyOf(roots)
         #expect(reads.isEmpty)
-        #expect(query.unweightedDistance(to: 0) == 0)
+        #expect(query.shortestDistance(to: 0) == 0)
         #expect(reads == [0])
         #expect(query.shortestPath(to: 2)?.vertices == [3, 2])
         #expect(reads == [0, 0, 3])
@@ -34,7 +34,7 @@ struct NearestHopCountTests {
         }
         let roots = AnyIterator([0, 0, 2].makeIterator())
         var distances: [Int: Int] = [:]
-        let hops = graph.fromAnyOf(roots).unweightedDistance(to: 3, storingIn: &distances.propertyMap)
+        let hops = graph.fromAnyOf(roots).shortestDistance(to: 3, storingIn: &distances.propertyMap)
         #expect(hops == 1)
         #expect(expanded == [0, 2])
         #expect(read == [1, 3])
@@ -51,7 +51,7 @@ struct NearestHopCountTests {
         var distances = IndexedPropertyMap(count: 3, repeating: Int?.none)
         let query = graph.fromAnyOf(AnyIterator(roots.makeIterator()))
         #expect(reads.isEmpty)
-        let hops = query.unweightedDistance(to: 0, storingIn: &distances)
+        let hops = query.shortestDistance(to: 0, storingIn: &distances)
         #expect(hops == 0)
         #expect(reads == [2, 2, 0])
         #expect(distances[2] == 0 && distances[0] == 0 && distances[1] == nil)
@@ -60,11 +60,11 @@ struct NearestHopCountTests {
     @Test func emptySourcesAndUnreachableGoalsHaveNoDistance() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 3)])
         var distances: [Int: Int] = [:]
-        #expect(graph.fromAnyOf([]).unweightedDistance(to: 2, storingIn: &distances.propertyMap) == nil)
+        #expect(graph.fromAnyOf([]).shortestDistance(to: 2, storingIn: &distances.propertyMap) == nil)
         #expect(distances.isEmpty)
-        #expect(graph.fromAnyOf([0, 1]).unweightedDistance(to: 3, storingIn: &distances.propertyMap) == nil)
+        #expect(graph.fromAnyOf([0, 1]).shortestDistance(to: 3, storingIn: &distances.propertyMap) == nil)
         #expect(distances == [0: 0, 1: 0, 2: 1])
-        #expect(graph.fromAnyOf([0, 1]).unweightedDistance(to: 2) == 1)
+        #expect(graph.fromAnyOf([0, 1]).shortestDistance(to: 2) == 1)
     }
 
     @Test func callerStorageNeedsOnlyEquatableVertices() {
@@ -80,7 +80,7 @@ struct NearestHopCountTests {
         let starts = [Stop(index: 0), Stop(index: 1)]
         let end = Stop(index: 2)
         var hops = Hops()
-        #expect(graph.fromAnyOf(starts).unweightedDistance(to: end, storingIn: &hops) == 1)
+        #expect(graph.fromAnyOf(starts).shortestDistance(to: end, storingIn: &hops) == 1)
         #expect(hops.values == [0, 0, 1])
     }
 
@@ -96,7 +96,7 @@ struct NearestHopCountTests {
             }
             if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
             var distances: [Int: Int] = [:]
-            let hops = graph.fromAnyOf(roots).unweightedDistance(to: 1, storingIn: &distances.propertyMap)
+            let hops = graph.fromAnyOf(roots).shortestDistance(to: 1, storingIn: &distances.propertyMap)
             #expect(hops == nil)
             #expect(reads == limit)
             #expect(distances == (limit == 0 ? [:] : [0: 0]))
