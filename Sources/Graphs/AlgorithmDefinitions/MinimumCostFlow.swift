@@ -139,12 +139,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension IncidenceGraph
     where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-        /// Finds a minimum-cost flow using successive shortest paths.
+        /// Finds a minimum-cost flow using successive shortest paths. For one unit
+        /// of capacity per edge and stored prices, use `capacity: .uniform(1), unitCost: .value`.
         ///
         /// Each edge carries at most `capacity` units, each charged at `unitCost`.
-        /// For one unit of capacity per edge and stored prices, use
-        /// `capacity: .uniform(1), unitCost: .value`.
-        ///
         /// Omit `demand` to send as much as possible at minimum cost. If the
         /// network cannot carry a specified demand, `isFeasible` is false and
         /// `flowValue` reports how much the network carried.

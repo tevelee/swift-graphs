@@ -191,9 +191,9 @@ extension ObservedAlgorithm: MaximumFlowAlgorithm where Base: MaximumFlowAlgorit
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-    /// Finds the greatest flow from `source` to `sink` under the strategy’s capacities.
+    /// Finds the greatest flow from `source` to `sink`. Use `.dinic(capacity: .unit)`
+    /// for one unit of capacity per edge.
     ///
-    /// For example, `.dinic(capacity: .unit)` allows one unit per edge.
     /// Read `flowValue` for the total, `flow(through:)` for an edge assignment
     /// and `cutEdges` for the edges crossing the minimum cut.
     @inlinable
