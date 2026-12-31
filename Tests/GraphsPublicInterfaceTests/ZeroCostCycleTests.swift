@@ -77,6 +77,24 @@
             }
         }
 
+        @Test(arguments: Method.allCases)
+        func aFiniteCycleCanOverflowHalfwayRound(_ method: Method) throws {
+            let large = Double.greatestFiniteMagnitude
+            // The first two edges add to -infinity in Double. The return edges cancel both.
+            let graph = Roads(edges: [(0, 1, -large), (1, 2, -large), (2, 3, large), (3, 0, large)])
+            let routes = Self.routes(from: 0, in: graph, using: method)
+            #expect(routes(0)?.distance == .finite(0))
+            #expect(routes(1)?.distance == .finite(-large))
+            #expect(routes(2)?.path.vertices == [0, 1, 2])
+        }
+
+        @Test(arguments: Method.allCases)
+        func aNegativeCycleStillCountsAfterOverflow(_ method: Method) {
+            let large = Double.greatestFiniteMagnitude
+            let graph = Roads(edges: [(0, 1, -large), (1, 2, -large), (2, 3, large), (3, 0, large.nextDown)])
+            #expect(Self.routes(from: 0, in: graph, using: method)(1) == nil)
+        }
+
         @Test func smallNegativeCyclesAreStillReported() {
             for size in [2, 3, 20] {
                 for gain in [0.1, 1e-9] {

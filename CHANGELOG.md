@@ -96,6 +96,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 - Inside `withTaskCancellation`, greedy and sequential coloring no longer hash or compare a color when reading it from your map cancels the task.
+- Bellman–Ford, SPFA, Johnson and Floyd–Warshall no longer report a negative cycle when large finite floating-point weights overflow partway around a zero-cost cycle.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
