@@ -515,8 +515,8 @@
     "id": "excess-flow",
     "family": "Minimum-cost flow",
     "file": "AlgorithmImplementations/MinimumCostFlow/SuccessiveShortestPaths.swift",
-    "before": "min(path.bottleneck, $0 - totalFlow)",
-    "after": "min(path.bottleneck, FAULT ? $0 : $0 - totalFlow)",
+    "before": "let amount = limit.map",
+    "after": "let amount = (FAULT ? demand : limit).map",
     "tests": ["GraphsTests.MinimumCostFlowTests/demandLessThanMaxFlow_stopsAtDemand(_:expectedCost:)"]
   },
   {
