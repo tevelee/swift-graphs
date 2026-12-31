@@ -214,6 +214,12 @@ Each reviewed function ends with `print("Verified \(#function)")` after its asse
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. For each overload present in both symbol graphs, the comparison also reports a higher minimum platform version, an earlier obsoletion or a platform that loses the overload entirely. Deprecating a call or making it available on more versions does not narrow its availability. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
+When a published protocol gains a requirement, check that every existing
+conformer can supply it. For example, a default for `vertexCount` restricted
+to `Vertices: Collection` leaves graphs using `AnySequence` without a witness.
+The comparison asks for review if every default has extra constraints.
+Keep a conformer that uses the least specific supported types in the client.
+
 For types defined in another module, the comparison reads extension blocks
 to identify the type, the conditions on each conformance and its platform
 availability. For example, raising the minimum macOS version for

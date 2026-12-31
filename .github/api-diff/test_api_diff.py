@@ -272,6 +272,69 @@ class APIDiffTests(unittest.TestCase):
             self.assertFalse(any("wait(from:" in p or "unchanged()" in p for p in problems), problems)
             self.assertFalse(any("search(from:" in p or "legacy()" in p or "iOS 16" in p for p in problems), problems)
 
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
+    def test_conditional_default_leaves_an_existing_conformer_without_a_witness(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            client = Path(root) / "Client.swift"
+            client.write_text("""
+                import Graphs
+                struct Sparse: VertexListGraph {
+                    var firstVertex: Int? { 0 }
+                    func vertices() -> AnySequence<Int> { AnySequence(0..<5) }
+                }
+            """)
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""// swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", targets: [.target(name: "Graphs")])
+                """)
+                source = """
+                    public protocol VertexListGraph {
+                        associatedtype Vertices: Sequence<Int>
+                        func vertices() -> Vertices
+                        var firstVertex: Int? { get }
+                    }
+                    extension VertexListGraph where Vertices: Collection {
+                        public var firstVertex: Int? { vertices().first }
+                    }
+                """
+                if package == pr:
+                    source = source.replace("func vertices()", """
+                        var vertexCount: Int { get }
+                        func isEmpty() -> Bool
+                        func vertices()""") + """
+                        extension VertexListGraph where Vertices: Collection {
+                            public var vertexCount: Int { vertices().count }
+                            public func isEmpty() -> Bool { vertices().isEmpty }
+                        }
+                        extension VertexListGraph {
+                            public func isEmpty() -> Bool { vertices().first(where: { _ in true }) == nil }
+                        }
+                        public protocol NewGraph: VertexListGraph { var order: Int { get } }
+                        extension NewGraph where Vertices: Collection {
+                            public var order: Int { vertices().count }
+                        }
+                    """
+                (sources / "Graphs.swift").write_text(source)
+
+            edits, warnings, _ = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            for package in (base, pr):
+                result = subprocess.run(["swiftc", "-typecheck", "-I", modules(package), client],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, package == base, result.stderr)
+                if package == pr:
+                    self.assertIn("vertexCount", result.stderr)
+            problems = check("default", edits, warnings, [], set())
+            self.assertTrue(any("vertexCount" in problem for problem in problems), problems)
+            self.assertTrue(all("vertexCount" in problem for problem in problems), problems)
+            self.assertEqual(check("default", edits, warnings, [
+                dict(client="vertices", traits=["default"], reason="Test", migration="Count vertices",
+                     edits=edits, warnings=warnings)
+            ], {"vertices"}), [])
+
     def test_implied_conformances_are_shown_only_without_another_constraint(self):
         def conformances(*protocols):
             return [dict(kind="conformance", lhs="T", rhs=name) for name in protocols]

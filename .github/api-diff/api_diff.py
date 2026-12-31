@@ -67,13 +67,14 @@ def compare_snapshots(base, pr, locations=None, renames=None, module="Graphs"):
     breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
                       "-input-paths", pr / "baseline.json", "-compiler-style-diags")
     old, new = {}, {}
-    before, previous, published_limits = symbols(base, old, module)
-    after, current, limits = symbols(pr, new, module)
+    before, previous, published_limits, published_requirements = symbols(base, old, module)
+    after, current, limits, requirements = symbols(pr, new, module)
     if renames:
         published = {path(owner, name) for owner, _, name in before}
         before = renamed(before, renames)
         breaks = [message for message in breaks if not follows(message, renames, published)]
     breaks.extend(availability_changes(published_limits, limits))
+    breaks.extend(conditional_defaults(before, published_requirements, requirements, renames, module))
     edits = changes(before, after)
     if locations is not None:
         for edit in edits:
@@ -215,12 +216,19 @@ def symbols(directory, locations, module="Graphs"):
     names = {}
     sources = {}
     availability = {}
+    requirements = {}
+    restricted, unrestricted = set(), set()
     extensions = {}
     relationships = []
     for path in paths:
         graph = json.loads(path.read_text())
         relationships.extend(graph["relationships"])
-        defaults = {r["source"] for r in graph["relationships"] if r["kind"] == "defaultImplementationOf"}
+        defaults, required = defaultdict(set), set()
+        for relation in graph["relationships"]:
+            if relation["kind"] == "defaultImplementationOf":
+                defaults[relation["source"]].add(relation["target"])
+            elif relation["kind"] == "requirementOf":
+                required.add(relation["source"])
         inherited = {
             tuple(s["pathComponents"]): s["swiftGenerics"].get("constraints", [])
             for s in graph["symbols"] if "swiftGenerics" in s and "swiftExtension" not in s
@@ -244,6 +252,10 @@ def symbols(directory, locations, module="Graphs"):
             declaration = constrained(declaration, extra)
             if identifier in defaults:
                 declaration += " // default implementation"
+                targets = restricted if extra else unrestricted
+                targets.update(defaults[identifier])
+            if identifier in required:
+                requirements[key[0], declaration] = identifier
             declarations[key].add(declaration)
             limits = symbol.get("availability", [])
             domains = {item["domain"]: item for item in limits}
@@ -311,7 +323,21 @@ def symbols(directory, locations, module="Graphs"):
     def selectors(items):
         return Counter((owner, kind, name) for owner, kind, name, _ in items)
 
-    return declarations, (selectors(methods), properties, selectors(factories), selectors(foreign)), availability
+    surface = selectors(methods), properties, selectors(factories), selectors(foreign)
+    # A specialized overload is harmless if every conformer has a fallback.
+    limited = restricted - unrestricted
+    return declarations, surface, availability, {key: value in limited for key, value in requirements.items()}
+
+
+def conditional_defaults(before, published, requirements, renames, module):
+    """The digester accepts a default even if its extension excludes some conformers."""
+    protocols = {name if owner == module else f"{owner}.{name}"
+                 for owner, kind, name in before if kind == "swift.protocol"}
+    if renames:
+        published = {(rename(owner, renames), rename(declaration, renames)) for owner, declaration in published}
+    for (owner, declaration), limited in sorted(requirements.items()):
+        if limited and owner in protocols and (owner, declaration) not in published:
+            yield f"{owner}: new requirement {declaration} has only conditional default implementations"
 
 
 def availability_changes(before, after):
