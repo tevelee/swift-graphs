@@ -47,10 +47,14 @@ For a bipartition, direction is irrelevant. Every edge requires different sides 
 
 ```swift
 let triangle = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
-try triangle.verifyOddCycle([0, 1, 2])
+try triangle.verify(oddCycle: [0, 1, 2])
 
 let path = InlineGraph(edges: [(0, 1), (2, 1)])
-try path.verifyBipartition(left: [0, 2], right: [1])
+try path.verify(bipartition: (left: [0, 2], right: [1]))
+if let sides = path.bipartition() {
+    let updated = InlineGraph(edges: [(0, 1), (2, 1), (1, 2)])
+    try updated.verify(bipartition: sides)
+}
 ```
 
 List each cycle vertex once. A single vertex proves an odd cycle only when it has a self-loop. A bipartition must include isolated vertices too.

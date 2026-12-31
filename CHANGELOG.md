@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Pass the pair from `bipartition()` directly to `graph.verify(bipartition:)`. Replace `verifyBipartition(left:right:)` and `verifyOddCycle(_:)` with `verify(bipartition:)` and `verify(oddCycle:)`.
 - Inspect saturated edges and residual graphs after a maximum-flow strategy consumes single-pass vertex and edge lists. Built-in results keep the original order, including repeated edges and isolated vertices.
 - When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup, including on listed undirected edges.
 - `BipartiteGraph.allVertices()` requests each partition as iteration reaches it. Reading a left-side prefix leaves a single-pass right partition untouched.

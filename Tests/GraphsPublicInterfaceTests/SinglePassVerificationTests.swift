@@ -27,7 +27,7 @@ struct SinglePassVerificationTests {
     @Test func aFilteredPartitionStillChecksEveryEdge() throws {
         func check(_ left: [Int], _ right: [Int]) throws {
             let graph = Input().filterVertices { _ in true }
-            try graph.verifyBipartition(left: left, right: right)
+            try graph.verify(bipartition: (left: left, right: right))
         }
         try check([0, 2], [1])
         #expect(throws: VerificationError.invalidPartition) { try check([0], [1, 2]) }
@@ -46,7 +46,7 @@ struct SinglePassVerificationTests {
                     }
                     let valid = Set(vertices) == [0, 1, 2]
                     let ordered = (try? order.verify(in: graph())) != nil
-                    let partitioned = (try? graph().verifyBipartition(left: [0, 2], right: [1])) != nil
+                    let partitioned = (try? graph().verify(bipartition: (left: [0, 2], right: [1]))) != nil
                     #expect(ordered == valid, "Order checked against \(vertices)")
                     #expect(partitioned == valid, "Partition checked against \(vertices)")
                 }
@@ -73,7 +73,7 @@ struct SinglePassVerificationTests {
                 func onLeft(_ v: Int) -> Bool { split & (1 << v) != 0 }
                 let expected = links.allSatisfy { onLeft($0.0) != onLeft($0.1) }
                 let graph = Input(links: links).filterVertices { _ in true }
-                let accepted = (try? graph.verifyBipartition(left: vertices.filter(onLeft), right: vertices.filter { !onLeft($0) })) != nil
+                let accepted = (try? graph.verify(bipartition: (left: vertices.filter(onLeft), right: vertices.filter { !onLeft($0) }))) != nil
                 if accepted != expected {
                     Issue.record("Graph \(links), split \(split), expected \(expected)")
                     return
@@ -97,7 +97,7 @@ struct SinglePassVerificationTests {
         }.withVertices([0, 0, 1, 2])
 
         if odd {
-            try graph.verifyOddCycle([0, 1, 2])
+            try graph.verify(oddCycle: [0, 1, 2])
             #expect(opened == [0, 1])
             #expect(consumed == [1, 2, 2])
         } else {
@@ -118,7 +118,7 @@ struct SinglePassVerificationTests {
 
         #expect(throws: VerificationError.invalidCycle) {
             if odd {
-                try graph.verifyOddCycle([0, 1, 2])
+                try graph.verify(oddCycle: [0, 1, 2])
             } else {
                 let order = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
                 try order.verify(in: graph)
@@ -135,7 +135,7 @@ struct SinglePassVerificationTests {
                 return next
             }
         }.withVertices([0])
-        try graph.verifyOddCycle([0])
+        try graph.verify(oddCycle: [0])
         #expect(reads == 1)
     }
 
@@ -145,7 +145,7 @@ struct SinglePassVerificationTests {
             opened.append(source)
             return [(source + 1) % 3]
         }.withVertices([0, 1, 1])
-        #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([0, 1, 2]) }
+        #expect(throws: VerificationError.invalidCycle) { try graph.verify(oddCycle: [0, 1, 2]) }
         #expect(opened.isEmpty)
     }
 
@@ -160,7 +160,7 @@ struct SinglePassVerificationTests {
                 }
                 #expect(throws: CancellationError.self) {
                     if odd {
-                        try graph.verifyOddCycle([0, 1, 2])
+                        try graph.verify(oddCycle: [0, 1, 2])
                     } else {
                         let cycle = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
                         try cycle.verify(in: graph)
@@ -186,7 +186,7 @@ struct SinglePassVerificationTests {
             }
             let completed = try? Input().withTaskCancellation { graph in
                 #expect(throws: CancellationError.self) {
-                    try graph.verifyBipartition(left: left, right: right)
+                    try graph.verify(bipartition: (left: left, right: right))
                 }
                 return true
             }
@@ -217,14 +217,14 @@ extension SinglePassVerificationTests {
         let bfs = try #require(repeatedListing().bipartition())
         let dfs = try #require(repeatedListing().bipartition(using: .dfs()))
         for result in [bfs, dfs] {
-            try repeatedListing().verifyBipartition(left: result.left, right: result.right)
+            try repeatedListing().verify(bipartition: result)
         }
     }
 
     @Test func onlyTheGraphListingMayRepeatVertices() {
         for (left, right) in [([0, 2, 2], [1]), ([0, 2], [1, 2]), ([0], [1]), ([0, 1], [2])] {
             #expect(throws: VerificationError.invalidPartition) {
-                try repeatedListing().verifyBipartition(left: left, right: right)
+                try repeatedListing().verify(bipartition: (left: left, right: right))
             }
         }
     }
@@ -257,13 +257,13 @@ extension SinglePassVerificationTests {
             let right: [Key] = fault == .duplicate ? [interrupted] : []
             let completed = try? graph.withTaskCancellation { view in
                 #expect(throws: CancellationError.self) {
-                    try view.verifyBipartition(left: [vertex], right: right)
+                    try view.verify(bipartition: (left: [vertex], right: right))
                 }
                 return true
             }
             #expect(completed == nil)
             #expect(throws: VerificationError.invalidPartition) {
-                try graph.verifyBipartition(left: [vertex], right: right)
+                try graph.verify(bipartition: (left: [vertex], right: right))
             }
         }.value
     }
@@ -274,12 +274,12 @@ extension SinglePassVerificationTests {
             let order = TopologicalSortResult(sortedVertices: [0, 1, 2], cycleVertices: [0])
             let completed = try? graph.withTaskCancellation { view in
                 withUnsafeCurrentTask { $0?.cancel() }
-                #expect(throws: CancellationError.self) { try view.verifyOddCycle([0, 1]) }
+                #expect(throws: CancellationError.self) { try view.verify(oddCycle: [0, 1]) }
                 #expect(throws: CancellationError.self) { try order.verify(in: view) }
                 return true
             }
             #expect(completed == nil)
-            #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([0, 1]) }
+            #expect(throws: VerificationError.invalidCycle) { try graph.verify(oddCycle: [0, 1]) }
             #expect(throws: VerificationError.invalidCycle) { try order.verify(in: graph) }
         }.value
     }

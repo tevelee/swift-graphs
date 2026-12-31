@@ -54,7 +54,10 @@ struct OptimizationCompletionTests {
                 """
             let choices = try completions(in: code).filter { $0.module == "Graphs" }
             #expect(!choices.isEmpty, "\(result)")
-            #expect(choices.filter { $0.baseName == "verify" }.map(\.name) == expected, "\(result)")
+            // A matching is also a graph, even when its original edges are opaque.
+            let inherited = result.hasPrefix("MatchingResult<") ? ["verify(bipartition:)", "verify(oddCycle:)"] : []
+            let verifiers = choices.filter { $0.baseName == "verify" }.map(\.name)
+            #expect(verifiers.sorted() == (expected + inherited).sorted(), "\(result)")
         }
     }
 

@@ -8,6 +8,20 @@ Start with the version you use now and apply the updates for each later version.
 
 Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
 
+### Check a bipartition or an odd cycle
+
+Replace `graph.verifyBipartition(left: a, right: b)` with `graph.verify(bipartition: (left: a, right: b))`. When you already have the pair returned by `bipartition()`, pass it directly. Each side can still be a different sequence type.
+
+```swift
+let original = InlineGraph(edges: [(0, 1), (2, 1)])
+let updated = InlineGraph(edges: [(0, 1), (2, 1), (1, 0)])
+if let sides = original.bipartition() {
+    try updated.verify(bipartition: sides)
+}
+```
+
+Replace `graph.verifyOddCycle(cycle)` with `graph.verify(oddCycle: cycle)`. A stored reference to `graph.verifyBipartition(left:right:)` now takes one pair. Use `graph.verify(oddCycle:)` to select the cycle check by name.
+
 ### Handle a missing path step
 
 If you switch exhaustively over ``VerificationError``, add a case for ``VerificationError/invalidPath``. When a saved route fails this check, a new search may still find another route. A switch that already handles other errors with `default` needs no change.
