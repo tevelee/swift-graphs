@@ -30,17 +30,41 @@ class SnapshotTests(unittest.TestCase):
     def test_existing_build_needs_no_swift_build(self):
         with patch("api_diff.subprocess.run") as run, patch("api_diff.target_flags", return_value=[]), \
                 patch("api_diff.modules", return_value=Path("Modules")), \
-                patch("api_diff.diagnose") as diagnose:
+                patch("api_diff.probe_conformances", return_value={}), patch("api_diff.diagnose") as diagnose:
             api_diff.snapshot(self.root, self.root / "out")
         self.assertEqual(run.call_count, 1)
         self.assertIn("swift-symbolgraph-extract", run.call_args.args[0])
         self.assertIn("-dump-sdk", diagnose.call_args.args)
+        self.assertTrue((self.root / "out/conformances.json").is_file())
+
+    def test_module_and_compiler_errors_do_not_count_as_restricted_conformances(self):
+        graph = {"symbols": [], "relationships": [], "module": {"platform": {"operatingSystem": {"name": "linux"}}}}
+        (self.root / "Graphs.symbols.json").write_text(json.dumps(graph))
+        with patch("api_diff.subprocess.run") as run:
+            run.return_value.returncode = 1
+            for error in ("<stdin>:1:8: error: no such module 'Graphs'", "error: unknown argument", ""):
+                run.return_value.stderr = error
+                with self.assertRaises(RuntimeError):
+                    api_diff.probe_conformances(self.root, "Graphs", [])
+
+    def test_renamed_conformances_keep_their_client_checks(self):
+        candidate = self.root / "candidate"
+        candidate.mkdir()
+        (self.root / "conformances.json").write_text(json.dumps({
+            "extension Old : Marker": True, "extension Removed : Marker": True,
+        }))
+        (candidate / "conformances.json").write_text(json.dumps({
+            "extension New : Marker": False, "extension Added : Marker": False,
+        }))
+        self.assertEqual(list(api_diff.lost_conformances(self.root, candidate, {"Old": "New"})),
+                         ["extension New : Marker no longer type-checks in a nonisolated client"])
 
     def test_only_exact_and_intact_baselines_are_reused(self):
         def generate(package, directory, traits, module):
             directory.mkdir()
             (directory / f"{module}.symbols.json").write_text("{}")
             (directory / "Graphs@Swift.symbols.json").write_text("{}")
+            (directory / "conformances.json").write_text("{}")
             (directory / "baseline.json").write_text("{}")
 
         cache = self.root / "cache"

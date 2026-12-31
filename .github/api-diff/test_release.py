@@ -78,7 +78,7 @@ class ReleaseTests(unittest.TestCase):
         def snapshot(package, directory, flags, module):
             built.append((package.name, module, tuple(flags)))
             directory.mkdir()
-            for name in ("baseline.json", f"{module}.symbols.json"):
+            for name in ("baseline.json", "conformances.json", f"{module}.symbols.json"):
                 (directory / name).write_text("{}")
 
         with TemporaryDirectory() as directory, patch("release.api_diff.snapshot", side_effect=snapshot), \

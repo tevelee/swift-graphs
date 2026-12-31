@@ -174,6 +174,45 @@ class APIDiffTests(unittest.TestCase):
             self.assertEqual(len(check("default", edits, [], [], set())), 2)
 
     @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
+    def test_local_conformances_from_a_nonisolated_client(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""// swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", platforms: [.macOS(.v13)], targets: [.target(name: "Graphs")])
+                """)
+                (sources / "Graphs.swift").write_text(f"""
+                    public struct Entry: {"@MainActor" if package == pr else ""} Equatable {{}}
+                    public struct WasIsolated: {"@MainActor" if package == base else ""} Equatable {{}}
+                    public struct StillIsolated: @MainActor Equatable {{}}
+                    public protocol Profile {{}}
+                    public struct Table<T> {{}}
+                    {"@available(macOS 14, *)" if package == pr else ""}
+                    extension Table: Profile where T: Equatable {{}}
+                    @available(macOS 14, *) public struct Diagram {{}}
+                    @available(macOS {"15" if package == pr else "14"}, *)
+                    extension Diagram: Profile {{}}
+                    @available(macOS 15, *) public protocol Style {{}}
+                    @available(macOS {"16" if package == pr else "15"}, *)
+                    extension Diagram: Style {{}}
+                    public struct Path {{}}
+                    {"@available(macOS, unavailable)" if package == pr else ""}
+                    extension Path: Equatable {{}}
+                """)
+
+            edits, warnings, _ = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            expected = ["extension Entry : Swift.Equatable"]
+            if sys.platform == "darwin":
+                expected += ["extension Table : Profile where T : Equatable", "extension Path : Swift.Equatable"]
+                expected += ["extension Diagram : Profile", "extension Diagram : Style"]
+            self.assertCountEqual([w for w in warnings if "nonisolated" in w],
+                                  [f"{d} no longer type-checks in a nonisolated client" for d in expected])
+            self.assertTrue(check("default", edits, warnings, [], set()))
+
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
     def test_overload_preference_changes_a_saved_factory(self):
         with tempfile.TemporaryDirectory() as root:
             base, pr = Path(root) / "base", Path(root) / "pr"
