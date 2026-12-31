@@ -302,12 +302,12 @@
             var observed: [Edge: Flow] = [:]
             // Keep each interruptible update from rehashing earlier descriptors.
             if aggregate && cancellation.enabled { observed.reserveCapacity(originals.count) }
-            var total = Flow.zero
+            var total = FlowTotal<Flow>()
             while !cancellation.hasRunOut {
                 searchStarted()
                 guard !cancellation.hasRunOut else { break }
                 let parent = depthFirst ? depthFirstParents(discovered: discovered) : breadthFirstParents(discovered: discovered)
-                guard let path = augmentingPath(parents: parent) else { return total }
+                guard let path = augmentingPath(parents: parent) else { return total.rounded() }
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
                 augment(path.arcs, by: path.bottleneck) { edge, flow, forward in
                     guard let updated else { return }
@@ -317,7 +317,7 @@
                 }
                 total += path.bottleneck
             }
-            return total
+            return total.rounded()
         }
 
         @inlinable

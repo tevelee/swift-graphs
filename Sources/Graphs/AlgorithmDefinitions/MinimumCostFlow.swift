@@ -58,6 +58,8 @@ public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: Add
     ///
     /// A completed search with no demand returns `true`. When the network cannot carry
     /// the requested amount, the result retains the achieved flow and returns `false`.
+    /// With floating-point capacities, successive shortest paths checks the sum of the
+    /// shipments before rounding. A shortfall can be too small to see in `flowValue`.
     /// Inside `withTaskCancellation`, an interrupted successive shortest paths search
     /// returns `false` with no edge assignments. The enclosing scope throws `CancellationError`.
     public let isFeasible: Bool

@@ -86,6 +86,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Maximum flow and minimum-cost flow retain small floating-point shipments in the total. Successive shortest paths now stops at the requested demand even when the reported total rounds up or down.
 - On a one-vertex graph, `canReachAll(from:using:)` now honors traversal budgets and observers. A traversal that stops before visiting the root returns `false`.
 - Weak connectivity now checks the graph’s links even when the initial traversal visits no vertices.
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.

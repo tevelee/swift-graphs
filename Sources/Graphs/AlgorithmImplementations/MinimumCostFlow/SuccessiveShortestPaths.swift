@@ -87,14 +87,17 @@
             let sumsAreExact = Self.addsExactly(costs)
             var usePotentials = sumsAreExact && !costs.contains { $0 < .zero }
             var search: ReducedCostSearch<Value>?
-            var totalFlow = Value.zero
+            var totalFlow = FlowTotal<Value>()
+            var remaining = demand.map { FlowTotal($0) }
             var totalCost = FlowCost<Value>()
             var distances: [RelaxationDistance<Value>?] = []
             var parents: [Int] = []
             var queued: [Bool] = []
             var queue: Deque<Int> = []
 
-            while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
+            while !cancellation.hasRunOut {
+                let limit = remaining?.rounded(down: true)
+                guard limit.map({ $0 > .zero }) ?? true else { break }
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
                 guard !cancellation.hasRunOut else { break }
                 if search == nil, usePotentials {
@@ -113,7 +116,7 @@
                     )
                 guard let path = found else { break }
                 usePotentials = sumsAreExact
-                let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
+                let amount = limit.map { min(path.bottleneck, $0) } ?? path.bottleneck
 
                 observation?.receive(
                     .pathAugmentationStarted(
@@ -130,8 +133,9 @@
                 }
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
+                remaining? += -amount
                 totalCost.add(path.unitCost, times: amount)
-                observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost.nearestValue)))
+                observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow.rounded(), totalCost: totalCost.nearestValue)))
             }
 
             // Cancellation can split an augmentation between two edge updates.
@@ -141,10 +145,10 @@
             }
             guard let cost = totalCost.exactValue else { preconditionFailure("The total cost does not fit the value type") }
             return MinimumCostFlowResult(
-                flowValue: totalFlow,
+                flowValue: totalFlow.rounded(),
                 totalCost: cost,
                 edgeFlows: edgeFlows,
-                isFeasible: demand.map { totalFlow >= $0 } ?? true
+                isFeasible: remaining.map { $0.rounded(down: true) <= .zero } ?? true
             )
         }
 
