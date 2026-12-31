@@ -21,6 +21,40 @@ struct TraitCompletionTests {
         }
     #endif
 
+    @Test func queriesFollowGraphCapabilities() throws {
+        func members(_ protocols: String, hashableEdges: Bool = false) throws -> Set<String> {
+            let edges = hashableEdges ? ", G.EdgeDescriptor: Hashable" : ""
+            let source = """
+            func use<G: \(protocols)>(_ graph: G) where G.VertexDescriptor: Hashable\(edges) {
+                _ = graph.1️⃣
+            }
+            """
+            return Set(try completions(in: source).filter { $0.module == "Graphs" }.map(\.baseName))
+        }
+
+        let outgoing = try members("IncidenceGraph")
+        let vertices = "IncidenceGraph & VertexListGraph"
+        let listed = try members(vertices)
+        let network = vertices + " & EdgeListGraph"
+        let opaqueEdges = try members(network)
+        let hashableEdges = try members(network, hashableEdges: true)
+        for names in [outgoing, listed, opaqueEdges, hashableEdges] {
+            #expect(names.isSuperset(of: ["shortestPath", "traverse", "search", "fromAnyOf"]))
+        }
+        #expect(!outgoing.contains("distanceMetrics"))
+        #expect(!outgoing.contains("flow"))
+        #expect(!listed.contains("flow"))
+        #expect(try !members(vertices, hashableEdges: true).contains("flow"))
+        #expect(!opaqueEdges.contains("flow"))
+        #if FULL_COMPLETIONS
+            #expect(listed.contains("distanceMetrics"))
+            #expect(hashableEdges.contains("flow"))
+        #else
+            #expect(!listed.contains("distanceMetrics"))
+            #expect(!hashableEdges.contains("flow"))
+        #endif
+    }
+
     @Test func distanceMetricsRequireAnalysis() throws {
         let client = "func use(_ graph: WeightedGraph<Int, UInt>) { _ = graph.1️⃣ }"
         let names = Set(try completions(in: client).filter { $0.module == "Graphs" }.map(\.baseName))

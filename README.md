@@ -917,6 +917,8 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
+SwiftPM combines trait requests from packages that depend on Swift Graphs. If another package requests Full, your code can see those operations too. In a generic helper, [choose the graph protocols it needs](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) to focus code completion.
+
 If you ship a self-contained macOS executable, you can also [measure how much unused code the linker can remove](Benchmarks/README.md#reducing-the-size-of-a-standalone-executable).
 
 ## Graph diagrams in SwiftUI

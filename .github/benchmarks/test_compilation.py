@@ -84,6 +84,21 @@ class CompilationTests(unittest.TestCase):
                 self.assertEqual(".pageRank(" in source, ranking)
                 self.assertEqual(".eigenvector(" in source, ranking)
 
+    def test_query_fixture_selects_all_three_contexts(self):
+        for generic in (False, True):
+            source = measure.fixture(generic, queries=True)
+            self.assertEqual(source.count("Paris"), 1)
+            for spelling in ("graph.fromAnyOf(", "graph.distanceMetrics.", "graph.flow("):
+                self.assertIn(spelling, source)
+                self.assertNotIn(spelling, measure.fixture(generic))
+
+    def test_queries_require_full_before_building(self):
+        for flags in ([], ["--core"], ["--pathfinding-only"]):
+            result = subprocess.run([sys.executable, measure.__file__, "--queries", *flags],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--queries requires --full", result.stderr)
+
     def test_ranking_requires_analysis_before_building(self):
         for flags in ([], ["--pathfinding-only"]):
             result = subprocess.run([sys.executable, measure.__file__, "--ranking", *flags],
@@ -158,7 +173,7 @@ class CompilationTests(unittest.TestCase):
 
     def test_import_only_fixture_cannot_accidentally_call_graph_algorithms(self):
         self.assertEqual(measure.fixture(False, import_only=True).splitlines(), ['import Graphs', 'print("Paris")'])
-        for flag in ["--generic", "--views", "--memoized-views", "--products", "--ranking"]:
+        for flag in ["--generic", "--queries", "--views", "--memoized-views", "--products", "--ranking"]:
             result = subprocess.run([sys.executable, measure.__file__, "--import-only", flag], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertIn("--import-only cannot", result.stderr)

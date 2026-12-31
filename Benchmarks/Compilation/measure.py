@@ -16,13 +16,15 @@ import time
 BUILD_ENV = {"SWIFT_DETERMINISTIC_HASHING": "1"}
 
 
-def fixture(generic, *, core=False, import_only=False):
+def fixture(generic, *, core=False, import_only=False, queries=False):
     if import_only:
         return 'import Graphs\nprint("Paris")\n'
 
     source = Path(__file__).with_name("Core.swift" if core else "main.swift").read_text()
     if generic:
         source += Path(__file__).with_name("Generic.swift").read_text()
+    if queries:
+        source += "\n" + Path(__file__).with_name("Queries.swift").read_text()
     return source
 
 
@@ -191,6 +193,7 @@ def main():
     views.add_argument("--memoized-views", action="store_true", help="Compare cache operations across six graph types")
     views.add_argument("--views", action="store_true", help="Exercise and time graph views in a Release client")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
+    parser.add_argument("--queries", action="store_true", help="Compile generic multi-source, distance and flow queries (requires --full)")
     parser.add_argument("--products", action="store_true", help="Also compile mixed tensor and strong product rows")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
     parser.add_argument("--ranking", action="store_true", help="Also compile weighted ranking queries (requires --full)")
@@ -198,10 +201,12 @@ def main():
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
     time_views = args.views or args.memoized_views
-    if args.import_only and (args.generic or args.products or args.ranking or time_views):
+    if args.import_only and (args.generic or args.queries or args.products or args.ranking or time_views):
         parser.error("--import-only cannot be combined with a query fixture")
     if time_views and args.c != "release":
         parser.error("timing graph views requires -c release")
+    if args.queries and args.trait != "Full":
+        parser.error("--queries requires --full to enable Analysis and Optimization")
     if args.ranking and args.trait != "Full":
         parser.error("--ranking requires --full to enable Analysis alongside Pathfinding")
     if args.runs < 1:
@@ -212,13 +217,14 @@ def main():
 
     version = subprocess.check_output(["swift", "--version"], text=True).strip()
     print(version)
-    client = fixture(args.generic, core=args.trait == "core", import_only=args.import_only)
+    client = fixture(args.generic, core=args.trait == "core", import_only=args.import_only, queries=args.queries)
     if time_views:
         filename = "MemoizedViews.swift" if args.memoized_views else "Views.swift"
         client += "\n" + Path(__file__).with_name(filename).read_text()
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
                   configuration=args.c, import_only=args.import_only, views=args.views, memoized_views=args.memoized_views,
                   build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
+    report["queries"] = args.queries
     report["products"] = args.products
     if args.products:
         directory = Path(__file__).parent

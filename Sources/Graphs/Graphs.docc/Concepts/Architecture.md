@@ -141,6 +141,12 @@ dependencies: [
 
 A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding, Connectivity, Planarity and DerivedGraphs. Use `["Full"]` for everything. Routing enables Pathfinding automatically. For example, `traits: [.defaults, "Routing"]` adds planning to the default traits, while `traits: ["Routing"]` includes planning and pathfinding alone.
 
+SwiftPM combines trait requests for the same package across the dependency graph.
+For example, a trip planner can request `traits: []` and a reporting package can
+request `["Full"]`. In an app that uses both, the planner also sees the Full
+API when it imports `Graphs`. To keep suggestions focused inside a helper,
+choose the graph capabilities it needs. See <doc:GraphConcepts#Focus-code-completion-in-a-helper>.
+
 When you call something from a trait that is not enabled, the compiler names the trait:
 
 ```
