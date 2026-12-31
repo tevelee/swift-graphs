@@ -95,6 +95,35 @@
             check(.fordFulkerson(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == pipe { totals.append($0.flow) } })
         }
 
+        @Test func smallForwardPushesAccumulateOnTheSecondOccurrence() {
+            let large = 0x1p54
+            let pipes = InlineGraph(edges: [(0, 1), (1, 2), (1, 2), (3, 1)] + Array(repeating: (0, 3), count: 8))
+            let capacity = CostDefinition<Network, Double>.edge { $0.destination == 3 ? 1 : large }
+            // The first occurrence is full. The second receives eight individual units.
+            // Adding each unit directly to the rounded total would lose all eight.
+            let expected = (0 ... 8).map { large + Double($0) }
+            var totals: [Double] = []
+            let plain = pipes.minimumCostFlow(from: 0, to: 2, capacity: capacity, unitCost: .uniform(1))
+            let observed = pipes.minimumCostFlow(
+                from: 0,
+                to: 2,
+                using: .successiveShortestPaths(capacity: capacity, unitCost: .uniform(1))
+                    .observing(.cases().flowUpdated) { if $0.edge == middle { totals.append($0.flow) } }
+            )
+            #expect(plain.flow(through: middle) == large + 8)
+            #expect(observed.edgeFlows == plain.edgeFlows)
+            #expect(totals == expected)
+
+            func check(_ strategy: some MaximumFlowAlgorithm<Network, Double>) {
+                totals.removeAll()
+                let result = pipes.maximumFlow(from: 0, to: 2, using: strategy)
+                #expect(result.flow(through: middle) == large + 8)
+                #expect(totals == expected)
+            }
+            check(.edmondsKarp(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == middle { totals.append($0.flow) } })
+            check(.fordFulkerson(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == middle { totals.append($0.flow) } })
+        }
+
         @Test func onlyEqualDescriptorsShareAnUpdateTotal() {
             struct Pipe: EdgeProtocol, Hashable {
                 let source: Int

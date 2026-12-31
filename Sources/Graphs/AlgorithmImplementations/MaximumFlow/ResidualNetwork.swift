@@ -17,6 +17,7 @@
         @usableFromInline var isUndirected = false
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
+        @usableFromInline var observed: [Edge: (last: Int, prefix: Flow)] = [:]
 
         @inlinable
         init<G: VertexListGraph & IncidenceGraph>(
@@ -197,45 +198,42 @@
         }
 
         @inlinable
-        mutating func augment(
-            _ path: [Int],
-            by amount: Flow,
-            totals: inout [Edge: Flow],
-            aggregate: Bool = true,
-            updated: (Edge, Flow) -> Void
-        ) {
+        mutating func augment(_ path: [Int], by amount: Flow, aggregate: Bool = false, updated: ((Edge, Flow) -> Void)? = nil) {
             for arc in path {
                 guard !cancellation.hasRunOut else { return }
                 push(amount, through: arc)
-                let edge = originals[arc / 2]
-                let flow = aggregate ? record(amount, through: arc, in: &totals[edge, default: .zero]) : capacity[arc | 1]
+                guard let updated else { continue }
+                let flow = aggregate ? descriptorFlow(through: arc) : capacity[arc | 1]
                 guard !cancellation.hasRunOut else { return }
-                updated(edge, flow)
+                updated(originals[arc / 2], flow)
             }
         }
 
-        /// A backward arc undoes flow on one occurrence. Observers see the
-        /// total for its descriptor, just like the result and caller-owned map.
+        /// Aggregate in the same order as the final result. Preserve the subtotal before
+        /// the last occurrence so rounding cannot erase smaller shipments on that pipe.
         @inlinable
-        func record(_ amount: Flow, through arc: Int, in total: inout Flow) -> Flow {
-            if arc.isMultiple(of: 2) {
-                total += amount
-            } else if Flow.self is any BinaryFloatingPoint.Type {
-                // A rounded total can lose a small parallel flow before a large one is undone.
-                // Sum the remaining occurrences in input order. A simple augmenting path
-                // visits each row at most once, so this takes O(E) across the path.
-                total = .zero
-                for other in outgoingArcs(of: destination[arc]) {
-                    guard !cancellation.hasRunOut else { break }
-                    guard other.isMultiple(of: 2), destination[other] == destination[arc ^ 1],
-                        originals[other / 2] == originals[arc / 2]
-                    else { continue }
-                    total += capacity[other ^ 1]
+        mutating func descriptorFlow(through arc: Int) -> Flow {
+            let index = arc / 2
+            let edge = originals[index]
+            func update(_ group: inout (last: Int, prefix: Flow)) -> Flow {
+                if index > group.last {
+                    group.prefix += capacity[2 * group.last + 1]
+                    group.last = index
+                } else if index < group.last {
+                    // Undoing flow can revisit an earlier occurrence. Refresh just that prefix.
+                    let source = destination[2 * index + 1]
+                    group.prefix = .zero
+                    for other in arcs[offsets[source] ..< offsets[source + 1]] {
+                        guard !cancellation.hasRunOut else { break }
+                        guard other.isMultiple(of: 2), other / 2 < group.last,
+                            destination[other] == destination[2 * index], originals[other / 2] == edge
+                        else { continue }
+                        group.prefix += capacity[other + 1]
+                    }
                 }
-            } else {
-                total -= amount
+                return group.prefix + capacity[2 * group.last + 1]
             }
-            return total
+            return update(&observed[edge, default: (index, .zero)])
         }
 
         /// Each frame remembers the next arc to try when a descendant reaches a dead end.
@@ -320,8 +318,6 @@
         ) -> Flow {
             let cancellation = self.cancellation
             let aggregate = updated != nil && hasParallelEdges()
-            var observed: [Edge: Flow] = [:]
-            // Keep each interruptible update from rehashing earlier descriptors.
             if aggregate && cancellation.enabled { observed.reserveCapacity(originals.count) }
             var total = Flow.zero
             while !cancellation.hasRunOut {
@@ -330,9 +326,7 @@
                 let parent = depthFirst ? depthFirstParents(discovered: discovered) : breadthFirstParents(discovered: discovered)
                 guard let path = augmentingPath(parents: parent) else { return total }
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
-                augment(path.arcs, by: path.bottleneck, totals: &observed, aggregate: aggregate) { edge, flow in
-                    updated?(edge, flow)
-                }
+                augment(path.arcs, by: path.bottleneck, aggregate: aggregate, updated: updated)
                 total += path.bottleneck
             }
             return total

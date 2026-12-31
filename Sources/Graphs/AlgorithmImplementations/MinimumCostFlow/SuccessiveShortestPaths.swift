@@ -76,13 +76,14 @@
             let cancellation = network.cancellation
             var costs: [Value] = []
             costs.reserveCapacity(network.originals.count)
-            var edgeFlows: [Edge: Value] = [:]
-            edgeFlows.reserveCapacity(network.originals.count)
             for edge in network.originals {
                 guard !cancellation.hasRunOut else { break }
                 costs.append(unitCost.costToExplore(edge, graph))
-                guard !cancellation.hasRunOut else { break }
-                edgeFlows[edge] = .zero
+            }
+            let aggregate = observation != nil && network.hasParallelEdges()
+            if aggregate && cancellation.enabled { network.observed.reserveCapacity(network.originals.count) }
+            let updated: ((Edge, Value) -> Void)? = observation.map { observer in
+                { edge, flow in observer.receive(.flowUpdated(.init(edge: edge, flow: flow))) }
             }
             let sumsAreExact = Self.addsExactly(costs)
             var usePotentials = sumsAreExact && !costs.contains { $0 < .zero }
@@ -123,15 +124,20 @@
                         )
                     )
                 )
-                network.augment(path.arcs, by: amount, totals: &edgeFlows) { edge, flow in
-                    observation?.receive(.flowUpdated(.init(edge: edge, flow: flow)))
-                }
+                network.augment(path.arcs, by: amount, aggregate: aggregate, updated: updated)
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
                 totalCost += path.unitCost.multiplied(by: amount)
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost.nearestValue)))
             }
 
+            // Each backward residual capacity is the final flow through one occurrence.
+            var edgeFlows: [Edge: Value] = [:]
+            edgeFlows.reserveCapacity(network.originals.count)
+            for (index, edge) in network.originals.enumerated() {
+                guard !cancellation.hasRunOut else { break }
+                edgeFlows[edge, default: .zero] += network.capacity[2 * index + 1]
+            }
             // Cancellation can split an augmentation between two edge updates.
             // Only a finished search can report a flow, even for an unmet demand.
             guard !cancellation.hasRunOut else {
