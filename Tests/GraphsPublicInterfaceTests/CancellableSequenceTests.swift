@@ -64,10 +64,13 @@ struct CancellableSequenceTests {
         }.value
     }
 
-    @Test func restoringEdgesRejectsOverlappingPartitions() {
+    @Test(arguments: 0 ... 2)
+    func restoringEdgesStopsAtTheFirstOverlap(index: Int) {
         let input = Input()
-        input.rightVertices.append(0)
-        #expect(MatchingResult(matchingEdges: [], in: input) == nil)
+        input.rightVertices.insert(0, at: index)
+        #expect(MatchingResult(matchingEdges: [0], in: input) == nil)
+        #expect(input.trace.filter { $0 == "right.next" }.count == index + 1)
+        #expect(!input.trace.contains("source"))
     }
 
     @Test func aRepeatedPartitionMemberCannotBeRestored() {
