@@ -462,6 +462,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
 private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
     func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor]
     func retainRows()
+    func rowSymmetry() -> Bool?
 }
 
 extension FilteredGraphView: SelectedEndpoints {
@@ -499,6 +500,38 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
         }
     }
 
+    // With no orientation bit, two equal descriptors in one row can be
+    // parallel edges pointing the same way. Only a loop pairs within a row.
+    fileprivate func rowSymmetry() -> Bool? {
+        guard !(base is any EdgeListGraph), !(EdgeDescriptor.self is any OrientedIncidence.Type),
+            let list = base as? any VertexListGraph, let vertices = verticesForSymmetry(list)
+        else { return nil }
+
+        retainRows()
+        var seen: Set<VertexDescriptor> = []
+        var pending: [EdgeIdentity: (origin: VertexDescriptor, count: Int)] = [:]
+        for vertex in cancellation.elements(vertices) where seen.insert(vertex).inserted {
+            guard !cancellation.hasRunOut else { return false }
+            for edge in cancellation.elements(outgoingEdges(of: vertex)) {
+                let key = edgeIdentity(of: edge)
+                guard !cancellation.hasRunOut else { return false }
+                guard let pair = pending[key] else {
+                    pending[key] = (vertex, 1)
+                    continue
+                }
+                guard !cancellation.hasRunOut else { return false }
+                if pair.origin == vertex && base.destination(of: edge) != vertex {
+                    pending[key] = (vertex, pair.count + 1)
+                } else if pair.count == 1 {
+                    pending.removeValue(forKey: key)
+                } else {
+                    pending[key] = (pair.origin, pair.count - 1)
+                }
+            }
+        }
+        return !cancellation.hasRunOut && pending.isEmpty
+    }
+
     fileprivate func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor] {
         retainRows()
         func grouped<S: Sequence>(_ edges: S) -> [EdgeIdentity: [EdgeDescriptor]] where S.Element == EdgeDescriptor {
@@ -531,6 +564,8 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         let symmetric: Bool
         if let counts = pairCounts() {
             symmetric = counts.symmetric
+        } else if let rows = (self as? any IndexedOppositeIncidences)?.rowSymmetry() {
+            symmetric = rows
         } else {
             symmetric = hasCompletePairs(in: visitIncidences)
         }
@@ -541,6 +576,13 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
             (self as? any IndexedOppositeIncidences)?.retainRows()
         }
         return symmetric
+    }
+
+    private func verticesForSymmetry<G: VertexListGraph>(_ graph: G) -> [VertexDescriptor]? {
+        if let retained = inputs?.vertices { return retained }
+        let values = Array(inputs?.suppliedVertices(graph) ?? graph.vertices()) as? [VertexDescriptor]
+        if !(G.Vertices.self is any Collection.Type), !base.hasRunOut { inputs?.vertices = values }
+        return values
     }
 
     /// Visit both ends even if the edge list only gives us one representative.
@@ -584,13 +626,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
             return true
         }
 
-        func vertices<G: VertexListGraph>(_ graph: G) -> [VertexDescriptor]? {
-            if let retained = inputs?.vertices { return retained }
-            let values = Array(inputs?.suppliedVertices(graph) ?? graph.vertices()) as? [VertexDescriptor]
-            if !(G.Vertices.self is any Collection.Type), !base.hasRunOut { inputs?.vertices = values }
-            return values
-        }
-        if let list = base as? any VertexListGraph, let vertices = vertices(list) {
+        if let list = base as? any VertexListGraph, let vertices = verticesForSymmetry(list) {
             (self as? any IndexedOppositeIncidences)?.retainRows()
             let view = inListingOrder
             for vertex in vertices {
@@ -738,29 +774,6 @@ extension FilteredGraphView where Base: BidirectionalGraph {
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(incomingEdges(of: vertex)) : outgoingEdges(of: vertex).collected()
-        }
-    }
-}
-
-extension FilteredGraphView where VertexDescriptor: Hashable {
-    // Replay the prefix seen so far. Only paired rows use the opposite orientation.
-    func retainPrefixes(singleRow: Bool, opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
-        var rows = IncidencePrefixes<VertexDescriptor, Base.OutgoingEdges.Iterator>(singleRow: singleRow)
-        inputs?.prefix = { [base, cancellation] vertex, incoming, _ in
-            let row = rows[vertex] ?? IncidencePrefix.memoizing(base.outgoingEdges(of: vertex))
-            // The raw cursor can resume even if the provider cancelled
-            // during setup. Never retain a cancelled wrapper.
-            if row.projected != nil || !cancellation.hasRunOut { rows[vertex] = row }
-            guard !cancellation.hasRunOut else { return { _ in nil } }
-            if !incoming && !cancellation.enabled { return row.element }
-            return { index in
-                let edge = row.element(at: index)
-                guard !cancellation.hasRunOut else {
-                    if row.projected == nil, rows[vertex] === row { rows[vertex] = nil }
-                    return nil
-                }
-                return incoming ? edge.map(opposite) : edge
-            }
         }
     }
 }

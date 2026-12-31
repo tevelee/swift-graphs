@@ -6,7 +6,7 @@
     ///
     /// - Complexity: O(V^2 * E) where V is the number of vertices and E is the number of edges
     public struct Dinic<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
     >
     where

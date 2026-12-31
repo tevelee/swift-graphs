@@ -6,7 +6,7 @@
     ///
     /// - Complexity: O(V * E^2) where V is the number of vertices and E is the number of edges
     public struct EdmondsKarp<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
     >
     where

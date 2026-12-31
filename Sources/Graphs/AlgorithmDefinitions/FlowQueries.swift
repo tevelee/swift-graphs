@@ -2,10 +2,14 @@
 ///
 /// Each operation starts a fresh computation with its own capacities.
 /// Keep the result to inspect edge flows or read the minimum cut.
+///
+/// Built-in strategies use the edge list when available. Otherwise they read
+/// the outgoing row of each distinct listed vertex once, in vertex order.
+/// With single-pass inputs, supply a fresh graph for each computation.
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-public struct FlowQueries<Base: IncidenceGraph & EdgeListGraph & VertexListGraph>
+public struct FlowQueries<Base: IncidenceGraph & VertexListGraph>
 where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
     @usableFromInline let graph: Base
     @usableFromInline let source: Base.VertexDescriptor
@@ -89,7 +93,7 @@ where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
     /// Selects the endpoints for maximum flow and minimum-cost flow.
     /// This step reads no vertices, edges or capacities.
     @inlinable

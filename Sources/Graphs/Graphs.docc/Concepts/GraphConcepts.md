@@ -480,7 +480,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Explore from a start, count hops, find a fewest-edge path | None | Core |
 | Find a route from several starts with `fromAnyOf(starts).shortestPath(to: stop)` | None | Core |
 | Find the center with `distanceMetrics.eccentricities(using: .bfs()).center` | `VertexListGraph` | Analysis |
-| Compute `flow(from: source, to: sink).maximum(capacity: .unit)` | `VertexListGraph`, `EdgeListGraph` and hashable edge descriptors | Optimization |
+| Compute `flow(from: source, to: sink).maximum(capacity: .unit)` | `VertexListGraph` and hashable edge descriptors | Optimization |
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
 | Get components, sort dependencies or call `components.strong()` | `VertexListGraph` | Connectivity |
@@ -546,8 +546,8 @@ search as you request the next source.
 
 Even with all traits enabled, `distanceMetrics` needs a list of vertices
 to account for unreachable stops. Add ``VertexListGraph`` when you need
-that information. For `flow(from:to:)`, the network must also list its
-edges and have hashable edge descriptors.
+that information. For `flow(from:to:)`, the network also needs hashable
+edge descriptors. A separate edge list is optional.
 
 ### When a call is unavailable
 

@@ -16,7 +16,7 @@
             unitCost: CostDefinition<Graph, Value>
         ) -> SuccessiveShortestPaths<Graph, Value>
         where
-            Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+            Graph: IncidenceGraph & VertexListGraph,
             Value: AdditiveArithmetic & Comparable & SignedNumeric,
             Graph.VertexDescriptor: Hashable,
             Graph.EdgeDescriptor: Hashable,

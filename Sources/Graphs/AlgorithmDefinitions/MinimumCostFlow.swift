@@ -15,7 +15,7 @@
 /// - Find minimum cost maximum flow
 public protocol MinimumCostFlowAlgorithm<Graph, Value>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
-    associatedtype Graph: IncidenceGraph & EdgeListGraph & VertexListGraph
+    associatedtype Graph: IncidenceGraph & VertexListGraph
     where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
     /// The numeric type used for both flow amounts and per-unit costs.
     associatedtype Value: AdditiveArithmetic & Comparable & SignedNumeric

@@ -9,7 +9,7 @@ where G.VertexDescriptor: Hashable {
     graph.distanceMetrics.eccentricities(using: .bfs()).center
 }
 
-func capacity<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+func capacity<G: IncidenceGraph & VertexListGraph>(
     in graph: G, from source: G.VertexDescriptor, to sink: G.VertexDescriptor
 ) -> Int where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
     graph.flow(from: source, to: sink).maximum(capacity: .uniform(3)).flowValue

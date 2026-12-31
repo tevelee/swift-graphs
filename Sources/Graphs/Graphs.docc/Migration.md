@@ -126,7 +126,9 @@ With Optimization enabled, select the endpoints once with ``IncidenceGraph/flow(
 | `pipes.maximumFlow(from: a, to: b, storingEdgeFlowsIn: &loads, using: strategy)` | `pipes.flow(from: a, to: b).maximum(storingEdgeFlowsIn: &loads, using: strategy)` |
 | `pipes.minimumCostFlow(from: a, to: b, demand: 5, using: strategy)` | `pipes.flow(from: a, to: b).minimumCost(demand: 5, using: strategy)` |
 
-Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom flow algorithm requirements and saved result verification keep their signatures.
+Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom strategies keep their method signatures.
+
+Both flow strategy protocols now require a vertex list and outgoing rows with hashable descriptors. A helper generic over `A: MaximumFlowAlgorithm` or `A: MinimumCostFlowAlgorithm` that calls `graph.edges()` must add `where A.Graph: EdgeListGraph`. A helper that just solves the flow needs no additional constraint.
 
 ### Choose weak or strong components
 

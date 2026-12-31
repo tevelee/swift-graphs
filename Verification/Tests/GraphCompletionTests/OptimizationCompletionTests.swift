@@ -105,11 +105,25 @@ struct OptimizationCompletionTests {
             #expect(try operations(network, requiring: vertices) == ["spanningTreeEdges(using:)"])
         }
 
-        @Test func minimumCutsNeedVerticesAndOutgoingRows() throws {
+        @Test func cutsAndFlowsNeedVerticesAndOutgoingRows() throws {
             let edges = try operations("IncidenceGraph & EdgeListGraph", requiring: hashable)
             #expect(edges == ["spanningTreeEdges(using:)"])
             let vertices = try operations("IncidenceGraph & VertexListGraph", requiring: hashable)
-            #expect(vertices == ["minimumCut(using:)", "minimumCut(weight:)", "spanningTreeEdges(using:)"])
+            #expect(vertices == ["flow(from:to:)", "minimumCut(using:)", "minimumCut(weight:)", "spanningTreeEdges(using:)"])
+        }
+
+        @Test func rowAndListQueriesOfferTheSameOperations() throws {
+            func methods(_ graph: String) throws -> [String] {
+                let source = """
+                    func test<G: \(graph)>(_ graph: G, _ s: G.VertexDescriptor) where \(hashable) {
+                        _ = graph.flow(from: s, to: s).1️⃣
+                    }
+                    """
+                return try completions(in: source).filter { $0.module == "Graphs" }.map(\.name).sorted()
+            }
+            let rows = try methods("IncidenceGraph & VertexListGraph")
+            #expect(rows.count == 8)
+            #expect(try rows == methods(network))
         }
 
         @Test func minimumCostStrategies() throws {
@@ -130,6 +144,7 @@ struct OptimizationCompletionTests {
     #else
         @Test func optimizationDisabled() throws {
             #expect(try operations(network, requiring: hashable).isEmpty)
+            #expect(try operations("IncidenceGraph & VertexListGraph", requiring: hashable).isEmpty)
             let source = "func test(_ jobs: BipartiteGraphView<InlineGraph<Int, SimpleEdge<Int>>>) { _ = jobs.1️⃣ }"
             let choices = try completions(in: source)
             #expect(choices.contains { $0.baseName == "leftPartition" })

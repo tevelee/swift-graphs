@@ -500,106 +500,6 @@
     ]
   },
   {
-    "client": "observedFlows",
-    "traits": [
-      "full"
-    ],
-    "reason": "Selecting the source and sink once groups the maximum and minimum-cost flow overloads on the same pair of endpoints.",
-    "migration": "Use graph.flow(from: source, to: sink).maximum(using: strategy) or .minimumCost(demand: amount, using: strategy). Keep the capacity, cost and edge map arguments on the operation.",
-    "edits": [
-      [
-        "FlowQueries",
-        "",
-        "extension FlowQueries : Swift.Sendable where Base : EdgeListGraph, Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "extension FlowQueries : Swift.SendableMetatype where Base : EdgeListGraph, Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow>"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func minimumCost<Value>(capacity: CostDefinition<Base, Value>, unitCost: CostDefinition<Base, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func minimumCost<Value>(demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value>"
-      ],
-      [
-        "Graphs",
-        "",
-        "struct FlowQueries<Base> where Base : EdgeListGraph, Base : IncidenceGraph, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "",
-        "func flow(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor) -> FlowQueries<Self> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Value>, unitCost: CostDefinition<Self, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
-      ]
-    ],
-    "warnings": [
-      "func IncidenceGraph.maximumFlow(from:to:capacity:) has been removed",
-      "func IncidenceGraph.maximumFlow(from:to:capacity:storingEdgeFlowsIn:) has been removed",
-      "func IncidenceGraph.maximumFlow(from:to:storingEdgeFlowsIn:using:) has been removed",
-      "func IncidenceGraph.maximumFlow(from:to:using:) has been renamed to func flow(from:to:)",
-      "func IncidenceGraph.maximumFlow(from:to:using:) has generic signature change from <Self, Flow> to <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
-      "func IncidenceGraph.maximumFlow(from:to:using:) has return type change from Graphs.MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> to Graphs.FlowQueries<Self>",
-      "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has been removed",
-      "func IncidenceGraph.minimumCostFlow(from:to:demand:using:) has been removed"
-    ]
-  },
-  {
     "client": "strategyEvents",
     "traits": [
       "core",
@@ -2004,6 +1904,658 @@
       "typealias StoerWagner.Graph has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
       "typealias StoerWagner.Vertex has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
       "typealias StoerWagner.Weight has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "observedFlows",
+    "traits": [
+      "full"
+    ],
+    "reason": "Selecting the source and sink once groups the maximum and minimum-cost flow overloads on the same pair of endpoints.",
+    "migration": "Use graph.flow(from: source, to: sink).maximum(using: strategy) or .minimumCost(demand: amount, using: strategy). Keep the capacity, cost and edge map arguments on the operation.",
+    "edits": [
+      [
+        "FlowQueries",
+        "",
+        "extension FlowQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "extension FlowQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow>"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func minimumCost<Value>(capacity: CostDefinition<Base, Value>, unitCost: CostDefinition<Base, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func minimumCost<Value>(demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct FlowQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func flow(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor) -> FlowQueries<Self> where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Value>, unitCost: CostDefinition<Self, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.maximumFlow(from:to:capacity:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:capacity:storingEdgeFlowsIn:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:storingEdgeFlowsIn:using:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has been renamed to func flow(from:to:)",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has generic signature change from <Self, Flow> to <Self where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has return type change from Graphs.MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> to Graphs.FlowQueries<Self>",
+      "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has been removed",
+      "func IncidenceGraph.minimumCostFlow(from:to:demand:using:) has been removed"
+    ]
+  },
+  {
+    "client": "pricedFlows",
+    "traits": [
+      "core",
+      "default"
+    ],
+    "reason": "The flow protocols and disabled strategies accept graph types with a vertex list and outgoing rows.",
+    "migration": "Keep calls to the flow strategies. If a generic helper reads edges() through a strategy A, add where A.Graph: EdgeListGraph to that helper.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable",
+        ""
+      ],
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric",
+        ""
+      ],
+      [
+        "DisabledAlgorithm",
+        "",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : MaximumFlowAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable",
+        "extension DisabledAlgorithm : MaximumFlowAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : MinimumCostFlowAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric",
+        "extension DisabledAlgorithm : MinimumCostFlowAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func maximumFlow(from source: Graph.VertexDescriptor, to sink: Graph.VertexDescriptor, in graph: Graph, observation: AlgorithmObservation<Never>?) -> MaximumFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable",
+        "func maximumFlow(from source: Graph.VertexDescriptor, to sink: Graph.VertexDescriptor, in graph: Graph, observation: AlgorithmObservation<Never>?) -> MaximumFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func minimumCostFlow(from source: Graph.VertexDescriptor, to sink: Graph.VertexDescriptor, demand: Value?, in graph: Graph, observation: AlgorithmObservation<Never>?) -> MinimumCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric",
+        "func minimumCostFlow(from source: Graph.VertexDescriptor, to sink: Graph.VertexDescriptor, demand: Value?, in graph: Graph, observation: AlgorithmObservation<Never>?) -> MinimumCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumCostFlowAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func DisabledAlgorithm.maximumFlow(from:to:in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.AdditiveArithmetic, Value : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.AdditiveArithmetic, Value : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func DisabledAlgorithm.minimumCostFlow(from:to:demand:in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol MaximumFlowAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Flow : Swift.AdditiveArithmetic, Self.Flow : Swift.Comparable, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Flow : Swift.AdditiveArithmetic, Self.Flow : Swift.Comparable, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol MinimumCostFlowAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Value : Swift.Comparable, Self.Value : Swift.SignedNumeric, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Value : Swift.Comparable, Self.Value : Swift.SignedNumeric, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias DisabledAlgorithm.Flow has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.AdditiveArithmetic, Value : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.AdditiveArithmetic, Value : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias DisabledAlgorithm.Value has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "optimizationQueries",
+    "traits": [
+      "full"
+    ],
+    "reason": "All four built-in flow strategies can construct the residual network from outgoing rows. The edge list remains the preferred input when available.",
+    "migration": "Keep calls to the flow strategies. If a generic helper reads edges() through a strategy A, add where A.Graph: EdgeListGraph to that helper.",
+    "edits": [
+      [
+        "Dinic",
+        "extension Dinic : AlgorithmObserving where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic : AlgorithmObserving where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic",
+        "extension Dinic : MaximumFlowAlgorithm where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic : MaximumFlowAlgorithm where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.EdgeExamination",
+        "extension Dinic.EdgeExamination : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.EdgeExamination : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.EdgeExamination",
+        "extension Dinic.EdgeExamination : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.EdgeExamination : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.Event",
+        "extension Dinic.Event : EdgeExaminedEvent where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.Event : EdgeExaminedEvent where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.Event",
+        "extension Dinic.Event : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension Dinic.Event : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Dinic.Event",
+        "extension Dinic.Event : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension Dinic.Event : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Dinic.FlowUpdate",
+        "extension Dinic.FlowUpdate : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.FlowUpdate : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.FlowUpdate",
+        "extension Dinic.FlowUpdate : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.FlowUpdate : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.LevelAssignment",
+        "extension Dinic.LevelAssignment : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension Dinic.LevelAssignment : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Dinic.LevelAssignment",
+        "extension Dinic.LevelAssignment : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension Dinic.LevelAssignment : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Dinic.PathAugmentation",
+        "extension Dinic.PathAugmentation : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.PathAugmentation : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dinic.PathAugmentation",
+        "extension Dinic.PathAugmentation : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension Dinic.PathAugmentation : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp",
+        "extension EdmondsKarp : AlgorithmObserving where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp : AlgorithmObserving where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp",
+        "extension EdmondsKarp : MaximumFlowAlgorithm where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp : MaximumFlowAlgorithm where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.EdgeExamination",
+        "extension EdmondsKarp.EdgeExamination : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.EdgeExamination : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.EdgeExamination",
+        "extension EdmondsKarp.EdgeExamination : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.EdgeExamination : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.Event",
+        "extension EdmondsKarp.Event : EdgeExaminedEvent where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.Event : EdgeExaminedEvent where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.Event",
+        "extension EdmondsKarp.Event : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EdmondsKarp.Event : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EdmondsKarp.Event",
+        "extension EdmondsKarp.Event : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EdmondsKarp.Event : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EdmondsKarp.FlowUpdate",
+        "extension EdmondsKarp.FlowUpdate : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.FlowUpdate : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.FlowUpdate",
+        "extension EdmondsKarp.FlowUpdate : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.FlowUpdate : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.LevelAssignment",
+        "extension EdmondsKarp.LevelAssignment : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EdmondsKarp.LevelAssignment : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EdmondsKarp.LevelAssignment",
+        "extension EdmondsKarp.LevelAssignment : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EdmondsKarp.LevelAssignment : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EdmondsKarp.PathAugmentation",
+        "extension EdmondsKarp.PathAugmentation : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.PathAugmentation : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.PathAugmentation",
+        "extension EdmondsKarp.PathAugmentation : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension EdmondsKarp.PathAugmentation : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdmondsKarp.PathSearch",
+        "extension EdmondsKarp.PathSearch : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EdmondsKarp.PathSearch : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EdmondsKarp.PathSearch",
+        "extension EdmondsKarp.PathSearch : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension EdmondsKarp.PathSearch : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "FordFulkerson",
+        "extension FordFulkerson : AlgorithmObserving where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson : AlgorithmObserving where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson",
+        "extension FordFulkerson : MaximumFlowAlgorithm where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson : MaximumFlowAlgorithm where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.EdgeExamination",
+        "extension FordFulkerson.EdgeExamination : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.EdgeExamination : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.EdgeExamination",
+        "extension FordFulkerson.EdgeExamination : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.EdgeExamination : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.Event",
+        "extension FordFulkerson.Event : EdgeExaminedEvent where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.Event : EdgeExaminedEvent where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.Event",
+        "extension FordFulkerson.Event : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension FordFulkerson.Event : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "FordFulkerson.Event",
+        "extension FordFulkerson.Event : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension FordFulkerson.Event : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "FordFulkerson.FlowUpdate",
+        "extension FordFulkerson.FlowUpdate : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.FlowUpdate : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.FlowUpdate",
+        "extension FordFulkerson.FlowUpdate : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.FlowUpdate : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.PathAugmentation",
+        "extension FordFulkerson.PathAugmentation : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.PathAugmentation : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.PathAugmentation",
+        "extension FordFulkerson.PathAugmentation : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable",
+        "extension FordFulkerson.PathAugmentation : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Flow : Sendable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "FordFulkerson.PathSearch",
+        "extension FordFulkerson.PathSearch : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension FordFulkerson.PathSearch : Swift.Sendable where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "FordFulkerson.PathSearch",
+        "extension FordFulkerson.PathSearch : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension FordFulkerson.PathSearch : Swift.SendableMetatype where Flow : AdditiveArithmetic, Flow : Comparable, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Graphs",
+        "struct Dinic<Graph, Flow> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "struct Dinic<Graph, Flow> where Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct EdmondsKarp<Graph, Flow> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "struct EdmondsKarp<Graph, Flow> where Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct FordFulkerson<Graph, Flow> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "struct FordFulkerson<Graph, Flow> where Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SuccessiveShortestPaths<Graph, Value> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Value : Comparable, Value : SignedNumeric, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "struct SuccessiveShortestPaths<Graph, Value> where Graph : IncidenceGraph, Graph : VertexListGraph, Value : Comparable, Value : SignedNumeric, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "@_disfavoredOverload static func dinic<Graph>() -> Self where Self == Dinic<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dinic<Graph>() -> Self where Self == Dinic<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "static func dinic<Graph, Flow>(capacity: CostDefinition<Graph, Flow>) -> Self where Self == Dinic<Graph, Flow>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "static func dinic<Graph, Flow>(capacity: CostDefinition<Graph, Flow>) -> Self where Self == Dinic<Graph, Flow>, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "@_disfavoredOverload static func edmondsKarp<Graph>() -> Self where Self == EdmondsKarp<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func edmondsKarp<Graph>() -> Self where Self == EdmondsKarp<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "static func edmondsKarp<Graph, Flow>(capacity: CostDefinition<Graph, Flow>) -> Self where Self == EdmondsKarp<Graph, Flow>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "static func edmondsKarp<Graph, Flow>(capacity: CostDefinition<Graph, Flow>) -> Self where Self == EdmondsKarp<Graph, Flow>, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "@_disfavoredOverload static func fordFulkerson<Graph>() -> Self where Self == FordFulkerson<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func fordFulkerson<Graph>() -> Self where Self == FordFulkerson<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MaximumFlowAlgorithm",
+        "static func fordFulkerson<Graph, Flow>(capacity: CostDefinition<Graph, Flow>) -> Self where Self == FordFulkerson<Graph, Flow>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "static func fordFulkerson<Graph, Flow>(capacity: CostDefinition<Graph, Flow>) -> Self where Self == FordFulkerson<Graph, Flow>, Graph : IncidenceGraph, Graph : VertexListGraph, Flow : AdditiveArithmetic, Flow : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumCostFlowAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.EdgeDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumCostFlowAlgorithm",
+        "static func successiveShortestPaths<Graph, Value>(capacity: CostDefinition<Graph, Value>, unitCost: CostDefinition<Graph, Value>) -> SuccessiveShortestPaths<Graph, Value> where Self == SuccessiveShortestPaths<Graph, Value>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Value : Comparable, Value : SignedNumeric, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "static func successiveShortestPaths<Graph, Value>(capacity: CostDefinition<Graph, Value>, unitCost: CostDefinition<Graph, Value>) -> SuccessiveShortestPaths<Graph, Value> where Self == SuccessiveShortestPaths<Graph, Value>, Graph : IncidenceGraph, Graph : VertexListGraph, Value : Comparable, Value : SignedNumeric, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SuccessiveShortestPaths",
+        "extension SuccessiveShortestPaths : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths",
+        "extension SuccessiveShortestPaths : MinimumCostFlowAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths : MinimumCostFlowAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.Event",
+        "extension SuccessiveShortestPaths.Event : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.Event : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.Event",
+        "extension SuccessiveShortestPaths.Event : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.Event : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.FlowUpdate",
+        "extension SuccessiveShortestPaths.FlowUpdate : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.FlowUpdate : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.FlowUpdate",
+        "extension SuccessiveShortestPaths.FlowUpdate : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.FlowUpdate : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.IterationCompletion",
+        "extension SuccessiveShortestPaths.IterationCompletion : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.IterationCompletion : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.IterationCompletion",
+        "extension SuccessiveShortestPaths.IterationCompletion : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.IterationCompletion : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.PathAugmentation",
+        "extension SuccessiveShortestPaths.PathAugmentation : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.PathAugmentation : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.PathAugmentation",
+        "extension SuccessiveShortestPaths.PathAugmentation : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.PathAugmentation : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Sendable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.PathSearch",
+        "extension SuccessiveShortestPaths.PathSearch : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.PathSearch : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "SuccessiveShortestPaths.PathSearch",
+        "extension SuccessiveShortestPaths.PathSearch : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : SignedNumeric",
+        "extension SuccessiveShortestPaths.PathSearch : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, Value : Comparable, Value : SignedNumeric"
+      ]
+    ],
+    "warnings": [
+      "accessor Dinic.EdgeExamination.edge.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EdgeExamination.residualCapacity.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.blockingFlowSearchStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.edgeBlocked.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.edgeExamined.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.flowUpdated.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.levelAssigned.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.levelGraphBuildStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.EventCases.pathAugmentationStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.FlowUpdate.edge.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.FlowUpdate.flow.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.LevelAssignment.level.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.LevelAssignment.vertex.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.PathAugmentation.edges.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Dinic.PathAugmentation.flow.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EdgeExamination.edge.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EdgeExamination.residualCapacity.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EventCases.edgeExamined.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EventCases.flowUpdated.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EventCases.levelAssigned.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EventCases.pathAugmentationStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.EventCases.pathSearchStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.FlowUpdate.edge.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.FlowUpdate.flow.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.LevelAssignment.level.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.LevelAssignment.vertex.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.PathAugmentation.edges.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.PathAugmentation.flow.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.PathSearch.sink.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EdmondsKarp.PathSearch.source.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.EdgeExamination.edge.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.EdgeExamination.residualCapacity.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.EventCases.edgeExamined.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.EventCases.flowUpdated.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.EventCases.pathAugmentationStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.EventCases.pathSearchStarted.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.FlowUpdate.edge.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.FlowUpdate.flow.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.PathAugmentation.edges.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.PathAugmentation.flow.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.PathSearch.sink.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor FordFulkerson.PathSearch.source.Get() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.EventCases.flowUpdated.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.EventCases.iterationCompleted.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.EventCases.pathAugmentationStarted.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.EventCases.pathSearchStarted.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.FlowUpdate.edge.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.FlowUpdate.flow.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.IterationCompletion.totalCost.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.IterationCompletion.totalFlow.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.PathAugmentation.edges.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.PathAugmentation.flow.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.PathSearch.sink.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SuccessiveShortestPaths.PathSearch.source.Get() has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor Dinic.init(capacity:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor EdmondsKarp.init(capacity:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor FordFulkerson.init(capacity:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor SuccessiveShortestPaths.init(capacity:unitCost:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum Dinic.Event has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum Dinic.EventCases has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EdmondsKarp.Event has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EdmondsKarp.EventCases has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum FordFulkerson.Event has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum FordFulkerson.EventCases has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SuccessiveShortestPaths.Event has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SuccessiveShortestPaths.EventCases has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Dinic.Event.examinedEdge(from:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Dinic.maximumFlow(from:to:in:observation:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Dinic.maximumFlow(from:to:in:storingEdgeFlowsIn:observation:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EdmondsKarp.Event.examinedEdge(from:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EdmondsKarp.maximumFlow(from:to:in:observation:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EdmondsKarp.maximumFlow(from:to:in:storingEdgeFlowsIn:observation:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.AugmentingPathSearch.bfs() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.AugmentingPathSearch.dfs() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.BinaryInteger, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.BinaryInteger, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.Event.examinedEdge(from:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.augmentingPaths(using:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.maximumFlow(from:to:in:observation:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.maximumFlow(from:to:in:storingEdgeFlowsIn:observation:) has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MaximumFlowAlgorithm.dinic() has generic signature change from <Self, Graph where Self == Graphs.Dinic<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Hashable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Dinic<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Hashable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MaximumFlowAlgorithm.dinic(capacity:) has generic signature change from <Self, Graph, Flow where Self == Graphs.Dinic<Graph, Flow>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Flow where Self == Graphs.Dinic<Graph, Flow>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MaximumFlowAlgorithm.edmondsKarp() has generic signature change from <Self, Graph where Self == Graphs.EdmondsKarp<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Hashable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.EdmondsKarp<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Hashable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MaximumFlowAlgorithm.edmondsKarp(capacity:) has generic signature change from <Self, Graph, Flow where Self == Graphs.EdmondsKarp<Graph, Flow>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Flow where Self == Graphs.EdmondsKarp<Graph, Flow>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MaximumFlowAlgorithm.fordFulkerson() has generic signature change from <Self, Graph where Self == Graphs.FordFulkerson<Graph, Graph.Payload>, Graph : Graphs.EdgeListGraph, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Hashable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.FordFulkerson<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Hashable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MaximumFlowAlgorithm.fordFulkerson(capacity:) has generic signature change from <Self, Graph, Flow where Self == Graphs.FordFulkerson<Graph, Flow>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Flow where Self == Graphs.FordFulkerson<Graph, Flow>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumCostFlowAlgorithm.successiveShortestPaths(capacity:unitCost:) has generic signature change from <Self, Graph, Value where Self == Graphs.SuccessiveShortestPaths<Graph, Value>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Value where Self == Graphs.SuccessiveShortestPaths<Graph, Value>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SuccessiveShortestPaths.minimumCostFlow(from:to:demand:in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol MaximumFlowAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Flow : Swift.AdditiveArithmetic, Self.Flow : Swift.Comparable, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Flow : Swift.AdditiveArithmetic, Self.Flow : Swift.Comparable, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol MinimumCostFlowAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Value : Swift.Comparable, Self.Value : Swift.SignedNumeric, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Value : Swift.Comparable, Self.Value : Swift.SignedNumeric, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Dinic has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Dinic.EdgeExamination has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Dinic.FlowUpdate has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Dinic.LevelAssignment has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Dinic.PathAugmentation has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EdmondsKarp has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EdmondsKarp.EdgeExamination has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EdmondsKarp.FlowUpdate has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EdmondsKarp.LevelAssignment has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EdmondsKarp.PathAugmentation has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EdmondsKarp.PathSearch has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct FordFulkerson has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct FordFulkerson.AugmentingPathSearch has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct FordFulkerson.EdgeExamination has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct FordFulkerson.FlowUpdate has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct FordFulkerson.PathAugmentation has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct FordFulkerson.PathSearch has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SuccessiveShortestPaths has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SuccessiveShortestPaths.FlowUpdate has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SuccessiveShortestPaths.IterationCompletion has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SuccessiveShortestPaths.PathAugmentation has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SuccessiveShortestPaths.PathSearch has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Dinic.Edge has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Dinic.Event.Cases has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Dinic.Event.ExaminedEdge has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Dinic.Flow has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Dinic.Graph has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Dinic.Vertex has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EdmondsKarp.Edge has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EdmondsKarp.Event.Cases has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EdmondsKarp.Event.ExaminedEdge has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EdmondsKarp.Flow has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EdmondsKarp.Graph has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EdmondsKarp.Vertex has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias FordFulkerson.Edge has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias FordFulkerson.Event.Cases has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias FordFulkerson.Event.ExaminedEdge has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias FordFulkerson.Flow has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias FordFulkerson.Graph has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias FordFulkerson.Vertex has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SuccessiveShortestPaths.Edge has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SuccessiveShortestPaths.Event.Cases has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SuccessiveShortestPaths.Graph has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SuccessiveShortestPaths.Value has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SuccessiveShortestPaths.Vertex has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "observedFlows",
+    "traits": [
+      "full"
+    ],
+    "reason": "The two long-form Ford–Fulkerson search factories inherit the relaxed graph constraint only when these aliases are present. Their removal is reviewed separately.",
+    "migration": "Use .bfs() or .dfs() when selecting an augmenting path search. Both accept graphs without an edge list.",
+    "edits": [],
+    "warnings": [
+      "func FordFulkerson.AugmentingPathSearch.breadthFirst() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func FordFulkerson.AugmentingPathSearch.depthFirst() has generic signature change from <Graph, Flow where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.BinaryInteger, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Flow where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Flow : Swift.BinaryInteger, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>"
     ]
   }
 ]
