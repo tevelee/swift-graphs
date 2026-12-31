@@ -88,7 +88,7 @@
             var usePotentials = sumsAreExact && !costs.contains { $0 < .zero }
             var search: ReducedCostSearch<Value>?
             var totalFlow = Value.zero
-            var totalCost = RelaxationDistance<Value>.zero
+            var totalCost = FlowCost<Value>()
             var distances: [RelaxationDistance<Value>?] = []
             var parents: [Int] = []
             var queued: [Bool] = []
@@ -130,7 +130,7 @@
                 }
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
-                totalCost += path.unitCost.multiplied(by: amount)
+                totalCost.add(path.unitCost, times: amount)
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost.nearestValue)))
             }
 
@@ -139,7 +139,7 @@
             guard !cancellation.hasRunOut else {
                 return .init(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: false)
             }
-            guard case .finite(let cost) = totalCost.cost else { preconditionFailure("The total cost does not fit the value type") }
+            guard let cost = totalCost.exactValue else { preconditionFailure("The total cost does not fit the value type") }
             return MinimumCostFlowResult(
                 flowValue: totalFlow,
                 totalCost: cost,
@@ -227,30 +227,61 @@
         }
     }
 
-    extension RelaxationDistance where Weight: Numeric {
-        /// The exact product. Paths with negative costs can offset it later.
+    // A unit cost can span several words. Multiplying it by a capacity needs
+    // one more word, even if later augmentations bring the total back to zero.
+    // For N-bit integers the exact total is low + high * 2^N. The high part
+    // needs at most one path sum since the total flow fits in Value.
+    @usableFromInline
+    struct FlowCost<Value: SignedNumeric & Comparable> {
+        @usableFromInline var low = Value.zero
+        @usableFromInline var high = RelaxationDistance<Value>.zero
+
+        @inlinable init() {}
+
         @inlinable
-        func multiplied(by amount: Weight) -> Self {
-            func multiply<Integer: FixedWidthInteger>(_ lhs: Integer) -> Self {
-                guard let rhs = amount as? Integer else { preconditionFailure("Cost and flow types must match") }
-                let (high, magnitude) = lhs.multipliedFullWidth(by: rhs)
-                let low = Integer(truncatingIfNeeded: magnitude)
-                guard let result = low as? Weight else { preconditionFailure("Product and cost types must match") }
-                // A low word with its top bit set reads as negative, one wrap below the product.
-                return Self(result, wraps: Int(high) + (low < 0 ? 1 : 0) + wraps * Int(rhs))
+        mutating func add(_ cost: RelaxationDistance<Value>, times amount: Value) {
+            guard Value.self != Double.self, Value.self != Float.self, let integer = cost.value as? any FixedWidthInteger else {
+                low += cost.value * amount
+                return
             }
-            if Weight.self != Double.self, Weight.self != Float.self, let integer = value as? any FixedWidthInteger {
-                return multiply(integer)
+            addProduct(integer, times: amount)
+            // Each wrap of the unit cost contributes one complete high word
+            // per unit of flow. Double in the wider type to avoid narrowing
+            // either the path's wrap count or the capacity.
+            var count = cost.wraps.magnitude
+            guard count > 0 else { return }
+            var term = RelaxationDistance(cost.wraps < 0 ? -amount : amount)
+            while true {
+                if !count.isMultiple(of: 2) { high += term }
+                count /= 2
+                if count == 0 { break }
+                term += term
             }
-            return Self(value * amount)
         }
 
-        /// The value itself, or the bound of its type that lies closest to an exact value outside the range.
         @inlinable
-        var nearestValue: Weight {
-            guard wraps != 0, let type = Weight.self as? any FixedWidthInteger.Type,
-                let bound = (wraps < 0 ? type.min : type.max) as? Weight
-            else { return value }
+        mutating func addProduct<Integer: FixedWidthInteger>(_ cost: Integer, times amount: Value) {
+            guard let factor = amount as? Integer, let previous = low as? Integer else {
+                preconditionFailure("Cost and flow types must match")
+            }
+            let product = cost.multipliedFullWidth(by: factor)
+            let sum = previous &+ Integer(truncatingIfNeeded: product.low)
+            guard let lower = sum as? Value, let upper = product.high as? Value else {
+                preconditionFailure("Product and cost types must match")
+            }
+            low = lower
+            high += RelaxationDistance(upper)
+            // The product's low word is unsigned. Adding it to a signed
+            // accumulator can only decrease the low word by crossing its maximum.
+            if sum < previous { high += RelaxationDistance(1) }
+        }
+
+        @inlinable var exactValue: Value? { high == .zero ? low : nil }
+
+        @inlinable var nearestValue: Value {
+            guard high != .zero, let type = Value.self as? any FixedWidthInteger.Type,
+                let bound = (high < .zero ? type.min : type.max) as? Value
+            else { return low }
             return bound
         }
     }
@@ -314,7 +345,8 @@ extension SuccessiveShortestPaths {
     public struct IterationCompletion {
         /// The cumulative flow.
         public let totalFlow: Value
-        /// The cumulative cost.
+        /// The cumulative cost. Intermediate integer totals outside the range of
+        /// `Value` are reported at the nearest bound until they fit again.
         public let totalCost: Value
 
         /// Creates iteration-completion details.
