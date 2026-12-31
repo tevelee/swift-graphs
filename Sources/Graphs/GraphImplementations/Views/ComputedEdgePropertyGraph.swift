@@ -9,7 +9,7 @@ extension Graph {
     /// - Returns: A computed edge property graph
     @inlinable
     public func withEdgeProperty<Property: EdgeProperty>(
-        for property: Property.Type = Property.self,
+        for property: Property.Type,
         _ compute: @escaping (EdgeDescriptor, Self) -> Property.Value
     ) -> ComputedEdgePropertyGraph<Self, Property> {
         ComputedEdgePropertyGraph(base: self, compute: compute)

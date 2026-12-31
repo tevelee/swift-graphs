@@ -19,10 +19,8 @@ struct GraphMemberCompletionTests {
             costs(cost: CostDefinition<Graph, Value>) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             edgeMap(read: (G.EdgeDescriptor) -> Value) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             vertexMap(read: (G.VertexDescriptor) -> Value) → ComputedPropertyMap<G.VertexDescriptor, Value>
-            withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<Graph>) throws -> Result) throws → Result
-            withVertexProperty(compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
             withVertexProperty(for: VertexProperty.Type, compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
             """
         }
@@ -306,10 +304,8 @@ struct GraphMemberCompletionTests {
             vertices() → UniqueElements<Int>
             weakNeighborIndex() → [Int : UniqueElements<Int>]
             weakNeighbors(of: Int) → UniqueElements<Int>
-            withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<WeightedGraph<Int, UInt>>) throws -> Result) throws → Result
-            withVertexProperty(compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
             withVertexProperty(for: VertexProperty.Type, compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
             """
         }

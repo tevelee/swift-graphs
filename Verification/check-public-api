@@ -70,6 +70,20 @@ _ = grid.shortestPath(from: start, to: end, using: .bfs())
     exit "$failed"
 fi
 
+# A contextual return type must not hide which property the closure computes.
+check_client '
+import Graphs
+enum Toll: EdgeProperty { static let defaultValue = 0 }
+enum Zone: VertexProperty { static let defaultValue = 0 }
+typealias Roads = WeightedGraph<Int, UInt>
+let roads = Roads { (0, 1, 2) }
+' '
+_ = roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }
+_ = roads.withVertexProperty(for: Zone.self) { _, _ in 1 }
+' \
+    'let _: ComputedEdgePropertyGraph<Roads, Toll> = roads.withEdgeProperty { _, _ in 1 }' \
+    'let _: ComputedVertexPropertyGraph<Roads, Zone> = roads.withVertexProperty { _, _ in 1 }'
+
 # An invalid ordinary closure must diagnose its missing member, even with Graphs imported.
 expected_diagnostic="has no member 'missingProperty'" check_client '
 import Graphs
