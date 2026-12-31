@@ -16,6 +16,10 @@
 
 [Install](#installation) · [Compare routes](#one-timetable-three-routes) · [Reuse results](#reuse-results-across-calls) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
+Examples on `main` can use unreleased APIs. If you follow the [installation instructions](#installation), use the [examples and trait list for that release][installed-readme].
+
+[installed-readme]: https://github.com/tevelee/swift-graphs/blob/0.14.0/README.md
+
 ## Quick start
 
 How many rides from London to Rome? Give `InlineGraph` two pairs of station names. Each pair is a one-way connection.
