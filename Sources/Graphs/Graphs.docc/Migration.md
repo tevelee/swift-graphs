@@ -98,6 +98,19 @@ Keep existing calls to `.barabasiAlbert(edgesPerVertex:)` and `randomScaleFreeGr
 
 Preferential attachment and its degree events count only successful edge insertions by the current call. If your graph adds extra edges implicitly or an observer changes the graph, these extra changes no longer affect the attachment weights or reported degrees.
 
+### Select one component with Prim
+
+Use `startingAt(_:)` to select the component containing the start vertex. The start picks the component and the tree remains unrooted.
+
+| Before | Now |
+| --- | --- |
+| `.prim(startVertex: depot)` | `.prim().startingAt(depot)` |
+| `.prim(weight: cost, startVertex: depot)` | `.prim(weight: cost).startingAt(depot)` |
+
+Both forms work with `minimumSpanningTree(using:)` and `spanningTreeEdges(using:)`. For `minimumSpanningForest(using:)`, omit the start to span every component.
+
+If you saved `Prim<Network, Int>.Component.prim` as a function, bind the cost once with `let from = Prim<Network, Int>(weight: .value).startingAt`. To keep both arguments, use `{ cost, start in Prim(weight: cost).startingAt(start) }` with the original function type.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
@@ -772,7 +785,6 @@ types are `MinimumSpanningTree<Base, Weight>` and
 `MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
 
 For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
-The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.
 For a reusable strategy, replace `Prim(edgeWeight: cost, startVertex: depot)`
 with `Prim(weight: cost).startingAt(depot)`. Omit the start to use
 `minimumSpanningForest(using:)`.

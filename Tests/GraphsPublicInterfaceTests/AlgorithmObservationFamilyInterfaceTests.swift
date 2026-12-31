@@ -99,7 +99,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
                 Double
             >
             let tree = graph.minimumSpanningTree(
-                using: .prim(weight: .property(\.familyWeight), startVertex: first)
+                using: .prim(weight: .property(\.familyWeight)).startingAt(first)
                     .observing(Cases.edgeAdded) { addition in
                         addedEdge = addition.edge
                     }

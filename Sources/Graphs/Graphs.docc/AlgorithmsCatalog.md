@@ -1256,7 +1256,7 @@ let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
 
 Prim can select links even when an edge carries a closure or another value without equality. Read the selected descriptors from `edges()` or `edge(from:to:)`. On a directed graph without edge equality, asking the result for the endpoints of a parallel edge only checks the ordered pair. On an undirected graph, `edgeIdentity(of:)` distinguishes parallel links.
 
-Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` or `.prim(weight: cost, startVertex: depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
+Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
 
 If the stored edge value is the weight, use `.prim()`. If the graph stores a record, select the field to minimize. Here the depot and port belong to separate components.
 

@@ -254,9 +254,7 @@ struct AlgorithmCompletionTests {
             kruskal() → MinimumSpanningTreeAlgorithm
             kruskal(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
             prim() → MinimumSpanningTreeAlgorithm
-            prim(startVertex: Hashable) → MinimumSpanningTreeAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
-            prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>, startVertex: Hashable) → MinimumSpanningTreeAlgorithm
             """
         }
     }
@@ -271,9 +269,7 @@ struct AlgorithmCompletionTests {
             kruskal() → MinimumSpanningForestAlgorithm
             kruskal(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
             prim() → MinimumSpanningForestAlgorithm
-            prim(startVertex: Hashable) → MinimumSpanningForestAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
-            prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>, startVertex: Hashable) → MinimumSpanningForestAlgorithm
             """
         }
     }

@@ -214,7 +214,7 @@ struct StoredValueWeightTests {
         #expect(roads.minimumSpanningForest(using: .kruskal()).edges() == explicit)
         #expect(roads.minimumSpanningForest(using: .prim()).edges().count == explicit.count)
         #expect(roads.minimumSpanningForest(using: .boruvka()).edges().count == explicit.count)
-        #expect(Array(roads.spanningTreeEdges(using: .prim(startVertex: 3))).count == 3)
+        #expect(Array(roads.spanningTreeEdges(using: .prim().startingAt(3))).count == 3)
         #expect(roads.minimumCut(using: .stoerWagner())?.cutWeight == roads.minimumCut(using: .stoerWagner(weight: .value))?.cutWeight)
     }
 

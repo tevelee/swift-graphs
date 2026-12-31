@@ -92,7 +92,7 @@
             #expect(accepted == [7])
             #expect(Array(graph.spanningTreeEdges(using: local)) == tree.edges())
             #expect(accepted == [7, 7])
-            #expect(graph.minimumSpanningTree(using: .prim(weight: .value, startVertex: 9)) == nil)
+            #expect(graph.minimumSpanningTree(using: .prim(weight: .value).startingAt(9)) == nil)
             #expect(Array(graph.spanningTreeEdges(using: prim.startingAt(9))).isEmpty)
         }
 

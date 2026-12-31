@@ -6,8 +6,8 @@ import Testing
     @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
     struct SpanningStrategyTests {
         @Test(arguments: [
-            ".prim(startVertex: 0)",
-            ".prim(weight: .unit, startVertex: 0)",
+            ".prim().startingAt(0).observing { _ in }",
+            ".prim(weight: .unit).startingAt(0)",
             ".prim().startingAt(0)",
             ".prim(weight: .unit).startingAt(0).observing { _ in }",
         ])
@@ -50,9 +50,7 @@ import Testing
                 }
                 """
             let choices = try completions(in: client).filter { $0.baseName == "prim" }
-            for name in ["prim()", "prim(weight:)"] {
-                #expect(choices.contains { $0.name == name })
-            }
+            #expect(choices.map(\.name).sorted() == ["prim()", "prim(weight:)"])
             await assertCompilation {
                 """
                 import Graphs
