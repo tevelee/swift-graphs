@@ -7,8 +7,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Changed
 
 - Inspect saturated edges and residual graphs after a maximum-flow strategy consumes single-pass vertex and edge lists. Built-in results keep the original order, including repeated edges and isolated vertices.
-- When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup.
+- When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup, including on listed undirected edges.
 - `BipartiteGraph.allVertices()` requests each partition as iteration reaches it. Reading a left-side prefix leaves a single-pass right partition untouched.
+- When a vertex appears on both sides, `matching.verify(in:)` now stops at the overlap and throws `VerificationError.invalidPartition` instead of `invalidMatching`.
 - `MatchingResult(matchingEdges:in:)` stops reading the right partition as soon as a vertex also appears on the left. The initializer still returns `nil` for overlapping partitions.
 - When restoring a bipartite matching, a missing, unlisted or already matched source now skips the destination lookup.
 - Pass a lazy or single-pass sequence to `MatchingResult(matchingEdges:in:)`. Use `[]` for an empty selection previously written as `.init()`.
@@ -20,7 +21,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Build a maximum flow from a saved source-to-sink cut with `MaximumFlowResult(edgeFlows:residualCapacities:cut:)`. It reuses the cut’s membership index.
 - Inspect saturated pipes with `flow.saturatedEdges(in:)` on graphs without an edge list. A vertex list and outgoing rows preserve repeated pipes in a saved flow.
 - Rebuild a saved flow’s residual graph with `flow.residualGraph(in:)` on any incidence graph, including lazy graphs without vertex or edge lists.
-- Verify a saved maximum flow on a network that lists vertices and supplies outgoing edges, even without a separate edge list.
+- Verify a saved maximum flow on a network that lists vertices and supplies outgoing edges, even without a separate edge list. Filters that split an undirected pair preserve both directed loop incidences.
 - Check either direction of a selected pair with `matching.contains(edge: incidence)` even when the input edge has no equality test. On both matching results, this and `contains(vertex:)` use the saved indexes.
 - Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.

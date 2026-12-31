@@ -1,6 +1,9 @@
 extension MatchingResult where Edge: Equatable {
     /// Checks the selected edges and proves maximum cardinality by finding an equal-size vertex cover.
     ///
+    /// If a vertex appears on both sides, the verifier throws
+    /// ``VerificationError/invalidPartition`` at its first appearance on the right.
+    ///
     /// The returned minimum cover explains shortages on either side. Left vertices outside the
     /// cover compete for exactly the right vertices in it, and conversely. Edge direction is ignored.
     /// Each vertex must occur once across the two partitions. If the graph also supplies
@@ -35,7 +38,7 @@ extension MatchingResult where Edge: Equatable {
 
         // An interrupted listing or missing endpoint is not evidence against the certificate.
         let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
-        let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
+        let right = try Self.distinctVertices(graph.rightPartition(), excluding: left, cancellation: cancellation)
 
         func checkSides(_ vertices: some Sequence<Vertex>) throws {
             guard left.count == matchedLeftVertices.count + unmatchedLeftVertices.count,
