@@ -266,4 +266,16 @@ struct TraitCompletionTests {
             #expect(check(InlineGraph<Int, SimpleEdge<Int>>(edges: [(0, 1)])))
         #endif
     }
+
+    @Test func savedTopologicalOrder() throws {
+        let members = Set(try completions(in: "func use(_ order: TopologicalSortResult<Int>) { _ = order.1️⃣ }").map(\.name))
+        #expect(members.contains("verify(in:)"))
+        #expect(members.contains("acyclicView(in:)"))
+        let queries: Set<String> = ["generations(in:)", "generationsResult(in:)", "longestPath(in:weight:)", "transitiveReduction(in:)"]
+        #if CORE_COMPLETIONS
+            #expect(members.isDisjoint(with: queries))
+        #else
+            #expect(queries.isSubset(of: members))
+        #endif
+    }
 }

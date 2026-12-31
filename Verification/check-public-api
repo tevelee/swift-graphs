@@ -194,6 +194,7 @@ dagClient='
 import Graphs
 typealias Network = WeightedGraph<Int, Int>
 let graph = Network { (0, 1, -2) }
+let order = TopologicalSortResult(sortedVertices: [0, 1])
 typealias Ordered = DAGView<Network>
 func paths<A: ShortestPathAlgorithm<Network> & LongestPathAlgorithm<Network>>(_: A) {}
 func shortest<A: ShortestPathAlgorithm<Ordered> & ShortestDistancesAlgorithm<Ordered, Int>>(_: A) {}
@@ -261,7 +262,13 @@ fi
 
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
-        '_ = graph.shortestPath(from: 0, to: 1)' \
+        'try order.verify(in: graph)
+         _ = order.acyclicView(in: graph)
+         _ = graph.shortestPath(from: 0, to: 1)' \
+        '_ = order.generations(in: graph)' \
+        '_ = order.generationsResult(in: graph)' \
+        '_ = order.longestPath(in: graph, weight: .value)' \
+        '_ = order.transitiveReduction(in: graph)' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))' \
         '_ = graph.allPairs.distanceRows(using: .dag())' \
         '_ = graph.allPairs.distanceRows(using: .dag(weight: .value))' \

@@ -190,7 +190,11 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
         _ = dag.shortestDistances(from: a, using: .dag(weight: .uniform(-1)))
         _ = dag.longestPathSubgraph(from: a, to: b, weight: .uniform(1))
     }
-    _ = graph.topologicalSort()
+    let order = graph.topologicalSort()
+    let _: [[Vertex]]? = order.generations(in: graph)
+    let _: TopologicalGenerationsResult<Vertex> = order.generationsResult(in: graph)
+    let _: GraphPath<Vertex, Network.EdgeDescriptor>? = order.longestPath(in: graph, weight: .property(\.distance))
+    let _: FilteredGraphView<Network>? = order.transitiveReduction(in: graph)
     _ = graph.topologicalSort(using: .dfs())
     _ = graph.topologicalSort(using: .kahn())
     _ = graph.topologicalGenerations()
