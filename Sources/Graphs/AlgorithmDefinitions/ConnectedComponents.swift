@@ -16,7 +16,8 @@ extension AlgorithmEventCase where Event: ComponentFinishedEvent, Payload == [Ev
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Groups vertices by weak connectivity using the supplied strategy.
+    /// Groups vertices by weak connectivity. The Connectivity trait provides
+    /// `.dfs()` for graphs that list their vertices.
     ///
     /// Both `.dfs()` and `.unionFind()` ignore edge direction. Use
     /// `stronglyConnectedComponents(using:)` when every pair of vertices in a

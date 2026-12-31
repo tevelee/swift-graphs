@@ -1,5 +1,6 @@
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Groups mutually reachable vertices using the supplied strategy.
+    /// Groups mutually reachable vertices. The Connectivity trait provides
+    /// `.tarjan()` for graphs that list vertices and outgoing edges.
     ///
     /// Use `result.areInSameComponent(a, b)` for repeated membership checks.
     /// Component indices belong to this result. The order can change when
