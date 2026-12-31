@@ -2,6 +2,17 @@ import Graphs
 import Testing
 
 struct TreePathIndexTests {
+    @Test func aPathToTheSameVertexHasNoEdgesEvenAfterAnInfinitePrefix() throws {
+        let graph = WeightedGraph<Int, Double>(edges: [(0, 1, .infinity), (1, 2, 1)])
+        let tree = try #require(graph.rootedForest())
+        let index = tree.pathSumIndex(using: graph.edgeMap { graph[$0] })
+
+        #expect(index.sum(from: 0, to: 1) == .infinity)
+        #expect(index.sum(from: 1, to: 1) == 0)
+        #expect(index.sum(from: 2, to: 2) == 0)
+        #expect(index.sum(from: 3, to: 3) == nil)
+    }
+
     @Test func branchSumsExcludeTheSharedPrefix() throws {
         let graph = WeightedGraph<Int, Int>(vertices: [9]) {
             (0, 1, 100)

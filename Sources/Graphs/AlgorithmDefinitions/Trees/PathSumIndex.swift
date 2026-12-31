@@ -22,6 +22,7 @@ public struct PathSumIndex<Vertex: Hashable, Value: AdditiveArithmetic> {
     @inlinable
     public func sum(from first: Vertex, to second: Vertex) -> Value? {
         guard let (a, common, b) = ancestors.pathRanks(from: first, to: second) else { return nil }
+        if a == b { return .zero }
         let prefix = totals[common]
         return (totals[a] - prefix) + (totals[b] - prefix)
     }
