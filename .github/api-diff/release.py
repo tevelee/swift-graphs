@@ -92,6 +92,28 @@ def check(trait, edits, warnings, reviews, clients):
     return problems
 
 
+def deployment_changes(published, candidate):
+    """SwiftPM checks deployment targets after resolving dependency versions."""
+    def minimums(package):
+        manifest = subprocess.check_output(["swift", "package", "dump-package"], cwd=package)
+        return {p["platformName"]: p["version"] for p in json.loads(manifest)["platforms"]}
+
+    def version(value):
+        parts = tuple(map(int, value.split(".")))
+        return parts + (0,) * (3 - len(parts))
+
+    before, after = minimums(published), minimums(candidate)
+    warnings = []
+    for platform in sorted(before.keys() | after.keys()):
+        # An implicit minimum depends on the SDK. Review switches to or from it.
+        old, new = before.get(platform), after.get(platform)
+        if old and new and version(new) <= version(old):
+            continue
+        warnings.append(f"Minimum deployment target for {platform} changed from "
+                        f"{old or 'implicit'} to {new or 'implicit'}")
+    return warnings
+
+
 def compare(published, baselines, key, renames=None):
     """Keep release snapshots separate by trait and library, including the diagram API on macOS."""
     def compare_module(module, base, flags, moves=None):
@@ -105,6 +127,7 @@ def compare(published, baselines, key, renames=None):
 
     # Check the published tree only. Losing the target on the candidate must fail the build.
     diagrams = sys.platform == "darwin" and (published / "Sources/GraphsSwiftUI").is_dir()
+    targets = deployment_changes(published, Path.cwd())
     results = {}
     for trait, (name, flags) in CONFIGURATIONS.items():
         edits, warnings, summary = compare_module("Graphs", baselines / trait, flags, (renames or {}).get(trait))
@@ -115,7 +138,7 @@ def compare(published, baselines, key, renames=None):
                 qualified = owner if owner == "GraphsSwiftUI" else f"GraphsSwiftUI.{owner}"
                 edits.append((qualified, old, new))
             warnings.extend(f"GraphsSwiftUI: {message}" for message in diagnostics)
-        results[name] = edits, warnings, summary
+        results[name] = edits, warnings + targets, summary
     return results
 
 
