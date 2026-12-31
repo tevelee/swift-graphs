@@ -1,14 +1,17 @@
 extension MaximumFlowResult where Flow: FixedWidthInteger {
     /// Proves optimality by checking a feasible flow and an equal-capacity separating cut.
     ///
-    /// Supply distinct listed terminals and the original nonnegative capacities. Each occurrence
-    /// in the edge list contributes capacity, and an undirected edge contributes it in each direction.
+    /// Supply distinct listed terminals and the original nonnegative capacities.
+    /// Each occurrence in the edge list contributes capacity. Without an edge list,
+    /// verification reads one outgoing row per distinct vertex, including isolates.
+    /// Undirected edges contribute in both directions. A loop contributes once,
+    /// using the first incidence of each pair when no edge list is available.
     /// Only one direction of an undirected edge may carry positive flow.
     /// Equal descriptors share a flow and residual entry.
     /// Any minimum cut is accepted. Intermediate sums must fit in the flow type.
-    /// - Complexity: O(V + E) expected time and space.
+    /// - Complexity: O(V + E) expected time and space with linear traversal.
     @inlinable
-    public func verify<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
+    public func verify<G: IncidenceGraph<Vertex, Edge> & VertexListGraph>(
         in graph: G,
         from source: Vertex,
         to sink: Vertex,
@@ -21,13 +24,17 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
     }
 
     @inlinable
-    func verifyFlow<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
+    func verifyFlow<G: IncidenceGraph<Vertex, Edge> & VertexListGraph>(
         in graph: G,
         from source: Vertex,
         to sink: Vertex,
         capacity: CostDefinition<G, Flow>,
         cancellation: GraphCancellation
     ) throws {
+        // Check symmetry while the filtered view can still retain a single-pass
+        // vertex listing. A split pair makes every loop incidence independent.
+        let acceptLoop = graph.unusedUndirectedEdgeFilter()
+        try cancellation.check()
         let vertices = Set(graph.vertices())
         try cancellation.check()
         guard source != sink, vertices.contains(source), vertices.contains(sink) else { throw VerificationError.invalidTerminals }
@@ -49,9 +56,15 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
         var arcs: [Edge: Arc] = [:]
         var cutCapacity = Flow.zero
         var crossingCount = 0
-        func read(_ edge: Edge) throws {
+        func read(_ edge: Edge, from vertex: Vertex? = nil, acceptingLoop: ((Edge) -> Bool)? = nil) throws {
             var arc = try arcs[edge] ?? readEndpoints(edge)
             try cancellation.check()
+            if let vertex {
+                guard vertex == arc.source else { throw VerificationError.invalidFlow }
+                try cancellation.check()
+                if let acceptingLoop, vertex == arc.destination, !acceptingLoop(edge) { return }
+                try cancellation.check()
+            }
             let limit = capacity.costToExplore(edge, graph)
             try cancellation.check()
             guard limit >= .zero else { throw VerificationError.invalidCapacity }
@@ -79,11 +92,30 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             }
         }
 
-        if let both = graph.edgesInBothDirections() {
-            for edge in both { try read(edge) }
-            if let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
+        func readList<List: EdgeListGraph>(_ list: List) throws {
+            // Recover the concrete descriptor type once, even through a generic caller.
+            let visit: (Edge) throws -> Void = { try read($0) }
+            guard let consume = visit as? (List.EdgeDescriptor) throws -> Void else { throw VerificationError.invalidFlow }
+            if acceptLoop != nil, let both = list.listedFlowOrientations() {
+                for edge in both { try consume(edge) }
+                if let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
+            } else {
+                for edge in list.edges() { try consume(edge) }
+            }
+        }
+
+        if let list = graph as? any EdgeListGraph {
+            try readList(list)
         } else {
-            for edge in graph.edges() { try read(edge) }
+            // The rows already include both directions. Only loops need pairing.
+            for vertex in vertices {
+                try cancellation.check()
+                for edge in graph.outgoingEdges(of: vertex) {
+                    try cancellation.check()
+                    try read(edge, from: vertex, acceptingLoop: acceptLoop)
+                }
+            }
+            if acceptLoop != nil, let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
         }
         try cancellation.check()
         try verifyBalances(vertices: vertices, from: source, to: sink, arcs: arcs, cancellation: cancellation)

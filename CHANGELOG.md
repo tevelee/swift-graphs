@@ -15,6 +15,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Verify a saved maximum flow on a network that lists vertices and supplies outgoing edges, even without a separate edge list.
 - Check either direction of a selected pair with `matching.contains(edge: incidence)` even when the input edge has no equality test. On both matching results, this and `contains(vertex:)` use the saved indexes.
 - Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.

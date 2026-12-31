@@ -143,5 +143,23 @@
     "warnings": [
       "constructor MatchingResult.init(matchingEdges:in:) has parameter 0 type change from [Edge] to some Swift.Sequence<Edge>"
     ]
+  },
+  {
+    "client": "observedFlows",
+    "traits": [
+      "full"
+    ],
+    "reason": "A vertex list and outgoing rows enumerate every pipe, including parallel occurrences.",
+    "migration": "Keep existing calls and references to verify(in:from:to:capacity:). Generic helpers that only check a flow can drop EdgeListGraph.",
+    "edits": [
+      [
+        "MaximumFlowResult",
+        "func verify<G>(in graph: G, from source: Vertex, to sink: Vertex, capacity: CostDefinition<G, Flow>) throws where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, Flow : FixedWidthInteger",
+        "func verify<G>(in graph: G, from source: Vertex, to sink: Vertex, capacity: CostDefinition<G, Flow>) throws where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : IncidenceGraph, G : VertexListGraph, Flow : FixedWidthInteger"
+      ]
+    ],
+    "warnings": [
+      "func MaximumFlowResult.verify(in:from:to:capacity:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.FixedWidthInteger, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.FixedWidthInteger, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph>"
+    ]
   }
 ]
