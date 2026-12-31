@@ -28,6 +28,13 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public var root: VertexDescriptor { storage.order[bounds.lowerBound] }
 
+    /// Visits the single root of this tree or subtree.
+    /// - Complexity: O(1) time and space.
+    @inlinable
+    public func roots() -> some Sequence<VertexDescriptor> {
+        GraphCancellation(Self.self).elements(CollectionOfOne(root))
+    }
+
     /// All vertices in depth-first preorder, with each parent before its children.
     @inlinable
     public var topologicalOrder: ArraySlice<VertexDescriptor> { hasRunOut ? [] : storage.order[bounds] }

@@ -644,6 +644,9 @@ With a vertex list and incoming edges, `roots()` finds the vertices with no
 parent. With a topological order, `ancestorIndex()` handles all components
 in one pass over the edges. Queries between different trees return nil.
 Use `rootedForest()` to index the whole forest and access individual components through `trees`.
+On an indexed rooted forest, `roots()` reads one saved root per component in
+component order. On an indexed rooted tree or subtree it visits just its root.
+A filtered forest checks the surviving links because cutting a link can create a new root.
 
 Caching adjacency rows, computing properties, ordering incidences and
 validating a bipartition preserve connectivity, roots and any supplied

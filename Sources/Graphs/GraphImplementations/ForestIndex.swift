@@ -114,6 +114,13 @@ extension ForestIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceG
 }
 
 extension ForestIndex: DirectedAcyclicGraph, RootedForest, TopologicallyOrderedGraph where Component == IndexedRootedTree<Base> {
+    /// Visits the saved roots in component order, including isolates.
+    /// - Complexity: O(1) time per root and O(1) additional space.
+    @inlinable
+    public func roots() -> some Sequence<VertexDescriptor> {
+        GraphCancellation(Self.self).elements(trees.lazy.map(\.root))
+    }
+
     /// Concatenates the component preorders, placing every parent before its children.
     @inlinable
     public var topologicalOrder: UniqueElements<VertexDescriptor> { vertices() }
