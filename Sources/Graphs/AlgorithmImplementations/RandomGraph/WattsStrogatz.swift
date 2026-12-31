@@ -14,62 +14,6 @@
     public struct WattsStrogatz<
         Graph: MutableGraph
     >: Sendable where Graph.VertexDescriptor: Hashable {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-
-        /// An event emitted while generating a Watts-Strogatz graph.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A vertex was added.
-            case vertexAdded(Vertex)
-            /// A ring-lattice edge was created.
-            case ringEdgeCreated(source: Vertex, destination: Vertex)
-            /// An edge was rewired to a new destination.
-            case edgeRewired(source: Vertex, oldDestination: Vertex, newDestination: Vertex)
-            /// Rewiring an edge was skipped.
-            case rewiringSkipped(source: Vertex, destination: Vertex, reason: String)
-        }
-
-        /// Typed selectors for Watts-Strogatz events.
-        public enum EventCases {
-            /// Selects added vertices.
-            public static var vertexAdded: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexAdded(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
-
-            /// Selects ring-lattice edges.
-            public static var ringEdgeCreated: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex)> {
-                .init {
-                    guard case .ringEdgeCreated(let source, let destination) = $0 else { return nil }
-                    return (source, destination)
-                }
-            }
-
-            /// Selects rewired edges.
-            public static var edgeRewired: AlgorithmEventCase<Event, (source: Vertex, oldDestination: Vertex, newDestination: Vertex)> {
-                .init {
-                    guard case .edgeRewired(let source, let oldDestination, let newDestination) = $0 else { return nil }
-                    return (source, oldDestination, newDestination)
-                }
-            }
-
-            /// Selects skipped rewiring attempts.
-            public static var rewiringSkipped: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex, reason: String)> {
-                .init {
-                    guard case .rewiringSkipped(let source, let destination, let reason) = $0 else { return nil }
-                    return (source, destination, reason)
-                }
-            }
-        }
-
         /// The result of the Watts-Strogatz algorithm.
         @usableFromInline
         struct Result {
@@ -225,6 +169,70 @@
         }
     }
 
-    extension WattsStrogatz.Event: Sendable where Graph.VertexDescriptor: Sendable {}
-
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_GENERATION
+    @available(*, unavailable, message: "Enable the \"Generation\" trait of swift-graphs in Package.swift.")
+#endif
+extension WattsStrogatz {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+
+    /// An event emitted while generating a Watts-Strogatz graph.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A vertex was added.
+        case vertexAdded(Vertex)
+        /// A ring-lattice edge was created.
+        case ringEdgeCreated(source: Vertex, destination: Vertex)
+        /// An edge was rewired to a new destination.
+        case edgeRewired(source: Vertex, oldDestination: Vertex, newDestination: Vertex)
+        /// Rewiring an edge was skipped.
+        case rewiringSkipped(source: Vertex, destination: Vertex, reason: String)
+    }
+
+    /// Typed selectors for Watts-Strogatz events.
+    public enum EventCases {
+        /// Selects added vertices.
+        public static var vertexAdded: AlgorithmEventCase<Event, Vertex> {
+            .init {
+                guard case .vertexAdded(let vertex) = $0 else { return nil }
+                return vertex
+            }
+        }
+
+        /// Selects ring-lattice edges.
+        public static var ringEdgeCreated: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex)> {
+            .init {
+                guard case .ringEdgeCreated(let source, let destination) = $0 else { return nil }
+                return (source, destination)
+            }
+        }
+
+        /// Selects rewired edges.
+        public static var edgeRewired: AlgorithmEventCase<Event, (source: Vertex, oldDestination: Vertex, newDestination: Vertex)> {
+            .init {
+                guard case .edgeRewired(let source, let oldDestination, let newDestination) = $0 else { return nil }
+                return (source, oldDestination, newDestination)
+            }
+        }
+
+        /// Selects skipped rewiring attempts.
+        public static var rewiringSkipped: AlgorithmEventCase<Event, (source: Vertex, destination: Vertex, reason: String)> {
+            .init {
+                guard case .rewiringSkipped(let source, let destination, let reason) = $0 else { return nil }
+                return (source, destination, reason)
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_GENERATION
+    @available(*, unavailable, message: "Enable the \"Generation\" trait of swift-graphs in Package.swift.")
+#endif
+extension WattsStrogatz.Event: Sendable where Graph.VertexDescriptor: Sendable {}

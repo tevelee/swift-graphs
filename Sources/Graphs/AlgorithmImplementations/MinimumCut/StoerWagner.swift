@@ -9,7 +9,7 @@
     /// - Note: An edge joins its endpoints in both directions, so a directed graph and its `.undirected()` view get the same cut.
     ///   If a directed graph stores a connection as one edge each way, both of them count.
     public struct StoerWagner<
-        Graph: EdgeListGraph & IncidenceGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >
     where
@@ -322,18 +322,22 @@
         @inlinable
         public func minimumCut(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MinimumCutResult<Vertex, Edge, Weight>? {
             let cancellation = GraphCancellation(Graph.self)
-            guard !cancellation.hasRunOut else { return nil }
+            // A filtered view can retain a single-pass listing while checking symmetry.
+            // Indexing first would leave that check with an empty graph.
+            guard let undirected = cancellation.checkedRead(graph.isUndirected) else { return nil }
             let index = graph.vertexIndex()
             let allVertices = index.descriptors.elements
             guard allVertices.count >= 2, !cancellation.hasRunOut else { return nil }
 
             // Custom undirected graphs may supply single-pass rows and no way
             // to derive the opposite incidence from a stored edge descriptor.
-            var incidences: [Edge]? = graph.needsReverseIncidenceScan ? [] : nil
-            // Outgoing edges of a directed graph reach only one endpoint of each link. Its edge list has them
-            // all, but might not be available twice.
-            let edges = graph.isUndirected ? nil : cancellation.collected(graph.edges())
-            guard var contracted = buildContractedGraph(from: graph, index: index, edges: edges, incidences: &incidences) else { return nil }
+            var incidences: [Edge]? = undirected && graph.needsReverseIncidenceScan ? [] : nil
+            // Directed links need both endpoints in the contracted graph. Keep
+            // the descriptors in input order for the final cut as well.
+            var edges = undirected ? nil : directedEdges(in: graph, index: index)
+            guard !cancellation.hasRunOut,
+                var contracted = buildContractedGraph(from: graph, index: index, edges: &edges, incidences: &incidences)
+            else { return nil }
 
             var bestCutWeight: Total?
             var bestPartition: [Int]?
@@ -375,6 +379,27 @@
             return makeCut(in: graph, partition: partition, index: index, edges: edges, incidences: incidences)
         }
 
+        /// Preserve a listing even when a generic caller knows only about outgoing rows.
+        @usableFromInline
+        func listedEdges(in graph: Graph) -> [Edge]? {
+            func collect<List: EdgeListGraph>(_ list: List) -> [Edge]? {
+                GraphCancellation(Graph.self).collected(list.edges()) as? [Edge]
+            }
+            guard let list = graph as? any EdgeListGraph else { return nil }
+            return collect(list)
+        }
+
+        @usableFromInline
+        func directedEdges(in graph: Graph, index: DescriptorIndex<Vertex>) -> [Edge] {
+            if let edges = listedEdges(in: graph) { return edges }
+            let cancellation = GraphCancellation(Graph.self)
+            var edges: [Edge] = []
+            cancellation.forEach(index.descriptors) { vertex in
+                cancellation.forEach(graph.outgoingEdges(of: vertex)) { edges.append($0) }
+            }
+            return edges
+        }
+
         @usableFromInline
         func makeCut(
             in graph: Graph,
@@ -413,7 +438,8 @@
             // additionally recognizes the reverse orientation of every crossing link.
             var cutEdges: [Edge] = []
             var actualCutWeight = Weight.zero
-            for edge in edges ?? cancellation.collected(graph.edges()) {
+            guard let edges = edges ?? listedEdges(in: graph) else { return nil }
+            for edge in edges {
                 guard !cancellation.hasRunOut else { return nil }
                 guard crossesCut(edge) else { continue }
                 cutEdges.append(edge)
@@ -443,9 +469,9 @@
             )
         }
 
-        /// Builds the initial contracted graph from the edge list of a directed graph or the outgoing edges of an undirected one.
+        /// Builds the initial contracted graph from directed links or symmetric incidence rows.
         @inlinable
-        func buildContractedGraph(from graph: Graph, index: DescriptorIndex<Vertex>, edges: [Edge]?, incidences: inout [Edge]?) -> ContractedGraph? {
+        func buildContractedGraph(from graph: Graph, index: DescriptorIndex<Vertex>, edges: inout [Edge]?, incidences: inout [Edge]?) -> ContractedGraph? {
             let cancellation = GraphCancellation(Graph.self)
             let vertices = index.descriptors
             var contracted = ContractedGraph(count: vertices.count)
@@ -456,7 +482,8 @@
                     guard !cancellation.hasRunOut else { return nil }
                     guard let source = graph.source(of: edge), !cancellation.hasRunOut,
                         let destination = graph.destination(of: edge), !cancellation.hasRunOut,
-                        let first = index[source], let second = index[destination], first != second
+                        let first = index[source], !cancellation.hasRunOut,
+                        let second = index[destination], !cancellation.hasRunOut, first != second
                     else { continue }
                     let weight = Total(edgeWeight.costToExplore(edge, graph))
                     rows[first].append((second, weight))
@@ -471,7 +498,9 @@
                 return contracted
             }
 
-            // Build symmetric adjacency from outgoing edges
+            // Without a listing the earlier endpoint supplies one representative
+            // per link. Keep repeated descriptors for parallel links and skip loops.
+            if !(graph is any EdgeListGraph) { edges = [] }
             for (source, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return nil }
                 contracted.beginEditing(source)
@@ -479,7 +508,8 @@
                     guard !cancellation.hasRunOut else { return nil }
                     guard let destination = graph.destination(of: edge) else { continue }
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let neighbor = index[destination], neighbor != source else { continue }
+                    guard let neighbor = index[destination], !cancellation.hasRunOut, neighbor != source else { continue }
+                    if source < neighbor { edges?.append(edge) }
                     incidences?.append(edge)
                     contracted.add(Total(edgeWeight.costToExplore(edge, graph)), to: neighbor, from: source)
                 }

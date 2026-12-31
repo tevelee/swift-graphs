@@ -251,8 +251,8 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --full --output f
 
 Use `--full --queries` to compile and run [three generic helpers](Compilation/Queries.swift).
 The first needs only outgoing edges to find a departure station. The second
-also lists vertices to find the center. The third lists edges and uses
-hashable edge descriptors to compute maximum flow. Compare the same checkout
+also lists vertices to find the center. The third uses the same rows and
+vertex list with hashable edge descriptors to compute maximum flow. Compare the same checkout
 with and without `--queries` to measure the extra client work. When comparing
 revisions, both must support all three query spellings.
 
@@ -736,6 +736,12 @@ Run the candidate search cases with this filter.
 ```sh
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Isomorphism/.*'
 ```
+
+The `parallel` cases match 1,024 edges between two vertices. Compare the
+aligned labels with a swap of the first two, a rotation by one, and a
+seeded shuffle. In `reassign`, the first edge accepts either of the first
+two partners. The second needs the first partner, so a successful search
+must undo the first choice. Each case checks that a mapping exists.
 
 VF2 compares a graph with itself at 256 and 2,048 vertices. All vertices
 have the same degree. A vertex predicate keeps the search active even

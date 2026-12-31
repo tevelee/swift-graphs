@@ -1,10 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension IsomorphismAlgorithm where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph {
+    extension IsomorphismAlgorithm {
         /// Creates a VF2 isomorphism algorithm.
         ///
         /// - Returns: A new VF2 isomorphism algorithm
         @inlinable
-        public static func vf2<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self
+        public static func vf2<Graph: IncidenceGraph & VertexListGraph>() -> Self
         where Self == VF2<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }

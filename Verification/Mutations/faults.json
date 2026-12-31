@@ -346,9 +346,9 @@
   {
     "id": "reopen-tree-selection",
     "family": "Tree properties",
-    "file": "AlgorithmDefinitions/GraphProperties/TreePropertyAlgorithm.swift",
-    "before": "let selection = selectionForTraversal",
-    "after": "let selection = FAULT ? nil : selectionForTraversal",
+    "file": "AlgorithmImplementations/GraphProperties/Tree/TreeCheck.swift",
+    "before": "let selection = graph.selectionForTraversal",
+    "after": "let selection = FAULT ? nil : graph.selectionForTraversal",
     "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/inducedTreeSharesRowsWithTheEdgeCount(strategy:)"]
   },
   {

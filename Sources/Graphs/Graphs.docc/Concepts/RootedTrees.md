@@ -45,6 +45,17 @@ V vertices from that root already takes V − 1 discovery edges, leaving no room
 for an extra edge, a parallel edge or a loop. The check rejects an empty graph
 and accepts a single vertex with no edges.
 
+A vertex list and outgoing rows are enough to build the index. For example,
+a depot can list its stops on demand, even when the depot comes last.
+
+```swift
+let routes = [[], [2], [], [1, 0]]
+let deliveries = LazyIncidenceGraph(neighbors: { routes[$0] }).withVertices(routes.indices)
+if let tree = deliveries.rooted(at: 3) {
+    print(tree.depth(of: 2) == 2) // true, via stop 1
+}
+```
+
 If the vertex list or outgoing rows can be read only once, build the index
 before running any other queries on the original graph. `rootedForest()`
 keeps the children it encounters while finding the roots. On an undirected

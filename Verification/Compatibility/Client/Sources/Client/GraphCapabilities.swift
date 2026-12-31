@@ -29,6 +29,16 @@ func graphCapabilities() {
     var matrix = empty(AdjacencyMatrix.self)
     let places = (matrix.addVertex(), matrix.addVertex())
     precondition(matrix.addEdge(from: places.0, to: places.1) != nil)
+    #if !CORE
+        typealias Network = WeightedGraph<Int, Int>
+        let weight = CostDefinition<Network, UInt>.uniform(1)
+        let index: ContractionHierarchy<Network, UInt> = network.contractionHierarchy(weight: weight)
+        let saved = ContractionHierarchy.restore(from: index.snapshot(), graph: network, weight: weight)
+        let strategy = ContractionHierarchyShortestPath<Network, UInt>(weight: weight)
+        precondition(saved.shortestDistance(from: 0, to: 1) == 1)
+        precondition(saved.shortestDistance(from: 1, to: 0) == nil)
+        precondition(network.shortestPath(from: 0, to: 1, using: strategy)?.vertices == [0, 1])
+    #endif
     #if FULL
         var shifts = BipartiteAdjacencyList()
         let turns = (shifts.addVertex(), shifts.addVertex(to: .right))

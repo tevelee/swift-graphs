@@ -70,6 +70,34 @@
             #expect(result.edgeFlows == [a: 4, b: 2, reverse: 0])
         }
 
+        @Test func minimumCostSelectorsTrackReroutingWhenDemandExceedsCapacity() {
+            var backwardSteps: [Int] = []
+            var edgeTotals: [Int] = []
+            var delivered: [Int] = []
+            var costs: [Int] = []
+            let result = graph.flow(from: 0, to: 5).minimumCost(
+                demand: 4,
+                using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .uniform(1))
+                    .observing(.cases().pathAugmentationStarted) { path in
+                        backwardSteps.append(path.edges.filter { $0 == nil }.count)
+                    }
+                    .observing(.cases().flowUpdated) { update in
+                        if update.edge == middle { edgeTotals.append(update.flow) }
+                    }
+                    .observing(.cases().iterationCompleted) { totals in
+                        delivered.append(totals.totalFlow)
+                        costs.append(totals.totalCost)
+                    }
+            )
+            #expect(!result.isFeasible)
+            #expect(result.flowValue == 3)
+            #expect(result.totalCost == 11)
+            #expect(backwardSteps == [0, 0, 1])
+            #expect(edgeTotals == [1, 2, 1])
+            #expect(delivered == [1, 2, 3])
+            #expect(costs == [3, 6, 11])
+        }
+
         @Test func minimumCostReportsTotalsAndDinicReportsEachPush() {
             var totals: [Int] = []
             let cheapest = graph.flow(from: 0, to: 5).minimumCost(

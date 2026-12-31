@@ -34,6 +34,26 @@ struct EventCaseCompletionTests {
     }
 
     #if FULL_COMPLETIONS
+        @Test func randomGraphModels() throws {
+            func menu(_ model: String) throws -> [String] {
+                try selectors(
+                    """
+                    func run() {
+                        _ = AdjacencyList.randomGraph(vertexCount: 6, using: \(model).observing(.cases().1️⃣) { _ in })
+                    }
+                    """
+                )
+            }
+
+            let pairs = ["edgeAdded", "edgeSkipped", "vertexAdded", "vertexPairExamined"]
+            #expect(try menu(".erdosRenyi(edgeProbability: 0.5)") == pairs)
+            #expect(try menu(".independentEdges { _, _ in 1 }.withGenerator(SystemRandomNumberGenerator())") == pairs)
+            let ring = try menu(".wattsStrogatz(averageDegree: 2, rewiringProbability: 0.5)")
+            #expect(ring == ["edgeRewired", "rewiringSkipped", "ringEdgeCreated", "vertexAdded"])
+            let growth = try menu(".barabasiAlbert(edgesPerVertex: 2)")
+            #expect(growth == ["degreeUpdated", "edgeAdded", "targetSelected", "vertexAdded"])
+        }
+
         @Test func matching() throws {
             func menu(_ strategy: String) throws -> [String] {
                 try selectors(
@@ -47,7 +67,9 @@ struct EventCaseCompletionTests {
             }
 
             #expect(try menu(".blossom()") == ["blossomContracted", "matchingAugmented", "vertexExamined"])
-            #expect(try menu(".hungarian(minimizing: .value)") == ["alternatingPathFound", "edgeExamined", "vertexExamined"])
+            let hungarian = try menu(".hungarian(minimizing: .value)")
+            #expect(hungarian == ["alternatingPathFound", "edgeExamined", "vertexExamined"])
+            #expect(try menu(".hungarian(maximizing: .value)") == hungarian)
             let hopcroftKarp = try menu(".hopcroftKarp()")
             #expect(
                 hopcroftKarp == [
@@ -55,6 +77,51 @@ struct EventCaseCompletionTests {
                 ]
             )
             #expect(try menu(".hopcroftKarp().observing { _ in }") == hopcroftKarp)
+        }
+
+        @Test func maximumFlow() throws {
+            func menu(_ strategy: String) throws -> [String] {
+                try selectors(
+                    """
+                    func solve(_ network: WeightedGraph<Int, Int>) {
+                        _ = network.flow(from: 0, to: 1).maximum(
+                            using: \(strategy).observing(.cases().1️⃣) { _ in }
+                        )
+                    }
+                    """
+                )
+            }
+
+            #expect(
+                try menu(".dinic()") == [
+                    "blockingFlowSearchStarted", "edgeBlocked", "edgeExamined", "flowUpdated", "levelAssigned",
+                    "levelGraphBuildStarted", "pathAugmentationStarted",
+                ]
+            )
+            #expect(
+                try menu(".edmondsKarp(capacity: .value)") == [
+                    "edgeExamined", "flowUpdated", "levelAssigned", "pathAugmentationStarted", "pathSearchStarted",
+                ]
+            )
+            let fordFulkerson = try menu(".fordFulkerson()")
+            #expect(fordFulkerson == ["edgeExamined", "flowUpdated", "pathAugmentationStarted", "pathSearchStarted"])
+            #expect(try menu(".fordFulkerson().augmentingPaths(using: .dfs())") == fordFulkerson)
+        }
+
+        @Test func minimumCostFlow() throws {
+            let names = try selectors(
+                """
+                func ship(_ network: WeightedGraph<Int, Int>) {
+                    _ = network.flow(from: 0, to: 1).minimumCost(
+                        demand: 2,
+                        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
+                            .observing(.cases().flowUpdated) { _ in }
+                            .observing(.cases().1️⃣) { _ in }
+                    )
+                }
+                """
+            )
+            #expect(names == ["flowUpdated", "iterationCompleted", "pathAugmentationStarted", "pathSearchStarted"])
         }
     #endif
 }

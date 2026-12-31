@@ -1,7 +1,10 @@
-/// A protocol for graph isomorphism algorithms
+/// Compares the structure of two graphs of the same type.
+///
+/// Supply each vertex once, including isolated vertices. The built-in
+/// strategies can compare outgoing rows without a separate edge list.
 public protocol IsomorphismAlgorithm<Graph>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
-    associatedtype Graph: IncidenceGraph & VertexListGraph & EdgeListGraph where Graph.VertexDescriptor: Hashable
+    associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.
     associatedtype Event
 
@@ -44,11 +47,10 @@ extension ObservedAlgorithm: IsomorphismAlgorithm where Base: IsomorphismAlgorit
     }
 }
 
-/// Extension to add isomorphism checking to graphs
 #if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Checks if this graph is isomorphic to another graph.
     ///
     /// - Parameters:
@@ -81,7 +83,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         /// Checks if this graph is isomorphic to another graph using VF2 algorithm as the default.
         /// VF2 is a well-known and efficient algorithm for graph isomorphism.
         ///

@@ -28,6 +28,7 @@ private struct SearchFixture {
 }
 
 func registerIsomorphismBenchmarks() {
+    for order in ParallelOrder.allCases { registerParallelEdges(order) }
     for size in [256, 2_048] {
         for shape in SearchCase.allCases {
             registerSearch(size: size, shape: shape, strategy: .vf2)
@@ -80,5 +81,45 @@ private func registerSearch(size: Int, shape: SearchCase, strategy: Strategy) {
         }
     } setup: {
         SearchFixture(size: size, shape: shape)
+    }
+}
+
+private enum ParallelOrder: String, CaseIterable {
+    case aligned, swapped, rotated, shuffled, reassign
+}
+
+private func registerParallelEdges(_ order: ParallelOrder) {
+    let count = 1024
+    typealias Network = WeightedGraph<Int, Int>
+    Benchmark("Isomorphism/parallel/\(order.rawValue)-\(count)") { (benchmark: Benchmark, graph: Network) in
+        var partners = Array(0 ..< count)
+        switch order {
+            case .aligned: break
+            case .swapped, .reassign: partners.swapAt(0, 1)
+            case .rotated: partners = Array(1 ..< count) + [0]
+            case .shuffled:
+                var random = SplitMix64(seed: 312)
+                for i in (1 ..< count).reversed() {
+                    partners.swapAt(i, random.next(upperBound: i + 1))
+                }
+        }
+        let ambiguous = order == .reassign
+        benchmark.startMeasurement()
+        let found = graph.isIsomorphic(
+            to: graph,
+            using: .vf2().matchingEdges { left, right in
+                let a = graph[left]
+                let b = graph[right]
+                return partners[a] == b || (ambiguous && a == 0 && b == 0)
+            }
+        )
+        benchmark.stopMeasurement()
+        precondition(found)
+    } setup: {
+        var graph = Network(vertices: [0, 1]) {}
+        for label in 0 ..< count {
+            graph.addEdge(from: 0, to: 1, value: label)
+        }
+        return graph
     }
 }

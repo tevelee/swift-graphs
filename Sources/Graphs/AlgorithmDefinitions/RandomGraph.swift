@@ -91,7 +91,7 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
         public static func randomScaleFreeGraph(
             vertexCount: Int,
             edgesPerVertex: Int = 2
-        ) -> Self where Self: BidirectionalGraph {
+        ) -> Self {
             randomGraph(vertexCount: vertexCount, using: .barabasiAlbert(edgesPerVertex: edgesPerVertex))
         }
 

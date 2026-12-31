@@ -142,14 +142,14 @@ extension IndexedTree {
     }
 }
 
-extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph, VertexDescriptor: Hashable {
     @inlinable
     func componentValues<Value>(
         _ evaluate: (IndexedRootedTree<Self>) throws -> [VertexDescriptor: Value]
     ) rethrows -> [VertexDescriptor: Value] {
         guard exposesBothIncidences, let components = rootedForest() else { return [:] }
         var values: [VertexDescriptor: Value] = [:]
-        values.reserveCapacity(vertexCount)
+        values.reserveCapacity(components.vertexCount)
         for component in components.trees {
             guard !hasRunOut else { return [:] }
             for (vertex, value) in try evaluate(component) {
@@ -185,7 +185,7 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeLi
     }
 }
 
-extension Tree where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension Tree where Self: UndirectedIncidenceGraph & VertexListGraph, VertexDescriptor: Hashable {
     /// Returns hop eccentricities, radius and diameter for a symmetric tree.
     /// A one-way filter gives an incomplete result with no values.
     /// - Complexity: O(V) expected time and space.

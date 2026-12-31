@@ -19,7 +19,7 @@
         @usableFromInline var capacity: [Flow]
 
         @inlinable
-        init<G: VertexListGraph & IncidenceGraph & EdgeListGraph>(
+        init<G: VertexListGraph & IncidenceGraph>(
             graph: G,
             source: Vertex,
             sink: Vertex,
@@ -27,6 +27,9 @@
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)
             self.cancellation = cancellation
+            // A filtered view can retain the vertex listing during its symmetry check.
+            // Check before consuming it so a split pair leaves loops directed.
+            let acceptLoop = graph.unusedUndirectedEdgeFilter()
             // One residual row per distinct vertex keeps the two sides of the cut disjoint.
             var vertices: OrderedSet<Vertex>
             if cancellation.enabled {
@@ -68,17 +71,7 @@
             var destination: [Int] = []
             var originals: [Edge] = []
             var capacity: [Flow] = []
-            // Enumerate edges once. Some stores scan their full edge list for each incidence query.
-            let undirected = cancellation.hasRunOut ? nil : graph.edgesInBothDirections()
-            isUndirected = undirected != nil
-            var both = undirected?.makeIterator()
-            var edges = cancellation.hasRunOut || undirected != nil ? nil : graph.edges().makeIterator()
-            while !cancellation.hasRunOut, let edge = edges?.next() ?? both?.next() {
-                guard !cancellation.hasRunOut else { break }
-                guard let start = graph.source(of: edge), !cancellation.hasRunOut, let from = vertices.firstIndex(of: start),
-                    !cancellation.hasRunOut, let end = graph.destination(of: edge), !cancellation.hasRunOut, let to = vertices.firstIndex(of: end)
-                else { continue }
-                guard !cancellation.hasRunOut else { break }
+            func add(_ edge: Edge, from: Int, to: Int) {
                 offsets[from] += 1
                 offsets[to] += 1
                 destination.append(to)
@@ -87,6 +80,46 @@
                 capacity.append(capacityCost.costToExplore(edge, graph))
                 capacity.append(.zero)
             }
+
+            var symmetric = false
+            // A listing preserves tie order and avoids scanning all edges for every vertex.
+            func readList<List: EdgeListGraph>(_ list: List) {
+                func read(_ edge: Edge) {
+                    guard let a = graph.source(of: edge), !cancellation.hasRunOut, let from = vertices.firstIndex(of: a),
+                        !cancellation.hasRunOut, let b = graph.destination(of: edge), !cancellation.hasRunOut,
+                        let to = vertices.firstIndex(of: b), !cancellation.hasRunOut
+                    else { return }
+                    add(edge, from: from, to: to)
+                }
+                guard let visit = read as? (List.EdgeDescriptor) -> Void else { return readRows() }
+                if acceptLoop != nil, let both = list.listedFlowOrientations() {
+                    symmetric = true
+                    cancellation.forEach(both, visit)
+                } else {
+                    cancellation.forEach(list.edges(), visit)
+                }
+            }
+
+            func readRows() {
+                // Rows already supply both directions. Pair only the two incidences of a loop.
+                symmetric = acceptLoop != nil
+                cancellation.forEach(vertices.prefix(listedCount).enumerated()) { from, vertex in
+                    cancellation.forEach(graph.outgoingEdges(of: vertex)) { edge in
+                        guard let b = graph.destination(of: edge), !cancellation.hasRunOut,
+                            let to = vertices.firstIndex(of: b), !cancellation.hasRunOut
+                        else { return }
+                        if from == to, let acceptLoop, !acceptLoop(edge) { return }
+                        guard !cancellation.hasRunOut else { return }
+                        add(edge, from: from, to: to)
+                    }
+                }
+            }
+            if let list = graph as? any EdgeListGraph {
+                readList(list)
+            } else {
+                readRows()
+            }
+            isUndirected = symmetric
             // Convert degree counts to row ends. Fill backwards so each end becomes
             // the start of its row, preserving edge order without rereading the graph.
             for index in 1 ..< offsets.count {

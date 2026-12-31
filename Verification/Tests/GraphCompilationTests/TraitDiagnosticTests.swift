@@ -345,6 +345,104 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func observedMinimumCostFlow() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func ship(_ network: WeightedGraph<Int, Int>) {
+                _ = network.flow(from: 0, to: 1).minimumCost(
+                    demand: 2,
+                    using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
+                        .observing(.cases().flowUpdated) { _ = $0.flow }
+                        .observing(.cases().iterationCompleted) { _ = $0.totalCost }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func ship(_ network: WeightedGraph<Int, Int>) {
+                    _ = network.flow(from: 0, to: 1).minimumCost(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        demand: 2,
+                        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
+                                ˄
+                                ╰─ error: 'successiveShortestPaths(capacity:unitCost:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                            .observing(.cases().flowUpdated) { _ = $0.flow }
+                            .observing(.cases().iterationCompleted) { _ = $0.totalCost }
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedMaximumFlow() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func solve(_ network: WeightedGraph<Int, Int>) {
+                var flows = DictionaryPropertyMap<KeyedEdge<Int>, Int>(defaultValue: 0)
+                _ = network.flow(from: 0, to: 1).maximum(
+                    storingEdgeFlowsIn: &flows,
+                    using: .dinic().observing(.cases().levelAssigned) { _ = $0.level }
+                )
+                _ = network.flow(from: 0, to: 1).maximum(
+                    using: .edmondsKarp(capacity: .value).observing(.edgeExamined) { _ = $0.residualCapacity }
+                )
+                _ = network.flow(from: 0, to: 1).maximum(
+                    using: .fordFulkerson().augmentingPaths(using: .dfs()).observing(.cases().flowUpdated) { _ = $0.flow }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func solve(_ network: WeightedGraph<Int, Int>) {
+                    var flows = DictionaryPropertyMap<KeyedEdge<Int>, Int>(defaultValue: 0)
+                    _ = network.flow(from: 0, to: 1).maximum(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        storingEdgeFlowsIn: &flows,
+                        using: .dinic().observing(.cases().levelAssigned) { _ = $0.level }
+                                ˄
+                                ╰─ error: 'dinic()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                    _ = network.flow(from: 0, to: 1).maximum(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .edmondsKarp(capacity: .value).observing(.edgeExamined) { _ = $0.residualCapacity }
+                                ˄
+                                ╰─ error: 'edmondsKarp(capacity:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                    _ = network.flow(from: 0, to: 1).maximum(
+                                ˄
+                                ╰─ error: 'flow(from:to:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .fordFulkerson().augmentingPaths(using: .dfs()).observing(.cases().flowUpdated) { _ = $0.flow }
+                                ˄
+                                ╰─ error: 'fordFulkerson()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func flowMapAndMatchingObjective() async {
         await assertCompilation {
             """
@@ -378,6 +476,70 @@ struct TraitDiagnosticTests {
                         using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
                                 ˄
                                 ╰─ error: 'hungarian(minimizing:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedMatching() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func match(_ offers: InlineGraph<Int, SimpleEdge<Int>>) {
+                _ = offers.maximumMatching(
+                    using: .blossom().observing(.cases().matchingAugmented) { _ in }
+                )
+            }
+            func assign<G: BipartiteGraph & IncidenceGraph>(_ jobs: G) {
+                var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
+                _ = jobs.maximumMatching(
+                    storingPartnersIn: &partners,
+                    using: .hopcroftKarp().observing(.cases().matchingUpdated) { _ = $0.source }
+                )
+                _ = jobs.maximumMatching(
+                    using: .hungarian(maximizing: .uniform(1)).observing(.cases().alternatingPathFound) { _ in }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func match(_ offers: InlineGraph<Int, SimpleEdge<Int>>) {
+                    _ = offers.maximumMatching(
+                               ˄
+                               ╰─ error: 'maximumMatching(using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .blossom().observing(.cases().matchingAugmented) { _ in }
+                                ˄
+                                ╰─ error: 'blossom()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                func assign<G: BipartiteGraph & IncidenceGraph>(_ jobs: G) {
+                    var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
+                    _ = jobs.maximumMatching(
+                             ˄
+                             ╰─ error: 'maximumMatching(storingPartnersIn:using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        storingPartnersIn: &partners,
+                        using: .hopcroftKarp().observing(.cases().matchingUpdated) { _ = $0.source }
+                                ˄
+                                ╰─ error: 'hopcroftKarp()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                    _ = jobs.maximumMatching(
+                             ˄
+                             ╰─ error: 'maximumMatching(using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .hungarian(maximizing: .uniform(1)).observing(.cases().alternatingPathFound) { _ in }
+                                ˄
+                                ╰─ error: 'hungarian(maximizing:)' is unavailable: \
                 Enable the "Optimization" trait of swift-graphs in Package.swift.
                     )
                 }
@@ -440,6 +602,36 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func customCliqueStream() async {
+        await assertCompilation {
+            """
+            import Graphs
+            typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+            func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
+                _ = strategy.maximalCliques(in: graph)
+                _ = strategy.cliques(in: graph)
+                _ = graph.maximalCliques(using: strategy)
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+                func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
+                    _ = strategy.maximalCliques(in: graph)
+                    _ = strategy.cliques(in: graph)
+                    _ = graph.maximalCliques(using: strategy)
+                              ˄
+                              ╰─ error: 'maximalCliques(using:)' is unavailable: Enable the "Advanced" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func optimization() async {
         await assertCompilation {
             """
@@ -449,6 +641,8 @@ struct TraitDiagnosticTests {
                 _ = graph.maximumMatching()
                 var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
                 _ = graph.maximumMatching(storingPartnersIn: &partners)
+                guard let shifts = graph.bipartiteView() else { return }
+                _ = shifts.maximumMatching(storingPartnersIn: &partners)
             }
             """
         } diagnostics: {
@@ -464,6 +658,10 @@ struct TraitDiagnosticTests {
                     _ = graph.maximumMatching(storingPartnersIn: &partners)
                               ˄
                               ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    guard let shifts = graph.bipartiteView() else { return }
+                    _ = shifts.maximumMatching(storingPartnersIn: &partners)
+                               ˄
+                               ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -513,6 +711,81 @@ struct TraitDiagnosticTests {
                     _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
                                                                           ˄
                                                                           ╰─ error: 'independentEdges' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedUniformEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .erdosRenyi(edgeProbability: 0.5).observing { if case .edgeSkipped = $0 {} })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .erdosRenyi(edgeProbability: 0.5).observing { if case .edgeSkipped = $0 {} })
+                                                                          ˄
+                                                                          ╰─ error: 'erdosRenyi(edgeProbability:)' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedIndependentEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 }.observing(.cases().edgeAdded) { _ in })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 }.observing(.cases().edgeAdded) { _ in })
+                                                                          ˄
+                                                                          ╰─ error: 'independentEdges' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func observedRing() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: 0).observing(.cases().ringEdgeCreated) { _ in })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: 0).observing(.cases().ringEdgeCreated) { _ in })
+                                                                          ˄
+                                                                          ╰─ error: 'wattsStrogatz(averageDegree:rewiringProbability:)' is unavailable: \
                 Enable the "Generation" trait of swift-graphs in Package.swift.
                 }
                 """

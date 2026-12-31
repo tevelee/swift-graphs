@@ -439,6 +439,8 @@ if let assignments = eligibility.bipartiteView() {
 }
 ```
 
+If your graph already conforms to `BipartiteGraph` and `IncidenceGraph`, call `maximumMatching()` directly. Hopcroft–Karp and Hungarian read each partition once, including isolated vertices. You can supply single-pass sequences. Use fresh inputs for a second solve or a separate verification.
+
 The default BFS and `eligibility.bipartiteView(using: .dfs())` start each weak component with its first vertex on the left. A self-loop or odd cycle makes the view initializer return `nil`.
 
 If you know each person’s role, assign sides explicitly. The closure runs once per vertex, including isolated vertices. The view rejects an edge between vertices on the same side, regardless of direction. Rebuild the view after changing topology through a shared reference.
@@ -478,7 +480,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Explore from a start, count hops, find a fewest-edge path | None | Core |
 | Find a route from several starts with `fromAnyOf(starts).shortestPath(to: stop)` | None | Core |
 | Find the center with `distanceMetrics.eccentricities(using: .bfs()).center` | `VertexListGraph` | Analysis |
-| Compute `flow(from: source, to: sink).maximum(capacity: .unit)` | `VertexListGraph`, `EdgeListGraph` and hashable edge descriptors | Optimization |
+| Compute `flow(from: source, to: sink).maximum(capacity: .unit)` | `VertexListGraph` and hashable edge descriptors | Optimization |
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
 | Get components, sort dependencies or call `components.strong()` | `VertexListGraph` | Connectivity |
@@ -486,10 +488,12 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Search backward with `reversed()` | `BidirectionalGraph` | Core |
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
-| Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
+| Prepare a contraction hierarchy for repeated queries | `VertexListGraph` | Pathfinding |
 | Handle negative costs with Bellman–Ford | `VertexListGraph` | Pathfinding |
+| Compare two graphs with `isIsomorphic(to:)` or `findIsomorphism(to:)` | `VertexListGraph` | Advanced |
 | Decide planarity with `isPlanar()`, `.leftRight()` or `.eulerFormula()` | `EdgeListGraph` | Planarity |
-| Check the planar edge bound, find an embedding or draw the graph | `VertexListGraph` and `EdgeListGraph` | Planarity |
+| Check the planar edge bound | `VertexListGraph` and `EdgeListGraph` | Planarity |
+| Find a planar embedding, a nonplanarity certificate or a straight-line drawing | `VertexListGraph` | Planarity |
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 
@@ -544,8 +548,8 @@ search as you request the next source.
 
 Even with all traits enabled, `distanceMetrics` needs a list of vertices
 to account for unreachable stops. Add ``VertexListGraph`` when you need
-that information. For `flow(from:to:)`, the network must also list its
-edges and have hashable edge descriptors.
+that information. For `flow(from:to:)`, the network also needs hashable
+edge descriptors. A separate edge list is optional.
 
 ### When a call is unavailable
 
@@ -597,6 +601,11 @@ the root. Use `children(of:)` to visit immediate children and `isLeaf(_:)`
 to identify vertices with none. A rooted tree may generate children on
 demand without listing all vertices. A rooted forest that also conforms
 to ``BidirectionalGraph`` provides `parent(of:)` for walking toward a root.
+
+With a vertex list and outgoing rows, `rooted(at:)` checks the whole graph
+and `rootedForest()` keeps all components. A graph with both incidences of
+each undirected edge can also use `tree()` and `forest()`. The resulting
+indexes supply edge lists even when the original graph only supplies rows.
 
 The Boolean query `isTree()` has its own conventions. It accepts an empty
 graph and checks outward orientation on directed inputs. For example, a

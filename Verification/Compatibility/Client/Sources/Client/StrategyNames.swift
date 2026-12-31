@@ -23,6 +23,17 @@ private struct DirectRoadFlow: MaximumFlowAlgorithm {
     }
 }
 
+/// The only offer pairs the two vertices, even without the Optimization trait.
+private struct SingleOffer: MatchingAlgorithm {
+    typealias Graph = BipartiteGraphView<WeightedGraph<Int, UInt>>
+    typealias Event = Never
+
+    func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Never>?) -> MatchingResult<Int, Graph.EdgeDescriptor> {
+        let offer = graph.outgoingEdges(of: 0).first { _ in true }!
+        return MatchingResult(matchingEdges: [offer], in: graph)!
+    }
+}
+
 /// A strategy has the name of its factory, and the sequence that a search returns adds Visits to it.
 func strategyNames() {
     typealias Roads = WeightedGraph<Int, UInt>
@@ -35,6 +46,12 @@ func strategyNames() {
     func first<Visits: Sequence>(_ visits: Visits, as _: Visits.Type) -> Visits.Element? {
         visits.first { _ in true }
     }
+
+    func unmatched<A: MatchingAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int where A.Graph: VertexListGraph {
+        graph.vertexCount - 2 * strategy.maximumMatching(in: graph).matchingSize
+    }
+    let shifts = Roads { (0, 1, 1) }.bipartiteView()!
+    precondition(unmatched(shifts, using: SingleOffer()) == 0)
 
     let bfs: BreadthFirstSearch<Roads> = .bfs()
     precondition(first(bfs.search(from: 0, in: roads, observation: nil), as: BreadthFirstSearchVisits<Roads>.self)?.currentVertex == 0)
@@ -78,10 +95,16 @@ func strategyNames() {
         precondition(first(paths.allPaths(from: 0, to: 2, in: roads), as: SimplePaths<Roads>.self)?.vertices == [0, 2])
     #endif
 
+    func edgeCount<A: IsomorphismAlgorithm>(for _: A.Type, in graph: A.Graph) -> Int where A.Graph: EdgeListGraph {
+        graph.edgeCount
+    }
     #if FULL
         let isomorphism: VF2<Roads> = .vf2()
         let refinement: WeisfeilerLehman<Roads> = .weisfeilerLehman()
         precondition(roads.isIsomorphic(to: roads, using: isomorphism) && roads.isIsomorphic(to: roads, using: refinement))
+        let enhanced: EnhancedWeisfeilerLehman<Roads> = .enhancedWeisfeilerLehman()
+        precondition(edgeCount(for: VF2<Roads>.self, in: roads) == 3)
+        precondition(roads.findIsomorphism(to: roads, using: enhanced) == [0: 0, 1: 1, 2: 2])
         let tour: BacktrackingHamiltonianPath<Roads> = .backtracking()
         precondition(roads.hamiltonian.path(from: 0, using: tour)?.vertices == [0, 1, 2])
 
@@ -106,6 +129,8 @@ func strategyNames() {
             observation: nil
         )
         precondition(repeated.distance() == 3)
+    #else
+        precondition(edgeCount(for: DisabledAlgorithm<Roads, Never>.self, in: roads) == 3)
     #endif
     print("Verified \(#function)")
 }

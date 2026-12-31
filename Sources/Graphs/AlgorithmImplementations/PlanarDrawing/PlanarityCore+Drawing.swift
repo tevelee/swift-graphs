@@ -7,7 +7,7 @@
             observation: AlgorithmObservation<LeftRightPlanarEmbedding<Graph>.Event>? = nil
         ) -> PlanarDrawing<Graph.VertexDescriptor>?
         where
-            Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
+            Graph: IncidenceGraph & VertexListGraph,
             Graph.VertexDescriptor: Hashable
         {
             guard let rotation = LeftRightPlanarEmbedding<Graph>.rotation(in: graph, observation: observation) else { return nil }

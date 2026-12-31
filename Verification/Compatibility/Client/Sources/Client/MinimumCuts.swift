@@ -43,6 +43,10 @@ func minimumCuts() {
         precondition(cut.cutWeight == 1)
         let strategy = StoerWagner<WeightedGraph<Int, Int>, Int>(weight: .value)
         precondition(strategy.minimumCut(in: links, observation: nil) == links.minimumCut(using: .stoerWagner(weight: .value)))
+        let solve: (CostDefinition<WeightedGraph<Int, Int>, Int>) -> MinimumCutResult<Int, KeyedEdge<Int>, Int>? = links.minimumCut(weight:)
+        var improvements: [Int] = []
+        let observed = links.minimumCut(using: .stoerWagner().observing(.cases().minimumCutImproved) { improvements.append($0) })
+        precondition(observed == solve(.value) && improvements.last == 1)
         precondition(links.minimumCut(using: FirstVertexCut()) == first)
     #endif
     print("Verified \(#function)")

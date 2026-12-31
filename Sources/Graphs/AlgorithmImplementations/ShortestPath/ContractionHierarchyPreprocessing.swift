@@ -12,7 +12,7 @@
     ///   If floating-point sums may round, checking weak components adds
     ///   O((V + E) α(V)) time and O(V) auxiliary space.
     public struct ContractionHierarchy<
-        G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
+        G: IncidenceGraph & VertexListGraph,
         EdgeWeight: NonnegativeWeight
     >
     where G.VertexDescriptor: Hashable {

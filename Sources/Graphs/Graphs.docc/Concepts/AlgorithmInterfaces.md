@@ -317,6 +317,13 @@ if let cut {
 }
 ```
 
+A vertex list and outgoing rows suffice for both `minimumCut(weight:)` and
+`minimumCut(using: .stoerWagner())` on a graph with stored weights. The result
+keeps crossing edges in edge-list order when available. Otherwise, it follows
+vertex order and the order within each outgoing row. For an undirected link,
+the earlier endpoint supplies the representative and `isCutEdge(_:)` recognizes
+both directions. Parallel links count separately. Loops never cross a cut.
+
 ## Creating Custom Algorithms
 
 Conform a type to the protocol of the operation, and give it a factory so that callers can write it like a built-in strategy. Run `swift run CustomAlgorithm` to try this one.

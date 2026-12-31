@@ -8,6 +8,12 @@ Start with the version you use now and apply the updates for each later version.
 
 Keep `graph.isConnected()` for weak connectivity. Write `graph.canReachAll(from: root)` for `graph.isConnected(using: .bfs().startingAt(root))`. For `.traversing(using: traversal, startingVertex: root)`, pass the traversal directly to `graph.canReachAll(from: root, using: traversal)`. Both earlier forms still work.
 
+### Solve a bipartite matching
+
+Keep existing calls to `maximumMatching()` and `maximumMatching(using:)`. With Optimization enabled, both work on `G: BipartiteGraph & IncidenceGraph`. If a helper takes `A: MatchingAlgorithm` and also calls `vertices()` or reads `vertexCount`, add `where A.Graph: VertexListGraph`. For a single pass in partition order, `allVertices()` is available on every bipartite graph.
+
+Hopcroft–Karp and Hungarian now read outgoing edges in left then right partition order. When that differs from the old vertex listing, event order and the chosen edges among equally good matchings can change. If you need a specific preference, supply costs or scores to Hungarian.
+
 ### Check a saved bipartite matching
 
 Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
@@ -65,6 +71,33 @@ func extend(_ seed: borrowing DictionaryPropertyMap<Int, Int>) -> DictionaryProp
 A copy follows the map's usual sharing rules. For a class, it still refers
 to the same instance. Use `tabulate(_:_:)` to update an `inout` map directly.
 
+### Compare graphs from outgoing rows
+
+Keep existing calls to `isIsomorphic(to:)` and `findIsomorphism(to:)`. Each graph needs a list of its vertices and their outgoing edges. A helper that uses the separate edge list through an `IsomorphismAlgorithm` now needs to state that requirement.
+
+```swift
+func edgeCount<A: IsomorphismAlgorithm>(for _: A.Type, in graph: A.Graph) -> Int
+where A.Graph: EdgeListGraph {
+    graph.edgeCount
+}
+```
+
+### Draw a graph from outgoing rows
+
+Keep existing calls to `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. The direct decision uses an edge list. Embedding and drawing need a vertex list and outgoing edges. When a generic helper reads `edges()` or `edgeCount` through a `PlanarEmbeddingAlgorithm` or `PlanarDrawingAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to the helper.
+
+### Prepare a contraction hierarchy from outgoing edges
+
+Keep existing calls to `contractionHierarchy(weight:)`, `prepare` and `restore`. A hierarchy now builds its own incoming index from a vertex list and outgoing edges. You can pass an `InlineGraph` or a lazy graph with `withVertices(_:)` directly.
+
+A generic helper taking `ContractionHierarchy<G, UInt>` or `ContractionHierarchyShortestPath<G, UInt>` used to infer that `G` had incoming edges. If the helper also calls `inDegree(of:)` or `incomingEdges(of:)`, declare `G: BidirectionalGraph` explicitly. Helpers that only query the hierarchy need no change.
+
+### Generate a scale-free graph with a mutable builder
+
+Keep existing calls to `.barabasiAlbert(edgesPerVertex:)` and `randomScaleFreeGraph(vertexCount:edgesPerVertex:)`. A generic helper taking `BarabasiAlbert<G>` now needs an explicit `G: BidirectionalGraph` constraint if the helper itself reads incoming edges or total degrees.
+
+Preferential attachment and its degree events count only successful edge insertions by the current call. If your graph adds extra edges implicitly or an observer changes the graph, these extra changes no longer affect the attachment weights or reported degrees.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
@@ -74,6 +107,10 @@ In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as 
 `MatchingResult(matchingEdges:in:)` now accepts any sequence of edge descriptors. Keep array literals and typed references to the initializer. If the selection relied on Swift inferring an array type for `.init()`, use `[]`. For `.init(repeating: edge, count: n)`, write `Array(repeating: edge, count: n)`.
 
 You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
+
+### Check a tree from outgoing rows
+
+Keep existing calls to `isTree()` and `isTree(using:)`. The built-in checks need all vertices and outgoing rows. With a custom strategy, the graph only needs to supply outgoing edges and hashable vertices. If a generic helper reads `edges()` or `edgeCount` through a `TreePropertyAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to that helper.
 
 ### Select several starting vertices
 
@@ -120,7 +157,9 @@ With Optimization enabled, select the endpoints once with ``IncidenceGraph/flow(
 | `pipes.maximumFlow(from: a, to: b, storingEdgeFlowsIn: &loads, using: strategy)` | `pipes.flow(from: a, to: b).maximum(storingEdgeFlowsIn: &loads, using: strategy)` |
 | `pipes.minimumCostFlow(from: a, to: b, demand: 5, using: strategy)` | `pipes.flow(from: a, to: b).minimumCost(demand: 5, using: strategy)` |
 
-Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom flow algorithm requirements and saved result verification keep their signatures.
+Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom strategies keep their method signatures.
+
+Both flow strategy protocols now require a vertex list and outgoing rows with hashable descriptors. A helper generic over `A: MaximumFlowAlgorithm` or `A: MinimumCostFlowAlgorithm` that calls `graph.edges()` must add `where A.Graph: EdgeListGraph`. A helper that just solves the flow needs no additional constraint.
 
 ### Choose weak or strong components
 

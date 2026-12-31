@@ -6,6 +6,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Compute a planar embedding or drawing from a vertex list and outgoing rows. Existing calls keep their spelling. A helper that reads the edge list through an embedding or drawing strategy `A` now needs `where A.Graph: EdgeListGraph`.
+- Compare graphs with `isIsomorphic(to:)` and `findIsomorphism(to:)` using just a vertex list and outgoing rows. If a generic helper reads an edge list through an isomorphism strategy `A`, add `where A.Graph: EdgeListGraph`.
+- When a graph lacks numeric edge values, the compiler now suggests how to supply capacities to `.dinic()`, `.edmondsKarp()` and `.fordFulkerson()`.
+- Compute maximum and minimum-cost flows from a vertex list and outgoing rows. Filters that split an undirected pair keep both directed loop incidences. If you observe a maximum-flow or minimum-cost flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
+- Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional. A one-way filter preserves crossings from either endpoint even with a single-pass vertex list.
+- Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list. If you attach an observer without enabling `Optimization`, the compiler now names the missing trait.
+- Solve bipartite matchings with just the two partitions and outgoing edges. Hopcroft–Karp and Hungarian now read each partition once, even when `vertices()` joins the same single-pass sequences. When several assignments tie, the selected edges can change.
 - Distance strategies can fill a fresh map without copying its storage. When calling a strategy directly with an explicitly `borrowing` parameter, pass `storingIn: copy seed`.
 - After chaining vertex and edge filters, `successors(of:)` and `predecessors(of:)` reuse the endpoint found while checking each edge, including when you call `withTaskCancellation` between filters or after them.
 - `filtered(includeVertex:includeEdge:)` requires both arguments so that a lone trailing closure cannot change meaning between Swift language modes. Use `filterVertices` or `filterEdges` for one rule. Replace `filtered()` with the original graph or `filterVertices { _ in true }` when you need the view.
@@ -37,6 +44,12 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Generate scale-free graphs with any `MutableGraph` with hashable vertices. Preferential attachment now counts the edges it adds without querying the graph for degrees.
+- Prepare and restore contraction hierarchies from a vertex list and outgoing edges. `InlineGraph` and `LazyIncidenceGraph.withVertices(_:)` can now answer repeated shortest-path queries without a separate incoming edge index.
+- Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries.
+- Check `isTree()` from a vertex list and outgoing rows. The built-in DFS and BFS checks can work with single-pass inputs. A custom `TreePropertyAlgorithm` can supply its own vertex domain.
+- Index trees and forests with a vertex list and outgoing rows using `rooted(at:)` and `rootedForest()`. Undirected graphs also support `tree()` and `forest()` without a separate edge list.
+- Check Euler’s planar edge bound from a vertex list and outgoing rows with `satisfiesPlanarEdgeBound()`. The count-only shortcut still requires an edge list.
 - Fill a fresh property map in one expression with `map.updating { ... }`. The closure receives mutable access and can throw.
 - Use `GridGraph.Directions` to name a grid’s allowed moves or to iterate a preset such as `GridGraph.Directions.orthogonal`.
 - Count hops to the nearest match with `shortestDistance(from:until:storingIn:)` or `fromAnyOf(_:).shortestDistance(until:storingIn:)`. A caller-owned map supports vertices without equality or hashing.
@@ -51,11 +64,16 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Check either direction of a selected pair with `matching.contains(edge: incidence)` even when the input edge has no equality test. On both matching results, this and `contains(vertex:)` use the saved indexes.
 - Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.
+- Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries. Inside `withTaskCancellation`, the default collector stops between members of a clique as well as between cliques.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 
 ### Fixed
 
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
+- Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
+- With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
+- Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
+- In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
@@ -77,6 +95,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
+- When Optimization is off, matching observer diagnostics add less code to the executable.
+- Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
 - On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
 - `tabulating(_:_:)` can reuse a fresh map's storage on the first write. For an explicitly `borrowing` parameter, call `(copy seed).tabulating(…)`.
 - `GraphPath.verify(in:)` skips grouping for paths with distinct vertices and indexes repeated departures by edge when descriptors are hashable.

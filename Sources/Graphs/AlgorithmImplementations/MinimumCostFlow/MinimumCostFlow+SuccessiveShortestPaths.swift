@@ -1,10 +1,9 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension MinimumCostFlowAlgorithm {
-        /// Creates a Successive Shortest Paths minimum cost flow algorithm.
+        /// Routes flow along successive minimum-cost paths.
         ///
-        /// The algorithm finds minimum cost augmenting paths via SPFA and augments along
-        /// them until maximum flow or the specified demand is reached. It correctly handles
-        /// flow rerouting via backward edges in the residual graph.
+        /// Each augmentation can reroute earlier flow through backward residual arcs.
+        /// Observe `.cases().iterationCompleted` for the cumulative flow and cost after each augmentation.
         ///
         /// - Parameters:
         ///   - capacity: A definition of how to extract each edge's capacity.
@@ -16,7 +15,7 @@
             unitCost: CostDefinition<Graph, Value>
         ) -> SuccessiveShortestPaths<Graph, Value>
         where
-            Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+            Graph: IncidenceGraph & VertexListGraph,
             Value: AdditiveArithmetic & Comparable & SignedNumeric,
             Graph.VertexDescriptor: Hashable,
             Graph.EdgeDescriptor: Hashable,

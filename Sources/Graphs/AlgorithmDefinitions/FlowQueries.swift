@@ -2,10 +2,14 @@
 ///
 /// Each operation starts a fresh computation with its own capacities.
 /// Keep the result to inspect edge flows or read the minimum cut.
+///
+/// Built-in strategies use the edge list when available. Otherwise they read
+/// the outgoing row of each distinct listed vertex once, in vertex order.
+/// With single-pass inputs, supply a fresh graph for each computation.
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-public struct FlowQueries<Base: IncidenceGraph & EdgeListGraph & VertexListGraph>
+public struct FlowQueries<Base: IncidenceGraph & VertexListGraph>
 where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
     @usableFromInline let graph: Base
     @usableFromInline let source: Base.VertexDescriptor
@@ -18,7 +22,7 @@ where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
         self.sink = sink
     }
 
-    /// Computes maximum flow with the chosen strategy.
+    /// Computes maximum flow. Use `.dinic()` for stored numeric capacities or `.dinic(capacity: .unit)` for one unit per edge.
     @inlinable
     public func maximum<Flow: AdditiveArithmetic & Comparable>(
         using algorithm: some MaximumFlowAlgorithm<Base, Flow>
@@ -56,7 +60,7 @@ where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
         maximum(storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacity: capacity))
     }
 
-    /// Finds the cheapest flow for the requested demand using the chosen strategy.
+    /// Finds the cheapest flow with the chosen strategy. For one unit per edge, pass `capacity: .uniform(1)` to the strategy.
     /// Omit the demand for a minimum-cost maximum flow.
     @inlinable
     public func minimumCost<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
@@ -66,7 +70,7 @@ where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
         algorithm.minimumCostFlow(from: source, to: sink, demand: demand, in: graph, observation: nil)
     }
 
-    /// Uses successive shortest paths to meet the demand at minimum cost.
+    /// Uses successive shortest paths. For one unit per edge and stored signed prices, pass `capacity: .uniform(1), unitCost: .value`.
     /// With no demand, sends as much flow as possible at minimum cost.
     /// Read `isFeasible` to check whether the requested amount could be sent.
     @inlinable
@@ -89,7 +93,7 @@ where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable {
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
     /// Selects the endpoints for maximum flow and minimum-cost flow.
     /// This step reads no vertices, edges or capacities.
     @inlinable

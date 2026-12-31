@@ -8,7 +8,7 @@
         }
 
         private final class Vertex: Hashable {
-            var cancelOnHash = false
+            var onHash: (() -> Void)?
             var lateHashes = 0
 
             static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
@@ -16,8 +16,8 @@
             func hash(into hasher: inout Hasher) {
                 if Task.isCancelled {
                     lateHashes += 1
-                } else if cancelOnHash {
-                    withUnsafeCurrentTask { $0?.cancel() }
+                } else {
+                    onHash?()
                 }
                 hasher.combine(ObjectIdentifier(self))
             }
@@ -60,19 +60,25 @@
             }.value
         }
 
-        @Test(arguments: Method.allCases, [false, true])
-        func cancellationStopsResultIndexing(_ method: Method, duringHash: Bool) async throws {
-            try await Task {
+        @Test(arguments: Method.allCases)
+        func cancellationStopsResultIndexing(_ method: Method) async throws {
+            // Arm the probe after choosing the pair. Include the isolated vertex when
+            // building the partner index and splitting the matched and unmatched sets.
+            func solve(stoppingAt stop: Int?) throws -> Int {
                 let left = Vertex()
                 let right = Vertex()
-                let graph = InlineGraph(edges: [(left, right)])
+                let isolated = Vertex()
+                let graph = InlineGraph(vertices: [left, right, isolated], edges: [(left, right)])
                 let jobs = try #require(graph.bipartiteView(partition: { $0 === left ? .left : .right }))
                 let view = try jobs.withTaskCancellation { $0 }
+                var hashes = 0
                 func pathCompleted() {
-                    if duringHash {
-                        left.cancelOnHash = true
-                    } else {
-                        withUnsafeCurrentTask { $0?.cancel() }
+                    if stop == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                    for vertex in [left, right, isolated] {
+                        vertex.onHash = {
+                            hashes += 1
+                            if hashes == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
                     }
                 }
                 let count: Int
@@ -92,9 +98,19 @@
                                 }
                             ).matchingSize
                 }
-                #expect(Task.isCancelled && count == 0)
-                #expect(left.lateHashes == 0 && right.lateHashes == 0)
-            }.value
+                #expect(count == (Task.isCancelled ? 0 : 1))
+                #expect(left.lateHashes == 0 && right.lateHashes == 0 && isolated.lateHashes == 0)
+                return hashes
+            }
+
+            let hashes = try solve(stoppingAt: nil)
+            #expect(hashes > 0)
+            for stop in 0 ... hashes {
+                try await Task {
+                    _ = try solve(stoppingAt: stop)
+                    #expect(Task.isCancelled)
+                }.value
+            }
         }
 
         private struct Partners: MutablePropertyMap {

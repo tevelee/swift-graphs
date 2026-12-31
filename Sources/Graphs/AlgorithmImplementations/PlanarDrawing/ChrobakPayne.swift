@@ -5,7 +5,7 @@
     /// The graph is embedded (Left-Right test), its embedding is triangulated, a canonical
     /// ordering is computed, and vertices are placed by the shift method on an integer grid of
     /// size at most `(2n - 4) x (n - 2)`. Returns `nil` for non-planar graphs.
-    public struct ChrobakPayne<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: PlanarDrawingAlgorithm
+    public struct ChrobakPayne<Graph: IncidenceGraph & VertexListGraph>: PlanarDrawingAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -167,7 +167,7 @@
 
     extension LeftRightDrawingSource {
         @inlinable
-        func drawing<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        func drawing<G: IncidenceGraph & VertexListGraph>(
             for _: G.Type
         ) -> ((G) -> PlanarDrawing<G.VertexDescriptor>?)? where G.VertexDescriptor: Hashable {
             guard let embeddingObservation else { return { PlanarityCore.drawing($0) } }

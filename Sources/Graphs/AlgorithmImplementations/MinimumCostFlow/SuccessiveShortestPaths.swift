@@ -24,128 +24,13 @@
     ///   supported, but negative cycles would cause SPFA to loop indefinitely. In an undirected
     ///   graph, an edge with a negative cost is such a cycle.
     public struct SuccessiveShortestPaths<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Value: AdditiveArithmetic & Comparable & SignedNumeric
     >
     where
         Graph.VertexDescriptor: Hashable,
         Graph.EdgeDescriptor: Hashable
     {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
-
-        /// Details about a minimum-cost augmenting-path search.
-        public struct PathSearch {
-            /// The search source.
-            public let source: Vertex
-            /// The search sink.
-            public let sink: Vertex
-
-            /// Creates path-search details.
-            @inlinable
-            init(source: Vertex, sink: Vertex) {
-                self.source = source
-                self.sink = sink
-            }
-        }
-
-        /// Details about an augmenting path before flow is pushed through it.
-        public struct PathAugmentation {
-            /// The path's original edges, with `nil` for backward residual edges.
-            public let edges: [Edge?]
-            /// The flow to push through the path.
-            public let flow: Value
-
-            /// Creates path-augmentation details.
-            @inlinable
-            init(edges: [Edge?], flow: Value) {
-                self.edges = edges
-                self.flow = flow
-            }
-        }
-
-        /// Details about an original edge flow update.
-        public struct FlowUpdate {
-            /// The updated original edge.
-            public let edge: Edge
-            /// The new total flow for this descriptor across all its occurrences.
-            public let flow: Value
-
-            /// Creates flow-update details.
-            @inlinable
-            init(edge: Edge, flow: Value) {
-                self.edge = edge
-                self.flow = flow
-            }
-        }
-
-        /// Cumulative totals after one augmentation iteration.
-        public struct IterationCompletion {
-            /// The cumulative flow.
-            public let totalFlow: Value
-            /// The cumulative cost.
-            public let totalCost: Value
-
-            /// Creates iteration-completion details.
-            @inlinable
-            init(totalFlow: Value, totalCost: Value) {
-                self.totalFlow = totalFlow
-                self.totalCost = totalCost
-            }
-        }
-
-        /// An event emitted synchronously while Successive Shortest Paths advances.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A minimum-cost augmenting-path search started.
-            case pathSearchStarted(PathSearch)
-            /// Flow augmentation along a path started.
-            case pathAugmentationStarted(PathAugmentation)
-            /// Flow was updated on an original edge.
-            case flowUpdated(FlowUpdate)
-            /// An augmentation iteration completed.
-            case iterationCompleted(IterationCompletion)
-        }
-
-        /// Typed selectors for Successive Shortest Paths events.
-        public enum EventCases {
-            /// Selects minimum-cost path searches as they start.
-            public static var pathSearchStarted: AlgorithmEventCase<Event, PathSearch> {
-                .init {
-                    guard case .pathSearchStarted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects path augmentations as they start.
-            public static var pathAugmentationStarted: AlgorithmEventCase<Event, PathAugmentation> {
-                .init {
-                    guard case .pathAugmentationStarted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects original edge flow updates.
-            public static var flowUpdated: AlgorithmEventCase<Event, FlowUpdate> {
-                .init {
-                    guard case .flowUpdated(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects completed augmentation iterations.
-            public static var iterationCompleted: AlgorithmEventCase<Event, IterationCompletion> {
-                .init {
-                    guard case .iterationCompleted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-        }
-
         /// A definition of how to extract each edge's capacity.
         @usableFromInline
         let capacityCost: CostDefinition<Graph, Value>
@@ -285,12 +170,6 @@
         }
     }
 
-    extension SuccessiveShortestPaths.PathSearch: Sendable where Graph.VertexDescriptor: Sendable {}
-    extension SuccessiveShortestPaths.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Value: Sendable {}
-    extension SuccessiveShortestPaths.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Value: Sendable {}
-    extension SuccessiveShortestPaths.IterationCompletion: Sendable where Value: Sendable {}
-    extension SuccessiveShortestPaths.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Value: Sendable {}
-
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
         ///
@@ -376,3 +255,148 @@
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension SuccessiveShortestPaths {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
+
+    /// Details about a minimum-cost augmenting-path search.
+    public struct PathSearch {
+        /// The search source.
+        public let source: Vertex
+        /// The search sink.
+        public let sink: Vertex
+
+        /// Creates path-search details.
+        @inlinable
+        init(source: Vertex, sink: Vertex) {
+            self.source = source
+            self.sink = sink
+        }
+    }
+
+    /// Details about an augmenting path before flow is pushed through it.
+    public struct PathAugmentation {
+        /// The path's original edges, with `nil` for backward residual edges.
+        public let edges: [Edge?]
+        /// The flow to push through the path.
+        public let flow: Value
+
+        /// Creates path-augmentation details.
+        @inlinable
+        init(edges: [Edge?], flow: Value) {
+            self.edges = edges
+            self.flow = flow
+        }
+    }
+
+    /// Details about an original edge flow update.
+    public struct FlowUpdate {
+        /// The updated original edge.
+        public let edge: Edge
+        /// The new total flow for this descriptor across all its occurrences.
+        public let flow: Value
+
+        /// Creates flow-update details.
+        @inlinable
+        init(edge: Edge, flow: Value) {
+            self.edge = edge
+            self.flow = flow
+        }
+    }
+
+    /// Cumulative totals after one augmentation iteration.
+    public struct IterationCompletion {
+        /// The cumulative flow.
+        public let totalFlow: Value
+        /// The cumulative cost.
+        public let totalCost: Value
+
+        /// Creates iteration-completion details.
+        @inlinable
+        init(totalFlow: Value, totalCost: Value) {
+            self.totalFlow = totalFlow
+            self.totalCost = totalCost
+        }
+    }
+
+    /// An event emitted synchronously while Successive Shortest Paths advances.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A minimum-cost augmenting-path search started.
+        case pathSearchStarted(PathSearch)
+        /// Flow augmentation along a path started.
+        case pathAugmentationStarted(PathAugmentation)
+        /// Flow was updated on an original edge.
+        case flowUpdated(FlowUpdate)
+        /// An augmentation iteration completed.
+        case iterationCompleted(IterationCompletion)
+    }
+
+    /// Typed selectors for Successive Shortest Paths events.
+    public enum EventCases {
+        /// Selects minimum-cost path searches as they start.
+        public static var pathSearchStarted: AlgorithmEventCase<Event, PathSearch> {
+            .init {
+                guard case .pathSearchStarted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects path augmentations as they start.
+        public static var pathAugmentationStarted: AlgorithmEventCase<Event, PathAugmentation> {
+            .init {
+                guard case .pathAugmentationStarted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects original edge flow updates.
+        public static var flowUpdated: AlgorithmEventCase<Event, FlowUpdate> {
+            .init {
+                guard case .flowUpdated(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects completed augmentation iterations.
+        public static var iterationCompleted: AlgorithmEventCase<Event, IterationCompletion> {
+            .init {
+                guard case .iterationCompleted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension SuccessiveShortestPaths.PathSearch: Sendable where Graph.VertexDescriptor: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension SuccessiveShortestPaths.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Value: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension SuccessiveShortestPaths.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Value: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension SuccessiveShortestPaths.IterationCompletion: Sendable where Value: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension SuccessiveShortestPaths.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Value: Sendable {}

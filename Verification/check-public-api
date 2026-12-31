@@ -180,8 +180,24 @@ func all<A: ShortestPathAlgorithm<Ordered> & LongestPathAlgorithm<Ordered> & Sho
 '
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Generation" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
+        'func sample<G: RandomGraphConstructible>() -> G where G.VertexDescriptor: Hashable { G.randomScaleFreeGraph(vertexCount: 6) }' \
+        '_ = AdjacencyList.randomGraph(vertexCount: 4, using: .barabasiAlbert(edgesPerVertex: 2).observing { if case .degreeUpdated = $0 {} })' \
         '_ = AdjacencyList.randomGraph(vertexCount: 4)' \
         '_ = AdjacencyList.randomSmallWorldGraph(vertexCount: 12, averageDegree: 4)'
+    expected_diagnostic='is unavailable: Enable the "Advanced" trait' check_client '
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+let graph = Network(edges: [(0, 1)])
+' '
+func run(_ strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
+    _ = strategy.maximalCliques(in: graph)
+    _ = strategy.observing { _ in }.cliques(in: graph)
+}
+' \
+        'func stream(_ s: some MaximalCliqueSequenceAlgorithm<Network>) { _ = graph.maximalCliques(using: s) }' \
+        '_ = graph.maximalCliques(using: .bronKerbosch().containing(0).minimumSize(4))' \
+        '_ = graph.cliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))' \
+        '_ = BronKerbosch<Network>().maximalCliques(in: graph)'
     expected_diagnostic='is unavailable: Enable the "SpecializedStorage" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
         '_ = AdjacencyList.CSR()' '_ = AdjacencyList.COO()' '_ = AdjacencyList.Binary()' \
         '_ = AdjacencyList.with(edges: .csr())' '_ = AdjacencyList.with(edges: .coo().indexed())' '_ = AdjacencyList.with(edges: .binary())'
@@ -427,6 +443,22 @@ routes(saved)
 '
 fi
 
+expected_diagnostic='VertexListGraph' check_client '
+import Graphs
+typealias Rows = IncidenceGraph & VertexListGraph
+' '
+func query<G: Rows>(_ graph: G) where G.VertexDescriptor: Hashable {
+    _ = graph.isTree()
+    _ = graph.isTree(using: .bfs())
+    _ = graph.isTree(using: .singlePass())
+}
+func apply<A: TreePropertyAlgorithm>(_ graph: A.Graph, using strategy: A) {
+    _ = graph.isTree(using: strategy)
+}
+' \
+    'func test<G: IncidenceGraph>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isTree() }' \
+    'func test<G: IncidenceGraph>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isTree(using: .dfs()) }'
+
 # Only configured strategies can supply an omitted goal.
 expected_diagnostic="Specify a destination or set a goal" check_client '
 import Graphs
@@ -529,6 +561,40 @@ func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable {
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarEmbedding() }' \
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarDrawing() }' \
         'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.satisfiesPlanarEdgeBound() }'
+    expected_diagnostic='EdgeListGraph' check_client '
+import Graphs
+typealias Rows = IncidenceGraph & VertexListGraph
+' 'func bound<G: Rows>(_ g: G) -> Bool where G.VertexDescriptor: Hashable { g.satisfiesPlanarEdgeBound() }' \
+        'func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.satisfiesPlanarEdgeBound(assumingSimpleGraph: true) }'
+    expected_diagnostic="isPlanar() requires EdgeListGraph. With VertexListGraph, use 'planarEmbedding().isPlanar'" check_client '
+import Graphs
+typealias Rows = IncidenceGraph & VertexListGraph
+' '
+func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable {
+    _ = g.satisfiesPlanarEdgeBound()
+    _ = g.planarEmbedding().isPlanar
+    _ = g.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))
+}
+' 'func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isPlanar() }'
+fi
+
+# Preparation indexes outgoing rows in both directions. The vertex list is still required.
+hierarchyClient='
+import Graphs
+let line = LazyIncidenceGraph { (stop: Int) in stop < 2 ? [stop + 1] : [] }
+let listed = line.withVertices(0...2)
+'
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client "$hierarchyClient" '_ = listed.vertexCount' \
+        '_ = listed.contractionHierarchy(weight: .unit).snapshot()' \
+        '_ = ContractionHierarchyShortestPath(weight: CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit)' \
+        '_ = ContractionHierarchySnapshot<Int, UInt>.self'
+else
+    expected_diagnostic='VertexListGraph' check_client "$hierarchyClient" '
+let saved = listed.contractionHierarchy(weight: .unit).snapshot()
+_ = ContractionHierarchy.restore(from: saved, graph: listed, weight: .unit)
+_ = listed.shortestPath(from: 0, to: 2, using: ContractionHierarchyShortestPath(weight: .unit))
+' '_ = line.contractionHierarchy(weight: .unit)' '_ = ContractionHierarchy.prepare(graph: line, weight: .unit)'
 fi
 
 # A graph that lists only outgoing edges needs an index before it can be followed backward. The diagnostic names it.

@@ -1,4 +1,4 @@
-extension UndirectedIncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension UndirectedIncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Checks that the whole graph is a nonempty undirected tree.
     /// Returns nil for missing reverse incidences, disconnection, cycles or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.

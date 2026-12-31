@@ -6,27 +6,7 @@
     /// paths in each iteration, making it more efficient than the basic augmenting path approach.
     ///
     /// - Complexity: O(E * sqrt(V)) where E is the number of edges and V is the number of vertices
-    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
-
-        /// Details about adding an edge's endpoints to the matching.
-        public struct MatchingUpdate {
-            /// The edge's source endpoint.
-            public let source: Vertex
-            /// The edge's destination endpoint.
-            public let destination: Vertex
-
-            /// Creates matching-update details.
-            @inlinable
-            init(source: Vertex, destination: Vertex) {
-                self.source = source
-                self.destination = destination
-            }
-        }
-
+    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph>: Sendable where Graph.VertexDescriptor: Hashable {
         /// An event emitted synchronously while Hopcroft-Karp advances.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
@@ -49,46 +29,6 @@
             case iterationStarted(Int)
         }
 
-        /// Typed selectors for Hopcroft-Karp events.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .vertexExamined
-            }
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
-            }
-            /// Selects found augmenting paths.
-            public static var augmentingPathFound: AlgorithmEventCase<Event, [Edge]> {
-                .init {
-                    guard case .augmentingPathFound(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects matching augmentations as they start.
-            public static var matchingAugmentationStarted: AlgorithmEventCase<Event, [Edge]> {
-                .init {
-                    guard case .matchingAugmentationStarted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects matching updates.
-            public static var matchingUpdated: AlgorithmEventCase<Event, MatchingUpdate> {
-                .init {
-                    guard case .matchingUpdated(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects search iteration starts.
-            public static var iterationStarted: AlgorithmEventCase<Event, Int> {
-                .init {
-                    guard case .iterationStarted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-        }
-
         /// Creates a new Hopcroft-Karp algorithm.
         @inlinable
         public init() {}
@@ -105,7 +45,8 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> MatchingResult<Vertex, Edge> {
             var partners = SparsePropertyMap<Vertex, Vertex>()
-            let result = solve(in: graph, partners: &partners, observation: observation)
+            let partitions = MatchingPartitions(graph)
+            let result = solve(in: graph, partitions: partitions, partners: &partners, observation: observation)
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return .empty }
             var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
@@ -113,10 +54,10 @@
             for i in result.edges.indices {
                 guard !cancellation.hasRunOut else { return .empty }
                 guard let edge = result.edges[i] else { continue }
-                let left = result.left[i]
+                let left = partitions.left[i]
                 if let right = partners[left] { pairs.append((left, right, edge)) }
             }
-            return MatchingResult(pairs: pairs, left: result.left, in: graph)
+            return MatchingResult(pairs: pairs, partitions: partitions)
         }
 
         /// Finds the maximum matching using the supplied map for partner lookups.
@@ -126,16 +67,17 @@
             storingPartnersIn partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Int {
-            solve(in: graph, partners: &partners, observation: observation).size
+            solve(in: graph, partitions: MatchingPartitions(graph), partners: &partners, observation: observation).size
         }
 
         @inlinable
         func solve(
             in graph: Graph,
+            partitions: MatchingPartitions<Vertex>,
             partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>?
-        ) -> (size: Int, left: [Vertex], edges: [Edge?]) {
-            var search = Search(graph: graph, partners: &partners)
+        ) -> (size: Int, edges: [Edge?]) {
+            var search = Search(graph: graph, partitions: partitions, partners: &partners)
             var size = 0
             var iteration = 0
             while !search.cancellation.hasRunOut {
@@ -153,7 +95,7 @@
                     if search.augment(from: root, partners: &partners, observation: observation) { size += 1 }
                 }
             }
-            return (search.cancellation.hasRunOut ? 0 : size, search.left, search.matchedEdges)
+            return (search.cancellation.hasRunOut ? 0 : size, search.matchedEdges)
         }
 
         @usableFromInline
@@ -188,15 +130,14 @@
             @usableFromInline var path: [Int] = []
 
             @inlinable
-            init(graph: Graph, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
-                let left = Array(graph.leftPartition())
+            init(graph: Graph, partitions: MatchingPartitions<Vertex>, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
+                let left = partitions.left
                 self.left = left
-                let index = VertexOrdering(orderedVertices: left).vertexPositions
-                self.index = index
+                index = partitions.leftIndex
                 var hasCandidates = false
                 var candidates = Array(repeating: [Candidate](), count: left.count)
                 graph.forEachMatchingCandidate(
-                    leftIndex: index,
+                    in: partitions,
                     visit: { partners[$0] = nil },
                     candidate: { i, right, edge, reversed in
                         hasCandidates = true
@@ -329,9 +270,6 @@
         }
     }
 
-    extension HopcroftKarp.MatchingUpdate: Sendable where Graph.VertexDescriptor: Sendable {}
-    extension HopcroftKarp.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
-
     extension HopcroftKarp: MatchingAlgorithm {
         public typealias Graph = Graph
     }
@@ -346,9 +284,6 @@
         }
     }
 
-#endif
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension HopcroftKarp.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -363,3 +298,78 @@
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension HopcroftKarp {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
+
+    /// Details about adding an edge's endpoints to the matching.
+    public struct MatchingUpdate {
+        /// The edge's source endpoint.
+        public let source: Vertex
+        /// The edge's destination endpoint.
+        public let destination: Vertex
+
+        /// Creates matching-update details.
+        @inlinable
+        init(source: Vertex, destination: Vertex) {
+            self.source = source
+            self.destination = destination
+        }
+    }
+
+    /// Typed selectors for Hopcroft-Karp events.
+    public enum EventCases {
+        /// Selects examined vertices.
+        public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+            .vertexExamined
+        }
+        /// Selects examined edges.
+        public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+            .edgeExamined
+        }
+        /// Selects found augmenting paths.
+        public static var augmentingPathFound: AlgorithmEventCase<Event, [Edge]> {
+            .init {
+                guard case .augmentingPathFound(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects matching augmentations as they start.
+        public static var matchingAugmentationStarted: AlgorithmEventCase<Event, [Edge]> {
+            .init {
+                guard case .matchingAugmentationStarted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects matching updates.
+        public static var matchingUpdated: AlgorithmEventCase<Event, MatchingUpdate> {
+            .init {
+                guard case .matchingUpdated(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects search iteration starts.
+        public static var iterationStarted: AlgorithmEventCase<Event, Int> {
+            .init {
+                guard case .iterationStarted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension HopcroftKarp.MatchingUpdate: Sendable where Graph.VertexDescriptor: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension HopcroftKarp.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}

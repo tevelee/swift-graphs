@@ -38,6 +38,23 @@ struct OptimizationCompletionTests {
         #expect(try operations(network, requiring: "G.EdgeDescriptor: Hashable").isEmpty)
     }
 
+    @Test func matchingNeedsPartitionsAndOutgoingEdges() throws {
+        let source = "func test<G: BipartiteGraph & IncidenceGraph>(_ jobs: G) { _ = jobs.1️⃣ }"
+        let choices = try completions(in: source).filter { $0.module == "Graphs" }
+        #expect(choices.contains { $0.baseName == "leftPartition" })
+        let matching = choices.filter { $0.baseName == "maximumMatching" }.map(\.name)
+        #if FULL_COMPLETIONS
+            #expect(
+                matching.sorted() == [
+                    "maximumMatching()", "maximumMatching(storingPartnersIn:)",
+                    "maximumMatching(storingPartnersIn:using:)", "maximumMatching(using:)",
+                ]
+            )
+        #else
+            #expect(matching.isEmpty)
+        #endif
+    }
+
     @Test func verifySavedResults() throws {
         for (result, expected) in [
             ("MatchingResult<Int, Int>", ["verify(in:)"]),
@@ -62,17 +79,51 @@ struct OptimizationCompletionTests {
     }
 
     #if FULL_COMPLETIONS
+        @Test func matchingStrategiesFollowTheAvailableVertices() throws {
+            let assignment = ["hopcroftKarp()", "hungarian(maximizing:)", "hungarian(minimizing:)"]
+            for (capabilities, expected) in [
+                ("BipartiteGraph", assignment),
+                ("VertexListGraph", ["blossom()"]),
+                ("BipartiteGraph & VertexListGraph", ["blossom()"] + assignment),
+            ] {
+                for output in ["", "storingPartnersIn: &partners, "] {
+                    let source = """
+                        func test<G: IncidenceGraph & \(capabilities)>(_ graph: G) where G.VertexDescriptor: Hashable {
+                            var partners = DictionaryPropertyMap<G.VertexDescriptor, G.VertexDescriptor?>(defaultValue: nil)
+                            _ = graph.maximumMatching(\(output)using: .1️⃣)
+                        }
+                        """
+                    let choices = try completions(in: source).filter { $0.module == "Graphs" && $0.isStaticMethod }
+                    #expect(choices.map(\.name).sorted() == expected, "\(capabilities) \(output)")
+                }
+            }
+        }
+
         @Test func spanningEdgesNeedOnlyHashableVertices() throws {
             let vertices = "G.VertexDescriptor: Hashable"
             #expect(try operations("IncidenceGraph", requiring: vertices) == ["spanningTreeEdges(using:)"])
             #expect(try operations(network, requiring: vertices) == ["spanningTreeEdges(using:)"])
         }
 
-        @Test func onlyCustomCutsCanUseJustTheVertexList() throws {
+        @Test func cutsAndFlowsNeedVerticesAndOutgoingRows() throws {
             let edges = try operations("IncidenceGraph & EdgeListGraph", requiring: hashable)
             #expect(edges == ["spanningTreeEdges(using:)"])
             let vertices = try operations("IncidenceGraph & VertexListGraph", requiring: hashable)
-            #expect(vertices == ["minimumCut(using:)", "spanningTreeEdges(using:)"])
+            #expect(vertices == ["flow(from:to:)", "minimumCut(using:)", "minimumCut(weight:)", "spanningTreeEdges(using:)"])
+        }
+
+        @Test func rowAndListQueriesOfferTheSameOperations() throws {
+            func methods(_ graph: String) throws -> [String] {
+                let source = """
+                    func test<G: \(graph)>(_ graph: G, _ s: G.VertexDescriptor) where \(hashable) {
+                        _ = graph.flow(from: s, to: s).1️⃣
+                    }
+                    """
+                return try completions(in: source).filter { $0.module == "Graphs" }.map(\.name).sorted()
+            }
+            let rows = try methods("IncidenceGraph & VertexListGraph")
+            #expect(rows.count == 8)
+            #expect(try rows == methods(network))
         }
 
         @Test func minimumCostStrategies() throws {
@@ -93,6 +144,7 @@ struct OptimizationCompletionTests {
     #else
         @Test func optimizationDisabled() throws {
             #expect(try operations(network, requiring: hashable).isEmpty)
+            #expect(try operations("IncidenceGraph & VertexListGraph", requiring: hashable).isEmpty)
             let source = "func test(_ jobs: BipartiteGraphView<InlineGraph<Int, SimpleEdge<Int>>>) { _ = jobs.1️⃣ }"
             let choices = try completions(in: source)
             #expect(choices.contains { $0.baseName == "leftPartition" })

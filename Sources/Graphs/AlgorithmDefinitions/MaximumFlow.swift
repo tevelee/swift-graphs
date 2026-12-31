@@ -1,13 +1,13 @@
 /// A protocol for maximum flow algorithms.
 ///
-/// The built-in algorithms assign capacity to each edge in `edges()`. Flow follows the direction
+/// The built-in algorithms assign capacity to each edge occurrence. Flow follows the direction
 /// of a directed edge. In an undirected graph, it can use an edge either way, up to its capacity.
 /// The edge has a descriptor for each direction, and the one that points along the flow reports it.
 /// Model independent capacities in opposite directions with two directed edges. Each flow and
 /// capacity total must fit in `Flow`.
 public protocol MaximumFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
-    associatedtype Graph: IncidenceGraph & EdgeListGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
+    associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
     /// The flow type for edge capacities and flows.
     associatedtype Flow: AdditiveArithmetic & Comparable
     /// The event type published by the algorithm.

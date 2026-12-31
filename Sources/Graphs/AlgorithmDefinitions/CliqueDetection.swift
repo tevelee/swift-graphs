@@ -12,6 +12,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ) -> CliqueDetectionResult<VertexDescriptor> {
         algorithm.cliques(in: self, observation: nil)
     }
+
+    /// Streams maximal cliques that meet the configured size and membership requirements.
+    @inlinable
+    public func maximalCliques<A: MaximalCliqueSequenceAlgorithm<Self>>(using strategy: A) -> AlgorithmResults<[VertexDescriptor], A.Event> {
+        strategy.maximalCliques(in: self)
+    }
 }
 
 // MARK: - Default Implementations

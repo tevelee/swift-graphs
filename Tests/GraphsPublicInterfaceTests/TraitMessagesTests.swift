@@ -126,6 +126,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.allPairs.shortestPaths(using: .zeroOneBFS(weight: .uniform(1)).allPairs())
     _ = graph.allShortestPaths(from: a, to: b, using: .zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
     _ = graph.allShortestPaths(from: a, to: b, using: .uniformCostSearch(weight: .unit).recordingAllPredecessors())
+    let departures = InlineGraph(edges: [(0, 1), (1, 2)])
+    let saved = departures.contractionHierarchy(weight: .unit).snapshot()
+    _ = ContractionHierarchy.restore(from: saved, graph: departures, weight: .unit).shortestDistance(from: 0, to: 2)
+    _ = departures.shortestPath(from: 0, to: 2, using: ContractionHierarchyShortestPath(weight: .unit))
     _ = graph.contractionHierarchy(weight: .unit).shortestPath(from: a, to: b)
     let hierarchy = graph.contractionHierarchy(weight: .uniform(UInt(1)), vertexRank: { _ in 0 })
     let _: UInt? = hierarchy.shortestDistance(from: a, to: b)
@@ -215,6 +219,18 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(UInt(1))))
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { (_: Vertex) in })
     _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(1)).observing(.edgeExamined) { _ in })
+    _ = graph.maximumMatching(using: .blossom().observing(.cases().matchingAugmented) { (_: Int) in })
+    _ = pairs.maximumMatching(
+        using: .hopcroftKarp().observing(.cases().matchingUpdated) { update in
+            let _: Vertex = update.source
+            let _: Vertex = update.destination
+        }
+    )
+    _ = pairs.maximumMatching(
+        using: .hungarian(minimizing: .uniform(1)).observing(.cases().alternatingPathFound) { (_: [Network.EdgeDescriptor]) in }
+    )
+    var partners = DictionaryPropertyMap<Vertex, Vertex?>(defaultValue: nil)
+    _ = HopcroftKarp<BipartiteGraphView<Network>>().maximumMatching(in: pairs, storingPartnersIn: &partners)
     _ = pairs.maximumMatching(using: Hungarian(cost: .uniform(1)))
     var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: 0)
     let _: Int = graph.flow(from: a, to: b).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
@@ -222,8 +238,25 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = graph.flow(from: a, to: b).maximum(using: .dinic(capacity: .property(\.distance)))
     _ = graph.flow(from: a, to: b).maximum(using: .edmondsKarp(capacity: .property(\.distance)))
     _ = graph.flow(from: a, to: b).maximum(using: .fordFulkerson(capacity: .property(\.distance)))
+    _ = graph.flow(from: a, to: b).maximum(
+        storingEdgeFlowsIn: &flows,
+        using: .dinic(capacity: .uniform(1)).observing(.cases().levelAssigned) { _ = $0.vertex }
+    )
+    _ = graph.flow(from: a, to: b).maximum(
+        using: .edmondsKarp(capacity: .uniform(1)).observing(.cases().pathSearchStarted) { _ = $0.sink }
+    )
+    _ = graph.flow(from: a, to: b).maximum(
+        using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .bfs()).observing(.cases().flowUpdated) { _ = $0.edge }
+    )
     _ = graph.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .property(\.distance))
     _ = graph.flow(from: a, to: b).minimumCost(using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
+    _ = graph.flow(from: a, to: b).minimumCost(
+        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance))
+            .observing(.cases().pathSearchStarted) { _ = $0.sink }
+            .observing(.cases().pathAugmentationStarted) { (_: SuccessiveShortestPaths<Network, Double>.PathAugmentation) in }
+            .observing(.cases().flowUpdated) { _ = $0.edge }
+            .observing(.cases().iterationCompleted) { _ = $0.totalFlow }
+    )
     _ = graph.minimumCut(weight: .property(\.distance))
     _ = graph.minimumCut(using: .stoerWagner(weight: .property(\.distance)))
     _ = graph.minimumSpanningForest(weight: .property(\.distance))
@@ -299,6 +332,9 @@ private func advanced(graph: Network, from a: Vertex) {
     _ = graph.maximalCliques()
     _ = graph.cliques()
     _ = graph.cliques(using: .bronKerbosch())
+    _ = graph.maximalCliques(using: .bronKerbosch().containing(a).minimumSize(4).requiringReciprocalEdges())
+    _ = graph.cliques(using: .bronKerbosch().minimumSize(2).observing { if case .cliqueFound = $0 {} })
+    _ = BronKerbosch<Network>().containing(a).maximalCliques(in: graph)
     _ = graph.eulerian.path()
     _ = graph.eulerian.path(using: .hierholzer())
     _ = graph.eulerian.cycle()
@@ -373,6 +409,19 @@ private func generation() {
     _ = Network.randomGraph(vertexCount: 10, using: .erdosRenyi(edgeProbability: 0.5))
     _ = Network.randomGraph(vertexCount: 10, using: .barabasiAlbert(edgesPerVertex: 2))
     _ = Network.randomGraph(vertexCount: 10, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1))
+    func send<T: Sendable>(_ type: T.Type) {}
+    send(ErdosRenyi<Network>.Event.self)
+    send(BarabasiAlbert<Network>.Event.self)
+    send(WattsStrogatz<Network>.Event.self)
+    send(WattsStrogatz<Network>.self)
+    _ = ErdosRenyi<Network>(edgeProbability: 0.5).observing(.cases().edgeSkipped) { _ = $0.reason }
+    _ = WattsStrogatz<Network>(averageDegree: 2, rewiringProbability: 0.5).observing(.cases().edgeRewired) { _ = $0.newDestination }
+    _ = Network.randomGraph(
+        vertexCount: 10,
+        using: .independentEdges { _, _ in 0.5 }
+            .withGenerator(SystemRandomNumberGenerator())
+            .observing(.cases().vertexPairExamined) { _ in }
+    )
 }
 
 @available(*, unavailable)

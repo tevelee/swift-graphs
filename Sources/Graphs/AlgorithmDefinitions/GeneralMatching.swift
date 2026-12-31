@@ -170,7 +170,7 @@ extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchin
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Finds disjoint pairs in a general graph with a strategy such as `.blossom()`.
     ///
     /// An edge allows a pair in either direction. The search ignores loops.
@@ -208,6 +208,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         /// Writes both partners of each pair and clears unmatched vertices. Returns the number of pairs.
         /// Like `maximumMatching()`, this uses Edmonds’ blossom algorithm unless the graph is known to be bipartite.
         /// Inside `withTaskCancellation`, read the map only after the scope succeeds. Cancellation can interrupt a pair of writes.
+        @_disfavoredOverload
         @inlinable
         public func maximumMatching(
             storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>

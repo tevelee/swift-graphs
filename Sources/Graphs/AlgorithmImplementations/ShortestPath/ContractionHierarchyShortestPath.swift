@@ -5,7 +5,7 @@
     /// Each query prepares the graph it receives. For repeated queries on a fixed graph,
     /// prepare it once with `graph.contractionHierarchy(weight:)` and call `shortestPath(from:to:)` on the result.
     public struct ContractionHierarchyShortestPath<
-        G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
+        G: IncidenceGraph & VertexListGraph,
         EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm
     where G.VertexDescriptor: Hashable {

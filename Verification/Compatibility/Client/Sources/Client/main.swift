@@ -185,7 +185,14 @@ func derivedProperties() {
     #if !CORE
         read(graph.acyclicView()!)
     #endif
-    read(graph.undirected().tree()!)
+    let lines = graph.undirected()
+    let tree = lines.tree()!
+    read(tree)
+    read(lines.forest()!)
+    precondition(tree.distanceSums() == [a: 1, b: 1])
+    precondition(tree.eccentricities().diameter == .finite(1))
+    let sizes = tree.rerootedValues(initial: { _ in 1 }, combining: +, across: { value, _ in value })
+    precondition(sizes == [a: 2, b: 2])
     #if FULL
         read(graph.minimumSpanningForest(weight: .uniform(1)))
         read(graph.minimumSpanningTree(weight: .uniform(1))!)

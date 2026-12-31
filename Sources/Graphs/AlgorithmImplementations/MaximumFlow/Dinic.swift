@@ -6,78 +6,13 @@
     ///
     /// - Complexity: O(V^2 * E) where V is the number of vertices and E is the number of edges
     public struct Dinic<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
     >
     where
         Graph.VertexDescriptor: Hashable,
         Graph.EdgeDescriptor: Hashable
     {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
-
-        /// Details about an edge examination in the residual graph.
-        public struct EdgeExamination {
-            /// The original edge, even when examining its backward residual arc.
-            public let edge: Edge
-            /// The capacity of the examined residual arc, which can be zero.
-            public let residualCapacity: Flow
-
-            /// Creates edge-examination details.
-            @inlinable
-            init(edge: Edge, residualCapacity: Flow) {
-                self.edge = edge
-                self.residualCapacity = residualCapacity
-            }
-        }
-
-        /// Details about an augmenting path before flow is pushed through it.
-        public struct PathAugmentation {
-            /// Original edge descriptors in source-to-sink order, including for backward arcs.
-            public let edges: [Edge]
-            /// The flow to push through the path.
-            public let flow: Flow
-
-            /// Creates path-augmentation details.
-            @inlinable
-            init(edges: [Edge], flow: Flow) {
-                self.edges = edges
-                self.flow = flow
-            }
-        }
-
-        /// Details about an edge flow update.
-        public struct FlowUpdate {
-            /// The updated edge.
-            public let edge: Edge
-            /// The flow pushed through the edge.
-            public let flow: Flow
-
-            /// Creates flow-update details.
-            @inlinable
-            init(edge: Edge, flow: Flow) {
-                self.edge = edge
-                self.flow = flow
-            }
-        }
-
-        /// Details about assigning a vertex to a level graph layer.
-        public struct LevelAssignment {
-            /// The assigned vertex.
-            public let vertex: Vertex
-            /// The assigned level.
-            public let level: Int
-
-            /// Creates level-assignment details.
-            @inlinable
-            init(vertex: Vertex, level: Int) {
-                self.vertex = vertex
-                self.level = level
-            }
-        }
-
         /// An event emitted synchronously while Dinic's algorithm advances.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
@@ -100,48 +35,6 @@
             case levelAssigned(LevelAssignment)
             /// The preceding flow update exhausted the traversed residual arc.
             case edgeBlocked(Edge)
-        }
-
-        /// Typed selectors for Dinic events.
-        public enum EventCases {
-            /// Selects examined edges and their residual capacities.
-            public static var edgeExamined: AlgorithmEventCase<Event, EdgeExamination> {
-                .edgeExamined
-            }
-            /// Selects path augmentations as they start.
-            public static var pathAugmentationStarted: AlgorithmEventCase<Event, PathAugmentation> {
-                .init {
-                    guard case .pathAugmentationStarted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects edge flow updates.
-            public static var flowUpdated: AlgorithmEventCase<Event, FlowUpdate> {
-                .init {
-                    guard case .flowUpdated(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects level graph builds as they start.
-            public static var levelGraphBuildStarted: AlgorithmEventCase<Event, Void> { .init { if case .levelGraphBuildStarted = $0 { () } else { nil } } }
-            /// Selects blocking-flow searches as they start.
-            public static var blockingFlowSearchStarted: AlgorithmEventCase<Event, Void> {
-                .init { if case .blockingFlowSearchStarted = $0 { () } else { nil } }
-            }
-            /// Selects vertex level assignments.
-            public static var levelAssigned: AlgorithmEventCase<Event, LevelAssignment> {
-                .init {
-                    guard case .levelAssigned(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects blocked edges.
-            public static var edgeBlocked: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeBlocked(let value) = $0 else { return nil }
-                    return value
-                }
-            }
         }
 
         /// The capacity cost definition for edge capacities.
@@ -275,14 +168,6 @@
         }
     }
 
-    extension Dinic.EdgeExamination: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
-    extension Dinic.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
-    extension Dinic.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
-    extension Dinic.LevelAssignment: Sendable where Graph.VertexDescriptor: Sendable {}
-    extension Dinic.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
-#endif
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension Dinic.Event: EdgeExaminedEvent {
         @inlinable
         public static func examinedEdge(from event: Self) -> Dinic.EdgeExamination? {
@@ -291,3 +176,140 @@
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Dinic {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
+
+    /// Details about an edge examination in the residual graph.
+    public struct EdgeExamination {
+        /// The original edge, even when examining its backward residual arc.
+        public let edge: Edge
+        /// The capacity of the examined residual arc, which can be zero.
+        public let residualCapacity: Flow
+
+        /// Creates edge-examination details.
+        @inlinable
+        init(edge: Edge, residualCapacity: Flow) {
+            self.edge = edge
+            self.residualCapacity = residualCapacity
+        }
+    }
+
+    /// Details about an augmenting path before flow is pushed through it.
+    public struct PathAugmentation {
+        /// Original edge descriptors in source-to-sink order, including for backward arcs.
+        public let edges: [Edge]
+        /// The flow to push through the path.
+        public let flow: Flow
+
+        /// Creates path-augmentation details.
+        @inlinable
+        init(edges: [Edge], flow: Flow) {
+            self.edges = edges
+            self.flow = flow
+        }
+    }
+
+    /// Details about an edge flow update.
+    public struct FlowUpdate {
+        /// The updated edge.
+        public let edge: Edge
+        /// The flow pushed through the edge.
+        public let flow: Flow
+
+        /// Creates flow-update details.
+        @inlinable
+        init(edge: Edge, flow: Flow) {
+            self.edge = edge
+            self.flow = flow
+        }
+    }
+
+    /// Details about assigning a vertex to a level graph layer.
+    public struct LevelAssignment {
+        /// The assigned vertex.
+        public let vertex: Vertex
+        /// The assigned level.
+        public let level: Int
+
+        /// Creates level-assignment details.
+        @inlinable
+        init(vertex: Vertex, level: Int) {
+            self.vertex = vertex
+            self.level = level
+        }
+    }
+
+    /// Typed selectors for Dinic events.
+    public enum EventCases {
+        /// Selects examined edges and their residual capacities.
+        public static var edgeExamined: AlgorithmEventCase<Event, EdgeExamination> {
+            .edgeExamined
+        }
+        /// Selects path augmentations as they start.
+        public static var pathAugmentationStarted: AlgorithmEventCase<Event, PathAugmentation> {
+            .init {
+                guard case .pathAugmentationStarted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects edge flow updates.
+        public static var flowUpdated: AlgorithmEventCase<Event, FlowUpdate> {
+            .init {
+                guard case .flowUpdated(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects level graph builds as they start.
+        public static var levelGraphBuildStarted: AlgorithmEventCase<Event, Void> { .init { if case .levelGraphBuildStarted = $0 { () } else { nil } } }
+        /// Selects blocking-flow searches as they start.
+        public static var blockingFlowSearchStarted: AlgorithmEventCase<Event, Void> {
+            .init { if case .blockingFlowSearchStarted = $0 { () } else { nil } }
+        }
+        /// Selects vertex level assignments.
+        public static var levelAssigned: AlgorithmEventCase<Event, LevelAssignment> {
+            .init {
+                guard case .levelAssigned(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects blocked edges.
+        public static var edgeBlocked: AlgorithmEventCase<Event, Edge> {
+            .init {
+                guard case .edgeBlocked(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Dinic.EdgeExamination: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Dinic.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Dinic.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Dinic.LevelAssignment: Sendable where Graph.VertexDescriptor: Sendable {}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension Dinic.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Flow: Sendable {}

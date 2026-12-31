@@ -394,7 +394,7 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             stoerWagner() → MinimumCutAlgorithm
-            stoerWagner(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumCutAlgorithm
+            stoerWagner(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumCutAlgorithm
             """
         }
     }
@@ -405,11 +405,11 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             dinic() → MaximumFlowAlgorithm
-            dinic(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
+            dinic(capacity: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
             edmondsKarp() → MaximumFlowAlgorithm
-            edmondsKarp(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
+            edmondsKarp(capacity: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
             fordFulkerson() → MaximumFlowAlgorithm
-            fordFulkerson(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
+            fordFulkerson(capacity: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
             """
         }
     }

@@ -28,28 +28,6 @@
             case matchingAugmented(Int)
         }
 
-        /// Typed selectors for Edmonds’ blossom algorithm.
-        public enum EventCases {
-            /// Selects even-depth vertices removed from the queue.
-            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> { .vertexExamined }
-
-            /// Selects the base vertex of each contracted odd cycle.
-            public static var blossomContracted: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .blossomContracted(let base) = $0 else { return nil }
-                    return base
-                }
-            }
-
-            /// Selects the number of matched pairs after each augmentation.
-            public static var matchingAugmented: AlgorithmEventCase<Event, Int> {
-                .init {
-                    guard case .matchingAugmented(let size) = $0 else { return nil }
-                    return size
-                }
-            }
-        }
-
         /// Creates a maximum-cardinality matching strategy.
         @inlinable
         public init() {}
@@ -61,12 +39,24 @@
             observation: AlgorithmObservation<Event>?
         ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = UniqueElements(graph.vertices())
+            let vertices: UniqueElements<Graph.VertexDescriptor>
+            if cancellation.enabled {
+                // Growing the index can rehash a whole prefix after a descriptor cancels the task.
+                let listing = cancellation.collected(graph.vertices())
+                var index = OrderedSet<Graph.VertexDescriptor>(minimumCapacity: listing.count)
+                for vertex in listing {
+                    guard !cancellation.hasRunOut else { return .init(vertices: [], pairs: []) }
+                    index.append(vertex)
+                }
+                vertices = UniqueElements(index)
+            } else {
+                vertices = UniqueElements(graph.vertices())
+            }
             var rows = Array(repeating: OrderedDictionary<Int, Graph.EdgeDescriptor>(), count: vertices.count)
             for (u, vertex) in vertices.enumerated() {
                 if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
-                    guard let end = graph.destination(of: edge), let v = vertices.firstIndex(of: end),
+                    guard let end = graph.destination(of: edge), !cancellation.hasRunOut, let v = vertices.firstIndex(of: end),
                         v != u, rows[u][v] == nil
                     else { continue }
                     rows[u][v] = edge
@@ -103,17 +93,43 @@
                 }
             }
 
-            guard !cancellation.hasRunOut else { return .init(vertices: vertices, pairs: []) }
-            var pairs: [(Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor)] = []
+            guard !cancellation.hasRunOut else { return .init(vertices: [], pairs: []) }
+            return result(vertices: vertices, rows: rows, partners: forest.partner, size: size, cancellation: cancellation)
+        }
+
+        // The forest already identifies unmatched vertices. Record them directly instead
+        // of hashing every vertex into a set and then removing each matched pair.
+        @inlinable
+        func result(
+            vertices: UniqueElements<Graph.VertexDescriptor>,
+            rows: [OrderedDictionary<Int, Graph.EdgeDescriptor>],
+            partners: [Int],
+            size: Int,
+            cancellation: GraphCancellation
+        ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
+            var unmatched = Set<Graph.VertexDescriptor>(minimumCapacity: vertices.count - 2 * size)
+            var positions = [Graph.VertexDescriptor: Int](minimumCapacity: 2 * size)
+            var links: [SimpleEdge<Graph.VertexDescriptor>] = []
+            var edges: [Graph.EdgeDescriptor] = []
+            links.reserveCapacity(size)
+            edges.reserveCapacity(size)
             for u in vertices.indices {
-                let v = forest.partner[u]
-                if u < v, let edge = rows[u][v] { pairs.append((vertices[u], vertices[v], edge)) }
+                guard !cancellation.hasRunOut else { return .init(vertices: [], pairs: []) }
+                let v = partners[u]
+                if v == -1 {
+                    unmatched.insert(vertices[u])
+                } else if u < v, let edge = rows[u][v] {
+                    positions[vertices[u]] = edges.count
+                    guard !cancellation.hasRunOut else { return .init(vertices: [], pairs: []) }
+                    positions[vertices[v]] = edges.count
+                    links.append(SimpleEdge(source: vertices[u], destination: vertices[v]))
+                    edges.append(edge)
+                }
             }
-            return .init(vertices: vertices, pairs: pairs)
+            guard !cancellation.hasRunOut else { return .init(vertices: [], pairs: []) }
+            return .init(matchingEdges: edges, unmatchedVertices: unmatched, positions: positions, links: links)
         }
     }
-
-    extension EdmondsBlossom.Event: Sendable where Graph.VertexDescriptor: Sendable {}
 
     extension EdmondsBlossom.Event: VertexExaminedEvent {
         @inlinable
@@ -268,3 +284,35 @@
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension EdmondsBlossom {
+    /// Typed selectors for Edmonds’ blossom algorithm.
+    public enum EventCases {
+        /// Selects even-depth vertices removed from the queue.
+        public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> { .vertexExamined }
+
+        /// Selects the base vertex of each contracted odd cycle.
+        public static var blossomContracted: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .blossomContracted(let base) = $0 else { return nil }
+                return base
+            }
+        }
+
+        /// Selects the number of matched pairs after each augmentation.
+        public static var matchingAugmented: AlgorithmEventCase<Event, Int> {
+            .init {
+                guard case .matchingAugmented(let size) = $0 else { return nil }
+                return size
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension EdmondsBlossom.Event: Sendable where Graph.VertexDescriptor: Sendable {}

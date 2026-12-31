@@ -4,6 +4,26 @@ import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct TraitCompletionTests {
+    @Test func cliqueQueries() throws {
+        let client = """
+            typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+            func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>)
+            """
+        let direct = try completions(in: "\(client) { _ = strategy.1️⃣ }").map(\.name)
+        #expect(direct.contains("maximalCliques(in:)"))
+        #expect(direct.contains("cliques(in:)"))
+
+        let graph = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
+        let queries = Set(graph).intersection(["cliques()", "cliques(using:)", "maximalCliques()", "maximalCliques(using:)"])
+        #if FULL_COMPLETIONS
+            #expect(queries.count == 4)
+            let choices = try completions(in: "\(client) { _ = graph.maximalCliques(using: .1️⃣) }")
+            #expect(choices.filter(\.isStaticMethod).map(\.name) == ["bronKerbosch()"])
+        #else
+            #expect(queries.isEmpty)
+        #endif
+    }
+
     #if !CORE_COMPLETIONS
         @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
@@ -56,13 +76,15 @@ struct TraitCompletionTests {
         #expect(!outgoing.contains("distanceMetrics"))
         #expect(!outgoing.contains("flow"))
         #expect(!listed.contains("flow"))
-        #expect(try !members(vertices, hashableEdges: true).contains("flow"))
+        let rows = try members(vertices, hashableEdges: true)
         #expect(!opaqueEdges.contains("flow"))
         #if FULL_COMPLETIONS
             #expect(listed.contains("distanceMetrics"))
+            #expect(rows.contains("flow"))
             #expect(hashableEdges.contains("flow"))
         #else
             #expect(!listed.contains("distanceMetrics"))
+            #expect(!rows.contains("flow"))
             #expect(!hashableEdges.contains("flow"))
         #endif
     }
@@ -153,6 +175,20 @@ struct TraitCompletionTests {
         try check("func test(_ graph: WeightedGraph<Int, UInt>)", on: "graph.filterEdges { _ in true }")
     }
 
+    @Test func hierarchyNeedsAVertexListAndOutgoingEdges() throws {
+        func offersHierarchy(_ constraints: String) throws -> Bool {
+            let client = "func run<G: \(constraints)>(_ graph: G) where G.VertexDescriptor: Hashable"
+            return try completions(in: "\(client) { _ = graph.1️⃣ }").contains { $0.baseName == "contractionHierarchy" }
+        }
+
+        #expect(try !offersHierarchy("IncidenceGraph"))
+        #if CORE_COMPLETIONS
+            #expect(try !offersHierarchy("IncidenceGraph & VertexListGraph"))
+        #else
+            #expect(try offersHierarchy("IncidenceGraph & VertexListGraph"))
+        #endif
+    }
+
     @Test func graphProducts() throws {
         func choices(_ expression: String, right: String = "IncidenceGraph") throws -> Set<String> {
             let client = """
@@ -174,6 +210,20 @@ struct TraitCompletionTests {
             let basic: Set<String> = ["cartesian", "strong", "tensor"]
             #expect(try choices(expression) == basic)
             #expect(try choices(expression, right: "IncidenceGraph & VertexListGraph") == basic.union(["lexicographic"]))
+        #endif
+    }
+
+    @Test func randomModelsOnAMutableGraph() throws {
+        let client = "func run<G: RandomGraphConstructible>(_ type: G.Type) where G.VertexDescriptor: Hashable"
+        let menu = try completions(in: "\(client) { _ = G.randomGraph(vertexCount: 6, using: .1️⃣) }")
+        let models = Set(menu.filter(\.isStaticMethod).map(\.baseName))
+        let factories = try completions(in: "\(client) { _ = G.1️⃣ }").map(\.baseName)
+        #if FULL_COMPLETIONS
+            #expect(models == ["barabasiAlbert", "erdosRenyi", "independentEdges", "wattsStrogatz"])
+            #expect(factories.contains("randomScaleFreeGraph"))
+        #else
+            #expect(models.isEmpty)
+            #expect(!factories.contains("randomScaleFreeGraph"))
         #endif
     }
 

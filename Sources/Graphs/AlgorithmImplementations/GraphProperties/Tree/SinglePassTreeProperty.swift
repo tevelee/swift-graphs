@@ -1,5 +1,5 @@
 /// Single-pass DFS-based algorithm for checking if a graph is a tree.
-public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
     /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edges of the checked graph.

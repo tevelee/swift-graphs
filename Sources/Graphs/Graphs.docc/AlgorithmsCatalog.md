@@ -804,6 +804,17 @@ let ch2 = graph.contractionHierarchy(
 )
 ```
 
+A timetable that lists every stop and the departures from each stop is enough. Preparation builds the incoming index from those departures.
+
+```swift
+let departures = LazyIncidenceGraph { (stop: Int) in
+    stop < 3 ? [stop + 1] : []
+}.withVertices(0...4)
+let routes = departures.contractionHierarchy(weight: .unit)
+let trip = routes.shortestPath(from: 0, to: 3)       // 0 → 1 → 2 → 3
+let back = routes.shortestDistance(from: 3, to: 0)  // nil
+```
+
 The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`. Preparation reads the vertex list and each outgoing row once. It evaluates the cost of each non-loop incidence once and retains the original edges for path reconstruction. Queries use that data, so rebuild after changing edges or costs.
 
 With floating-point weights, preparation checks whether sums along simple paths are exact in any order. If the graph-wide check is inconclusive, preparation checks each weakly connected component separately. Only queries starting in a component where costs may round run forward Dijkstra over the captured original edges. This preserves travel-order rounding and can visit more vertices than an upward search.
@@ -816,7 +827,7 @@ If cancellation interrupts preparation or restoration, the resulting hierarchy r
 - **Preprocessing:** Depends on contraction order and the work of finding alternative routes before adding shortcuts.
 - **Query Time:** Depends on the edges and shortcuts examined in both directions. Use `shortestDistance(from:to:)` to skip path reconstruction.
 - **Space Complexity:** O(V + E + S) for S shortcuts
-- **Requirements:** Non-negative weights, bidirectional graph
+- **Requirements:** Nonnegative weights, hashable vertices, a vertex list and outgoing edges
 - **Optimal:** Yes (exact shortest path)
 
 **Use when:**
@@ -1297,6 +1308,8 @@ Uses the **Optimization** trait.
 
 Select the endpoints with `let transfer = graph.flow(from: source, to: sink)`. Each computation starts with the capacities you supply. Call `transfer.maximum(capacity: capacity)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
 
+A network can supply a vertex list and outgoing rows without a separate edge list. In that case the built-in maximum and minimum-cost strategies read each distinct listed vertex's row once, in vertex order. An undirected link supplies both directions and a loop counts once. When the network supplies an edge list, the strategies keep its ordering. Use a fresh input for each solve if the sequences are single-pass.
+
 | What each edge carries | Example using Dinic |
 | --- | --- |
 | A number giving its capacity | `.dinic()` reads the whole stored value, just like `.dinic(capacity: .value)` |
@@ -1306,7 +1319,7 @@ Select the endpoints with `let transfer = graph.flow(from: source, to: sink)`. E
 
 The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to `AdditiveArithmetic` and `Comparable`. Choose a type large enough for the total flow. The constant `.unit` uses `UInt`. To write unit flows into an `Int` map, pass `.uniform(1)`.
 
-Once you have the flow, inspect the saved result without solving the network again.
+Read the cut and each pipe’s remaining capacity from the saved result without solving again. For a known pipe, use `flow.residualCapacity(of: pipe)`. The example below uses a network with a separate edge list so `saturatedEdges(in:)` can report every occurrence in order.
 
 ```swift
 let flow = graph.flow(from: source, to: sink).maximum(capacity: capacity)
@@ -1456,13 +1469,14 @@ let result2 = transfer.minimumCost(
 )
 print(result2.isFeasible) // false if demand exceeds max flow capacity
 
-// Using the algorithm explicitly
+// Track the amount delivered and its cost after each augmentation.
 let flow = transfer.minimumCost(
-    demand: nil,
     using: .successiveShortestPaths(
         capacity: .property(\.capacity),
         unitCost: .property(\.cost)
-    )
+    ).observing(.cases().iterationCompleted) { totals in
+        print(totals.totalFlow, totals.totalCost)
+    }
 )
 ```
 
@@ -1472,6 +1486,10 @@ let flow = transfer.minimumCost(
 - **Strategy:** Finds minimum-cost augmenting paths via Dijkstra with vertex potentials. SPFA finds the first path for negative costs and every path when shifting costs could lose precision.
 - **Handles:** Flow rerouting via backward edges in the residual graph
 - **Demand mode:** Push exactly a specified amount, or `nil` for max flow
+
+A later path can undo an earlier assignment. In `pathAugmentationStarted`,
+a `nil` entry in the path marks a backward residual arc.
+Each `flowUpdated` event gives the new total on the original edge, so that value can decrease.
 
 **Use when:**
 - Route goods through a supply network at minimum cost
@@ -1958,7 +1976,17 @@ let bipartite = graph.isBipartite()
 
 For a tree, `.dfs()` and `.bfs()` start at the root and count the vertices they reach. In a graph with V vertices and V − 1 edges, reaching every vertex uses all the edges, so none can close a cycle. On a directed graph, each non-root vertex must have exactly one incoming edge. Use `.singlePass()` to observe individual DFS discoveries, edge examinations and back edges.
 
-These three strategies can work with single-pass listings. To choose connectivity and cycle checks independently, supply both strategies to `.composite`. They receive the original graph and may need to enumerate it again.
+These three strategies can work with single-pass listings. With only a vertex list and outgoing rows, they keep the rows for traversal while checking the edge count. Include every vertex, even a depot without any routes.
+
+```swift
+let routes = [[], [2], [], [1, 0]]
+let deliveries = LazyIncidenceGraph(neighbors: { routes[$0] }).withVertices(routes.indices)
+print(deliveries.isTree()) // true, rooted at depot 3
+```
+
+Adding an isolated depot makes the check fail. An observer receives the exact logical edge count even on an oversized graph. Without an observer, the row scan can stop at the first extra edge.
+
+To choose connectivity and cycle checks independently, supply both strategies to `.composite`. They receive the original graph and may need to enumerate it again.
 
 ```swift
 let isTree = graph.isTree(
@@ -2141,6 +2169,17 @@ Determine if two graphs are structurally identical.
 
 Use `isIsomorphic(to:)` for a decision or `findIsomorphism(to:)` for a mapping from the first graph’s vertices to the second’s. Both default to VF2 and accept the same `using:` choices.
 
+For a lazy graph, supply each vertex once, including isolated vertices. The search reads each outgoing row at most once per input. It preserves parallel edges and loops.
+
+```swift
+let oldLines = [[1, 1], [1, 2], [], []]
+let newLines = [[], [3, 3], [], [0, 3]]
+let before = LazyIncidenceGraph(neighbors: { oldLines[$0] }).withVertices(oldLines.indices)
+let after = LazyIncidenceGraph(neighbors: { newLines[$0] }).withVertices(newLines.indices)
+let stationIDs = before.findIsomorphism(to: after)
+// [0: 1, 1: 3, 2: 0, 3: 2]
+```
+
 #### Match labels as you search
 
 A symmetric graph may have several valid mappings. Supply the compatibility rules during the search so it can backtrack when a mapping fails a label check.
@@ -2249,7 +2288,6 @@ print(roads.edgeCount)  // 6
 ```
 
 All four model factories accept a ``MutableGraph`` with hashable vertices.
-Preferential attachment also needs ``BidirectionalGraph`` to read degrees.
 Only creating a fresh graph with `randomGraph(vertexCount:using:)` requires
 ``RandomGraphConstructible``.
 
@@ -2296,6 +2334,11 @@ let graph = AdjacencyList.randomGraph(
     using: .barabasiAlbert(edgesPerVertex: 3)
 )
 ```
+
+Only vertices added in this call can become targets. Each accepted edge adds one
+to the degree of each endpoint. If the graph refuses an edge, the generator
+leaves both degrees unchanged and skips that target for the rest of the round.
+When all remaining candidates have degree zero, it draws uniformly.
 
 **Characteristics:**
 - **Power-law:** Degree distribution
@@ -2354,7 +2397,11 @@ By default either edge direction connects two members. For a mutual-follow group
 
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
+In Core, call `strategy.maximalCliques(in: graph)` to stream groups or `strategy.cliques(in: graph)` to collect them. Enable Advanced for Bron–Kerbosch and the `graph.maximalCliques(using:)` and `graph.cliques(using:)` queries.
+
 To write a strategy of your own, conform to ``MaximalCliqueSequenceAlgorithm`` and implement `maximalCliques(in:)`. The default `cliques(in:observation:)` collects the stream in order and forwards its events. Supply your own implementation if the search has a faster way to collect every clique.
+
+Within `withTaskCancellation`, the default collector checks for repeated members before requesting the next clique. If a member comparison or hash cancels the task, collection stops and discards the partial result. On an ordinary graph, collection keeps the first occurrence of each member even when the task is cancelled.
 
 For a saved result, `cliques(containing:)` selects groups that include a member. Use `result.contains(clique: [a, b])` to look for an exact match. If the result contains only the triangle `[a, b, c]`, the pair forms a clique in the graph but the lookup returns `false`. A size or membership filter can also exclude a maximal clique.
 
@@ -2618,6 +2665,19 @@ let fitsDensityBound = graph.satisfiesPlanarEdgeBound()
 let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: true)
 ```
 
+A vertex list and outgoing rows suffice for the density check. It counts each unordered pair of distinct endpoints once. An isolated station changes the bound even though it adds no routes.
+
+```swift
+let routes = [[1, 2, 3, 4], [2, 3, 4], [3, 4], [4], [], []]
+let stations = LazyIncidenceGraph(neighbors: { (v: Int) in routes[v] })
+let express = stations.withVertices(0 ..< 5)
+let regional = stations.withVertices(0 ..< 6)
+precondition(!express.satisfiesPlanarEdgeBound()) // Ten pairs exceed the limit of nine.
+precondition(regional.satisfiesPlanarEdgeBound()) // The limit rises to twelve.
+```
+
+With single-pass input, choose the bound alone for a quick rejection or call `planarEmbedding()` directly for an exact answer.
+
 **Characteristics:**
 Both selectors use the Left–Right decision. Euler’s bound can reject dense graphs early. A graph
 such as K₃,₃ passes the bound and still requires the full decision. Use `planarEmbedding()`
@@ -2629,6 +2689,19 @@ for a rotation system or obstruction, and a layout algorithm for drawing coordin
 - Detecting K5 / K3,3 minors
 
 ### Planar Embedding
+
+A network can list all stations and generate the lines leaving each one on demand. Supply every station, including those with no service. The built-in embedding and drawing strategies use the edge list in its original order when available. Otherwise they read each distinct station’s outgoing row at most once in vertex order.
+
+```swift
+let lines = [[1, 3], [2], [3], [], []]
+let ring = LazyIncidenceGraph(neighbors: { lines[$0] }).withVertices(lines.indices)
+let result = ring.planarEmbedding()
+if let layout = result.embedding?.straightLineDrawing() {
+    print(layout.positions.count) // 5, including the isolated station
+}
+```
+
+With only outgoing rows and a vertex list, use `result.isPlanar` for the decision. On a nonplanar graph the embedding search also builds a certificate. If you have an edge list and only need the decision, `isPlanar()` skips that work.
 
 **Best for:** Computing a combinatorial embedding (rotation system) or a non-planarity certificate
 
