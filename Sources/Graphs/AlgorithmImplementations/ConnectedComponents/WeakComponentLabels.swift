@@ -2,18 +2,68 @@
     extension ComponentQueries where Base: BidirectionalGraph & VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
-        /// Follows edges in both directions. Labels start at zero in the order components
-        /// are encountered in `vertices()`. Replaces any prior label on a graph vertex.
+        /// On an undirected view the outgoing row already includes every neighbor.
+        /// Directed graphs also need incoming edges. Labels start at zero in the order
+        /// components are encountered in `vertices()` and replace prior vertex labels.
         /// - Returns: The number of components, including isolated vertices.
-        /// - Complexity: O(V + E) time with constant-time map access, and O(V) additional space.
+        /// - Complexity: O(V + E) time with constant-time map access and linear row traversal.
+        ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
+        ///   input to replay shared rows in both directions.
         @inlinable
         public func weak(
             storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
         ) -> Int {
-            graph.visitWeakComponents(roots: Array(graph.vertices()), storingIn: &labels) {
+            let cancellation = GraphCancellation(Base.self)
+            guard !cancellation.hasRunOut else { return 0 }
+            let paired = graph.weakComponentRows()
+            guard !cancellation.hasRunOut else { return 0 }
+            let roots = Array(graph.vertices())
+            if let paired {
+                return graph.visitWeakComponents(roots: roots, storingIn: &labels, neighbors: paired.successors)
+            }
+            return graph.visitWeakComponents(roots: roots, storingIn: &labels) {
                 JoinedSequences(graph.successors(of: $0), graph.predecessors(of: $0))
             }
         }
+    }
+
+    extension IncidenceGraph {
+        // Prefer a single traversal of a paired row. More complex selections can
+        // instead prepare their shared input for separate traversals in each direction.
+        @usableFromInline
+        func weakComponentRows() -> Self? {
+            guard self is any UndirectedIncidenceGraph else { return nil }
+            if let filter = self as? any WeakComponentFilter { return filter.weakRows() as? Self }
+            return prepareIncidencePairs() ? self : nil
+        }
+    }
+
+    private protocol WeakComponentFilter {
+        func weakRows() -> Self
+    }
+
+    extension FilteredGraphView: WeakComponentFilter where Base: ReversibleIncidenceRows {
+        // A one-way link still joins both endpoints. Try the opposite descriptor
+        // on the same row, even when vertices cannot be used as cache keys.
+        fileprivate func weakRows() -> Self {
+            guard filtersEdges else { return self }
+            var view = Self(base: base, includeVertex: includeVertex) { edge in
+                includeEdge(edge) || (!cancellation.hasRunOut && includeEdge(edge.opposite))
+            }
+            view.inputs = inputs
+            view.cancellation = cancellation
+            view.includeEndpoint = includeEndpoint
+            view.remainingVertexRule = remainingVertexRule
+            return view
+        }
+    }
+
+    extension CancellableGraphView: WeakComponentFilter where Base: WeakComponentFilter {
+        fileprivate func weakRows() -> Self { Self(base: readingBase.weakRows()) }
+    }
+
+    extension ReversedGraphView: WeakComponentFilter where Base: WeakComponentFilter {
+        fileprivate func weakRows() -> Self { Self(base: base.weakRows()) }
     }
 
     extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {

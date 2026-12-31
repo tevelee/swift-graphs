@@ -39,6 +39,67 @@
             func destination(of edge: Int) -> Int? { links[edge].1 }
         }
 
+        private func checkRoads<G: BidirectionalGraph & VertexListGraph>(
+            _ graph: G,
+            input: Input,
+            index: @escaping (G.VertexDescriptor) -> Int
+        ) {
+            var labels = IndexedPropertyMap(count: 5, repeating: Int?.some(42), index: index)
+            let count = graph.components.weak(storingLabelsIn: &labels)
+            #expect(count == 2)
+            #expect(labels.values == [1, 1, 1, 0, 42])
+            #expect(input.listings == 1)
+            #expect(input.forward.sorted() == [0, 1, 2, 3])
+            #expect(input.backward.sorted() == [0, 1, 2, 3])
+        }
+
+        @Test func undirectedRowsSupplyBothDirectionsOnce() {
+            let input = Input()
+            checkRoads(input.undirected(), input: input, index: { $0 })
+        }
+
+        @Test(arguments: [false, true])
+        func filteredRoadsKeepIncomingNeighbors(oneWay: Bool) {
+            let input = Input()
+            let roads = input.undirected().filterEdges { !oneWay || !$0.flipped }
+            checkRoads(roads, input: input, index: { $0 })
+        }
+
+        private struct Stop { let id: Int }
+        private struct Stops: BidirectionalGraph, VertexListGraph {
+            let input = Input()
+            var vertexCount: Int { input.vertexCount }
+            func vertices() -> [Stop] { input.vertices().map(Stop.init) }
+            func outgoingEdges(of v: Stop) -> [Int] { input.outgoingEdges(of: v.id) }
+            func incomingEdges(of v: Stop) -> [Int] { input.incomingEdges(of: v.id) }
+            func source(of edge: Int) -> Stop? { input.source(of: edge).map(Stop.init) }
+            func destination(of edge: Int) -> Stop? { input.destination(of: edge).map(Stop.init) }
+        }
+
+        @Test func reversedOneWayRoadsWithoutHashing() {
+            let stops = Stops()
+            let roads = stops.undirected().filterEdges { $0.flipped }.reversed()
+            checkRoads(roads, input: stops.input, index: \Stop.id)
+        }
+
+        @Test func cancellingTheFilterSkipsTheOppositeIncidence() async {
+            await Task {
+                let input = Input()
+                var calls = 0
+                let roads = input.undirected().filterEdges { _ in
+                    calls += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return false
+                }
+                var labels = IndexedPropertyMap(count: 4, repeating: Int?.none)
+                let count = try? roads.withTaskCancellation { graph in
+                    graph.components.weak(storingLabelsIn: &labels)
+                }
+                #expect(count == nil)
+                #expect(calls == 1)
+            }.value
+        }
+
         private struct Labels: MutablePropertyMap {
             var values: [Int: Int] = [:]
             let step: () -> Void
