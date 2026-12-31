@@ -8,7 +8,7 @@
                 (0, 1, 1)
                 (2, 1, -Double(1 << 53))
             }
-            let table = graph.allPairs.shortestPaths(using: .johnson(weight: .value))
+            let table = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
             #expect(table.distance(from: 0, to: 1) == .finite(1))
             #expect(table.path(from: 0, to: 1, in: graph)?.vertices == [0, 1])
         }
@@ -25,7 +25,7 @@
                             (0, 2, direct)
                             (3, 1, -large)
                         }
-                        let table = graph.allPairs.shortestPaths(using: .johnson(weight: .value))
+                        let table = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
                         let expected = min(a + b, direct)
                         #expect(table.distance(from: 0, to: 2) == .finite(expected))
                         let path = table.path(from: 0, to: 2, in: graph)
@@ -45,7 +45,7 @@
                 (1, 3, 1)
                 (4, 2, -Double(1 << 54))
             }
-            let table = graph.allPairs.shortestPaths(using: .johnson(weight: .value))
+            let table = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
             #expect(table.distance(from: 0, to: 1) == .finite(1))
             #expect(table.distance(from: 0, to: 3) == .finite(2))
             #expect(table.path(from: 0, to: 3, in: graph)?.vertices == [0, 2, 1, 3])

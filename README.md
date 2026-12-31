@@ -266,20 +266,27 @@ Suppose you can start at Junction or Harbor. For one trip, ask for a path from e
 ```swift
 let stations = ["Junction", "Harbor"]
 let byTime = Dijkstra<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
-let departures = trips.fromAnyOf(stations)
-let trip = departures.shortestPath(to: "Airport", using: byTime)
+let trip = trips.shortestPath(fromAnyOf: stations, to: "Airport", using: byTime)
 let departure = trip?.source  // Junction
+```
+
+For a distance alone, omit the cost to count rides. Pass a weight to minimize minutes or choose a strategy explicitly.
+
+```swift
+let rides = trips.shortestDistance(fromAnyOf: stations, to: "Airport")                         // 1
+let minutes = trips.shortestDistance(fromAnyOf: stations, to: "Airport", weight: .edge(\.minutes))  // 15
+let hops = trips.shortestDistances(fromAnyOf: stations, using: .bfs())
 ```
 
 For a list of destinations, keep one search. You can read the winning station and travel time without building a path.
 
 ```swift
-let nearest = departures.search(using: byTime).settledPaths()
+let nearest = trips.search(fromAnyOf: stations, using: byTime).settledPaths()
 let station = nearest.origin(of: "Airport")     // Junction
 let duration = nearest.distance(to: "Airport")  // 15
 ```
 
-Reusing `departures` selects the same starting stations for each new query. Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
+Pass `stations` to each query to use the same starting points. Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
 
 [Find nearby chargers, minimize a detour and choose a meeting point](Snippets/RouteQueries.swift) with retained searches. Run `swift run RouteQueries`.
 
@@ -438,9 +445,8 @@ Suppose a toll costs one cent per mile with a 150-cent credit on each leg. The 1
 let tolls = CostDefinition<Network, Int>.value { Int($0) - 150 }
 let cheapest = roads.shortestPath(from: "SF", to: "Denver", using: .bellmanFord(weight: tolls))
 let prices = roads.shortestPaths(from: "SF", using: .spfa(weight: tolls))
-let pairs = roads.allPairs
-let sparse = pairs.shortestPaths(using: .johnson(weight: tolls))
-let dense = pairs.shortestPaths(using: .floydWarshall(weight: tolls))
+let sparse = roads.shortestPathsForAllPairs(using: .johnson(weight: tolls))
+let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
 print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 ```
 
@@ -478,10 +484,10 @@ The cities form one weak component when you ignore directions. Each city is a se
 
 ```swift
 // Components and points of failure
-let regions = roads.components.weak(using: .unionFind())
-let clusters = roads.components.weak(using: .dfs())
-let roundTrips = roads.components.strong(using: .tarjan())
-let kosaraju = roads.components.strong(using: .kosaraju())
+let regions = roads.connectedComponents(using: .unionFind())
+let clusters = roads.connectedComponents(using: .dfs())
+let roundTrips = roads.stronglyConnectedComponents(using: .tarjan())
+let kosaraju = roads.stronglyConnectedComponents(using: .kosaraju())
 let critical = twoWay.articulationPoints(using: .tarjan())
 print(regions.componentCount, roundTrips.componentCount)  // 1 6
 print(critical.cutVertices.sorted(), critical.bridges.count)  // ["Phoenix"] 1
@@ -492,7 +498,7 @@ let order = roads.topologicalSort(using: .kahn())
 let postorder = roads.topologicalSort(using: .dfs())
 let batches = roads.topologicalGenerations()
 let reduced = roads.transitiveReduction()
-let condensed = roads.components.condensation()
+let condensed = roads.condensation()
 let longest = roads.longestPath(from: "SF", to: "Denver", weight: miles)
 if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
 ```
@@ -516,16 +522,15 @@ Now give each road capacity for ten trucks per day. All traffic into Denver shar
 ```swift
 // Flow and shipping costs
 let capacity = CostDefinition<Network, Int>.uniform(10)
-let shipping = roads.flow(from: "SF", to: "Denver")
-let trucks = shipping.maximum(using: .dinic(capacity: capacity))
-let edmondsKarp = shipping.maximum(capacity: capacity)
-let fordFulkerson = shipping.maximum(using: .fordFulkerson(capacity: capacity))
+let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
+let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
+let fordFulkerson = roads.maximumFlow(from: "SF", to: "Denver", using: .fordFulkerson(capacity: capacity))
 let bottleneck = trucks.minimumCut
 let saturated = trucks.saturatedEdges(in: roads)
 let residual = trucks.residualGraph(in: roads)
 print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
-let shipment = shipping.minimumCost(
+let shipment = roads.minimumCostFlow(from: "SF", to: "Denver",
     capacity: capacity,
     unitCost: .value { Int($0) },
     demand: 4
@@ -556,7 +561,7 @@ let influence = twoWay.centrality(using: .eigenvector())
 if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
 // Which cities can reach every other city in at most two legs?
-let reach = twoWay.distanceMetrics.eccentricities(using: .bfs())
+let reach = twoWay.eccentricities(using: .bfs())
 print(reach.center.sorted())  // ["Phoenix", "San Diego", "Vegas"]
 ```
 
@@ -645,11 +650,10 @@ Combine two three-vertex paths. The Cartesian product allows a step in one coord
 
 ```swift
 // Lazy graph products
-let products = line.products(with: line)
-let grid = products.cartesian()
-let diagonal = products.tensor()
-let both = products.strong()
-let blocks = products.lexicographic()
+let grid = line.cartesianProduct(with: line)
+let diagonal = line.tensorProduct(with: line)
+let both = line.strongProduct(with: line)
+let blocks = line.lexicographicProduct(with: line)
 
 let start = Pair(0, 0)
 let goal = Pair(2, 2)
@@ -666,11 +670,11 @@ An Eulerian tour uses every edge once. A Hamiltonian tour visits every vertex on
 
 ```swift
 // Visit every edge or every vertex
-let trail = ring.eulerian.path(using: .hierholzer())
-let circuit = ring.eulerian.cycle(using: .hierholzer())
-let tour = ring.hamiltonian.path(from: 0, to: 5, using: .backtracking())
-let loop = ring.hamiltonian.cycle(using: .heuristic())
-print(ring.eulerian.hasPath(), ring.eulerian.hasCycle())  // true true
+let trail = ring.eulerianPath(using: .hierholzer())
+let circuit = ring.eulerianCycle(using: .hierholzer())
+let tour = ring.hamiltonianPath(from: 0, to: 5, using: .backtracking())
+let loop = ring.hamiltonianCycle(using: .heuristic())
+print(ring.hasEulerianPath(), ring.hasEulerianCycle())  // true true
 ```
 
 ### Isomorphism and random graphs

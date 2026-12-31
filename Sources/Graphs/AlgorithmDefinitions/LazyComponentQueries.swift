@@ -44,37 +44,20 @@ extension ObservedAlgorithm: StrongComponentSequenceAlgorithm where Base: Strong
     }
 }
 
-/// Queries that yield the vertices of each component as the strategy finishes it.
-///
-/// The Connectivity trait supplies DFS for weak components and Tarjan for strong
-/// components. Use `graph.lazy.components.strong().first { $0.contains(vertex) }`
-/// to stop at the group containing a vertex. For repeated membership checks,
-/// keep the partition from `graph.components.strong()`. See <doc:LazyQueries>.
-public struct LazyComponentQueries<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable {
-    @usableFromInline let graph: Base
-
-    @inlinable init(_ graph: Base) { self.graph = graph }
-
+extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
     /// Yields weak components in the strategy's discovery order.
-    @inlinable public func weak<A: WeakComponentSequenceAlgorithm<Base>>(
+    @inlinable public func connectedComponents<A: WeakComponentSequenceAlgorithm<Base>>(
         using strategy: A
     ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {
         .init(strategy.weakComponents(in: graph))
     }
 
     /// Yields strong components in the strategy's completion order.
-    @inlinable public func strong<A: StrongComponentSequenceAlgorithm<Base>>(
+    @inlinable public func stronglyConnectedComponents<A: StrongComponentSequenceAlgorithm<Base>>(
         using strategy: A
     ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {
         .init(strategy.strongComponents(in: graph))
     }
-}
-
-extension LazyComponentQueries: Sendable where Base: Sendable {}
-
-extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
-    /// Selects weak or strong component streams.
-    @inlinable public var components: LazyComponentQueries<Base> { .init(graph) }
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
@@ -87,7 +70,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
     extension DepthFirstConnectedComponents: WeakComponentSequenceAlgorithm {
         @inlinable public func weakComponents(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> {
-            graph.components.weakSequence()
+            graph.weakComponentSequence()
         }
     }
 
@@ -100,20 +83,20 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
     extension TarjanStronglyConnectedComponents: StrongComponentSequenceAlgorithm {
         @inlinable public func strongComponents(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> {
-            graph.components.strongSequence()
+            graph.strongComponentSequence()
         }
     }
 
-    extension LazyComponentQueries where Base: VertexListGraph {
+    extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         /// DFS indexes incoming edges on first demand, then yields one weak component at a time.
-        @inlinable public func weak() -> LazyAlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> {
-            weak(using: .dfs())
+        @inlinable public func connectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> {
+            connectedComponents(using: .dfs())
         }
 
         /// Tarjan yields each component after the components it leads to, even on
         /// bidirectional graphs where the collected default uses Kosaraju's opposite order.
-        @inlinable public func strong() -> LazyAlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> {
-            strong(using: .tarjan())
+        @inlinable public func stronglyConnectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> {
+            stronglyConnectedComponents(using: .tarjan())
         }
     }
 #endif

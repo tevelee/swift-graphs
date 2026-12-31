@@ -120,33 +120,23 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension BidirectionalGraph where Self: VertexListGraph {
         @_alwaysEmitIntoClient
-        public var components: ComponentQueries<Self> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    extension ComponentQueries where Base: VertexListGraph {
-        @_alwaysEmitIntoClient
-        public func weak(
-            storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        public func labelWeaklyConnectedComponents(
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func weakSequence() -> AlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        public func labelWeaklyConnectedComponents(
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
+        ) -> Int { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func strongSequence() -> AlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func weak() -> ConnectedComponentsResult<Base.VertexDescriptor> { disabledTrait() }
+        public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func condensation(
-            using algorithm: some StronglyConnectedComponentsAlgorithm<Base>
-        ) -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func condensation() -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> { disabledTrait() }
+        public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
@@ -167,6 +157,12 @@
         public func edgesBreakingCycles() -> [EdgeDescriptor] { disabledTrait() }
         @_alwaysEmitIntoClient
         public func edgesBreakingCycles<Weight: NonnegativeWeight>(weight: CostDefinition<Self, Weight>) -> [EdgeDescriptor] { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func condensation(
+            using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
+        ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
         @_alwaysEmitIntoClient
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
@@ -198,6 +194,12 @@
             to destination: VertexDescriptor,
             as type: Count.Type = Int.self
         ) -> Count? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }
 #endif
 
@@ -335,10 +337,10 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    extension LazyComponentQueries where Base: VertexListGraph {
+    extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func weak() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        public func connectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func strong() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        public func stronglyConnectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
     }
 #endif

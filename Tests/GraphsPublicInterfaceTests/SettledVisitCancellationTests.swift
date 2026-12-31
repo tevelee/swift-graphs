@@ -226,7 +226,8 @@ extension SettledVisitCancellationTests {
             let input = InlineGraph<Key, SimpleEdge<Key>>(edges: [(winner, end)])
             func check<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Key, G.EdgeDescriptor == SimpleEdge<Key> {
                 var examined: [Key] = []
-                let paths = graph.fromAnyOf([first, winner]).search(
+                let paths = graph.search(
+                    fromAnyOf: [first, winner],
                     using: .bfs().observing(.vertexExamined) { examined.append($0) }
                 ).settledPaths()
                 #expect(paths.distance(to: end) == 1)

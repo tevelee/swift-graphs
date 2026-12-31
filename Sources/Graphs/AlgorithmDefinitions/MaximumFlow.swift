@@ -187,6 +187,76 @@ extension ObservedAlgorithm: MaximumFlowAlgorithm where Base: MaximumFlowAlgorit
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+    /// Computes the maximum flow using the specified algorithm. Use `.dinic(capacity: .unit)` for one unit of capacity per edge.
+    ///
+    /// - Parameters:
+    ///   - source: The source vertex
+    ///   - sink: The sink vertex
+    ///   - algorithm: The maximum flow algorithm to use
+    /// - Returns: The maximum flow result
+    @inlinable
+    public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
+        from source: VertexDescriptor,
+        to sink: VertexDescriptor,
+        using algorithm: some MaximumFlowAlgorithm<Self, Flow>
+    ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
+        algorithm.maximumFlow(from: source, to: sink, in: self, observation: nil)
+    }
+
+    /// Writes the total flow for each distinct descriptor, including zero on unused edges.
+    ///
+    /// Inside `withTaskCancellation`, the built-in strategies and default map adapter
+    /// return zero on interruption. Writes already delivered to the map remain visible.
+    /// Use the total and the map only after the cancellation scope succeeds.
+    @inlinable
+    public func maximumFlow<Flow>(
+        from source: VertexDescriptor,
+        to sink: VertexDescriptor,
+        storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>,
+        using algorithm: some MaximumFlowAlgorithm<Self, Flow>
+    ) -> Flow {
+        algorithm.maximumFlow(from: source, to: sink, in: self, storingEdgeFlowsIn: &flows, observation: nil)
+    }
+}
+
+// MARK: - Default Implementations
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        /// Finds the maximum flow using Edmonds-Karp algorithm as the default.
+        /// This is a well-known and efficient algorithm for maximum flow problems.
+        ///
+        /// - Parameters:
+        ///   - source: The source vertex
+        ///   - sink: The sink vertex
+        ///   - capacity: The capacity definition for edge capacities
+        /// - Returns: The maximum flow result
+        @inlinable
+        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Flow>
+        ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
+            maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))
+        }
+
+        /// Computes maximum flow with Edmonds-Karp and writes it into the supplied edge map.
+        @inlinable
+        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Flow>,
+            storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>
+        ) -> Flow {
+            maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacity: capacity))
+        }
+    }
+#endif
+
 extension MaximumFlowAlgorithm {
     /// Computes maximum flow without observing algorithm events.
     @inlinable

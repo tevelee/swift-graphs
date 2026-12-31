@@ -8,7 +8,7 @@ The headings below give the SwiftPM trait for each group of examples. Core opera
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 
-Print a result to see its answer. `print(graph.components.weak())` lists one component per line, such as `App, Core`, and `print(graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
+Print a result to see its answer. `print(graph.connectedComponents())` lists one component per line, such as `App, Core`, and `print(graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
 
 For an introduction to choosing a strategy, passing a comparison closure and combining algorithms, see <doc:AlgorithmInterfaces>. For rules shared across searches, including edge filters, work limits and event handlers, see <doc:ObservingAlgorithms>.
 
@@ -296,9 +296,8 @@ let lines = WeightedGraph<String, Trip> {
 }
 
 let stations = ["West", "East"]
-let departures = lines.fromAnyOf(stations)
-let fastest = departures.search(using: .dijkstra(weight: .value(\.minutes))).settledPaths()
-let cheapest = departures.search(using: .uniformCostSearch(weight: .value(\.fare))).settledPaths()
+let fastest = lines.search(fromAnyOf: stations, using: .dijkstra(weight: .value(\.minutes))).settledPaths()
+let cheapest = lines.search(fromAnyOf: stations, using: .uniformCostSearch(weight: .value(\.fare))).settledPaths()
 
 precondition(fastest.origin(of: "School") == "East")
 precondition(fastest.distance(to: "School") == 4)
@@ -308,15 +307,15 @@ precondition(cheapest.distance(to: "School") == 2)
 
 Both strategies minimize the sum of the weights you choose. Switching the field changes the winning station. Uniform-cost search skips reading weights for edges into already settled vertices.
 
-Selecting `lines.fromAnyOf(stations)` reads neither the stations nor the graph. Each operation on `departures` reads the sources independently. If the sources come from a single-pass iterator, save them in an array before running multiple queries. To reuse a single search across many destinations, keep its settled paths.
+Each call reads the starting vertices independently. If the sources come from a single-pass iterator, save them in an array before running multiple queries. To reuse a single search across many destinations, keep its settled paths.
 
-Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf(stations).search(using:)` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept.
+Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `search(fromAnyOf:using:)` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept.
 
-For a single destination, `fromAnyOf(sources).shortestPath(to:)` counts edges and `fromAnyOf(sources).shortestPath(to:weight:)` minimizes a cost. For the fewest hops, use `fromAnyOf(sources).shortestDistance(to:)`. For the travel time alone, use `fromAnyOf(sources).shortestDistance(to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
+For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the fewest hops, use `shortestDistance(fromAnyOf:to:)`. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
 
-When any open stop will do, use `fromAnyOf(sources).shortestPath(until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `fromAnyOf(sources).shortestDistance(until:weight:)`. Both queries accept `using:` to choose a strategy.
+When any open stop will do, use `shortestPath(fromAnyOf:until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `shortestDistance(fromAnyOf:until:weight:)`. Both queries accept `using:` to choose a strategy.
 
-For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map by reference to `fromAnyOf(sources).shortestDistances(storingIn:using:)` to check whether the search finished. If it returns `false`, the recorded costs are final, but a missing destination might still be reachable.
+For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map by reference to `shortestDistances(fromAnyOf:storingIn:using:)` to check whether the search finished. If it returns `false`, the recorded costs are final, but a missing destination might still be reachable.
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
@@ -500,18 +499,18 @@ let route = saved.path(to: school, in: routes)
 A saved all-pairs table can supply a single-source tree. Read as many rows as needed while the original graph stays unchanged. A missing row returns `nil`.
 
 ```swift
-let table = routes.allPairs.shortestPaths(repeating: .bfs())
+let table = routes.shortestPathsForAllPairs(repeating: .bfs())
 let trips = table.shortestPaths(from: depot)
 let stop = trips?.closestVertex(where: isStation)
 let tree = trips?.bound(to: routes).tree()
 ```
 
-The same `allPairs.shortestPaths(repeating:)` call works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.
+The same `shortestPathsForAllPairs(repeating:)` call works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.
 
 Use `shortestPaths(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
 If you select a single-source search after `using:`, append `.allPairs()` to adapt it.
-For example, `routes.allPairs.shortestPaths(using: .bfs().allPairs())` builds the same
-hop-count table as `routes.allPairs.shortestPaths(repeating: .bfs())`.
+For example, `routes.shortestPathsForAllPairs(using: .bfs().allPairs())` builds the same
+hop-count table as `routes.shortestPathsForAllPairs(repeating: .bfs())`.
 
 ### Dijkstra's Algorithm
 
@@ -673,7 +672,7 @@ unreported.
 **Best for:** All-pairs shortest paths, dense graphs
 
 ```swift
-let allPaths = graph.allPairs.shortestPaths(
+let allPaths = graph.shortestPathsForAllPairs(
     using: .floydWarshall(weight: .property(\.weight))
 )
 ```
@@ -693,17 +692,17 @@ let allPaths = graph.allPairs.shortestPaths(
 
 Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-For row-by-row processing, `allPairs.shortestPathRows(using:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
+For row-by-row processing, `shortestPathRows(using:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
 
 ```swift
 let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
-for row in roads.allPairs.shortestPathRows(using: .bellmanFord(weight: .value)) {
+for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
     guard row.status == .complete else { continue }
     if let cost = row.distance(to: 3) { print(cost) } // Sources 2 and 3 print 2 and 0.
 }
 ```
 
-If you only need costs, `allPairs.distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
+If you only need costs, `distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
 Each ``DistanceRow`` is a read-only property map. To compare delivery zones
 for two depots, list them first and request just those two rows. Grouping
@@ -722,7 +721,7 @@ let roads = InlineGraph(vertices: ["Depot", "Pier", "Island"], edges: [
     ("Depot", "East"), ("Depot", "West"), ("West", "Park"), ("Pier", "Park")
 ])
 let stops = ["West", "Park", "Island", "East"]
-let rows = Array(roads.allPairs.distanceRows(using: .bfs()).prefix(2))
+let rows = Array(roads.distanceRows(using: .bfs()).prefix(2))
 precondition(rows.allSatisfy { $0.isComplete })
 
 let zones = stops.grouped(by: rows[0])
@@ -741,7 +740,7 @@ precondition(rows[1].shortestDistance(where: pickupPoints.contains) == 1)
 **Best for:** All-pairs shortest paths in sparse graphs
 
 ```swift
-let allPaths = graph.allPairs.shortestPaths(
+let allPaths = graph.shortestPathsForAllPairs(
     using: .johnson(weight: .property(\.weight))
 )
 ```
@@ -859,13 +858,13 @@ Dijkstra, uniform-cost search and A* can also collect a traversal. Append `.trav
 
 ### Reachable vertices
 
-`fromAnyOf(sources).reachableVertices()` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
+`reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
 Built-in traversals share single-pass outgoing rows for the duration of this query.
 An edge beyond one depot’s limit can still lead to a delivery from another depot.
 Observers see each traversal’s own events, including examinations of shared edges.
 
 ```swift
-let nearby = routes.fromAnyOf(depots).reachableVertices(using: .dfs().withinDepth(2, revisiting: .whenShallower))
+let nearby = routes.reachableVertices(fromAnyOf: depots, using: .dfs().withinDepth(2, revisiting: .whenShallower))
 ```
 
 ### Walks with one successor per vertex
@@ -1032,14 +1031,14 @@ Uses the **Connectivity** trait (enabled by default).
 
 Group vertices by weak connectivity. Both DFS and union–find ignore edge direction. Use `reachableVertices(from:)` to follow outgoing edges or strongly connected components to require paths in both directions.
 
-The default `components.weak()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `components.weakSequence()` to consume one component at a time or `components.weak(storingLabelsIn:)` to write the labels into a vertex map.
+The default `connectedComponents()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `weakComponentSequence()` to consume one component at a time or `labelWeaklyConnectedComponents(storingIn:)` to write the labels into a vertex map.
 
 ### DFS-Based Connected Components
 
 **Best for:** Most use cases
 
 ```swift
-let components = graph.components.weak(using: .dfs())
+let components = graph.connectedComponents(using: .dfs())
 ```
 
 **Characteristics:**
@@ -1058,7 +1057,7 @@ let components = graph.components.weak(using: .dfs())
 **Best for:** Incremental graph construction
 
 ```swift
-let components = graph.components.weak(using: .unionFind())
+let components = graph.connectedComponents(using: .unionFind())
 ```
 
 **Characteristics:**
@@ -1096,14 +1095,14 @@ Uses the **Connectivity** trait (enabled by default).
 
 Find maximal strongly connected subgraphs in directed graphs.
 
-The default `components.strong()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `components.strongSequence()` in reverse topological order.
+The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `strongComponentSequence()` in reverse topological order.
 
 ### Tarjan's Algorithm
 
 **Best for:** Single-pass SCC detection
 
 ```swift
-let sccs = graph.components.strong(using: .tarjan())
+let sccs = graph.stronglyConnectedComponents(using: .tarjan())
 ```
 
 **Characteristics:**
@@ -1123,7 +1122,7 @@ Choose Kosaraju when you want to process each group before the groups it leads t
 For example, if an edge points from a prerequisite to a dependent module, the prerequisite's group comes first.
 
 ```swift
-let sccs = graph.components.strong(using: .kosaraju())
+let sccs = graph.stronglyConnectedComponents(using: .kosaraju())
 ```
 
 The first depth-first search follows outgoing edges. The second follows incoming edges in the order the graph supplies them.
@@ -1136,7 +1135,7 @@ Use `.tarjan()` if you prefer the reverse component order and a single traversal
 Once you know the strongly connected components, reuse their indices and members. A quotient keeps one edge per ordered pair of groups and stores all original crossing edges on it. The quotient of another partition, such as a set of communities, can still contain cycles.
 
 ```swift
-let components = imports.components.strong(using: .tarjan())
+let components = imports.stronglyConnectedComponents(using: .tarjan())
 let condensed = components.condensation(in: imports)
 let communities = imports.communities()
 let network = imports.quotient(by: communities.partition)
@@ -1160,7 +1159,7 @@ let totals = components.condensation(in: imports, initialEdgeValue: 0) { sum, ed
 **Best for:** Working with a graph that has cycles as if it had none
 
 ```swift
-let clusters = imports.components.condensation()
+let clusters = imports.condensation()
 for key in clusters.topologicalSort().sortedVertices {
     print(clusters[key] ?? [])  // The modules that import each other
 }
@@ -1319,7 +1318,7 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Select the endpoints with `let transfer = graph.flow(from: source, to: sink)`. Each computation starts with the capacities you supply. Call `transfer.maximum(capacity: capacity)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
+Call `graph.maximumFlow(from: source, to: sink, capacity: capacity)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
 
 A network can supply a vertex list and outgoing rows without a separate edge list. In that case the built-in maximum and minimum-cost strategies read each distinct listed vertex's row once, in vertex order. An undirected link supplies both directions and a loop counts once. When the network supplies an edge list, the strategies keep its ordering. Use a fresh input for each solve if the sequences are single-pass.
 
@@ -1335,7 +1334,7 @@ The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to
 Read the cut and each pipe’s remaining capacity from the saved result without solving again. For a known pipe, use `flow.residualCapacity(of: pipe)`. The example below uses a network with a separate edge list so `saturatedEdges(in:)` can report every occurrence in order.
 
 ```swift
-let flow = graph.flow(from: source, to: sink).maximum(capacity: capacity)
+let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
 let cut = flow.minimumCut
 let full = flow.saturatedEdges(in: graph)
 let residual = flow.residualGraph(in: graph)
@@ -1374,9 +1373,9 @@ Both ``MaximumFlowResult`` and ``MinimumCostFlowResult`` are read-only property 
 On a directed network with distinct edge descriptors, find a low-cost plan for three units. How much could ship from one hub using only the capacity reserved by that plan?
 
 ```swift
-let reserved = graph.flow(from: source, to: sink).minimumCost(capacity: capacity, unitCost: price, demand: 3
+let reserved = graph.minimumCostFlow(from: source, to: sink, capacity: capacity, unitCost: price, demand: 3
 )
-let shipment = graph.flow(from: hub, to: sink).maximum(capacity: .map(reserved))
+let shipment = graph.maximumFlow(from: hub, to: sink, capacity: .map(reserved))
 print(shipment.flowValue)
 ```
 
@@ -1395,7 +1394,7 @@ separate totals. Dinic reports the size of each push.
 The default breadth-first search takes a path with the fewest residual arcs, just as Edmonds–Karp does. For integral capacities you can choose depth-first search to follow one branch at a time. Both searches can undo earlier assignments through reverse arcs.
 
 ```swift
-let maxFlow = graph.flow(from: source, to: sink).maximum(
+let maxFlow = graph.maximumFlow(from: source, to: sink,
     using: .fordFulkerson(capacity: .unit).augmentingPaths(using: .dfs())
 )
 ```
@@ -1407,7 +1406,7 @@ Each search takes O(V + E) time and space. Breadth-first search makes O(V × E) 
 **Best for:** General flow problems
 
 ```swift
-let maxFlow = graph.flow(from: source, to: sink).maximum(
+let maxFlow = graph.maximumFlow(from: source, to: sink,
     using: .edmondsKarp(capacity: .property(\.capacity))
 )
 ```
@@ -1430,7 +1429,7 @@ let maxFlow = graph.flow(from: source, to: sink).maximum(
 **Best for:** Large flow networks
 
 ```swift
-let maxFlow = graph.flow(from: source, to: sink).maximum(
+let maxFlow = graph.maximumFlow(from: source, to: sink,
     using: .dinic(capacity: .property(\.capacity))
 )
 ```
@@ -1464,10 +1463,8 @@ Find the cheapest way to route flow through a network, given per-edge capacities
 **Best for:** General minimum cost flow problems
 
 ```swift
-let transfer = graph.flow(from: source, to: sink)
-
 // Minimum cost maximum flow (push as much flow as possible at minimum cost)
-let result = transfer.minimumCost(
+let result = graph.minimumCostFlow(from: source, to: sink,
     capacity: .property(\.capacity),
     unitCost: .property(\.cost)
 )
@@ -1475,7 +1472,7 @@ print(result.flowValue)   // total flow achieved
 print(result.totalCost)   // minimum cost for that flow
 
 // Minimum cost flow with a demanded amount
-let result2 = transfer.minimumCost(
+let result2 = graph.minimumCostFlow(from: source, to: sink,
     capacity: .property(\.capacity),
     unitCost: .property(\.cost),
     demand: 10.0           // push exactly this much flow
@@ -1483,7 +1480,7 @@ let result2 = transfer.minimumCost(
 print(result2.isFeasible) // false if demand exceeds max flow capacity
 
 // Track the amount delivered and its cost after each augmentation.
-let flow = transfer.minimumCost(
+let flow = graph.minimumCostFlow(from: source, to: sink,
     using: .successiveShortestPaths(
         capacity: .property(\.capacity),
         unitCost: .property(\.cost)
@@ -1829,7 +1826,7 @@ if let essential = modules.transitiveReduction() {
 ```
 
 The result is a view of the same graph that hides every edge implied by a longer route. It is `nil` when the graph has
-a cycle, in which case you can reduce its `components.condensation()`.
+a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
@@ -2038,15 +2035,15 @@ The decision is core. Building a trail uses the **Tours** trait.
 
 An Eulerian trail visits every stored edge exactly once. On a directed graph, degree balance determines the start of an open trail. On an undirected view, either endpoint of odd degree can be the start. All vertices incident to an edge must belong to one connected region. Isolated vertices can be skipped. A nonempty edgeless graph has a zero-edge trail at its first vertex, and an empty graph has no trail.
 
-Use `graph.eulerian.hasPath()` or `graph.eulerian.hasCycle()` for a decision. Pass a connectivity strategy such as `.bfs()` or `.dfs()` to check the vertices incident to an edge. A custom connectivity strategy can require repeatable reads.
+Use `graph.hasEulerianPath()` or `graph.hasEulerianCycle()` for a decision. Pass a connectivity strategy such as `.bfs()` or `.dfs()` to check the vertices incident to an edge. A custom connectivity strategy can require repeatable reads.
 
 ### Hierholzer's Algorithm
 
-If you need a route, ask for it directly. Each query makes its own pass over the graph. The default `path()` and `cycle()` calls use Hierholzer’s algorithm.
+If you need a route, ask for it directly. Each query makes its own pass over the graph. The default `eulerianPath()` and `eulerianCycle()` calls use Hierholzer’s algorithm.
 
 ```swift
 let streets = InlineGraph(edges: [("Depot", "Park"), ("Park", "Depot")]).indexingIncomingEdges()
-if let circuit = streets.eulerian.cycle(using: .hierholzer()) {
+if let circuit = streets.eulerianCycle(using: .hierholzer()) {
     print(circuit.vertices)
 }
 ```
@@ -2067,27 +2064,26 @@ if let circuit = streets.eulerian.cycle(using: .hierholzer()) {
 
 Uses the **Tours** trait.
 
-Use ``HamiltonianQueries`` to visit every vertex exactly once. A graph with a vertex list offers path and cycle searches. A bidirectional graph can run custom Dirac and Ore tests. A graph with both capabilities also offers the standard tests and existence checks.
+A Hamiltonian path visits every vertex exactly once. A graph with a vertex list offers path and cycle searches. A bidirectional graph can run custom Dirac and Ore tests. A graph with both capabilities also offers the standard tests and existence checks.
 
 ```swift
-let routes = graph.hamiltonian
-let path = routes.path(from: start, to: end)
-let cycle = routes.cycle()
+let path = graph.hamiltonianPath(from: start, to: end)
+let cycle = graph.hamiltonianCycle()
 ```
 
-Accessing `hamiltonian` reads no vertices or edges. Each call starts a separate query. If you need the route, call `path()` or `cycle()` directly to avoid searching twice.
+If you need the route, call `hamiltonianPath()` or `hamiltonianCycle()` directly to avoid searching twice.
 
 ### Backtracking Algorithm
 
 **Best for:** Small graphs
 
 ```swift
-if let path = graph.hamiltonian.path(using: .backtracking()) {
+if let path = graph.hamiltonianPath(using: .backtracking()) {
     print("Found Hamiltonian path")
 }
 ```
 
-Both `hamiltonian.path(using:)` and `hamiltonian.cycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
+Both `hamiltonianPath(using:)` and `hamiltonianCycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
 
 | Candidate order | Effect |
 | --- | --- |
@@ -2112,12 +2108,12 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 ### Testing for a Hamiltonian path or cycle
 
-On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `hamiltonian.satisfiesDirac()` and `hamiltonian.satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
+On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
-The `hamiltonian.hasCycle()` and `hamiltonian.hasPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
+The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
 
 ```swift
-let hasTour = graph.hamiltonian.hasCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
+let hasTour = graph.hasHamiltonianCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
 ```
 
 ## Path Enumeration
@@ -2616,7 +2612,7 @@ let roads = WeightedGraph<String, UInt> {
 }
 let closeness = roads.centrality(using: .closeness(using: .dijkstra(weight: .value)))
 let harmonic = roads.centrality(using: .harmonic(using: .bfs()))
-let reach = roads.distanceMetrics.eccentricities(weight: .value)
+let reach = roads.eccentricities(weight: .value)
 let stops = ["Depot", "Pier", "Park", "Museum"]
 let groups = stops.grouped(by: reach)
 precondition(reach.radius == .finite(4) && reach.diameter == .infinite)
@@ -2629,9 +2625,9 @@ The depot reaches both stops. Neither stop has a route back, so both have infini
 
 Closeness is the reciprocal of the mean distance to the other vertices. A missing destination or a zero total gives zero. Harmonic centrality sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero. Use nonnegative finite distances for both measures.
 
-Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.distanceMetrics.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
+Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
 
-A work limit can leave reachable destinations unsettled. If that happens, `distanceMetrics.eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `distanceMetrics.eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. Check `reach.isComplete` to distinguish an interrupted search from a complete result for an empty graph. A vertex that cannot reach every destination still contributes an infinite eccentricity to a complete result.
+A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. Check `reach.isComplete` to distinguish an interrupted search from a complete result for an empty graph. A vertex that cannot reach every destination still contributes an infinite eccentricity to a complete result.
 
 ### Eigenvector Centrality
 
@@ -2906,7 +2902,7 @@ import Graphs
 let roads = InlineGraph(edges: [(0, 1), (1, 2)])
 var hops: [Int: Int] = [:]
 let complete = try roads.withTaskCancellation { graph in
-    graph.fromAnyOf([0]).shortestDistances(
+    graph.shortestDistances(fromAnyOf: [0],
         storingIn: &hops.propertyMap,
         using: .bfs().stoppingAfterExpanding(1)
     )

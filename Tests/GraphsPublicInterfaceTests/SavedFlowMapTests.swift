@@ -32,16 +32,16 @@ struct SavedFlowMapTests {
                 (0, 2, 4)
                 (2, 3, 4)
             }
-            let reserved = graph.flow(from: 0, to: 3).minimumCost(capacity: .uniform(2), unitCost: .value, demand: 3)
-            let shipment = graph.flow(from: 2, to: 3).maximum(capacity: .map(reserved))
+            let reserved = graph.minimumCostFlow(from: 0, to: 3, capacity: .uniform(2), unitCost: .value, demand: 3)
+            let shipment = graph.maximumFlow(from: 2, to: 3, capacity: .map(reserved))
             #expect(shipment.flowValue == 1)
             #expect(graph.outgoingEdges(of: 2).sum(of: shipment) == 1)
         }
 
         @Test func repeatedOccurrencesReadTheSameDescriptorTotal() {
             let graph = InlineGraph(edges: [(0, 1), (0, 1)])
-            let maximum = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(2))
-            let priced = graph.flow(from: 0, to: 1).minimumCost(capacity: .uniform(2), unitCost: .uniform(3), demand: 3)
+            let maximum = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(2))
+            let priced = graph.minimumCostFlow(from: 0, to: 1, capacity: .uniform(2), unitCost: .uniform(3), demand: 3)
             #expect(graph.edges().map(maximum) == [4, 4])
             #expect(graph.edges().map(priced) == [3, 3])
         }
@@ -50,8 +50,8 @@ struct SavedFlowMapTests {
             let roads = InlineGraph(edges: [(1, 0)]).indexingIncomingEdges().undirected()
             let forward = try #require(roads.outgoingEdges(of: 0).first { _ in true })
             let backward = try #require(roads.outgoingEdges(of: 1).first { _ in true })
-            let maximum = roads.flow(from: 0, to: 1).maximum(capacity: .uniform(4))
-            let priced = roads.flow(from: 0, to: 1).minimumCost(capacity: .uniform(4), unitCost: .uniform(2), demand: 5)
+            let maximum = roads.maximumFlow(from: 0, to: 1, capacity: .uniform(4))
+            let priced = roads.minimumCostFlow(from: 0, to: 1, capacity: .uniform(4), unitCost: .uniform(2), demand: 5)
             #expect(!priced.isFeasible)
             #expect([forward, backward].map(maximum) == [4, 0])
             #expect([forward, backward].map(priced) == [4, 0])

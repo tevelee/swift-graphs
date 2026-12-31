@@ -53,7 +53,9 @@
                     key.onHash = { if Task.isCancelled { lateHashes += 1 } }
                 }
                 let result = try? input.withTaskCancellation { graph in
-                    graph.flow(from: input.start, to: input.end).minimumCost(
+                    graph.minimumCostFlow(
+                        from: input.start,
+                        to: input.end,
                         capacity: .uniform(1),
                         unitCost: .edge { _ in
                             if stop == .unitCost { Self.cancel() }
@@ -77,7 +79,7 @@
                 }
             }
             let result = try? input.withTaskCancellation { graph in
-                let flow = graph.flow(from: input.start, to: input.end).maximum(using: .dinic(capacity: .uniform(1)))
+                let flow = graph.maximumFlow(from: input.start, to: input.end, using: .dinic(capacity: .uniform(1)))
                 if Task.isCancelled {
                     #expect(flow.flowValue == 0 && flow.edgeFlows.isEmpty && flow.residualCapacities.isEmpty)
                     #expect(flow.cutEdges.isEmpty && flow.sourceSideVertices.isEmpty && flow.sinkSideVertices.isEmpty)
@@ -123,11 +125,13 @@
                 let t = input.end
                 switch method {
                     case .fordFulkerson:
-                        return graph.flow(from: s, to: t).maximum(using: .fordFulkerson(capacity: .uniform(1)).observing { _ in observe() }).flowValue
+                        return graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacity: .uniform(1)).observing { _ in observe() }).flowValue
                     case .edmondsKarp:
-                        return graph.flow(from: s, to: t).maximum(using: .edmondsKarp(capacity: .uniform(1)).observing { _ in observe() }).flowValue
+                        return graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacity: .uniform(1)).observing { _ in observe() }).flowValue
                     case .successiveShortestPaths:
-                        return graph.flow(from: s, to: t).minimumCost(
+                        return graph.minimumCostFlow(
+                            from: s,
+                            to: t,
                             using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .uniform(1)).observing { _ in observe() }
                         ).flowValue
                 }

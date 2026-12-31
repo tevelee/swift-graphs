@@ -106,7 +106,7 @@ func strategyNames() {
         precondition(edgeCount(for: VF2<Roads>.self, in: roads) == 3)
         precondition(roads.findIsomorphism(to: roads, using: enhanced) == [0: 0, 1: 1, 2: 2])
         let tour: BacktrackingHamiltonianPath<Roads> = .backtracking()
-        precondition(roads.hamiltonian.path(from: 0, using: tour)?.vertices == [0, 1, 2])
+        precondition(roads.hamiltonianPath(from: 0, using: tour)?.vertices == [0, 1, 2])
 
         // A strategy takes its weight under the same label as its factory.
         let kruskal = Kruskal<Roads, UInt>(weight: .value)

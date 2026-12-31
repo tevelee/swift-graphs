@@ -95,33 +95,31 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         let connected = pass.reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
         return connected && !hasRunOut
     }
-}
 
-extension EulerianQueries {
     /// Whether a trail can use every edge exactly once. Isolated vertices may be skipped.
     @inlinable
-    public func hasPath() -> Bool {
-        graph.hasEulerianTrail(closed: false)
+    public func hasEulerianPath() -> Bool {
+        hasEulerianTrail(closed: false)
     }
 
     /// Whether a closed trail can use every edge exactly once. A nonempty edgeless graph has a trivial cycle.
     @inlinable
-    public func hasCycle() -> Bool {
-        graph.hasEulerianTrail(closed: true)
+    public func hasEulerianCycle() -> Bool {
+        hasEulerianTrail(closed: true)
     }
 
     /// Checks trail eligibility with the supplied connectivity algorithm, rooted at the admissible start.
     /// Custom strategies run on the original graph and must support repeatable reads.
     @inlinable
-    public func hasPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool {
-        graph.hasEulerianTrail(closed: false, using: connectivityAlgorithm)
+    public func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool {
+        hasEulerianTrail(closed: false, using: connectivityAlgorithm)
     }
 
     /// Checks closed-trail eligibility among the vertices incident to an edge.
     /// Custom strategies run on the original graph and must support repeatable reads.
     @inlinable
-    public func hasCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool {
-        graph.hasEulerianTrail(closed: true, using: connectivityAlgorithm)
+    public func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool {
+        hasEulerianTrail(closed: true, using: connectivityAlgorithm)
     }
 }
 

@@ -81,11 +81,11 @@ extension Fixture {
                 let original = SingleReadGraph(input)
                 let components: StronglyConnectedComponentsResult<Int>
                 if strategy == "kosaraju" {
-                    components = original.components.strong(using: .kosaraju())
-                    first = direct.components.condensation(using: .kosaraju())
+                    components = original.stronglyConnectedComponents(using: .kosaraju())
+                    first = direct.condensation(using: .kosaraju())
                 } else {
-                    components = original.components.strong(using: .tarjan())
-                    first = strategy == "default" ? direct.components.condensation() : direct.components.condensation(using: .tarjan())
+                    components = original.stronglyConnectedComponents(using: .tarjan())
+                    first = strategy == "default" ? direct.condensation() : direct.condensation(using: .tarjan())
                 }
                 groups = components.components
                 second = components.condensation(in: reduced, initialEdgeValue: start(), accumulate: collect)

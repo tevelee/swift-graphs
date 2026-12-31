@@ -5,7 +5,7 @@ struct FlowVerificationTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         @Test func repeatedOccurrencesAndOppositeEdges() throws {
             let graph = InlineGraph(edges: [(0, 1), (0, 1), (1, 0), (0, 2)])
-            let flow = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(UInt(3)))
+            let flow = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(UInt(3)))
             try flow.verify(in: graph, from: 0, to: 1, capacity: .uniform(3))
             #expect(throws: VerificationError.invalidCapacity) {
                 try flow.verify(in: graph, from: 0, to: 1, capacity: .uniform(2))
@@ -20,7 +20,7 @@ struct FlowVerificationTests {
 
         @Test func terminalsMustBeListed() throws {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-            let flow = graph.flow(from: 0, to: 2).maximum(capacity: .uniform(3))
+            let flow = graph.maximumFlow(from: 0, to: 2, capacity: .uniform(3))
             #expect(throws: VerificationError.invalidTerminals) {
                 try flow.verify(in: graph, from: 9, to: 2, capacity: .uniform(3))
             }
@@ -31,7 +31,7 @@ struct FlowVerificationTests {
 
         @Test func zeroCapacityEdgesStillCrossTheCut() throws {
             let graph = InlineGraph(edges: [(0, 1), (1, 0), (1, 2)])
-            let flow = graph.flow(from: 0, to: 2).maximum(using: .dinic(capacity: .uniform(0)))
+            let flow = graph.maximumFlow(from: 0, to: 2, using: .dinic(capacity: .uniform(0)))
             try flow.verify(in: graph, from: 0, to: 2, capacity: .uniform(0))
         }
     #endif

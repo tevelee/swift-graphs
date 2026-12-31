@@ -130,7 +130,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPathsForAllPairs() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("allPairs.shortestPaths(using: .1️⃣)")
+            client("shortestPathsForAllPairs(using: .1️⃣)")
         } matches: {
             """
             bellmanFord() → BellmanFord<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
@@ -278,7 +278,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerian.path(using: .1️⃣)")
+            client("eulerianPath(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianPathAlgorithm
@@ -288,7 +288,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerian.cycle(using: .1️⃣)")
+            client("eulerianCycle(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianCycleAlgorithm
@@ -298,7 +298,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonian.path(using: .1️⃣)")
+            client("hamiltonianPath(using: .1️⃣)")
         } matches: {
             """
             backtracking() → HamiltonianPathAlgorithm
@@ -310,7 +310,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonian.cycle(using: .1️⃣)")
+            client("hamiltonianCycle(using: .1️⃣)")
         } matches: {
             """
             backtracking() → HamiltonianCycleAlgorithm
@@ -362,7 +362,7 @@ struct AlgorithmCompletionTests {
 
     @Test func weakComponents() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("components.weak(using: .1️⃣)")
+            client("connectedComponents(using: .1️⃣)")
         } matches: {
             """
             dfs() → ConnectedComponentsAlgorithm
@@ -399,7 +399,7 @@ struct AlgorithmCompletionTests {
 
     @Test func maximumFlow() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("flow(from: 0, to: 1).maximum(using: .1️⃣)")
+            client("maximumFlow(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
             dinic() → MaximumFlowAlgorithm

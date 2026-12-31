@@ -15,30 +15,30 @@ extension AlgorithmEventCase where Event: ComponentFinishedEvent, Payload == [Ev
     public static var componentFinished: Self { .init(Event.finishedComponent) }
 }
 
-extension ComponentQueries where Base.VertexDescriptor: Hashable {
-    /// Finds weakly connected components. The Connectivity trait provides `.dfs()`
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Finds connected components. The Connectivity trait provides `.dfs()`
     /// for weak components on graphs that list their vertices.
     ///
     /// - Parameter algorithm: The connected components algorithm to use
     /// - Returns: The connected components result
     @inlinable
-    public func weak(
-        using algorithm: some ConnectedComponentsAlgorithm<Base>
-    ) -> ConnectedComponentsResult<Base.VertexDescriptor> {
-        algorithm.connectedComponents(in: graph, observation: nil)
+    public func connectedComponents(
+        using algorithm: some ConnectedComponentsAlgorithm<Self>
+    ) -> ConnectedComponentsResult<VertexDescriptor> {
+        algorithm.connectedComponents(in: self, observation: nil)
     }
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Finds weakly connected components using DFS. Each edge joins its endpoints in either direction.
         ///
         /// - Returns: The connected components result
         @inlinable
-        public func weak() -> ConnectedComponentsResult<Base.VertexDescriptor> {
-            weak(using: .dfs())
+        public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> {
+            connectedComponents(using: .dfs())
         }
     }
 #endif

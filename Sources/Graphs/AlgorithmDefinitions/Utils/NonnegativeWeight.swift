@@ -8,7 +8,7 @@
 /// only when every cost is nonnegative. It checks each cost as the algorithm reads it.
 ///
 /// If costs can be negative, choose a query that supports them. For example, on a graph with vertex and edge lists,
-/// Bellman–Ford can find a route from one source. It cannot serve as the strategy for `fromAnyOf(sources).search(using:)`.
+/// Bellman–Ford can find a route from one source. It cannot serve as the strategy for `search(fromAnyOf:using:)`.
 ///
 /// ```swift
 /// graph.shortestPath(from: home, to: office, using: .dijkstra(weight: .nonnegative(.property(\.minutes))))

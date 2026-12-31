@@ -199,20 +199,20 @@ let roads = InlineGraph(edges: [("A", "B"), ("B", "A"), ("B", "C")])
 var sizes: [Int] = []
 let record = { (group: [String]) in sizes.append(group.count) }
 
-_ = roads.components.weak(using: .unionFind().observing(.componentFinished, record))
+_ = roads.connectedComponents(using: .unionFind().observing(.componentFinished, record))
 precondition(sizes == [3])
 sizes.removeAll()
-_ = roads.components.strong(using: .tarjan().observing(.componentFinished, record))
+_ = roads.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
 precondition(sizes.sorted() == [1, 2])
 ```
 
 Depth-first search and Tarjan can report a component while other vertices
 remain unexplored. Union-find reports its groups after reading all edges.
-Kosaraju reports each group during its second pass. On `lazy.components.weak()`
-and `lazy.components.strong()`, attach `observing(.componentFinished)` before
+Kosaraju reports each group during its second pass. On `lazy.connectedComponents()`
+and `lazy.stronglyConnectedComponents()`, attach `observing(.componentFinished)` before
 a filter to count every group the traversal produces, including rejected groups.
-The same events are available on `components.weakSequence()` and
-`components.strongSequence()`. Custom event streams can conform to
+The same events are available on `weakComponentSequence()` and
+`strongComponentSequence()`. Custom event streams can conform to
 ``ComponentFinishedEvent``. See <doc:UnderstandingLaziness> for a worked
 example that counts search and reconstruction events separately.
 

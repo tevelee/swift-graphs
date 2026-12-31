@@ -116,6 +116,19 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         ) -> [VertexDescriptor: W.Distance] {
             shortestDistances(from: source, using: .dijkstra(weight: weight))
         }
+
+        /// Returns the minimum cost from the nearest source to each reachable vertex using Dijkstra.
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        public func shortestDistances<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W.Distance] {
+            shortestDistances(fromAnyOf: sources, using: .dijkstra(weight: weight))
+        }
     #endif
 }
 
@@ -144,20 +157,3 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
         }
     }
 }
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-
-    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
-        /// Returns the minimum cost from the nearest source to each reachable vertex using Dijkstra.
-        #if compiler(>=6.3)
-            @export(implementation)
-        #else
-            @inlinable
-        #endif
-        public func shortestDistances<W: NonnegativeWeight>(
-            weight: CostDefinition<Base, W>
-        ) -> [Base.VertexDescriptor: W.Distance] {
-            shortestDistances(using: .dijkstra(weight: weight))
-        }
-    }
-#endif

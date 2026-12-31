@@ -61,7 +61,7 @@ import Graphs
 let line = InlineGraph(edges: [("Center", "Junction"), ("Junction", "Airport"), ("Harbor", "Terminal")])
 let terminals: Set<String> = ["Airport", "Terminal"]
 let rides = line.shortestDistance(from: "Center", until: terminals.contains)
-let best = line.fromAnyOf(["Center", "Harbor"]).shortestDistance(until: terminals.contains)
+let best = line.shortestDistance(fromAnyOf: ["Center", "Harbor"], until: terminals.contains)
 precondition(rides == 2 && best == 1)
 ```
 
@@ -79,9 +79,9 @@ precondition(rides == 2 && best == 1)
 Traversal and lazy search default to DFS. The unweighted route and distance calls use BFS. Pass `using:` when you want to configure an algorithm. The operation narrows the choices, so `.bfs()` produces visits for `search` and a traversal result for `traverse`.
 
 If completion after `using: .` offers no strategies, check the operation’s Quick Help.
-For example, `components.weak(using:)` accepts a custom strategy even with
+For example, `connectedComponents(using:)` accepts a custom strategy even with
 all optional traits disabled. Enable `Connectivity` to use
-`graph.components.weak(using: .dfs())` on a graph that lists its vertices.
+`graph.connectedComponents(using: .dfs())` on a graph that lists its vertices.
 
 To see what a graph holds, print it. A graph lists each vertex with its destinations, and a path lists its stops:
 

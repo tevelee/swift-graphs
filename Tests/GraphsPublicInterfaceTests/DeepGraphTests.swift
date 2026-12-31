@@ -143,10 +143,10 @@ struct DeepGraphTests {
             let lengths = await onSmallStack {
                 let (graph, vertices) = Self.path()
                 return [
-                    graph.hamiltonian.path(from: vertices[0], using: .backtracking()),
-                    graph.hamiltonian.path(from: vertices[0], using: .heuristic()),
-                    graph.hamiltonian.path(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .backtracking()),
-                    graph.hamiltonian.path(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .heuristic()),
+                    graph.hamiltonianPath(from: vertices[0], using: .backtracking()),
+                    graph.hamiltonianPath(from: vertices[0], using: .heuristic()),
+                    graph.hamiltonianPath(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .backtracking()),
+                    graph.hamiltonianPath(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .heuristic()),
                 ].map { $0?.edges.count }
             }
             #expect(lengths == Array(repeating: Self.vertexCount - 1, count: 4))
@@ -156,7 +156,7 @@ struct DeepGraphTests {
             let lengths = await onSmallStack {
                 var (graph, vertices) = Self.path()
                 graph.addEdge(from: vertices[Self.vertexCount - 1], to: vertices[0])
-                return [graph.hamiltonian.cycle(using: .backtracking()), graph.hamiltonian.cycle(using: .heuristic())].map { $0?.edges.count }
+                return [graph.hamiltonianCycle(using: .backtracking()), graph.hamiltonianCycle(using: .heuristic())].map { $0?.edges.count }
             }
             #expect(lengths == [Self.vertexCount, Self.vertexCount])
         }
@@ -180,7 +180,7 @@ struct DeepGraphTests {
         @Test func dinicSendsFlowAlongLongPaths() async {
             let flow = await onSmallStack {
                 let (graph, vertices) = Self.path()
-                return graph.flow(from: vertices[0], to: vertices[Self.vertexCount - 1]).maximum(using: .dinic(capacity: .uniform(3.0))).flowValue
+                return graph.maximumFlow(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .dinic(capacity: .uniform(3.0))).flowValue
             }
             #expect(flow == 3)
         }

@@ -56,10 +56,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
             if case .vertexExamined(let vertex) = event { _ = vertex }
         }
     )
-    _ = graph.fromAnyOf([a, b]).search(using: .uniformCostSearch(weight: .unit))
-    _ = graph.fromAnyOf([a, b]).search(using: .dijkstra(weight: .unit))
-    _ = graph.fromAnyOf([a, b]).search(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
-    _ = graph.fromAnyOf([a, b]).search(using: .zeroOneBFS(weight: .uniform(1)))
+    _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
+    _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))
+    _ = graph.search(fromAnyOf: [a, b], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+    _ = graph.search(fromAnyOf: [a, b], using: .zeroOneBFS(weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .dijkstra(weight: .unit))
     _ = graph.searchTree(from: a, using: .uniformCostSearch(weight: .unit))
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
@@ -79,7 +79,7 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPath(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     let _: Double? = graph.shortestDistance(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, until: { $0 == b }, weight: .nonnegative(.property(\.distance)))
-    _ = graph.fromAnyOf([a, b]).shortestPath(to: b, weight: .nonnegative(.property(\.distance)))
+    _ = graph.shortestPath(fromAnyOf: [a, b], to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestRoute(from: a, to: b, visiting: [a, b])
     _ = graph.shortestRoute(from: a, to: b, visiting: [a, b], weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestRoute(from: a, visiting: [b], using: .heldKarp(using: .bfs()))
@@ -119,11 +119,11 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPaths(from: a, using: .uniformCostSearch(weight: .unit).recordingAllPredecessors()).predecessors
     _ = graph.shortestPaths(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)).recordingAllPredecessors()).predecessors
     _ = graph.shortestPaths(from: a, using: .zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors()).predecessors
-    _ = graph.allPairs.shortestPaths(using: .bellmanFord(weight: .uniform(-1)).allPairs())
-    _ = graph.allPairs.shortestPaths(using: .spfa(weight: .uniform(-1)).allPairs())
-    _ = graph.allPairs.shortestPaths(using: .uniformCostSearch(weight: .unit).allPairs())
-    _ = graph.allPairs.shortestPaths(using: .dijkstra(weight: .unit).allPairs())
-    _ = graph.allPairs.shortestPaths(using: .zeroOneBFS(weight: .uniform(1)).allPairs())
+    _ = graph.shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(-1)).allPairs())
+    _ = graph.shortestPathsForAllPairs(using: .spfa(weight: .uniform(-1)).allPairs())
+    _ = graph.shortestPathsForAllPairs(using: .uniformCostSearch(weight: .unit).allPairs())
+    _ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())
+    _ = graph.shortestPathsForAllPairs(using: .zeroOneBFS(weight: .uniform(1)).allPairs())
     _ = graph.allShortestPaths(from: a, to: b, using: .zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
     _ = graph.allShortestPaths(from: a, to: b, using: .uniformCostSearch(weight: .unit).recordingAllPredecessors())
     let departures = InlineGraph(edges: [(0, 1), (1, 2)])
@@ -134,9 +134,9 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     let hierarchy = graph.contractionHierarchy(weight: .uniform(UInt(1)), vertexRank: { _ in 0 })
     let _: UInt? = hierarchy.shortestDistance(from: a, to: b)
     _ = ContractionHierarchy.prepare(graph: graph, weight: .unit)
-    _ = graph.allPairs.shortestPaths(weight: .property(\.distance))
-    _ = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .property(\.distance)))
-    _ = graph.allPairs.shortestPaths(using: .johnson(weight: .property(\.distance)))
+    _ = graph.shortestPathsForAllPairs(weight: .property(\.distance))
+    _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.distance)))
+    _ = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.distance)))
     _ = graph.allShortestPaths(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.allPaths(from: a, to: b, maxLength: 3)
     _ = graph.search(from: a, using: .dijkstra(weight: .nonnegative(.property(\.distance))))
@@ -149,33 +149,33 @@ private func labelComponents<G: BidirectionalGraph & VertexListGraph>(
     graph: G,
     labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
 ) {
-    _ = graph.components.weak(storingLabelsIn: &labels)
+    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
 }
 
 @available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     let record = { (_: [Vertex]) in }
-    _ = graph.components.weak(using: .dfs().observing(.vertexDiscovered) { _ in }.observing(.componentFinished, record))
-    _ = graph.components.weak(using: .unionFind().observing(.componentFinished, record))
-    _ = graph.components.strong(using: .tarjan().observing(.componentFinished, record))
-    _ = graph.components.strong(using: .kosaraju().observing(.edgeExamined) { _ in }.observing(.componentFinished, record))
-    _ = graph.components.strongSequence().observing(.componentFinished, record)
-    _ = graph.components.weakSequence().observing(.componentFinished, record)
-    _ = graph.components.strongSequence()
-    _ = graph.components.weakSequence()
+    _ = graph.connectedComponents(using: .dfs().observing(.vertexDiscovered) { _ in }.observing(.componentFinished, record))
+    _ = graph.connectedComponents(using: .unionFind().observing(.componentFinished, record))
+    _ = graph.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
+    _ = graph.stronglyConnectedComponents(using: .kosaraju().observing(.edgeExamined) { _ in }.observing(.componentFinished, record))
+    _ = graph.strongComponentSequence().observing(.componentFinished, record)
+    _ = graph.weakComponentSequence().observing(.componentFinished, record)
+    _ = graph.strongComponentSequence()
+    _ = graph.weakComponentSequence()
     var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
-    _ = graph.components.weak(storingLabelsIn: &labels)
+    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
     var indices = IndexedPropertyMap(count: 2, repeating: Int?.none)
-    _ = InlineGraph(edges: [(0, 1)]).components.weak(storingLabelsIn: &indices)
+    _ = InlineGraph(edges: [(0, 1)]).labelWeaklyConnectedComponents(storingIn: &indices)
     _ = graph.readyGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))
-    _ = graph.components.weak()
-    _ = graph.components.weak(using: .dfs())
-    _ = graph.components.weak(using: .unionFind())
-    _ = graph.components.strong()
-    _ = graph.components.strong(using: .kosaraju())
-    _ = graph.components.strong(using: .tarjan())
+    _ = graph.connectedComponents()
+    _ = graph.connectedComponents(using: .dfs())
+    _ = graph.connectedComponents(using: .unionFind())
+    _ = graph.stronglyConnectedComponents()
+    _ = graph.stronglyConnectedComponents(using: .kosaraju())
+    _ = graph.stronglyConnectedComponents(using: .tarjan())
     _ = graph.dominatorTree(from: a)
     _ = graph.dominatorForest(from: [a, b])
     _ = graph.dominatorForest(from: [a, b], using: .iterative())
@@ -203,8 +203,8 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.findCycle()
     _ = graph.edgesBreakingCycles()
     _ = graph.edgesBreakingCycles(weight: .nonnegative(.property(\.distance)))
-    _ = graph.components.condensation()
-    _ = graph.components.condensation(using: .tarjan())
+    _ = graph.condensation()
+    _ = graph.condensation(using: .tarjan())
     _ = graph.transitiveReduction()
     _ = graph.pathCount(from: a, to: b)
     _ = graph.longestPath(weight: .property(\.distance))
@@ -237,24 +237,32 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = HopcroftKarp<BipartiteGraphView<Network>>().maximumMatching(in: pairs, storingPartnersIn: &partners)
     _ = pairs.maximumMatching(using: Hungarian(cost: .uniform(1)))
     var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: 0)
-    let _: Int = graph.flow(from: a, to: b).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
-    _ = graph.flow(from: a, to: b).maximum(capacity: .property(\.distance))
-    _ = graph.flow(from: a, to: b).maximum(using: .dinic(capacity: .property(\.distance)))
-    _ = graph.flow(from: a, to: b).maximum(using: .edmondsKarp(capacity: .property(\.distance)))
-    _ = graph.flow(from: a, to: b).maximum(using: .fordFulkerson(capacity: .property(\.distance)))
-    _ = graph.flow(from: a, to: b).maximum(
+    let _: Int = graph.maximumFlow(from: a, to: b, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+    _ = graph.maximumFlow(from: a, to: b, capacity: .property(\.distance))
+    _ = graph.maximumFlow(from: a, to: b, using: .dinic(capacity: .property(\.distance)))
+    _ = graph.maximumFlow(from: a, to: b, using: .edmondsKarp(capacity: .property(\.distance)))
+    _ = graph.maximumFlow(from: a, to: b, using: .fordFulkerson(capacity: .property(\.distance)))
+    _ = graph.maximumFlow(
+        from: a,
+        to: b,
         storingEdgeFlowsIn: &flows,
         using: .dinic(capacity: .uniform(1)).observing(.cases().levelAssigned) { _ = $0.vertex }
     )
-    _ = graph.flow(from: a, to: b).maximum(
+    _ = graph.maximumFlow(
+        from: a,
+        to: b,
         using: .edmondsKarp(capacity: .uniform(1)).observing(.cases().pathSearchStarted) { _ = $0.sink }
     )
-    _ = graph.flow(from: a, to: b).maximum(
+    _ = graph.maximumFlow(
+        from: a,
+        to: b,
         using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .bfs()).observing(.cases().flowUpdated) { _ = $0.edge }
     )
-    _ = graph.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .property(\.distance))
-    _ = graph.flow(from: a, to: b).minimumCost(using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
-    _ = graph.flow(from: a, to: b).minimumCost(
+    _ = graph.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .property(\.distance))
+    _ = graph.minimumCostFlow(from: a, to: b, using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
+    _ = graph.minimumCostFlow(
+        from: a,
+        to: b,
         using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance))
             .observing(.cases().pathSearchStarted) { _ = $0.sink }
             .observing(.cases().pathAugmentationStarted) { (_: SuccessiveShortestPaths<Network, Double>.PathAugmentation) in }
@@ -310,13 +318,13 @@ private func analysis(graph: Network) throws {
     _ = graph.centrality(using: .closeness(using: .bfs()))
     _ = graph.centrality(using: .harmonic())
     _ = graph.centrality(using: .harmonic(using: .bfs()))
-    _ = graph.distanceMetrics.eccentricities(using: .bfs())
-    _ = graph.distanceMetrics.radius(using: .bfs())
-    _ = graph.distanceMetrics.diameter(using: .bfs())
-    _ = graph.distanceMetrics.eccentricity(of: graph.vertices()[0], weight: .nonnegative(.property(\.distance)))
-    _ = graph.distanceMetrics.eccentricities(weight: .nonnegative(.property(\.distance)))
-    _ = graph.distanceMetrics.radius(weight: .nonnegative(.property(\.distance)))
-    _ = graph.distanceMetrics.diameter(weight: .nonnegative(.property(\.distance)))
+    _ = graph.eccentricities(using: .bfs())
+    _ = graph.radius(using: .bfs())
+    _ = graph.diameter(using: .bfs())
+    _ = graph.eccentricity(of: graph.vertices()[0], weight: .nonnegative(.property(\.distance)))
+    _ = graph.eccentricities(weight: .nonnegative(.property(\.distance)))
+    _ = graph.radius(weight: .nonnegative(.property(\.distance)))
+    _ = graph.diameter(weight: .nonnegative(.property(\.distance)))
     _ = graph.centrality(using: .degree())
     _ = graph.centrality(using: .eigenvector())
     _ = graph.centrality(using: .pageRank())
@@ -358,29 +366,29 @@ private func cliques(graph: Network, from a: Vertex) {
 
 @available(*, unavailable)
 private func tours(graph: Network, from a: Vertex) {
-    _ = graph.eulerian.path()
-    _ = graph.eulerian.path(using: .hierholzer())
-    _ = graph.eulerian.cycle()
-    _ = graph.eulerian.cycle(using: .hierholzer())
-    _ = graph.eulerian.cycle(using: .hierholzer().observing(.edgeExamined) { _ in })
-    _ = graph.hamiltonian.path()
-    _ = graph.hamiltonian.path(from: a)
-    _ = graph.hamiltonian.path(from: a, to: a)
-    _ = graph.hamiltonian.path(using: .backtracking())
-    _ = graph.hamiltonian.path(using: .backtracking().observing(.vertexExamined) { _ in })
-    _ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased).observing(.edgeExamined) { _ in })
-    _ = graph.hamiltonian.path(using: .heuristic())
-    _ = graph.hamiltonian.cycle()
-    _ = graph.hamiltonian.cycle(using: .backtracking())
-    _ = graph.hamiltonian.cycle(using: .heuristic())
-    _ = graph.hamiltonian.hasPath()
-    _ = graph.hamiltonian.hasPath(using: .backtracking(), diracAlgorithm: .standard(), oreAlgorithm: .standard())
-    _ = graph.hamiltonian.hasCycle()
-    _ = graph.hamiltonian.hasCycle(using: .backtracking())
-    _ = graph.hamiltonian.satisfiesDirac()
-    _ = graph.hamiltonian.satisfiesDirac(using: .standard())
-    _ = graph.hamiltonian.satisfiesOre()
-    _ = graph.hamiltonian.satisfiesOre(using: .standard())
+    _ = graph.eulerianPath()
+    _ = graph.eulerianPath(using: .hierholzer())
+    _ = graph.eulerianCycle()
+    _ = graph.eulerianCycle(using: .hierholzer())
+    _ = graph.eulerianCycle(using: .hierholzer().observing(.edgeExamined) { _ in })
+    _ = graph.hamiltonianPath()
+    _ = graph.hamiltonianPath(from: a)
+    _ = graph.hamiltonianPath(from: a, to: a)
+    _ = graph.hamiltonianPath(using: .backtracking())
+    _ = graph.hamiltonianPath(using: .backtracking().observing(.vertexExamined) { _ in })
+    _ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: .degreeBased).observing(.edgeExamined) { _ in })
+    _ = graph.hamiltonianPath(using: .heuristic())
+    _ = graph.hamiltonianCycle()
+    _ = graph.hamiltonianCycle(using: .backtracking())
+    _ = graph.hamiltonianCycle(using: .heuristic())
+    _ = graph.hasHamiltonianPath()
+    _ = graph.hasHamiltonianPath(using: .backtracking(), diracAlgorithm: .standard(), oreAlgorithm: .standard())
+    _ = graph.hasHamiltonianCycle()
+    _ = graph.hasHamiltonianCycle(using: .backtracking())
+    _ = graph.satisfiesDirac()
+    _ = graph.satisfiesDirac(using: .standard())
+    _ = graph.satisfiesOre()
+    _ = graph.satisfiesOre(using: .standard())
 }
 
 @available(*, unavailable)
@@ -397,11 +405,11 @@ private func isomorphism(graph: Network) {
 
 @available(*, unavailable)
 private func derivedGraphs(graph: Network, matrix: AdjacencyMatrix, from a: Vertex) {
-    _ = graph.products(with: graph).cartesian().outgoingEdges(of: Pair(a, a))
-    _ = graph.products(with: graph).tensor().vertices()
-    _ = graph.products(with: graph).strong().edges()
-    _ = graph.products(with: graph).lexicographic().incomingEdges(of: Pair(a, a))
-    _ = graph.products(with: graph).cartesian().search(from: Pair(a, a), using: .bfs())
+    _ = graph.cartesianProduct(with: graph).outgoingEdges(of: Pair(a, a))
+    _ = graph.tensorProduct(with: graph).vertices()
+    _ = graph.strongProduct(with: graph).edges()
+    _ = graph.lexicographicProduct(with: graph).incomingEdges(of: Pair(a, a))
+    _ = graph.cartesianProduct(with: graph).search(from: Pair(a, a), using: .bfs())
     _ = CartesianProductGraph(left: graph, right: graph)
     _ = TensorProductGraph(left: graph, right: graph)
     _ = StrongProductGraph(left: graph, right: graph)

@@ -70,8 +70,8 @@ struct StrategyDispatchTests {
     @Test func graphForwardsWithoutEnumeratingVertices() {
         let graph = EdgelessNetwork()
         let queries = EdgelessQueries(roots: [0, 1])
-        #expect(graph.components.weak(using: queries).componentCount == 2)
-        #expect(graph.components.strong(using: queries).componentCount == 2)
+        #expect(graph.connectedComponents(using: queries).componentCount == 2)
+        #expect(graph.stronglyConnectedComponents(using: queries).componentCount == 2)
         #expect(graph.articulationPoints(using: queries).bridges.isEmpty)
         #expect(graph.isPlanar(using: queries))
     }

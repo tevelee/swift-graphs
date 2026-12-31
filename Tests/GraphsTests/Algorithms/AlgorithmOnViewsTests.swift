@@ -138,8 +138,8 @@ struct AlgorithmOnViewsTests {
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: c, to: b)
 
-            let directed = graph.components.weak(using: .dfs())
-            let undirected = graph.undirected().components.weak(using: .dfs())
+            let directed = graph.connectedComponents(using: .dfs())
+            let undirected = graph.undirected().connectedComponents(using: .dfs())
             let groups = directed.components.map(Set.init)
             let undirectedGroups = undirected.components.map(Set.init)
             #expect(groups == [Set([a, b, c])])

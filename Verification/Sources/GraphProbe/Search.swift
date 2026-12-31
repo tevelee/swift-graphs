@@ -13,10 +13,10 @@ extension Fixture {
             guard let ids = input.sources else { throw ProbeError.invalidInput }
             let starts = ids.map { vertices[$0] }
             if family == "distance" {
-                let costs = graph.fromAnyOf(starts).shortestDistances()
+                let costs = graph.shortestDistances(fromAnyOf: starts)
                 return vertices.map { costs[$0] }
             }
-            return graph.fromAnyOf(starts).reachableVertices(using: .dfs().withinDepth(input.parameter, revisiting: .whenShallower)).map(vertex).sorted()
+            return graph.reachableVertices(fromAnyOf: starts, using: .dfs().withinDepth(input.parameter, revisiting: .whenShallower)).map(vertex).sorted()
         }
         guard let s = input.source else { throw ProbeError.invalidInput }
         let source = vertices[s]

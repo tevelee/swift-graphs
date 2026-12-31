@@ -130,7 +130,7 @@ precondition(hops[0][2] == 2 && reachable[1] == [1, 2])
 precondition(eccentricity[0] == 2 && eccentricity[1] == nil)
 ```
 
-This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.distanceMetrics.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
+This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
 
 Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cost definition to one graph value.
 
@@ -138,7 +138,7 @@ Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cos
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
 
-For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
+For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
 
 Choose a reader based on where the cost lives. To use a signed cost with Dijkstra when you know every value is nonnegative, wrap that reader in `.nonnegative(…)`.
 
@@ -165,7 +165,7 @@ When you know every cost is zero or greater, wrap the same reader you already us
 
 The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
 
-If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf(_:)` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+If a transfer credit can make a leg cost less than zero, the built-in `search(fromAnyOf:using:)` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
 
 ```swift
 let fares = WeightedGraph<String, Int> {
@@ -387,7 +387,7 @@ for origin in ["depot", "terminal"] {
 
 To find the fewest hops from several origins to one stop, supply the origins
 together. The search stops on first discovery, so the map can still have
-empty entries for reachable stops. Use `fromAnyOf(sources).shortestDistances(storingIn:)`
+empty entries for reachable stops. Use `shortestDistances(fromAnyOf:storingIn:)`
 to run a fresh search through every reachable stop.
 
 ```swift
@@ -396,11 +396,11 @@ import Graphs
 let routes = InlineGraph(edges: [("depot", "park"), ("terminal", "park"), ("park", "school")])
 let origins = ["depot", "terminal"]
 var hops: [String: Int] = [:]
-let closest = routes.fromAnyOf(origins).shortestDistance(to: "park", storingIn: &hops.propertyMap)
+let closest = routes.shortestDistance(fromAnyOf: origins, to: "park", storingIn: &hops.propertyMap)
 precondition(closest == 1 && hops["school"] == nil)
 
 hops.removeAll(keepingCapacity: true)
-routes.fromAnyOf(origins).shortestDistances(storingIn: &hops.propertyMap)
+routes.shortestDistances(fromAnyOf: origins, storingIn: &hops.propertyMap)
 precondition(hops["terminal"] == 0 && hops["school"] == 2)
 ```
 
@@ -411,7 +411,7 @@ The search records a stop before testing it and leaves later stops unread.
 ```swift
 hops.removeAll(keepingCapacity: true)
 let open = ["park", "school"]
-let distance = routes.fromAnyOf(origins).shortestDistance(until: open.contains, storingIn: &hops.propertyMap)
+let distance = routes.shortestDistance(fromAnyOf: origins, until: open.contains, storingIn: &hops.propertyMap)
 precondition(distance == 1 && hops["park"] == 1 && hops["school"] == nil)
 ```
 
@@ -837,34 +837,32 @@ import Graphs
 
 let floor = GridGraph(width: 4, height: 3, allowedDirections: [.down])
 var zones = floor.vertexMap(repeating: Int?.none)
-let zoneCount = floor.components.weak(storingLabelsIn: &zones) // 4
+let zoneCount = floor.labelWeaklyConnectedComponents(storingIn: &zones) // 4
 let sameZone = zones[.init(x: 0, y: 0)] == zones[.init(x: 0, y: 2)] // true
 ```
 
-A helper that receives a component query can label any graph that lists
-vertices and outgoing edges. The caller chooses the query, so the helper
-doesn’t need to know how the graph finds incoming neighbors or whether it
-can hash the vertices.
+A generic helper can label a graph with a vertex list and outgoing rows
+when the vertices are hashable. For bidirectional graphs the property map
+alone can identify vertices.
 
 ```swift
 import Graphs
 
 func assignZones<G: IncidenceGraph & VertexListGraph>(
-    _ query: ComponentQueries<G>,
+    _ graph: G,
     into zones: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
-) -> Int {
-    query.weak(storingLabelsIn: &zones)
+) -> Int where G.VertexDescriptor: Hashable {
+    graph.labelWeaklyConnectedComponents(storingIn: &zones)
 }
 
 let routes = InlineGraph(edges: [(1, 0), (1, 2), (3, 3)])
 var zones = IndexedPropertyMap(count: 4, repeating: Int?.none)
-let count = assignZones(routes.components, into: &zones) // 2
+let count = assignZones(routes, into: &zones) // 2
 ```
 
-When you select `components` with both directions and a vertex list available,
+When the caller can see both directions and a vertex list,
 the search uses your map to track visits. When only outgoing rows and hashable
 vertices are known, union-find writes the final labels after grouping the vertices.
-Selecting the query reads no graph data.
 
 ### Reading the final flow through a pipe
 
@@ -883,7 +881,7 @@ guard let main = pipes.addEdge(from: pump, to: tank),
 }
 let capacities = DictionaryPropertyMap([main: 5, backupPipe: 2], defaultValue: 0)
 var loads = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: 0)
-let total = pipes.flow(from: pump, to: tank).maximum(capacity: .map(capacities), storingEdgeFlowsIn: &loads
+let total = pipes.maximumFlow(from: pump, to: tank, capacity: .map(capacities), storingEdgeFlowsIn: &loads
 )
 let backupLoad = loads[backupPipe]
 precondition(total == 7 && loads[main] == 5 && backupLoad == 2)

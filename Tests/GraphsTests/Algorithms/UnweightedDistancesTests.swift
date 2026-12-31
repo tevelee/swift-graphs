@@ -40,23 +40,23 @@ private struct UnweightedDistancesTests {
             return links[site.id].map(Site.init(id:))
         }
         var distances = Hops()
-        routes.fromAnyOf([]).shortestDistances(storingIn: &distances)
+        routes.shortestDistances(fromAnyOf: [], storingIn: &distances)
         #expect(expanded.isEmpty)
         #expect(distances.values.allSatisfy { $0 == nil })
 
         let depots = [0, 3, 0].lazy.map(Site.init(id:))
-        routes.fromAnyOf(depots).shortestDistances(storingIn: &distances)
+        routes.shortestDistances(fromAnyOf: depots, storingIn: &distances)
         #expect(distances.values == [0, 1, 2, 0, 1, nil])
         #expect(expanded.sorted() == [0, 1, 2, 3, 4])
     }
 
     @Test func multipleSourcesReturnDefaultAndCallerSelectedStorage() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
-        #expect(routes.fromAnyOf([]).shortestDistances().isEmpty)
-        #expect(routes.fromAnyOf([3, 0]).shortestDistances() == [3: 0, 0: 0, 2: 1, 1: 1])
+        #expect(routes.shortestDistances(fromAnyOf: []).isEmpty)
+        #expect(routes.shortestDistances(fromAnyOf: [3, 0]) == [3: 0, 0: 0, 2: 1, 1: 1])
         let empty = IndexedPropertyMap(count: 4, repeating: Int?.none)
         var distances = empty
-        routes.fromAnyOf([1, 3]).shortestDistances(storingIn: &distances)
+        routes.shortestDistances(fromAnyOf: [1, 3], storingIn: &distances)
         #expect([0, 1, 2, 3].map { distances[$0] } == [nil, 0, 1, 0])
         #expect(empty[1] == nil)
     }

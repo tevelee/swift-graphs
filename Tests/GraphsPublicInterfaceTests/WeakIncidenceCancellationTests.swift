@@ -71,7 +71,7 @@ struct WeakIncidenceCancellationTests {
                     case .breadthFirst: #expect(graph.bipartition(using: .bfs()) == nil)
                     case .depthFirst: #expect(graph.bipartition(using: .dfs()) == nil)
                     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-                        case .components: #expect(graph.components.weak().components.isEmpty)
+                        case .components: #expect(graph.connectedComponents().components.isEmpty)
                         case .articulation: #expect(graph.articulationPoints().bridges.isEmpty)
                     #endif
                     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

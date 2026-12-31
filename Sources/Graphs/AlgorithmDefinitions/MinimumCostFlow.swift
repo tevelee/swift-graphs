@@ -114,6 +114,64 @@ extension ObservedAlgorithm: MinimumCostFlowAlgorithm where Base: MinimumCostFlo
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+    /// Computes the minimum cost flow using the specified algorithm.
+    ///
+    /// - Parameters:
+    ///   - source: The source vertex.
+    ///   - sink: The sink vertex.
+    ///   - demand: The required flow amount, or `nil` for minimum cost maximum flow.
+    ///   - algorithm: The minimum cost flow algorithm to use.
+    /// - Returns: The minimum cost flow result.
+    @inlinable
+    public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
+        from source: VertexDescriptor,
+        to sink: VertexDescriptor,
+        demand: Value? = nil,
+        using algorithm: some MinimumCostFlowAlgorithm<Self, Value>
+    ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> {
+        algorithm.minimumCostFlow(from: source, to: sink, demand: demand, in: self, observation: nil)
+    }
+}
+
+// MARK: - Default Implementation
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    extension IncidenceGraph
+    where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        /// Computes the minimum cost flow using the Successive Shortest Paths algorithm. Use `capacity: .uniform(1), unitCost: .value` for one unit of capacity per edge.
+        ///
+        /// This is the default implementation. It finds minimum cost augmenting paths using
+        /// SPFA and augments along them until maximum flow or the specified demand is reached.
+        ///
+        /// - Parameters:
+        ///   - source: The source vertex.
+        ///   - sink: The sink vertex.
+        ///   - capacity: A definition of how to extract each edge's capacity.
+        ///   - unitCost: A definition of how to extract each edge's per-unit-flow cost.
+        ///   - demand: The required flow amount, or `nil` for minimum cost maximum flow.
+        /// - Returns: The minimum cost flow result.
+        @inlinable
+        public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Value>,
+            unitCost: CostDefinition<Self, Value>,
+            demand: Value? = nil
+        ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> {
+            minimumCostFlow(
+                from: source,
+                to: sink,
+                demand: demand,
+                using: .successiveShortestPaths(capacity: capacity, unitCost: unitCost)
+            )
+        }
+    }
+#endif
+
 extension MinimumCostFlowAlgorithm {
     /// Computes minimum-cost flow without observing algorithm events.
     @inlinable

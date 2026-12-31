@@ -32,17 +32,17 @@ struct LazyGraphQueryTests {
     @Test func rowTransformationsStartOnlyRequestedSources() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         var seen: [Int] = []
-        let rows = graph.lazy.allPairs.shortestDistances(repeating: .bfs().observing(.vertexExamined) { seen.append($0) })
+        let rows = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs().observing(.vertexExamined) { seen.append($0) })
         let complete = rows.filter(\.isComplete).map(\.source)
         #expect(seen.isEmpty)
         #expect(Array(complete.prefix(1)) == [0])
         #expect(seen == [0, 1, 2])
 
-        let paths = graph.lazy.allPairs.shortestPaths(repeating: .bfs().observing(.vertexExamined) { seen.append($0) })
+        let paths = graph.lazy.shortestPathsForAllPairs(repeating: .bfs().observing(.vertexExamined) { seen.append($0) })
         let routes = paths.map { $0.path(to: 2, in: graph)?.vertices }
         #expect(Array(routes.prefix(1)) == [[0, 1, 2]])
         #expect(seen == [0, 1, 2, 0, 1, 2])
-        let limited = graph.lazy.allPairs.shortestDistances(repeating: .bfs().stoppingAfterExpanding(1))
+        let limited = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs().stoppingAfterExpanding(1))
         #expect(Array(limited.map(\.isComplete)) == [false, false, true])
     }
 
@@ -60,7 +60,7 @@ struct LazyGraphQueryTests {
             let configured = roads.lazy.allShortestPaths(from: 0, to: 3, using: .dijkstra().recordingAllPredecessors())
             #expect(Array(configured.map(\.vertices)) == Array(options))
             #expect(found == 5)
-            let rows = roads.lazy.allPairs.shortestPaths(repeating: .dijkstra())
+            let rows = roads.lazy.shortestPathsForAllPairs(repeating: .dijkstra())
             #expect(Array(rows.map(\.source)) == Array(roads.vertices()))
         }
     #endif
@@ -68,12 +68,12 @@ struct LazyGraphQueryTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func componentsPreserveTraversalOrderAndObservers() {
             let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 0, 1), (1, 2, 1), (3, 4, 1)])
-            let groups = graph.lazy.components
-            #expect(Array(groups.weak()) == Array(graph.components.weakSequence()))
-            #expect(Array(groups.weak(using: .dfs())) == graph.components.weak().components)
-            #expect(Array(groups.strong()) == graph.components.strong(using: .tarjan()).components)
+            let groups = graph.lazy
+            #expect(Array(groups.connectedComponents()) == Array(graph.weakComponentSequence()))
+            #expect(Array(groups.connectedComponents(using: .dfs())) == graph.connectedComponents().components)
+            #expect(Array(groups.stronglyConnectedComponents()) == graph.stronglyConnectedComponents(using: .tarjan()).components)
             var callbacks: [String] = []
-            let components = groups.strong(using: .tarjan().observing(.componentFinished) { _ in callbacks.append("strategy") })
+            let components = groups.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished) { _ in callbacks.append("strategy") })
                 .observing(.componentFinished) { _ in callbacks.append("sequence") }
             let first = components.filter { !$0.isEmpty }.prefix(1)
             #expect(callbacks.isEmpty)

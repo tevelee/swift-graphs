@@ -105,21 +105,33 @@ struct OptimizationCompletionTests {
             #expect(try operations(network, requiring: vertices) == ["spanningTreeEdges(using:)"])
         }
 
+        private var networkOperations: Set<String> {
+            [
+                "maximumFlow(from:to:capacity:)", "maximumFlow(from:to:capacity:storingEdgeFlowsIn:)",
+                "maximumFlow(from:to:using:)", "maximumFlow(from:to:storingEdgeFlowsIn:using:)",
+                "minimumCostFlow(from:to:capacity:unitCost:)", "minimumCostFlow(from:to:capacity:unitCost:demand:)",
+                "minimumCostFlow(from:to:using:)", "minimumCostFlow(from:to:demand:using:)",
+                "minimumCut(using:)", "minimumCut(weight:)", "spanningTreeEdges(using:)",
+            ]
+        }
+
         @Test func cutsAndFlowsNeedVerticesAndOutgoingRows() throws {
             let edges = try operations("IncidenceGraph & EdgeListGraph", requiring: hashable)
             #expect(edges == ["spanningTreeEdges(using:)"])
             let vertices = try operations("IncidenceGraph & VertexListGraph", requiring: hashable)
-            #expect(vertices == ["flow(from:to:)", "minimumCut(using:)", "minimumCut(weight:)", "spanningTreeEdges(using:)"])
+            #expect(vertices == networkOperations)
         }
 
         @Test func rowAndListQueriesOfferTheSameOperations() throws {
             func methods(_ graph: String) throws -> [String] {
                 let source = """
                     func test<G: \(graph)>(_ graph: G, _ s: G.VertexDescriptor) where \(hashable) {
-                        _ = graph.flow(from: s, to: s).1️⃣
+                        _ = graph.1️⃣
                     }
                     """
-                return try completions(in: source).filter { $0.module == "Graphs" }.map(\.name).sorted()
+                return try completions(in: source).filter {
+                    $0.module == "Graphs" && ["maximumFlow", "minimumCostFlow"].contains($0.baseName)
+                }.map(\.name).sorted()
             }
             let rows = try methods("IncidenceGraph & VertexListGraph")
             #expect(rows.count == 8)
@@ -127,19 +139,14 @@ struct OptimizationCompletionTests {
         }
 
         @Test func minimumCostStrategies() throws {
-            let client = "func test(_ graph: WeightedGraph<Int, Int>) { _ = graph.flow(from: 0, to: 1).minimumCost(using: .1️⃣) }"
+            let client = "func test(_ graph: WeightedGraph<Int, Int>) { _ = graph.minimumCostFlow(from: 0, to: 1, using: .1️⃣) }"
             let choices = try completions(in: client).filter { $0.module == "Graphs" && $0.isStaticMethod }
             #expect(Set(choices.map(\.name)) == ["successiveShortestPaths(capacity:unitCost:)"])
         }
 
         @Test func readableNetwork() throws {
             let choices = try operations(network, requiring: hashable)
-            #expect(
-                choices == [
-                    "flow(from:to:)",
-                    "minimumCut(weight:)", "minimumCut(using:)", "spanningTreeEdges(using:)",
-                ]
-            )
+            #expect(choices == networkOperations)
         }
     #else
         @Test func optimizationDisabled() throws {

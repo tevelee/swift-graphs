@@ -31,19 +31,19 @@ extension Fixture {
         let undirected = graph.undirected()
         switch (family, strategy) {
             case ("components", "dfs"), ("components", "unionFind"):
-                let result = strategy == "dfs" ? undirected.components.weak(using: .dfs()) : undirected.components.weak(using: .unionFind())
+                let result = strategy == "dfs" ? undirected.connectedComponents(using: .dfs()) : undirected.connectedComponents(using: .unionFind())
                 return result.components.map { $0.map(vertex) }
             case ("components", "dfsDirected"):
-                return graph.components.weak(using: .dfs()).components.map { $0.map(vertex) }
+                return graph.connectedComponents(using: .dfs()).components.map { $0.map(vertex) }
             case ("components", "weakLabels"):
                 var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
-                let count = graph.components.weak(storingLabelsIn: &labels)
+                let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
                 return (0 ..< count).map { label in vertices.filter { labels[$0] == label }.map(vertex) }
             case ("components", "strongSinglePass"):
                 return strongComponentTrace()
             case ("components", "kosaraju"), ("components", "tarjan"):
                 let result =
-                    strategy == "kosaraju" ? graph.components.strong(using: .kosaraju()) : graph.components.strong(using: .tarjan())
+                    strategy == "kosaraju" ? graph.stronglyConnectedComponents(using: .kosaraju()) : graph.stronglyConnectedComponents(using: .tarjan())
                 return result.components.map { $0.map(vertex) }
             case ("topology", "kahn"), ("topology", "dfs"), ("topology", "priority"):
                 return try topology(strategy)
@@ -92,10 +92,9 @@ extension Fixture {
                 }
             case ("flow", "dinic"), ("flow", "edmondsKarp"), ("flow", "fordFulkerson"), ("flow", "minCost"):
                 guard let s = input.source, let t = input.target, s != t else { throw ProbeError.invalidInput }
-                let transfer = graph.flow(from: vertices[s], to: vertices[t])
                 if strategy == "minCost" {
                     let unit = CostDefinition<AdjacencyList, Int> { edge, _ in input.edges[edgeIDs[edge]!].weight }
-                    let result = transfer.minimumCost(
+                    let result = graph.minimumCostFlow(from: vertices[s], to: vertices[t],
                         capacity: capacity,
                         unitCost: unit,
                         demand: input.parameter == 4 ? nil : input.parameter
@@ -104,9 +103,9 @@ extension Fixture {
                 }
                 let result: MaximumFlowResult<Vertex, Edge, Int>
                 switch strategy {
-                    case "dinic": result = transfer.maximum(using: .dinic(capacity: capacity))
-                    case "edmondsKarp": result = transfer.maximum(using: .edmondsKarp(capacity: capacity))
-                    default: result = transfer.maximum(using: .fordFulkerson(capacity: capacity))
+                    case "dinic": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .dinic(capacity: capacity))
+                    case "edmondsKarp": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .edmondsKarp(capacity: capacity))
+                    default: result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .fordFulkerson(capacity: capacity))
                 }
                 return Flow(value: result.flowValue, flows: edges.map(result.flow(through:)), cost: nil, feasible: nil)
             case ("matching", _): return try matchingResult(strategy)

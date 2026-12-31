@@ -37,7 +37,7 @@
                 let view = try graph.withTaskCancellation { $0 }
                 var updates: [Int] = []
                 var completed: [Int] = []
-                let table = view.allPairs.shortestPaths(
+                let table = view.shortestPathsForAllPairs(
                     using: .floydWarshall(weight: .uniform(1)).observing { event in
                         switch event {
                             case .distanceUpdated(let update) where update.source == 100:
@@ -79,11 +79,11 @@
                 }
                 _ = try? graph.withTaskCancellation { view in
                     if trigger == .addition {
-                        let table = view.allPairs.shortestPaths(using: .floydWarshall(weight: .uniform(cost)))
+                        let table = view.shortestPathsForAllPairs(using: .floydWarshall(weight: .uniform(cost)))
                         #expect(table.distances.isEmpty && table.predecessors.isEmpty)
                         return
                     }
-                    let table = view.allPairs.shortestPaths(
+                    let table = view.shortestPathsForAllPairs(
                         using: .floydWarshall(weight: .uniform(cost)).observing { event in
                             if Task.isCancelled { lateEvents += 1 }
                             if trigger == .observer, case .distanceUpdated(let update) = event, update.source == 0, update.destination == 2 {

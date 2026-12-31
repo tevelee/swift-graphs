@@ -93,10 +93,10 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
                 let symmetric = spec.symmetric
                 let graph = Built(symmetric).graph
                 if spec.vertexCount >= 3 {
-                    let cycle = graph.hamiltonian.cycle(using: .backtracking()) != nil
+                    let cycle = graph.hamiltonianCycle(using: .backtracking()) != nil
                     #expect(cycle == symmetric.hasHamiltonianWalk(closed: true), "backtracking cycle")
                 }
-                let path = graph.hamiltonian.path(using: .backtracking()) != nil
+                let path = graph.hamiltonianPath(using: .backtracking()) != nil
                 #expect(path == symmetric.hasHamiltonianWalk(closed: false), "backtracking path")
             }
         }
@@ -107,9 +107,9 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
             await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 48)) { spec in
                 let graph = Built(spec).graph
                 if spec.vertexCount >= 3 {
-                    #expect(graph.hamiltonian.hasCycle() == spec.hasHamiltonianWalk(closed: true), "hasHamiltonianCycle()")
+                    #expect(graph.hasHamiltonianCycle() == spec.hasHamiltonianWalk(closed: true), "hasHamiltonianCycle()")
                 }
-                #expect(graph.hamiltonian.hasPath() == spec.hasHamiltonianWalk(closed: false), "hasHamiltonianPath()")
+                #expect(graph.hasHamiltonianPath() == spec.hasHamiltonianWalk(closed: false), "hasHamiltonianPath()")
             }
         }
 
@@ -127,11 +127,11 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
                 return graph
             }
             let path = symmetric(3, [(1, 0), (0, 2)])
-            #expect(path.hamiltonian.cycle(using: .backtracking()) == nil)
-            #expect(!path.hamiltonian.hasCycle(), "1–0–2 has no cycle through all three vertices")
+            #expect(path.hamiltonianCycle(using: .backtracking()) == nil)
+            #expect(!path.hasHamiltonianCycle(), "1–0–2 has no cycle through all three vertices")
             let triangleAndIsolate = symmetric(4, [(1, 0), (2, 0), (2, 1)])
-            #expect(triangleAndIsolate.hamiltonian.path(using: .backtracking()) == nil)
-            #expect(!triangleAndIsolate.hamiltonian.hasPath(), "vertex 3 has no edges")
+            #expect(triangleAndIsolate.hamiltonianPath(using: .backtracking()) == nil)
+            #expect(!triangleAndIsolate.hasHamiltonianPath(), "vertex 3 has no edges")
         }
     }
 #endif

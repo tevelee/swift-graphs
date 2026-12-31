@@ -36,12 +36,12 @@ extension IncidenceGraph {
     }
 }
 
-extension AllPairsQueries {
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     @_disfavoredOverload
-    @available(*, unavailable, message: "Use 'shortestPaths(repeating:)' to run this strategy from each vertex.")
-    public func shortestPaths<W>(
-        using algorithm: some SingleSourceShortestPathAlgorithm<Base, W>
-    ) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, W> {
+    @available(*, unavailable, message: "Use 'shortestPathsForAllPairs(repeating:)' to run this strategy from each vertex.")
+    public func shortestPathsForAllPairs<W>(
+        using algorithm: some SingleSourceShortestPathAlgorithm<Self, W>
+    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, W> {
         fatalError("unavailable")
     }
 }

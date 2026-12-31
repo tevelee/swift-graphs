@@ -4,16 +4,16 @@ import Testing
 @Test func breadthFirstRootsAreSeededOnceBeforeExpansion() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2), (3, 4)])
     var seen: [Int] = []
-    let visits = graph.fromAnyOf([3, 3, 0]).search(using: .bfs().observing(.vertexDiscovered) { seen.append($0) })
+    let visits = graph.search(fromAnyOf: [3, 3, 0], using: .bfs().observing(.vertexDiscovered) { seen.append($0) })
     #expect(seen.isEmpty)
     let routes = visits.settledPaths()
     #expect(routes.path(to: 1)?.vertices == [0, 1])
     #expect(routes.path(to: 2)?.vertices == [3, 2])
     #expect(seen == [3, 0, 2, 4, 1])
     #expect(visits.map(\.origin) == [3, 0, 3, 3, 0])
-    #expect(graph.fromAnyOf([3, 0]).shortestDistances(using: .bfs().withinHops(0)) == [3: 0, 0: 0])
-    #expect(graph.fromAnyOf([3, 0]).search(using: .bfs().stoppingAfterDiscovering(1)).map(\.currentVertex) == [3])
-    #expect(graph.fromAnyOf([]).search(using: .bfs()).map(\.currentVertex).isEmpty)
+    #expect(graph.shortestDistances(fromAnyOf: [3, 0], using: .bfs().withinHops(0)) == [3: 0, 0: 0])
+    #expect(graph.search(fromAnyOf: [3, 0], using: .bfs().stoppingAfterDiscovering(1)).map(\.currentVertex) == [3])
+    #expect(graph.search(fromAnyOf: [], using: .bfs()).map(\.currentVertex).isEmpty)
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -24,13 +24,13 @@ import Testing
             (2, 1, 0)
             (1, 4, 1)
         }
-        let visits = graph.fromAnyOf([0, 3, 0]).search(using: .dijkstra(weight: .value))
+        let visits = graph.search(fromAnyOf: [0, 3, 0], using: .dijkstra(weight: .value))
         let routes = visits.settledPaths()
         #expect(routes.path(to: 4)?.vertices == [3, 2, 1, 4])
         #expect(routes.path(to: 0)?.vertices == [0])
         #expect(visits.map(\.currentVertex).count == 5)
-        #expect(graph.fromAnyOf([0, 3]).shortestDistances(using: .dijkstra(weight: .value).withinCost(1)) == [0: 0, 3: 0, 2: 1, 1: 1])
-        #expect(graph.fromAnyOf([0, 3]).shortestDistances(using: .dijkstra(weight: .value).stoppingAfterExpanding(2)) == [0: 0, 3: 0])
+        #expect(graph.shortestDistances(fromAnyOf: [0, 3], using: .dijkstra(weight: .value).withinCost(1)) == [0: 0, 3: 0, 2: 1, 1: 1])
+        #expect(graph.shortestDistances(fromAnyOf: [0, 3], using: .dijkstra(weight: .value).stoppingAfterExpanding(2)) == [0: 0, 3: 0])
     }
 #endif
 
@@ -38,12 +38,12 @@ import Testing
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2), (2, 4)])
     let roots = [0, 3, 3]
     var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-    graph.fromAnyOf(roots).shortestDistances(storingIn: &costs, using: .bfs())
+    graph.shortestDistances(fromAnyOf: roots, storingIn: &costs, using: .bfs())
     #expect(costs[2] == 1 && costs[4] == 2)
-    #expect(graph.fromAnyOf(roots).shortestDistance(to: 4, using: .bfs()) == 2)
-    #expect(graph.fromAnyOf(roots).shortestPath(to: 4, using: .bfs())?.vertices == [3, 2, 4])
-    #expect(graph.fromAnyOf([]).shortestPath(to: 4, using: .bfs()) == nil)
-    let index = graph.fromAnyOf(roots).search(using: .bfs()).settledPaths()
+    #expect(graph.shortestDistance(fromAnyOf: roots, to: 4, using: .bfs()) == 2)
+    #expect(graph.shortestPath(fromAnyOf: roots, to: 4, using: .bfs())?.vertices == [3, 2, 4])
+    #expect(graph.shortestPath(fromAnyOf: [], to: 4, using: .bfs()) == nil)
+    let index = graph.search(fromAnyOf: roots, using: .bfs()).settledPaths()
     #expect(index.origin(of: 2) == 3)
     #expect(!index.hasReached(4))
     #expect(index.origin(of: 4) == 3)
@@ -58,24 +58,25 @@ import Testing
             (2, 4, 1)
         }
         let roots = [1, 0, 0]
-        let paths = graph.fromAnyOf(roots).search(using: .zeroOneBFS(weight: .value)).settledPaths()
+        let paths = graph.search(fromAnyOf: roots, using: .zeroOneBFS(weight: .value)).settledPaths()
         #expect(paths.origin(of: 2) == 1)
         #expect(paths.path(to: 4)?.vertices == [1, 3, 2, 4])
         var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-        graph.fromAnyOf(roots).shortestDistances(
+        graph.shortestDistances(
+            fromAnyOf: roots,
             storingIn: &costs,
             using: .dial(maximumEdgeWeight: 1, weight: .value)
         )
         #expect(costs[2] == 0 && costs[4] == 1)
-        #expect(graph.fromAnyOf(roots).shortestDistance(to: 4, using: .zeroOneBFS(weight: .value)) == 1)
-        #expect(graph.fromAnyOf(roots).shortestPath(to: 4, using: .dial(maximumEdgeWeight: 1, weight: .value))?.vertices == [1, 3, 2, 4])
+        #expect(graph.shortestDistance(fromAnyOf: roots, to: 4, using: .zeroOneBFS(weight: .value)) == 1)
+        #expect(graph.shortestPath(fromAnyOf: roots, to: 4, using: .dial(maximumEdgeWeight: 1, weight: .value))?.vertices == [1, 3, 2, 4])
         let roads = WeightedGraph<Int, UInt> {
             (0, 2, 9)
             (1, 2, 1)
             (2, 3, 1)
         }
-        #expect(roads.fromAnyOf(roots).shortestPath(to: 3, using: .dijkstra(weight: .value))?.vertices == [1, 2, 3])
-        #expect(roads.fromAnyOf(roots).shortestDistance(to: 3, using: .dijkstra(weight: .value)) == 2)
+        #expect(roads.shortestPath(fromAnyOf: roots, to: 3, using: .dijkstra(weight: .value))?.vertices == [1, 2, 3])
+        #expect(roads.shortestDistance(fromAnyOf: roots, to: 3, using: .dijkstra(weight: .value)) == 2)
     }
 #endif
 
@@ -83,11 +84,11 @@ import Testing
     await Task {
         let graph = InlineGraph(edges: [(0, 1), (2, 3)])
         let roots = [0, 2]
-        let index = graph.fromAnyOf(roots).search(using: .bfs()).settledPaths()
+        let index = graph.search(fromAnyOf: roots, using: .bfs()).settledPaths()
         #expect(index.distance(to: 0) == 0)
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(graph.fromAnyOf(roots).shortestDistance(to: 1, using: .bfs()) == 1)
-        #expect(graph.fromAnyOf(roots).shortestPath(to: 1, using: .bfs())?.vertices == [0, 1])
+        #expect(graph.shortestDistance(fromAnyOf: roots, to: 1, using: .bfs()) == 1)
+        #expect(graph.shortestPath(fromAnyOf: roots, to: 1, using: .bfs())?.vertices == [0, 1])
         #expect(index.path(to: 3)?.vertices == [2, 3])
         #expect(index.hasReached(0))
     }.value
@@ -97,7 +98,8 @@ import Testing
     await Task {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         _ = try? graph.withTaskCancellation { view in
-            let index = view.fromAnyOf([0]).search(
+            let index = view.search(
+                fromAnyOf: [0],
                 using: .bfs().observing(.vertexExamined) { vertex in
                     if vertex == 1 { withUnsafeCurrentTask { $0?.cancel() } }
                 }
@@ -118,7 +120,7 @@ import Testing
         retained = step.context
         return step.context.vertices(to: 1, in: graph) == [0, 1]
     }
-    #expect(graph.fromAnyOf([0, 2]).search(using: strategy).map(\.currentVertex) == [0, 2, 1, 3, 4])
+    #expect(graph.search(fromAnyOf: [0, 2], using: strategy).map(\.currentVertex) == [0, 2, 1, 3, 4])
     #expect(retained?.vertices(to: 0, in: graph) == [0])
     #expect(retained?.vertices(to: 1, in: graph) == [0, 1])
     #expect(retained?.edges(to: 1, in: graph).map(\.source) == [0])
@@ -133,19 +135,19 @@ import Testing
         $0.to != 3 || $0.context.origin == 1
     }
     for roots in [[0, 1], [1, 0], [0, 0, 1]] {
-        let visits = graph.fromAnyOf(roots).search(using: strategy)
+        let visits = graph.search(fromAnyOf: roots, using: strategy)
         #expect(visits.map(\.currentVertex) == [roots[0], 1 - roots[0], 2, 3, 4])
         let paths = visits.settledPaths()
         #expect(paths.path(to: 4)?.vertices == [1, 2, 3, 4])
         #expect(paths.origin(of: 3) == 1)
-        #expect(graph.fromAnyOf(roots).shortestPath(to: 3, using: strategy)?.vertices == [1, 2, 3])
-        #expect(graph.fromAnyOf(roots).shortestDistance(to: 3, using: strategy) == 2)
+        #expect(graph.shortestPath(fromAnyOf: roots, to: 3, using: strategy)?.vertices == [1, 2, 3])
+        #expect(graph.shortestDistance(fromAnyOf: roots, to: 3, using: strategy) == 2)
         #expect(paths.path(to: 2)?.vertices == [roots[0], 2])
         #expect(paths.path(to: 3)?.vertices == [1, 2, 3])
-        #expect(graph.fromAnyOf(roots).shortestDistances(using: strategy)[3] == 2)
+        #expect(graph.shortestDistances(fromAnyOf: roots, using: strategy)[3] == 2)
     }
-    #expect(graph.fromAnyOf([0, 1]).shortestDistances(using: strategy.stoppingAfterExpanding(4))[3] == nil)
-    #expect(graph.fromAnyOf([0, 1]).shortestDistances(using: strategy.stoppingAfterDiscovering(4))[3] == nil)
+    #expect(graph.shortestDistances(fromAnyOf: [0, 1], using: strategy.stoppingAfterExpanding(4))[3] == nil)
+    #expect(graph.shortestDistances(fromAnyOf: [0, 1], using: strategy.stoppingAfterDiscovering(4))[3] == nil)
 }
 
 @Test func breadthFirstSettlementUsesIntForOneOrManySources() {
@@ -154,7 +156,7 @@ import Testing
     let hops: [Int] = visits.map(\.settledDistance)
     let depths: [Int] = visits.map { $0.depth() }
     let one: Int? = visits.settledPaths().distance(to: 2)
-    let many: Int? = graph.fromAnyOf([0]).search(using: .bfs()).settledPaths().distance(to: 2)
+    let many: Int? = graph.search(fromAnyOf: [0], using: .bfs()).settledPaths().distance(to: 2)
     #expect(hops == [0, 1, 2])
     #expect(depths == [0, 1, 2])
     #expect(one == 2 && many == one)
@@ -200,16 +202,16 @@ struct NearestDistanceCancellationTests {
             func distance<G: IncidenceGraph>(in graph: G) -> Int? where G.VertexDescriptor == Vertex {
                 switch strategy {
                     case .bfs:
-                        return graph.fromAnyOf(roots).shortestDistance(to: target, using: .bfs())
+                        return graph.shortestDistance(fromAnyOf: roots, to: target, using: .bfs())
                     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                         case .dijkstra:
-                            return graph.fromAnyOf(roots).shortestDistance(to: target, using: .dijkstra(weight: .unit)).map { Int($0) }
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .dijkstra(weight: .unit)).map { Int($0) }
                         case .uniform:
-                            return graph.fromAnyOf(roots).shortestDistance(to: target, using: .uniformCostSearch(weight: .unit)).map { Int($0) }
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .uniformCostSearch(weight: .unit)).map { Int($0) }
                         case .dial:
-                            return graph.fromAnyOf(roots).shortestDistance(to: target, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
                         case .zeroOne:
-                            return graph.fromAnyOf(roots).shortestDistance(to: target, using: .zeroOneBFS(weight: .uniform(1)))
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .zeroOneBFS(weight: .uniform(1)))
                     #endif
                 }
             }
@@ -227,7 +229,8 @@ func interruptedNearestIteratorStaysFinished(duringVisit: Bool) async throws {
     let graph = try InlineGraph(edges: [(0, 1), (2, 3)]).withTaskCancellation { $0 }
     var interrupt = false
     var examined: [Int] = []
-    let visits = graph.fromAnyOf([0, 2]).search(
+    let visits = graph.search(
+        fromAnyOf: [0, 2],
         using: .bfs().observing(.vertexExamined) { vertex in
             examined.append(vertex)
             if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
@@ -257,7 +260,8 @@ func cancellationDuringRootDiscoveryOnlyStopsOptedInIterators(optedIn: Bool) asy
 
     func check<G: IncidenceGraph>(_ graph: G) async where G.VertexDescriptor == Int {
         var seen: [Int] = []
-        let visits = graph.fromAnyOf([0, 2]).search(
+        let visits = graph.search(
+            fromAnyOf: [0, 2],
             using: .bfs().observing(.vertexDiscovered) { vertex in
                 seen.append(vertex)
                 if seen.count == 1 { withUnsafeCurrentTask { $0?.cancel() } }
@@ -317,12 +321,12 @@ extension NearestDistanceCancellationTests {
         }
 
         switch strategy {
-            case .bfs: await check(graph.fromAnyOf(roots).search(using: .bfs()))
+            case .bfs: await check(graph.search(fromAnyOf: roots, using: .bfs()))
             #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-                case .dijkstra: await check(graph.fromAnyOf(roots).search(using: .dijkstra(weight: .unit)))
-                case .uniform: await check(graph.fromAnyOf(roots).search(using: .uniformCostSearch(weight: .unit)))
-                case .dial: await check(graph.fromAnyOf(roots).search(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1))))
-                case .zeroOne: await check(graph.fromAnyOf(roots).search(using: .zeroOneBFS(weight: .uniform(1))))
+                case .dijkstra: await check(graph.search(fromAnyOf: roots, using: .dijkstra(weight: .unit)))
+                case .uniform: await check(graph.search(fromAnyOf: roots, using: .uniformCostSearch(weight: .unit)))
+                case .dial: await check(graph.search(fromAnyOf: roots, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1))))
+                case .zeroOne: await check(graph.search(fromAnyOf: roots, using: .zeroOneBFS(weight: .uniform(1))))
             #endif
         }
     }

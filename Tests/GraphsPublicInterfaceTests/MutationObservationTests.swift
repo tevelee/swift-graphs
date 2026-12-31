@@ -10,7 +10,7 @@ struct MutationObservationTests {
                 graph.addEdge(from: vertices[i], to: vertices[(i + 1) % vertices.count])
             }
             var minima: [Int] = []
-            let passes = graph.hamiltonian.satisfiesDirac(
+            let passes = graph.satisfiesDirac(
                 using: .standard().observing { event in
                     switch event {
                         case .minimumDegreeComputed(let minimum), .vertexDegreeChecked(_, _, let minimum), .vertexDegreeTooLow(_, _, let minimum):

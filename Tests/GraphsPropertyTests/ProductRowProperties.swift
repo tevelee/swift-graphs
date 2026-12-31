@@ -55,7 +55,7 @@
                     for b in 0 ..< 81 {
                         let left = Factor(a, incoming: incoming)
                         let right = Factor(b, incoming: incoming)
-                        let product = left.products(with: right).tensor()
+                        let product = left.tensorProduct(with: right)
                         let x = left.neighbors.compactMap { $0 }
                         let y = right.neighbors.compactMap { $0 }
                         let expected = x.flatMap { u in y.map { Pair(u, $0) } }
@@ -77,7 +77,7 @@
 
                         // Strong products also emit both single-coordinate rows, even
                         // when there are no simultaneous moves.
-                        let strong = left.products(with: right).strong()
+                        let strong = left.strongProduct(with: right)
                         let moves =
                             incoming
                             ? strong.incomingEdges(of: origin).map(\.source)

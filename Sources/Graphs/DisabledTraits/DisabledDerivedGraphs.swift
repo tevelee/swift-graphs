@@ -37,18 +37,15 @@
     @available(*, unavailable, message: "Enable the \"DerivedGraphs\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func products<Other: IncidenceGraph>(with other: Other) -> GraphProducts<Self, Other>
-        where Other.VertexDescriptor: Hashable { disabledTrait() }
-    }
-
-    /// Preserves the product choices after a diagnostic about the missing DerivedGraphs trait.
-    public struct GraphProducts<Left: IncidenceGraph, Right: IncidenceGraph>
-    where Left.VertexDescriptor: Hashable, Right.VertexDescriptor: Hashable {
-        private init() {}
-        public consuming func cartesian() -> DisabledProduct<Left, Right> { disabledTrait() }
-        public consuming func tensor() -> DisabledProduct<Left, Right> { disabledTrait() }
-        public consuming func strong() -> DisabledProduct<Left, Right> { disabledTrait() }
-        public consuming func lexicographic() -> DisabledProduct<Left, Right> where Right: VertexListGraph { disabledTrait() }
+        public func cartesianProduct<H: IncidenceGraph>(with h: H) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func tensorProduct<H: IncidenceGraph>(with h: H) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func strongProduct<H: IncidenceGraph>(with h: H) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func lexicographicProduct<H: IncidenceGraph & VertexListGraph>(
+            with h: H
+        ) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
     }
 
     // MARK: - Complement

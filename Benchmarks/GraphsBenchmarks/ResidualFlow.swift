@@ -27,7 +27,7 @@ func registerResidualFlowBenchmarks() {
         }
         Benchmark("\(prefix)/MinimumCost", configuration: configuration) { benchmark, network in
             benchmark.startMeasurement()
-            let result = network.graph.flow(from: network.source, to: network.sink).minimumCost(capacity: .uniform(1), unitCost: .uniform(1))
+            let result = network.graph.minimumCostFlow(from: network.source, to: network.sink, capacity: .uniform(1), unitCost: .uniform(1))
             benchmark.stopMeasurement()
             precondition(result.isFeasible && result.flowValue == network.flow && result.totalCost == network.cost)
             blackHole(result)
@@ -87,7 +87,7 @@ private struct FlowFixture {
 
     func measure(_ benchmark: Benchmark, using algorithm: some MaximumFlowAlgorithm<AdjacencyList, Int>) {
         benchmark.startMeasurement()
-        let result = graph.flow(from: source, to: sink).maximum(using: algorithm)
+        let result = graph.maximumFlow(from: source, to: sink, using: algorithm)
         benchmark.stopMeasurement()
         precondition(result.flowValue == flow)
         do {

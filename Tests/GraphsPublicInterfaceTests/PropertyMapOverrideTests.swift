@@ -59,8 +59,8 @@ struct PropertyMapOverrideTests {
             let feeder = try #require(edge)
             let rated = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: 10)
             let limited = rated.overriding([feeder: 3])
-            #expect(network.flow(from: source, to: sink).maximum(capacity: .map(limited)).flowValue == 3)
-            #expect(network.flow(from: source, to: sink).maximum(capacity: .map(rated)).flowValue == 10)
+            #expect(network.maximumFlow(from: source, to: sink, capacity: .map(limited)).flowValue == 3)
+            #expect(network.maximumFlow(from: source, to: sink, capacity: .map(rated)).flowValue == 10)
         }
     #endif
 }

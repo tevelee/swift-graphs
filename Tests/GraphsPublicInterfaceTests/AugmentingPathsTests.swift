@@ -5,7 +5,9 @@
     @Test func depthFirstAugmentationUsesReverseResidualArcs() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3)])
         var lengths: [Int] = []
-        let flow = graph.flow(from: 0, to: 3).maximum(
+        let flow = graph.maximumFlow(
+            from: 0,
+            to: 3,
             using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .dfs()).observing { event in
                 if case .pathAugmentationStarted(let path) = event { lengths.append(path.edges.count) }
             }
@@ -13,7 +15,9 @@
         #expect(lengths == [3, 3])
         #expect(flow.flowValue == 2 && flow.flow(through: SimpleEdge(source: 1, destination: 2)) == 0)
         var breadth: [Int] = []
-        let baseline = graph.flow(from: 0, to: 3).maximum(
+        let baseline = graph.maximumFlow(
+            from: 0,
+            to: 3,
             using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .bfs()).observing { event in
                 if case .pathAugmentationStarted(let path) = event { breadth.append(path.edges.count) }
             }
@@ -21,7 +25,9 @@
         #expect(breadth == [2, 2] && baseline.flowValue == flow.flowValue)
 
         var defaultLengths: [Int] = []
-        let unitFlow = graph.flow(from: 0, to: 3).maximum(
+        let unitFlow = graph.maximumFlow(
+            from: 0,
+            to: 3,
             using: .fordFulkerson(capacity: .unit).observing { event in
                 if case .pathAugmentationStarted(let path) = event { defaultLengths.append(path.edges.count) }
             }
@@ -40,7 +46,9 @@
                 selected.filter { cut.contains($0.0) && !cut.contains($0.1) }.count
             }
             var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: -1)
-            let total = graph.flow(from: 0, to: 3).maximum(
+            let total = graph.maximumFlow(
+                from: 0,
+                to: 3,
                 storingEdgeFlowsIn: &flows,
                 using: .fordFulkerson(capacity: .uniform(1)).augmentingPaths(using: .dfs())
             )

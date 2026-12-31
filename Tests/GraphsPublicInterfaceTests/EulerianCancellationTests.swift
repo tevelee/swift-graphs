@@ -15,7 +15,7 @@
                 input.onRead = { _ in record("destination") }
                 let result = try? input.withTaskCancellation { graph in
                     record("before")
-                    let path = graph.eulerian.path(
+                    let path = graph.eulerianPath(
                         using: .hierholzer().observing { event in
                             switch event {
                                 case .vertexExamined: record("listing")
@@ -33,7 +33,7 @@
                 #expect(calls.last == stop && calls.filter { $0 == stop }.count == 1)
                 if stop == "before" { #expect(input.listings == 0) }
                 let plain = SinglePassEulerianTests.trail
-                #expect(plain.eulerian.path()?.edges == [0, 2, 1, 3, 4])
+                #expect(plain.eulerianPath()?.edges == [0, 2, 1, 3, 4])
             }.value
         }
     }

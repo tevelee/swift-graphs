@@ -10,7 +10,7 @@ struct WeightedFactoryTests {
     where G.VertexDescriptor == Int, G.Payload == UInt {
         var events = 0
         func count<Event>(_: Event) { events += 1 }
-        let visits = graph.fromAnyOf([0, 3]).search(using: .uniformCostSearch(weight: .value).withinCost(1).observing(count))
+        let visits = graph.search(fromAnyOf: [0, 3], using: .uniformCostSearch(weight: .value).withinCost(1).observing(count))
         #expect(events == 0)
         #expect(visits.map(\.currentVertex).sorted() == [0, 1, 3])
         #expect(events > 0)
@@ -28,7 +28,8 @@ struct WeightedFactoryTests {
         #expect(!complete)
         #expect([map[0], map[1], map[2], map[3]] == [0, 1, nil, nil])
         var nearest = DictionaryPropertyMap<Int, UInt?>(defaultValue: nil)
-        graph.fromAnyOf([0, 3]).shortestDistances(
+        graph.shortestDistances(
+            fromAnyOf: [0, 3],
             storingIn: &nearest,
             using: .uniformCostSearch(weight: .value)
         )
@@ -42,7 +43,7 @@ struct WeightedFactoryTests {
         let row = graph.shortestPaths(from: 0, using: .uniformCostSearch(weight: .value))
         #expect(row.distance(to: 2) == .finite(2))
         #expect(row.distance(to: 3) == .infinite)
-        let pairs = graph.allPairs.shortestPaths(using: .dijkstra(weight: .value).allPairs())
+        let pairs = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .value).allPairs())
         #expect(pairs.distance(from: 0, to: 2) == row.distance(to: 2))
         #expect(pairs.distance(from: 3, to: 0) == .infinite)
     }
@@ -84,9 +85,9 @@ struct WeightedFactoryTests {
         #expect(routes.map(\.vertices) == [[0, 1, 2]])
         #expect(alternatives.map(\.vertices) == routes.map(\.vertices))
         var map = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-        graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &map, using: .dial(maximumEdgeWeight: 1, weight: .value))
+        graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &map, using: .dial(maximumEdgeWeight: 1, weight: .value))
         #expect([map[0], map[1], map[2], map[3]] == [0, 0, 1, 0])
-        let visits = graph.fromAnyOf([0, 3]).search(using: .zeroOneBFS(weight: .value))
+        let visits = graph.search(fromAnyOf: [0, 3], using: .zeroOneBFS(weight: .value))
         #expect(visits.map(\.currentVertex).sorted() == [0, 1, 2, 3])
         #expect(visits.allSatisfy { map[$0.currentVertex] == $0.settledDistance })
     }

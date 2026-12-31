@@ -54,7 +54,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             graph.addEdge(from: first, to: second)
 
             var finishedComponent: [AdjacencyList.VertexDescriptor] = []
-            let result = graph.components.weak(
+            let result = graph.connectedComponents(
                 using: .dfs()
                     .observing(DepthFirstConnectedComponents<AdjacencyList>.EventCases.componentFinished) { component in
                         finishedComponent = component

@@ -69,18 +69,18 @@ import Graphs
 let shuttles = InlineGraph(edges: [
     ("Hub", "Pier"), ("Pier", "Hub"), ("Pier", "Beach")
 ])
-let district = shuttles.lazy.components.weak().first { $0.contains("Hub") }
-let roundTrips = shuttles.lazy.components.strong(using: .tarjan())
+let district = shuttles.lazy.connectedComponents().first { $0.contains("Hub") }
+let roundTrips = shuttles.lazy.stronglyConnectedComponents(using: .tarjan())
     .first { $0.contains("Hub") }
 precondition(Set(district ?? []) == ["Hub", "Pier", "Beach"])
 precondition(Set(roundTrips ?? []) == ["Hub", "Pier"])
 ```
 
-The built-in lazy choices are `weak(using: .dfs())` and `strong(using: .tarjan())`.
+The built-in lazy choices are `connectedComponents(using: .dfs())` and `stronglyConnectedComponents(using: .tarjan())`.
 Omit `using:` for those defaults. Tarjan yields each component after the
 components it leads to. On a bidirectional graph, the collected
-`components.strong()` uses Kosaraju and gives the opposite topological order.
-Choose `components.strong(using: .tarjan())` for the same ordering as the stream.
+`stronglyConnectedComponents()` uses Kosaraju and gives the opposite topological order.
+Choose `stronglyConnectedComponents(using: .tarjan())` for the same ordering as the stream.
 Keep a collected partition for repeated membership queries and use its own
 component indices throughout.
 
@@ -129,11 +129,11 @@ import Graphs
 let shuttles = InlineGraph(edges: [
     ("Hub", "Pier"), ("Hill", "Hub"), ("Pier", "Beach")
 ])
-let distances = shuttles.lazy.allPairs.shortestDistances(repeating: .bfs())
+let distances = shuttles.lazy.shortestDistancesForAllPairs(repeating: .bfs())
 let direct = distances.filter { $0.isComplete && $0["Pier"] == 1 }
 precondition(Array(direct.map(\.source)) == ["Hub"])
 
-let paths = shuttles.lazy.allPairs.shortestPaths(repeating: .bfs())
+let paths = shuttles.lazy.shortestPathsForAllPairs(repeating: .bfs())
 let twoRides = paths.first { $0.status == .complete && $0.distance(to: "Pier") == .finite(2) }
 precondition(twoRides?.path(to: "Pier", in: shuttles)?.vertices == ["Hill", "Hub", "Pier"])
 ```

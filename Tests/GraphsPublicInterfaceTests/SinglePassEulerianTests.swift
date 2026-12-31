@@ -39,23 +39,22 @@ struct SinglePassEulerianTests {
     static var trail: Input { Input([(0, 1), (0, 1), (1, 0), (1, 2), (2, 2)]) }
     static var circuit: Input { Input([(0, 1), (1, 2), (2, 0), (2, 2)]) }
 
-    @Test func selectingTheEulerianQueriesLeavesSinglePassRowsUntouched() {
+    @Test func eligibilityReadsTheVerticesOnce() {
         let input = Self.trail
-        let queries = input.eulerian
         #expect(input.listings == 0 && input.outgoing.isEmpty && input.incoming.isEmpty)
-        #expect(queries.hasPath())
+        #expect(input.hasEulerianPath())
         #expect(input.listings == 1)
     }
 
-    @Test func savedQueriesKeepTheOriginalValueGraph() {
+    @Test func addingTheReturnEdgeCompletesTheCycle() {
         var graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 1)])
-        let open = graph.eulerian
+        let open = graph
         graph.addEdge(from: 1, to: 0, value: 1)
-        #expect(open.hasPath(using: .bfs()) && !open.hasCycle())
-        #expect(graph.eulerian.hasCycle(using: .dfs()))
+        #expect(open.hasEulerianPath(using: .bfs()) && !open.hasEulerianCycle())
+        #expect(graph.hasEulerianCycle(using: .dfs()))
         #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
-            #expect(open.path()?.vertices == [0, 1] && open.cycle() == nil)
-            #expect(graph.eulerian.cycle(using: .hierholzer())?.edges.count == 2)
+            #expect(open.eulerianPath()?.vertices == [0, 1] && open.eulerianCycle() == nil)
+            #expect(graph.eulerianCycle(using: .hierholzer())?.edges.count == 2)
         #endif
     }
 
@@ -93,7 +92,7 @@ struct SinglePassEulerianTests {
                         if finished == limit { withUnsafeCurrentTask { $0?.cancel() } }
                     }
                 }
-                let connected = graph.eulerian.hasCycle(using: strategy)
+                let connected = graph.hasEulerianCycle(using: strategy)
                 #expect(!connected)
                 return connected
             }
@@ -120,7 +119,7 @@ struct SinglePassEulerianTests {
                     }
                 }
             }
-            let connected = graph.eulerian.hasCycle(using: observed)
+            let connected = graph.hasEulerianCycle(using: observed)
             #expect(finishes == 3)
             #expect(connected == !custom)
             #expect(Task.isCancelled == custom)
@@ -130,14 +129,14 @@ struct SinglePassEulerianTests {
 
     @Test func depthFirstCheckDoesNotCountSeparateCyclesTogether() {
         let input = Input([(0, 1), (1, 0), (2, 2)])
-        #expect(!input.eulerian.hasCycle(using: .dfs()))
+        #expect(!input.hasEulerianCycle(using: .dfs()))
         #expect(input.listings == 1)
         #expect(input.outgoing == [3, 1, 0, 2])
     }
 
     @Test func aDegreeMismatchSkipsTheRestOfTheListing() {
         let input = Input([(3, 0), (3, 2)])
-        #expect(!input.eulerian.hasPath())
+        #expect(!input.hasEulerianPath())
         #expect(input.listed == [3])
         #expect(input.outgoing == [3])
     }
@@ -145,7 +144,7 @@ struct SinglePassEulerianTests {
     @Test func repeatedVerticesDoNotReopenSinglePassRows() {
         let graph = Self.trail
         graph.listing = [3, 1, 1, 0, 2, 0, 3]
-        #expect(graph.eulerian.hasPath())
+        #expect(graph.hasEulerianPath())
         #expect(graph.outgoing == [3, 1, 0, 2])
         #expect(graph.incoming == graph.outgoing)
     }
@@ -162,27 +161,27 @@ struct SinglePassEulerianTests {
     @Test func repeatedVerticesDoNotChangeEulerianEndpointsOrEdgeCounts() {
         let cycle = RepeatedListing(closed: true)
         let path = RepeatedListing(closed: false)
-        #expect(cycle.eulerian.hasCycle())
-        #expect(cycle.eulerian.hasCycle(using: .dfs()))
-        #expect(path.eulerian.hasPath())
-        #expect(path.eulerian.hasPath(using: .bfs()))
-        #expect(!path.eulerian.hasCycle())
+        #expect(cycle.hasEulerianCycle())
+        #expect(cycle.hasEulerianCycle(using: .dfs()))
+        #expect(path.hasEulerianPath())
+        #expect(path.hasEulerianPath(using: .bfs()))
+        #expect(!path.hasEulerianCycle())
         #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
-            #expect(cycle.eulerian.cycle()?.vertices == [2, 0, 1, 2])
-            #expect(path.eulerian.path()?.vertices == [0, 1, 2])
+            #expect(cycle.eulerianCycle()?.vertices == [2, 0, 1, 2])
+            #expect(path.eulerianPath()?.vertices == [0, 1, 2])
         #endif
     }
 
     @Test func eligibilityAndTraversalShareIncidences() {
-        #expect(Self.trail.eulerian.hasPath())
-        #expect(!Self.trail.eulerian.hasCycle())
-        #expect(Self.circuit.eulerian.hasCycle())
-        #expect(Self.trail.eulerian.hasPath(using: .bfs()))
-        #expect(Self.circuit.eulerian.hasCycle(using: .dfs()))
-        #expect(!Input([(0, 0), (1, 1)]).eulerian.hasCycle())
-        #expect(Self.circuit.undirected().eulerian.hasCycle())
-        #expect(Self.circuit.undirected().eulerian.hasCycle(using: .dfs()))
-        #expect(Self.trail.undirected().eulerian.hasPath(using: .bfs()))
+        #expect(Self.trail.hasEulerianPath())
+        #expect(!Self.trail.hasEulerianCycle())
+        #expect(Self.circuit.hasEulerianCycle())
+        #expect(Self.trail.hasEulerianPath(using: .bfs()))
+        #expect(Self.circuit.hasEulerianCycle(using: .dfs()))
+        #expect(!Input([(0, 0), (1, 1)]).hasEulerianCycle())
+        #expect(Self.circuit.undirected().hasEulerianCycle())
+        #expect(Self.circuit.undirected().hasEulerianCycle(using: .dfs()))
+        #expect(Self.trail.undirected().hasEulerianPath(using: .bfs()))
     }
 
     @Test func connectivityObserversSeeOriginalDescriptors() {
@@ -193,7 +192,7 @@ struct SinglePassEulerianTests {
             if case .edgeExamined(let edge) = event { examined.append(edge) }
         }
         let graph = Self.trail
-        #expect(graph.eulerian.hasPath(using: strategy))
+        #expect(graph.hasEulerianPath(using: strategy))
         #expect(discovered == [0, 1, 2])
         #expect(examined == [0, 1, 2, 3, 4])
         #expect(graph.listings == 1)
@@ -210,7 +209,7 @@ struct SinglePassEulerianTests {
             using: .dfs(order: order),
             startingVertex: { _ in nil }
         )
-        #expect(!Self.trail.eulerian.hasPath(using: strategy))
+        #expect(!Self.trail.hasEulerianPath(using: strategy))
     }
 
     @Test func depthFirstObserversKeepOriginalVerticesAndClassifyParallelEdges() {
@@ -227,7 +226,7 @@ struct SinglePassEulerianTests {
                 default: break
             }
         }
-        #expect(Self.trail.eulerian.hasPath(using: strategy))
+        #expect(Self.trail.hasEulerianPath(using: strategy))
         #expect(discoveries == [0, 1, 2])
         #expect(tree == [0, 3])
         #expect(back == [2, 4])
@@ -246,9 +245,9 @@ struct SinglePassEulerianTests {
             let result = try? input.withTaskCancellation { graph in
                 let connected: Bool
                 switch strategy {
-                    case "bfs": connected = graph.eulerian.hasPath(using: .bfs())
-                    case "dfs": connected = graph.eulerian.hasPath(using: .dfs())
-                    default: connected = graph.eulerian.hasPath()
+                    case "bfs": connected = graph.hasEulerianPath(using: .bfs())
+                    case "dfs": connected = graph.hasEulerianPath(using: .dfs())
+                    default: connected = graph.hasEulerianPath()
                 }
                 #expect(!connected)
                 return connected
@@ -263,7 +262,7 @@ struct SinglePassEulerianTests {
             let input = Self.trail
             var examined: [Int] = []
             var added: [Int] = []
-            let answer = input.eulerian.path(
+            let answer = input.eulerianPath(
                 using: .hierholzer().observing { event in
                     if case .vertexExamined(let vertex) = event { examined.append(vertex) }
                     if case .edgeAddedToPath(let edge) = event { added.append(edge) }
@@ -281,7 +280,7 @@ struct SinglePassEulerianTests {
         @Test func followsEitherOrientationOfOriginalEdges() throws {
             let input = Self.circuit
             let graph = input.undirected()
-            let answer = try #require(graph.eulerian.cycle())
+            let answer = try #require(graph.eulerianCycle())
             #expect(answer.vertices.first == 1 && answer.vertices.last == 1)
             #expect(answer.edges.map(\.base).sorted() == [0, 1, 2, 3])
             for (i, edge) in answer.edges.enumerated() {
@@ -311,12 +310,12 @@ extension SinglePassEulerianTests {
             Listed().undirected().filterEdges { mask & (1 << (2 * $0.base + ($0.flipped ? 1 : 0))) != 0 }.undirected()
         }
         // Two roads and both orientations of a loop give degrees 1, 5 and 2.
-        #expect(graph(216).eulerian.hasPath())
-        #expect(!graph(30).eulerian.hasCycle())
-        #expect(!graph(96).eulerian.hasPath())
+        #expect(graph(216).hasEulerianPath())
+        #expect(!graph(30).hasEulerianCycle())
+        #expect(!graph(96).hasEulerianPath())
         #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
-            #expect(graph(216).eulerian.cycle(using: .hierholzer()) == nil)
-            let path = graph(216).eulerian.path(using: .hierholzer())
+            #expect(graph(216).eulerianCycle(using: .hierholzer()) == nil)
+            let path = graph(216).eulerianPath(using: .hierholzer())
             let ids = path?.edges.map { 2 * $0.base.base + ($0.base.flipped ? 1 : 0) }
             #expect(ids?.sorted() == [3, 4, 6, 7])
         #endif

@@ -14,7 +14,7 @@
                 (4, 5, 1)
                 if direct { (0, 5, prefix + 2) }
             }
-            let table = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value))
+            let table = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value))
             let route = table.path(from: 0, to: 5, in: graph)
             #expect(table.distance(from: 0, to: 5) == .finite(prefix))
             #expect(route?.vertices == Array(0 ... 5))
@@ -35,7 +35,7 @@
                 return input[edge]
             }
             var updates: [Cost<Float>] = []
-            let table = graph.allPairs.shortestPaths(
+            let table = graph.shortestPathsForAllPairs(
                 using: .floydWarshall(weight: weight).observing { event in
                     if case .distanceUpdated(let update) = event, update.source == 0, update.destination == 3 {
                         updates.append(update.distance)
@@ -56,7 +56,7 @@
                 (1, 2, 1)
                 (2, 3, -prefix)
             }
-            let table = graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value))
+            let table = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value))
             #expect(table.distance(from: 0, to: 3) == .finite(0))
         }
     }

@@ -109,9 +109,9 @@ func graphProperties() {
     precondition(graph.isBipartite(using: .dfs()))
     precondition(graph.isTree(using: .dfs()))
     precondition(graph.bipartition(using: .bfs()) != nil)
-    let trail = graph.indexingIncomingEdges().eulerian
-    precondition(trail.hasPath() && !trail.hasCycle())
-    precondition(trail.hasPath(using: .bfs()) && !trail.hasCycle(using: .dfs()))
+    let indexed = graph.indexingIncomingEdges()
+    precondition(indexed.hasEulerianPath() && !indexed.hasEulerianCycle())
+    precondition(indexed.hasEulerianPath(using: .bfs()) && !indexed.hasEulerianCycle(using: .dfs()))
 
     // Results can be read without the names that were removed.
     let coloring = GraphColoring(vertexColors: ["a": 0, "b": 1, "c": 0], isProper: true)
@@ -255,13 +255,12 @@ costLiterals()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
         graph.addEdge(from: c, to: a)
-        let trails = graph.eulerian
-        precondition(trails.path()?.edges.count == 3 && trails.cycle()?.edges.count == 3)
-        precondition(trails.path(using: .hierholzer())?.edges.count == 3)
-        precondition(trails.cycle(using: .hierholzer())?.edges.count == 3)
-        precondition(graph.hamiltonian.path(from: a, using: .backtracking()) != nil)
-        precondition(graph.hamiltonian.cycle(using: .backtracking()) != nil)
-        precondition(graph.hamiltonian.cycle(using: .heuristic()) != nil)
+        precondition(graph.eulerianPath()?.edges.count == 3 && graph.eulerianCycle()?.edges.count == 3)
+        precondition(graph.eulerianPath(using: .hierholzer())?.edges.count == 3)
+        precondition(graph.eulerianCycle(using: .hierholzer())?.edges.count == 3)
+        precondition(graph.hamiltonianPath(from: a, using: .backtracking()) != nil)
+        precondition(graph.hamiltonianCycle(using: .backtracking()) != nil)
+        precondition(graph.hamiltonianCycle(using: .heuristic()) != nil)
         print("Verified \(#function)")
     }
 

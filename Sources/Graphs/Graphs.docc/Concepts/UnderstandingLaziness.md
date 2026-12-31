@@ -103,11 +103,11 @@ The benefit of stopping early depends on what the algorithm can finish independe
 | --- | --- | --- |
 | `lazy.allShortestPaths(from:to:)` | BFS finishes the destination level | Reconstructing the other minimum-hop routes |
 | `lazy.allShortestPaths(from:to:weight:)` | Dijkstra finishes the optimal cost level | Enumerating the other minimum-cost simple paths |
-| `lazy.components.weak()` | DFS indexes incoming edges and explores one component | Traversing the other components |
-| `lazy.components.strong()` | Tarjan reaches the first component it can close | Finishing the remaining DFS work |
+| `lazy.connectedComponents()` | DFS indexes incoming edges and explores one component | Traversing the other components |
+| `lazy.stronglyConnectedComponents()` | Tarjan reaches the first component it can close | Finishing the remaining DFS work |
 | `lazy.cliques()` | Bron–Kerbosch indexes adjacency and finds one maximal clique | Exploring the remaining branches |
-| `lazy.allPairs.shortestDistances(repeating:)` | Run one distance search | Searching from the remaining sources |
-| `lazy.allPairs.shortestPaths(repeating:)` | Run one search with predecessor storage | Building predecessor trees for the remaining sources |
+| `lazy.shortestDistancesForAllPairs(repeating:)` | Run one distance search | Searching from the remaining sources |
+| `lazy.shortestPathsForAllPairs(repeating:)` | Run one search with predecessor storage | Building predecessor trees for the remaining sources |
 
 A prefix bounds the number of results delivered. Memory also depends on the
 graph, search frontier and retained state. For example, an all-pairs iterator
@@ -142,7 +142,7 @@ import Graphs
 
 let network = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
 let sources = try network.withTaskCancellation { graph in
-    let rows = graph.lazy.allPairs.shortestDistances(repeating: .bfs())
+    let rows = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())
     return Array(rows.prefix(2).map(\.source))
 }
 precondition(sources.count == 2)

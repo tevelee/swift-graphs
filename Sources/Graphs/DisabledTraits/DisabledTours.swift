@@ -166,52 +166,53 @@
         public static func standard<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
-    // Only the graph property is unavailable so a chained call gets one trait diagnostic.
-    extension HamiltonianQueries where Base: VertexListGraph {
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+        public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+        public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+        public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        public func hamiltonianPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             disabledTrait()
         }
     }
 
-    extension HamiltonianQueries where Base: VertexListGraph & BidirectionalGraph {
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func satisfiesDirac() -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
         public func satisfiesOre() -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func hasPath() -> Bool { disabledTrait() }
+        public func hasHamiltonianPath() -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool { disabledTrait() }
+        public func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func hasPath(
-            using pathAlgorithm: some HamiltonianPathAlgorithm<Base>,
-            diracAlgorithm: some DiracPropertyAlgorithm<Base>,
-            oreAlgorithm: some OrePropertyAlgorithm<Base>
+        public func hasHamiltonianPath(
+            using pathAlgorithm: some HamiltonianPathAlgorithm<Self>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func hasCycle() -> Bool { disabledTrait() }
+        public func hasHamiltonianCycle() -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool { disabledTrait() }
+        public func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func hasCycle(
-            using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>,
-            diracAlgorithm: some DiracPropertyAlgorithm<Base>,
-            oreAlgorithm: some OrePropertyAlgorithm<Base>
+        public func hasHamiltonianCycle(
+            using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
-    extension EulerianQueries {
+    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+        public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+        public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
     }
 #endif

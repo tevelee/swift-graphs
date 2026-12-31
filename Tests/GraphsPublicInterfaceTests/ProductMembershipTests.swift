@@ -33,11 +33,10 @@
                 #expect(!visible.contains(vertex: last))
                 #expect(checked == 1)
             }
-            let products = factor.products(with: factor)
-            check(products.cartesian())
-            check(products.tensor())
-            check(products.strong())
-            check(products.lexicographic())
+            check(factor.cartesianProduct(with: factor))
+            check(factor.tensorProduct(with: factor))
+            check(factor.strongProduct(with: factor))
+            check(factor.lexicographicProduct(with: factor))
         }
 
         @Test func cancellationDuringTheMatchingComparisonDiscardsTheAnswer() async {
@@ -45,7 +44,7 @@
                 let job = Job()
                 let factor = LazyIncidenceGraph { (_: Job) -> [Job] in [] }.withVertices([job])
                 let completed = try? factor.withTaskCancellation { view in
-                    let vertices = factor.products(with: view).cartesian().vertices()
+                    let vertices = factor.cartesianProduct(with: view).vertices()
                     job.cancel = true
                     #expect(!vertices.contains(Pair(job, job)))
                     return true

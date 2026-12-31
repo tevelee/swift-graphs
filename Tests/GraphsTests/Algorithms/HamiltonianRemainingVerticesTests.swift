@@ -87,10 +87,10 @@
                 starts.lazy.compactMap { Self.firstRoute(in: graph, after: [$0], goal: goal) }.first
             }
             let all = Array(graph.vertices())
-            #expect(graph.hamiltonian.path(using: .backtracking())?.vertices == first(.path, from: all))
-            #expect(graph.hamiltonian.path(from: 2, using: .backtracking())?.vertices == first(.path, from: [2]))
-            #expect(graph.hamiltonian.path(from: 2, to: 5, using: .backtracking())?.vertices == first(.pathEnding(at: 5), from: [2]))
-            #expect(graph.hamiltonian.cycle(using: .backtracking())?.vertices == first(.cycle, from: all))
+            #expect(graph.hamiltonianPath(using: .backtracking())?.vertices == first(.path, from: all))
+            #expect(graph.hamiltonianPath(from: 2, using: .backtracking())?.vertices == first(.path, from: [2]))
+            #expect(graph.hamiltonianPath(from: 2, to: 5, using: .backtracking())?.vertices == first(.pathEnding(at: 5), from: [2]))
+            #expect(graph.hamiltonianCycle(using: .backtracking())?.vertices == first(.cycle, from: all))
         }
 
         /// A grid with an odd number of vertices has no cycle. Trying every path of this one takes 14,253 steps.
@@ -98,7 +98,7 @@
         @Test(arguments: [(3, 5, false), (4, 7, true)])
         func gridsAreDecidedInFewSteps(width: Int, height: Int, hasCycle: Bool) {
             var steps = 0
-            let cycle = Self.grid(width: width, height: height).hamiltonian.cycle(
+            let cycle = Self.grid(width: width, height: height).hamiltonianCycle(
                 using: BacktrackingHamiltonianPath().observing(BacktrackingHamiltonianPath<Network>.EventCases.vertexAddedToPath) { _ in steps += 1 }
             )
             #expect((cycle != nil) == hasCycle)
@@ -110,7 +110,7 @@
             let leaves = 1 ..< 200
             let star = Network(vertices: 0 ..< 200, edges: leaves.flatMap { [SimpleEdge(source: 0, destination: $0), SimpleEdge(source: $0, destination: 0)] })
             var steps = 0
-            let path = star.hamiltonian.path(
+            let path = star.hamiltonianPath(
                 using: .heuristic().observing(HeuristicHamiltonianPath<Network>.EventCases.vertexAddedToPath) { _ in steps += 1 }
             )
             #expect(path == nil)
@@ -129,8 +129,8 @@
             var found = 0
             for seed in UInt64(1) ... 20 {
                 let graph = Self.network(vertexCount: 9, edgeCount: 27, seed: seed)
-                let path = Repeating(base: graph).hamiltonian.path(using: .backtracking())
-                #expect(path?.vertices == graph.hamiltonian.path(using: .backtracking())?.vertices)
+                let path = Repeating(base: graph).hamiltonianPath(using: .backtracking())
+                #expect(path?.vertices == graph.hamiltonianPath(using: .backtracking())?.vertices)
                 if path != nil { found += 1 }
             }
             #expect(found > 0)

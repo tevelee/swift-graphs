@@ -32,6 +32,6 @@
     precondition(first?.vertices != second?.vertices)
     // snippet.hide
     precondition(first != nil && second != nil && iterator.next() == nil)
-    precondition(Array(roads.lazy.allPairs.shortestDistances(repeating: .bfs()).prefix(2)).count == 2)
-    precondition(Array(roads.lazy.allPairs.shortestPaths(repeating: .dijkstra(weight: .value)).prefix(1)).count == 1)
+    precondition(Array(roads.lazy.shortestDistancesForAllPairs(repeating: .bfs()).prefix(2)).count == 2)
+    precondition(Array(roads.lazy.shortestPathsForAllPairs(repeating: .dijkstra(weight: .value)).prefix(1)).count == 1)
 #endif

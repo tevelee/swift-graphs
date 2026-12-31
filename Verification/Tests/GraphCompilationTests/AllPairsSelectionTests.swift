@@ -14,7 +14,7 @@ struct AllPairsSelectionTests {
             """
         }
 
-        let choices = try completions(in: client("_ = roads.allPairs.shortestPaths(using: .1️⃣)")).filter(\.isStaticMethod)
+        let choices = try completions(in: client("_ = roads.shortestPathsForAllPairs(using: .1️⃣)")).filter(\.isStaticMethod)
         let bfs = ("bfs()", "bfs()")
         #if !CORE_COMPLETIONS
             let factories = [
@@ -42,8 +42,8 @@ struct AllPairsSelectionTests {
             await assertCompilation(message: name) {
                 client(
                     """
-                    _ = roads.allPairs.shortestPaths(repeating: .\(call))
-                    _ = roads.allPairs.shortestPaths(using: .\(call).allPairs())
+                    _ = roads.shortestPathsForAllPairs(repeating: .\(call))
+                    _ = roads.shortestPathsForAllPairs(using: .\(call).allPairs())
                     """
                 )
             } diagnostics: {

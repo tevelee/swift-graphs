@@ -410,4 +410,19 @@
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
     }
+
+    // MARK: - Convenience
+
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Returns a lazy view of the strong product of this graph with another.
+        ///
+        /// In G ⊠ H, vertex (u,v) connects to (u',v') when either or both components move, including loops.
+        /// On simple loopless graphs this equals the union of the Cartesian and tensor products.
+        /// - Complexity: O(1) to create; O(G.outDegree(u) + H.outDegree(v) + G.outDegree(u) × H.outDegree(v)) per `outgoingEdges(of:)`.
+        @inlinable
+        public func strongProduct<H: IncidenceGraph>(with h: H) -> StrongProductGraph<Self, H>
+        where H.VertexDescriptor: Hashable {
+            StrongProductGraph(left: self, right: h)
+        }
+    }
 #endif

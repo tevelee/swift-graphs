@@ -16,17 +16,16 @@
                 #expect(Array(vertices) == [Pair(0, "A")] + remaining)
             }
 
-            let products = left.products(with: right)
-            await check(products.cartesian().vertices())
-            await check(products.tensor().vertices())
-            await check(products.strong().vertices())
-            await check(products.lexicographic().vertices())
+            await check(left.cartesianProduct(with: right).vertices())
+            await check(left.tensorProduct(with: right).vertices())
+            await check(left.strongProduct(with: right).vertices())
+            await check(left.lexicographicProduct(with: right).vertices())
         }
 
         @Test func cancelledCursorStaysExhaustedInTheReceivingTask() async throws {
             let factor = InlineGraph(edges: [(0, 1)])
             let vertices = try factor.withTaskCancellation { view in
-                view.products(with: factor).cartesian().vertices()
+                view.cartesianProduct(with: factor).vertices()
             }
             var stopped = await Task.detached {
                 var cursor = vertices.makeIterator()

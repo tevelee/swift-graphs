@@ -30,15 +30,15 @@ struct StoredValueWeightTests {
         #expect(visits == streets.search(from: "A", using: .dijkstra(weight: .nonnegative(.value))).map(\.currentVertex))
         #expect(streets.search(from: "A", using: .dijkstra().withinCost(1)).map(\.currentVertex) == ["A", "C"])
 
-        let dijkstra = streets.fromAnyOf(["A", "B"]).search(using: .dijkstra())
-        let uniform = streets.fromAnyOf(["A", "B"]).search(using: .uniformCostSearch())
+        let dijkstra = streets.search(fromAnyOf: ["A", "B"], using: .dijkstra())
+        let uniform = streets.search(fromAnyOf: ["A", "B"], using: .uniformCostSearch())
         #expect(dijkstra.first { $0.currentVertex == "D" }?.settledDistance == 1)
         #expect(uniform.first { $0.currentVertex == "D" }?.settledDistance == 1)
 
         let row = streets.shortestPaths(from: "A", using: .dijkstra())
         #expect(row.distance(to: "D") == .finite(4))
         #expect(streets.shortestPaths(from: "A", using: .uniformCostSearch()).distance(to: "B") == .finite(UInt(3)))
-        #expect(streets.allPairs.shortestPaths(using: .dijkstra().allPairs()).distance(from: "A", to: "D") == row.distance(to: "D"))
+        #expect(streets.shortestPathsForAllPairs(using: .dijkstra().allPairs()).distance(from: "A", to: "D") == row.distance(to: "D"))
     }
 
     private func unsigned<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ graph: G)
@@ -57,8 +57,8 @@ struct StoredValueWeightTests {
         #expect(graph.shortestPath(from: 0, until: goal, using: .zeroOneBFS())?.vertices == buckets?.vertices)
         #expect(graph.shortestDistance(from: 0, to: 2, using: .zeroOneBFS()) == 1)
 
-        let dial = graph.fromAnyOf([0, 3]).search(using: .dial(maximumEdgeWeight: 1))
-        let binary = graph.fromAnyOf([0, 3]).search(using: .zeroOneBFS())
+        let dial = graph.search(fromAnyOf: [0, 3], using: .dial(maximumEdgeWeight: 1))
+        let binary = graph.search(fromAnyOf: [0, 3], using: .zeroOneBFS())
         #expect(dial.first { $0.currentVertex == 1 }?.settledDistance == 0)
         #expect(binary.first { $0.currentVertex == 1 }?.settledDistance == 0)
         #expect(graph.shortestDistance(from: 0, to: 2, using: .dijkstra(weight: .nonnegative(.value))) == 1)
@@ -119,7 +119,7 @@ struct StoredValueWeightTests {
             }
             let distance: Int? = graph.shortestDistance(from: 0, to: 2, using: .dial(maximumEdgeWeight: 255))
             #expect(distance == 256)
-            let rows = graph.allPairs.shortestPaths(using: .dial(maximumEdgeWeight: 255).allPairs())
+            let rows = graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 255).allPairs())
             #expect(rows.distance(from: 0, to: 2) == .finite(256))
         }
 
@@ -143,9 +143,9 @@ struct StoredValueWeightTests {
 
         @Test func allPairsStrategiesReadTheStoredValue() {
             let streets = Self.streets
-            #expect(streets.allPairs.shortestPaths(using: .floydWarshall()).distance(from: "A", to: "D") == .finite(UInt(4)))
-            #expect(streets.allPairs.shortestPaths(using: .johnson()).distance(from: "C", to: "D") == .finite(UInt(3)))
-            #expect(streets.allPairs.shortestPaths(using: .bellmanFord().allPairs()).distance(from: "A", to: "B") == .finite(UInt(3)))
+            #expect(streets.shortestPathsForAllPairs(using: .floydWarshall()).distance(from: "A", to: "D") == .finite(UInt(4)))
+            #expect(streets.shortestPathsForAllPairs(using: .johnson()).distance(from: "C", to: "D") == .finite(UInt(3)))
+            #expect(streets.shortestPathsForAllPairs(using: .bellmanFord().allPairs()).distance(from: "A", to: "B") == .finite(UInt(3)))
         }
 
         @Test func negativeValuesReachStrategiesThatAcceptThem() {
@@ -156,7 +156,7 @@ struct StoredValueWeightTests {
             }
             #expect(ledger.shortestDistances(from: "A", using: .bellmanFord()) == ["A": 0, "B": 2, "C": 5])
             #expect(ledger.shortestDistances(from: "A", using: .spfa()) == ["A": 0, "B": 2, "C": 5])
-            #expect(ledger.allPairs.shortestPaths(using: .johnson()).distance(from: "A", to: "B") == .finite(2))
+            #expect(ledger.shortestPathsForAllPairs(using: .johnson()).distance(from: "A", to: "B") == .finite(2))
         }
     #endif
 }
@@ -224,9 +224,9 @@ struct StoredValueWeightTests {
             (1, 2, "express")
             (0, 2, "direct")
         }
-        #expect(routes.flow(from: 0, to: 2).maximum(using: .dinic(capacity: .unit)).flowValue == 2)
-        #expect(routes.flow(from: 0, to: 2).maximum(using: .edmondsKarp(capacity: .unit)).flowValue == 2)
-        #expect(routes.flow(from: 0, to: 2).maximum(using: .fordFulkerson(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .dinic(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .edmondsKarp(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .fordFulkerson(capacity: .unit)).flowValue == 2)
     }
 
     @Test func flowStrategiesReadTheStoredCapacity() {
@@ -237,8 +237,8 @@ struct StoredValueWeightTests {
             ("a", "t", 2)
             ("b", "t", 3)
         }
-        #expect(pipes.flow(from: "s", to: "t").maximum(using: .dinic()).flowValue == 5)
-        #expect(pipes.flow(from: "s", to: "t").maximum(using: .edmondsKarp()).flowValue == 5)
-        #expect(pipes.flow(from: "s", to: "t").maximum(using: .fordFulkerson()).flowValue == 5)
+        #expect(pipes.maximumFlow(from: "s", to: "t", using: .dinic()).flowValue == 5)
+        #expect(pipes.maximumFlow(from: "s", to: "t", using: .edmondsKarp()).flowValue == 5)
+        #expect(pipes.maximumFlow(from: "s", to: "t", using: .fordFulkerson()).flowValue == 5)
     }
 #endif

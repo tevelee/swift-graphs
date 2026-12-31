@@ -87,39 +87,29 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
     #endif
 }
 
-/// Shortest paths or distances for one source at a time, in vertex order.
-/// Each iterator can retain up to O(V + E) space to reuse single-pass outgoing rows.
-///
-/// The first request opens the vertex list. Each subsequent request advances
-/// to the next source and runs the supplied strategy. Attach observers to that
-/// strategy to measure each search. Within `withTaskCancellation`, cancellation
-/// ends iteration and discards the row in progress. See <doc:LazyQueries>.
-public struct LazyAllPairsQueries<Base: IncidenceGraph & VertexListGraph> where Base.VertexDescriptor: Hashable {
-    @usableFromInline let queries: AllPairsQueries<Base>
-
-    @inlinable init(_ queries: AllPairsQueries<Base>) { self.queries = queries }
-
+extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
     /// Runs one search per requested source. Check each row's `status` before using its paths.
-    @inlinable public func shortestPaths<W: AdditiveArithmetic & Comparable>(
+    ///
+    /// The first request opens the vertex list. Rows follow vertex order. An iterator can
+    /// retain O(V + E) storage for single-pass edges. Within `withTaskCancellation`,
+    /// cancellation ends iteration and discards the row in progress. See <doc:LazyQueries>.
+    @inlinable public func shortestPathsForAllPairs<W: AdditiveArithmetic & Comparable>(
         repeating strategy: some SingleSourceShortestPathAlgorithm<Base, W>
     ) -> some LazySequenceProtocol & Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, W>> {
-        queries.shortestPathRows(using: strategy).lazy
+        graph.shortestPathRows(using: strategy).lazy
     }
 
     /// Runs one distance search per requested source. Check `isComplete` before
     /// treating a missing distance as unreachable.
-    @inlinable public func shortestDistances<D>(
+    ///
+    /// The first request opens the vertex list. Rows follow vertex order. An iterator can
+    /// retain O(V + E) storage for single-pass edges. Within `withTaskCancellation`,
+    /// cancellation ends iteration and discards the row in progress. See <doc:LazyQueries>.
+    @inlinable public func shortestDistancesForAllPairs<D>(
         repeating strategy: some ShortestDistancesAlgorithm<Base, D>
     ) -> some LazySequenceProtocol & Sequence<DistanceRow<Base.VertexDescriptor, D>> {
-        queries.distanceRows(using: strategy).lazy
+        graph.distanceRows(using: strategy).lazy
     }
-}
-
-extension LazyAllPairsQueries: Sendable where Base: Sendable {}
-
-extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
-    /// Selects queries that run one search per requested source.
-    @inlinable public var allPairs: LazyAllPairsQueries<Base> { .init(graph.allPairs) }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         /// Indexes adjacency on first demand, then yields maximal cliques in

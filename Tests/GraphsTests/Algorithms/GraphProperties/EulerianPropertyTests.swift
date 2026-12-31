@@ -114,74 +114,74 @@ struct EulerianPropertyTests {
 
         var wholeGraphResults: [Bool] = []
         let strategy = WholeGraphConnectivity().observing { wholeGraphResults.append($0) }
-        #expect(graph.eulerian.hasPath(using: strategy))
+        #expect(graph.hasEulerianPath(using: strategy))
         #expect(wholeGraphResults == [false])
     }
 
     @Test func eulerianPathWithDFS() {
         let graph = createEulerianPathGraph()
-        #expect(graph.eulerian.hasPath(using: .dfs()))
+        #expect(graph.hasEulerianPath(using: .dfs()))
     }
 
     @Test func eulerianPathWithBFS() {
         let graph = createEulerianPathGraph()
-        #expect(graph.eulerian.hasPath(using: .bfs()))
+        #expect(graph.hasEulerianPath(using: .bfs()))
     }
 
     @Test func nonEulerianPath() {
         let graph = createNonEulerianGraph()
         // A 4-cycle has all vertices with degree 2 (even), so it has both Eulerian path and cycle
-        #expect(graph.eulerian.hasPath(using: .dfs()))
+        #expect(graph.hasEulerianPath(using: .dfs()))
     }
 
     @Test func disconnectedGraphHasNoEulerianPath() {
         let graph = createDisconnectedGraph()
-        #expect(!graph.eulerian.hasPath(using: .dfs()))
+        #expect(!graph.hasEulerianPath(using: .dfs()))
     }
 
     @Test func emptyGraphHasNoEulerianPath() {
         let graph = createEmptyGraph()
-        #expect(!graph.eulerian.hasPath(using: .dfs()))
+        #expect(!graph.hasEulerianPath(using: .dfs()))
     }
 
     @Test func singleVertexGraphHasEulerianPath() {
         let graph = createSingleVertexGraph()
         // Single vertex with no edges has degree 0 (even), so it has both Eulerian path and cycle
-        #expect(graph.eulerian.hasPath(using: .dfs()))
+        #expect(graph.hasEulerianPath(using: .dfs()))
     }
 
     // MARK: - Core Behavior (Eulerian Cycle)
 
     @Test func eulerianCycleWithDFS() {
         let graph = createEulerianCycleGraph()
-        #expect(graph.eulerian.hasCycle(using: .dfs()))
+        #expect(graph.hasEulerianCycle(using: .dfs()))
     }
 
     @Test func eulerianCycleWithBFS() {
         let graph = createEulerianCycleGraph()
-        #expect(graph.eulerian.hasCycle(using: .bfs()))
+        #expect(graph.hasEulerianCycle(using: .bfs()))
     }
 
     @Test func nonEulerianCycle() {
         let graph = createNonEulerianGraph()
         // A 4-cycle has all vertices with degree 2 (even), so it has an Eulerian cycle
-        #expect(graph.eulerian.hasCycle(using: .dfs()))
+        #expect(graph.hasEulerianCycle(using: .dfs()))
     }
 
     @Test func disconnectedGraphHasNoEulerianCycle() {
         let graph = createDisconnectedGraph()
-        #expect(!graph.eulerian.hasCycle(using: .dfs()))
+        #expect(!graph.hasEulerianCycle(using: .dfs()))
     }
 
     @Test func emptyGraphHasNoEulerianCycle() {
         let graph = createEmptyGraph()
-        #expect(!graph.eulerian.hasCycle(using: .dfs()))
+        #expect(!graph.hasEulerianCycle(using: .dfs()))
     }
 
     @Test func singleVertexGraphHasEulerianCycle() {
         let graph = createSingleVertexGraph()
         // Single vertex with no edges has degree 0 (even), so it has an Eulerian cycle
-        #expect(graph.eulerian.hasCycle(using: .dfs()))
+        #expect(graph.hasEulerianCycle(using: .dfs()))
     }
 
     // MARK: - Algorithm Comparison
@@ -197,12 +197,12 @@ struct EulerianPropertyTests {
         ]
 
         for graph in testGraphs {
-            let dfsPathResult = graph.eulerian.hasPath(using: .dfs())
-            let bfsPathResult = graph.eulerian.hasPath(using: .bfs())
+            let dfsPathResult = graph.hasEulerianPath(using: .dfs())
+            let bfsPathResult = graph.hasEulerianPath(using: .bfs())
             #expect(dfsPathResult == bfsPathResult, "DFS and BFS should give same result for Eulerian path")
 
-            let dfsCycleResult = graph.eulerian.hasCycle(using: .dfs())
-            let bfsCycleResult = graph.eulerian.hasCycle(using: .bfs())
+            let dfsCycleResult = graph.hasEulerianCycle(using: .dfs())
+            let bfsCycleResult = graph.hasEulerianCycle(using: .bfs())
             #expect(dfsCycleResult == bfsCycleResult, "DFS and BFS should give same result for Eulerian cycle")
         }
     }
@@ -217,8 +217,8 @@ struct EulerianPropertyTests {
         graph.addEdge(from: a, to: b) { $0.label = "AB" }
         graph.addEdge(from: a, to: a) { $0.label = "AA" }  // Self loop
 
-        #expect(graph.eulerian.hasPath(using: .dfs()))
-        #expect(!graph.eulerian.hasCycle(using: .dfs()))
+        #expect(graph.hasEulerianPath(using: .dfs()))
+        #expect(!graph.hasEulerianCycle(using: .dfs()))
     }
 
     @Test func graphWithMultipleEdges() {
@@ -235,7 +235,7 @@ struct EulerianPropertyTests {
         graph.addEdge(from: c, to: a) { $0.label = "CA2" }
 
         // All vertices have even degree (2 each)
-        #expect(graph.eulerian.hasCycle(using: .dfs()))
+        #expect(graph.hasEulerianCycle(using: .dfs()))
     }
 }
 
@@ -244,15 +244,15 @@ struct EulerianDegreePropertyTests {
 
     @Test func emptyGraph_noEulerianPathOrCycle() {
         let graph = AdjacencyList()
-        #expect(!graph.eulerian.hasPath(), "empty graph has no Eulerian path")
-        #expect(!graph.eulerian.hasCycle(), "empty graph has no Eulerian cycle")
+        #expect(!graph.hasEulerianPath(), "empty graph has no Eulerian path")
+        #expect(!graph.hasEulerianCycle(), "empty graph has no Eulerian cycle")
     }
 
     @Test func singleVertex_hasEulerianPathAndCycle() {
         var graph = AdjacencyList()
         _ = graph.addVertex()
-        #expect(graph.eulerian.hasPath(), "an isolated vertex admits a trivial path")
-        #expect(graph.eulerian.hasCycle(), "an isolated vertex admits a trivial cycle")
+        #expect(graph.hasEulerianPath(), "an isolated vertex admits a trivial path")
+        #expect(graph.hasEulerianCycle(), "an isolated vertex admits a trivial cycle")
     }
 
     @Test func directedCycle_hasEulerianPathAndCycle() {
@@ -263,8 +263,8 @@ struct EulerianDegreePropertyTests {
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
         graph.addEdge(from: c, to: a)
-        #expect(graph.eulerian.hasPath(), "the balanced directed cycle admits a path")
-        #expect(graph.eulerian.hasCycle(), "the balanced directed cycle admits a cycle")
+        #expect(graph.hasEulerianPath(), "the balanced directed cycle admits a path")
+        #expect(graph.hasEulerianCycle(), "the balanced directed cycle admits a cycle")
     }
 
     @Test func directedChain_hasEulerianPathButNotCycle() {
@@ -274,8 +274,8 @@ struct EulerianDegreePropertyTests {
         let c = graph.addVertex()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
-        #expect(graph.eulerian.hasPath(), "the chain admits a directed path")
-        #expect(!graph.eulerian.hasCycle(), "the chain has distinct start and end vertices")
+        #expect(graph.hasEulerianPath(), "the chain admits a directed path")
+        #expect(!graph.hasEulerianCycle(), "the chain has distinct start and end vertices")
     }
 
     @Test func twoDisconnectedEdges_noEulerianPathOrCycle() {
@@ -286,7 +286,7 @@ struct EulerianDegreePropertyTests {
         let d = graph.addVertex()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: c, to: d)
-        #expect(!graph.eulerian.hasPath(), "two disconnected edges cannot form a path")
-        #expect(!graph.eulerian.hasCycle(), "two disconnected edges cannot form a cycle")
+        #expect(!graph.hasEulerianPath(), "two disconnected edges cannot form a path")
+        #expect(!graph.hasEulerianCycle(), "two disconnected edges cannot form a cycle")
     }
 }

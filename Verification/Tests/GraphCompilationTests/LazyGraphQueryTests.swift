@@ -25,8 +25,8 @@ struct LazyGraphQueryTests {
             import Graphs
             func read(_ graph: WeightedGraph<Int, UInt>) {
                 _ = graph.lazy.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
-                _ = graph.lazy.allPairs.shortestDistances(repeating: .bfs())
-                _ = graph.lazy.allPairs.shortestPaths(repeating: .bfs())
+                _ = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())
+                _ = graph.lazy.shortestPathsForAllPairs(repeating: .bfs())
             }
             """
         } diagnostics: {
@@ -44,9 +44,9 @@ struct LazyGraphQueryTests {
                     weak(.dfs())
                     strong(.tarjan())
                     _ = graph.lazy.allShortestPaths(from: 0, to: 1, using: .dijkstra().recordingAllPredecessors())
-                    _ = graph.lazy.components.weak(using: .dfs())
-                    _ = graph.lazy.components.strong(using: .tarjan())
-                    _ = graph.lazy.allPairs.shortestPaths(repeating: .dijkstra())
+                    _ = graph.lazy.connectedComponents(using: .dfs())
+                    _ = graph.lazy.stronglyConnectedComponents(using: .tarjan())
+                    _ = graph.lazy.shortestPathsForAllPairs(repeating: .dijkstra())
                 }
                 """
             } diagnostics: {
