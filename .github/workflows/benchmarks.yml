@@ -167,6 +167,9 @@ jobs:
           pattern: benchmark-shard-*
           path: results
       - name: Combine shards
+        # A runner can be cancelled before it publishes a shard count. Keep any
+        # partial results and report the measurement outcome below.
+        if: needs.measure.result == 'success'
         env:
           SHARDS: ${{ needs.measure.outputs.shards }}
         run: python3 -B .github/benchmarks/merge.py --count "$SHARDS" results
