@@ -233,13 +233,14 @@
 
     // A unit cost can span several words. Multiplying it by a capacity needs
     // one more word, even if later augmentations bring the total back to zero.
-    // For N-bit integers the exact total is low + high * 2^N. The high part
+    // For N-bit integers the exact total is subtotal + high * 2^N. The high part
     // needs at most one path sum since the total flow fits in Value.
-    // Floating-point charges use only the low part. Keeping small charges here
-    // matters when a later shipment cancels an earlier one.
+    // Floating-point charges move to a wider sum if a product can lose bits
+    // or the running total approaches the limit of Value.
     @usableFromInline
     struct FlowCost<Value: SignedNumeric & Comparable> {
-        @usableFromInline var low = FlowTotal<Value>()
+        @usableFromInline var subtotal = FlowTotal<Value>()
+        @usableFromInline var products = FlowProductSum()
         @usableFromInline var high = RelaxationDistance<Value>.zero
 
         @inlinable init() {}
@@ -247,7 +248,11 @@
         @inlinable
         mutating func add(_ cost: RelaxationDistance<Value>, times amount: Value) {
             guard Value.self != Double.self, Value.self != Float.self, let integer = cost.value as? any FixedWidthInteger else {
-                low += cost.value * amount
+                if let type = Value.self as? any BinaryFloatingPoint.Type {
+                    addCharge(cost.value, times: amount, as: type)
+                } else {
+                    subtotal += cost.value * amount
+                }
                 return
             }
             addProduct(integer, times: amount)
@@ -266,8 +271,39 @@
         }
 
         @inlinable
+        mutating func addCharge<Number: BinaryFloatingPoint>(_ price: Value, times amount: Value, as _: Number.Type) {
+            guard let rate = price as? Number, let units = amount as? Number, let previous = subtotal.high as? Number else {
+                preconditionFailure("Cost and flow types must match")
+            }
+            guard Number.significandBitCount < UInt64.bitWidth, rate.isFinite, units.isFinite else {
+                products = FlowProductSum()
+                subtotal += price * amount
+                return
+            }
+            guard previous.isFinite, rate != 0, units != 0 else { return }
+            if products.isEmpty {
+                // Leave room for a carry. A product with p fraction bits per
+                // operand can need 2p + 1 places below its leading bit. At
+                // this threshold even the last place fits in a subnormal,
+                // so a fused multiply-add recovers the rounding error.
+                let limit = Number.greatestFiniteMagnitude / 4
+                let charge = rate * units
+                let threshold = 2 * Number.leastNormalMagnitude / Number.ulpOfOne
+                if previous.magnitude <= limit, charge.magnitude <= limit, charge.magnitude >= threshold {
+                    subtotal += price * amount
+                    let error = (-charge).addingProduct(rate, units)
+                    if error != 0, let remainder = error as? Value { subtotal += remainder }
+                    return
+                }
+                products.add(previous, times: 1)
+                for case let part as Number in subtotal.low { products.add(part, times: 1) }
+            }
+            products.add(rate, times: units)
+        }
+
+        @inlinable
         mutating func addProduct<Integer: FixedWidthInteger>(_ cost: Integer, times amount: Value) {
-            guard let factor = amount as? Integer, let previous = low.rounded() as? Integer else {
+            guard let factor = amount as? Integer, let previous = subtotal.rounded() as? Integer else {
                 preconditionFailure("Cost and flow types must match")
             }
             let product = cost.multipliedFullWidth(by: factor)
@@ -275,19 +311,26 @@
             guard let lower = sum as? Value, let upper = product.high as? Value else {
                 preconditionFailure("Product and cost types must match")
             }
-            low = FlowTotal(lower)
+            subtotal = FlowTotal(lower)
             high += RelaxationDistance(upper)
             // The product's low word is unsigned. Adding it to a signed
             // accumulator can only decrease the low word by crossing its maximum.
             if sum < previous { high += RelaxationDistance(1) }
         }
 
-        @inlinable var exactValue: Value? { high == .zero ? low.rounded() : nil }
+        @inlinable var exactValue: Value? {
+            guard high == .zero else { return nil }
+            if !products.isEmpty, let type = Value.self as? any BinaryFloatingPoint.Type {
+                return products.rounded(as: type) as? Value
+            }
+            return subtotal.rounded()
+        }
 
         @inlinable var nearestValue: Value {
-            guard high != .zero, let type = Value.self as? any FixedWidthInteger.Type,
+            if let value = exactValue { return value }
+            guard let type = Value.self as? any FixedWidthInteger.Type,
                 let bound = (high < .zero ? type.min : type.max) as? Value
-            else { return low.rounded() }
+            else { preconditionFailure("Only integer totals need a bound") }
             return bound
         }
     }
@@ -353,6 +396,7 @@ extension SuccessiveShortestPaths {
         public let totalFlow: Value
         /// The cumulative cost. Intermediate integer totals outside the range of
         /// `Value` are reported at the nearest bound until they fit again.
+        /// Floating-point totals can report infinity and later return to range.
         public let totalCost: Value
 
         /// Creates iteration-completion details.
