@@ -117,3 +117,54 @@ import Testing
         #expect(cut.cutEdges == Array(links.outgoingEdges(of: 1)))
     }
 #endif
+
+@Test func savedFlowUsesBothMapsAndKeepsIsolatesWithoutReadingRows() {
+    let a = SimpleEdge(source: 0, destination: 1)
+    let b = SimpleEdge(source: 1, destination: 2)
+    let loop = SimpleEdge(source: 1, destination: 1)
+    let flow = MaximumFlowResult(
+        flowValue: 3,
+        edgeFlows: [a: 3, b: 3],
+        residualCapacities: [a: 1, loop: 2],
+        cutEdges: [b],
+        sourceSideVertices: [0, 1],
+        sinkSideVertices: [2, 3]
+    )
+    let pipes = LazyIncidenceGraph(neighbors: { (_: Int) -> [Int] in
+        Issue.record("Rebuilding a residual graph should only resolve endpoints")
+        return []
+    })
+    func restore(_ graph: some IncidenceGraph<Int, SimpleEdge<Int>>) -> KeyedGraph<Int, NoValue, MaximumFlowResult<Int, SimpleEdge<Int>, Int>.ResidualArc> {
+        flow.residualGraph(in: graph)
+    }
+    let network = restore(pipes)
+    #expect(Set(network.vertices()) == [0, 1, 2, 3])
+    #expect(network.edgeCount == 4)
+    #expect(network.edges(from: 0, to: 1).map { network[$0].capacity } == [1])
+    #expect(network.edges(from: 1, to: 0).map { network[$0].capacity } == [3])
+    #expect(network.edges(from: 2, to: 1).map { network[$0].original } == [b])
+    #expect(network.edges(from: 1, to: 1).map { network[$0].capacity } == [2])
+    let order = [3, 0, 2, 1]
+    #expect(Array(restore(pipes.withVertices(order)).vertices()) == order)
+}
+
+@Test func savedFlowUsesEdgeOrderEvenWithoutAVertexList() {
+    struct Pipes: IncidenceGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        func edges() -> [Int] { [2, 0, 1] }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? edges() : [] }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+    }
+    let flow = MaximumFlowResult(
+        flowValue: 6,
+        edgeFlows: [0: 1, 1: 2, 2: 3],
+        residualCapacities: [0: 0, 1: 0, 2: 0],
+        cutEdges: [2, 0, 1],
+        sourceSideVertices: [0],
+        sinkSideVertices: [1]
+    )
+    let network = flow.residualGraph(in: Pipes())
+    #expect(network.edges(from: 1, to: 0).map { network[$0].original } == [2, 0, 1])
+}

@@ -19,15 +19,30 @@ extension MaximumFlowResult {
     /// Materializes the residual network from the same graph used for the flow computation.
     /// Flows aggregate equal descriptors, so each descriptor contributes at most one arc per direction.
     /// An undirected edge has a descriptor for each direction, and both contribute.
+    ///
+    /// The graph supplies endpoints and preserves the order of any lists it provides.
+    /// Without a vertex list, both cut partitions supply the vertices, including isolates.
+    /// Without an edge list, the saved descriptors supply the edges. Order is unspecified
+    /// for each missing list. This operation does not verify the saved flow.
     @inlinable
-    public func residualGraph<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
+    public func residualGraph<G: IncidenceGraph<Vertex, Edge>>(
         in graph: G
     )
         -> KeyedGraph<Vertex, NoValue, ResidualArc>
     {
         let cancellation = GraphCancellation(G.self)
         var result = KeyedGraph<Vertex, NoValue, ResidualArc>()
-        cancellation.forEach(graph.vertices()) { result.addVertex($0) }
+        func addVertex(_ vertex: Vertex) { result.addVertex(vertex) }
+        func addVertices<List: VertexListGraph>(_ list: List) -> Bool {
+            guard let visit = addVertex as? (List.VertexDescriptor) -> Void else { return false }
+            cancellation.forEach(list.vertices(), visit)
+            return true
+        }
+        let listed = (graph as? any VertexListGraph).map { addVertices($0) } ?? false
+        if !listed {
+            cancellation.forEach(sourceSideVertices, addVertex)
+            cancellation.forEach(sinkSideVertices, addVertex)
+        }
         guard !cancellation.hasRunOut else { return .init() }
         // Avoid rehashing earlier edges if inserting a descriptor cancels the task.
         var seen = Set<Edge>(minimumCapacity: edgeFlows.count)
@@ -59,22 +74,32 @@ extension MaximumFlowResult {
         let cancellation = GraphCancellation(G.self)
         var saturated: [Edge] = []
         forEachFlowEdge(in: graph) { edge in
-            if residualCapacities[edge] == Flow.zero { saturated.append(edge) }
+            if self.residualCapacities[edge] == Flow.zero { saturated.append(edge) }
         }
         return cancellation.hasRunOut ? [] : saturated
     }
 
     @usableFromInline
-    func forEachFlowEdge<G: EdgeListGraph<Vertex, Edge>>(in graph: G, _ visit: (Edge) -> Void) {
+    func forEachFlowEdge<G: Graph<Vertex, Edge>>(in graph: G, _ visit: @escaping (Edge) -> Void) {
         let cancellation = GraphCancellation(G.self)
         guard !cancellation.hasRunOut else { return }
         if let orientedEdges {
             cancellation.forEach(orientedEdges, visit)
-        } else if let both = graph.listedFlowOrientations() {
-            cancellation.forEach(both, visit)
-        } else {
-            cancellation.forEach(graph.edges(), visit)
+            return
         }
+        func visitListed<List: EdgeListGraph>(_ list: List) -> Bool {
+            guard let read = visit as? (List.EdgeDescriptor) -> Void else { return false }
+            if let both = list.listedFlowOrientations() {
+                cancellation.forEach(both, read)
+            } else {
+                cancellation.forEach(list.edges(), read)
+            }
+            return true
+        }
+        if let list = graph as? any EdgeListGraph, visitListed(list) { return }
+        // Only residualGraph accepts an unlisted graph. It deduplicates the two maps.
+        cancellation.forEach(edgeFlows.keys, visit)
+        cancellation.forEach(residualCapacities.keys, visit)
     }
 
     /// The saved source-to-sink minimum cut, with the source in partition A.
