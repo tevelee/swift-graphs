@@ -6,7 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
-- Use `connectedComponentSequence()` and `stronglyConnectedComponentSequence()` to iterate components. Write weak component labels with `connectedComponents(storingIn:)`. Rename `distanceRows(using:)` to `shortestDistanceRows(using:)` alongside `shortestPathRows(using:)`.
+- Stream ties, components and maximal cliques with `graph.lazy.allShortestPaths`, `graph.lazy.connectedComponents()`, `graph.lazy.stronglyConnectedComponents()` and `graph.lazy.cliques()`. Write weak component labels with `connectedComponents(storingIn:)`. For individual source rows, use `graph.lazy.shortestDistancesForAllPairs(repeating:)` or `graph.lazy.shortestPathsForAllPairs(repeating:)`.
 - Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
 - Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. These replace `unweightedDistance` and `unweightedDistances`. Pass distance maps with `storingIn: &map`. Saved multi-source writers with an explicit strategy now return `Bool`.
 - The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
@@ -55,7 +55,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
-- Count hops between all pairs with `shortestPathsForAllPairs()`, `shortestPathRows()` or `shortestDistanceRows()`. The lazy all-pairs queries also default to BFS.
+- Count hops between all pairs with `shortestPathsForAllPairs()`, `lazy.shortestPathsForAllPairs()` or `lazy.shortestDistancesForAllPairs()`.
 - Build the default depth-first tree with `searchTree(from:)`. Use `searchForest(fromAnyOf:)` or `flowField(toward:)` to find the nearest source or destination by hop count.
 - Use `graph.search(fromAnyOf: starts)` for lazy breadth-first visits with the nearest source and hop count at each vertex.
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.

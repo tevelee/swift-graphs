@@ -26,7 +26,7 @@ struct LazyGraphQueryTests {
         #expect(inspected == 3)
         #expect(opened == [0, 1, 2, 0, 1, 2])
         let configured = graph.lazy.allShortestPaths(from: 0, to: 3, using: .bfs().recordingAllPredecessors())
-        #expect(Array(configured.map(\.edges)) == graph.shortestPathSequence(from: 0, to: 3).map(\.edges))
+        #expect(Array(configured.map(\.edges)) == graph.allShortestPaths(from: 0, to: 3).map(\.edges))
     }
 
     @Test func defaultRowsWaitForDemandAndLeaveOtherComponentsUnread() {
@@ -85,7 +85,7 @@ struct LazyGraphQueryTests {
         @Test func componentsPreserveTraversalOrderAndObservers() {
             let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 0, 1), (1, 2, 1), (3, 4, 1)])
             let groups = graph.lazy
-            #expect(Array(groups.connectedComponents()) == Array(graph.connectedComponentSequence()))
+            #expect(Array(groups.connectedComponents()) == graph.connectedComponents().components)
             #expect(Array(groups.connectedComponents(using: .dfs())) == graph.connectedComponents().components)
             #expect(Array(groups.stronglyConnectedComponents()) == graph.stronglyConnectedComponents(using: .tarjan()).components)
             var callbacks: [String] = []
@@ -109,7 +109,7 @@ struct LazyGraphQueryTests {
             #expect(visited == 0)
             #expect(Array(cliques.prefix(1)).count == 1)
             #expect(visited == 1)
-            #expect(Array(cliques) == graph.maximalCliques().map { Set($0) })
+            #expect(Array(cliques) == graph.cliques().cliques.map { Set($0) })
             let pairs = graph.lazy.cliques(using: .bronKerbosch().minimumSize(2).requiringReciprocalEdges())
             #expect(Array(pairs.map { Set($0) }) == [[0, 1]])
         }

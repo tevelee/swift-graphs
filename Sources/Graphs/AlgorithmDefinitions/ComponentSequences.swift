@@ -1,24 +1,5 @@
 import OrderedCollections
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
-        /// Each new iterator starts a fresh traversal.
-        @inlinable public func connectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> {
-            AlgorithmResults { DepthFirstConnectedComponentsRun(on: self).componentIterator(observation: $0) }
-        }
-
-        /// Yields each strongly connected component as Tarjan finishes it, in reverse topological order.
-        /// Each new iterator starts a fresh traversal.
-        @inlinable public func stronglyConnectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> {
-            AlgorithmResults { observation in
-                guard var components = TarjanRun<Self>.Components(graph: self, observation: observation) else { return AnyIterator { nil } }
-                return AnyIterator { components.next() }
-            }
-        }
-    }
-#endif
-
 /// A clique strategy that yields one maximal clique at a time.
 ///
 /// Custom strategies can stream and collect cliques directly in Core.
@@ -73,13 +54,3 @@ extension ObservedAlgorithm: MaximalCliqueSequenceAlgorithm where Base: MaximalC
         }
     }
 }
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Indexes adjacency on the first request, then resumes Bron–Kerbosch at each maximal clique.
-        /// The first clique need not be the largest. Edges connect their endpoints in either direction.
-        @inlinable public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], BronKerbosch<Self>.Event> {
-            maximalCliques(using: .bronKerbosch())
-        }
-    }
-#endif

@@ -87,7 +87,7 @@ struct OrderingCustomizationTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         @Test func reciprocalMembership() {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 1)])
-            let groups = graph.maximalCliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))
+            let groups = graph.lazy.cliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))
             #expect(groups.map { Set($0) } == [[1, 2]])
             let excluded = graph.cliques(using: .bronKerbosch().containing(0).requiringReciprocalEdges().minimumSize(2))
             #expect(excluded.cliques.isEmpty)

@@ -654,7 +654,7 @@ struct TraitDiagnosticTests {
             func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
                 _ = strategy.maximalCliques(in: graph)
                 _ = strategy.cliques(in: graph)
-                _ = graph.maximalCliques(using: strategy)
+                _ = graph.lazy.cliques(using: strategy)
             }
             """
         } diagnostics: {
@@ -665,9 +665,9 @@ struct TraitDiagnosticTests {
                 func run(_ graph: Network, using strategy: some MaximalCliqueSequenceAlgorithm<Network>) {
                     _ = strategy.maximalCliques(in: graph)
                     _ = strategy.cliques(in: graph)
-                    _ = graph.maximalCliques(using: strategy)
-                              ˄
-                              ╰─ error: 'maximalCliques(using:)' is unavailable: Enable the "Cliques" trait of swift-graphs in Package.swift.
+                    _ = graph.lazy.cliques(using: strategy)
+                                   ˄
+                                   ╰─ error: 'cliques(using:)' is unavailable: Enable the "Cliques" trait of swift-graphs in Package.swift.
                 }
                 """
             #else

@@ -26,8 +26,6 @@
     @available(*, unavailable, message: "Enable the \"Cliques\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], BronKerbosch<Self>.Event> { disabledTrait() }
-        @_alwaysEmitIntoClient
         public func cliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
     }
 

@@ -27,7 +27,7 @@ struct PredecessorListingTests {
             let single = Input(order)
             let saved = single.shortestPaths(from: 0, using: strategy)
             let shared = Input(order)
-            let rows = Array(shared.shortestPathRows(using: strategy.observing { _ in }))
+            let rows = Array(shared.lazy.shortestPathsForAllPairs(repeating: strategy.observing { _ in }))
             #expect(rows.map(\.source) == order.map(Optional.some))
             let row = try #require(rows.first { $0.source == 0 })
             for (graph, paths) in [(single, saved), (shared, row)] {

@@ -32,7 +32,7 @@
         @Test func laterSourcesSeeTheSameEdges() {
             let table = Line().shortestPathsForAllPairs(repeating: .bellmanFord(weight: .uniform(1)))
             #expect(table.distance(from: 1, to: 0) == .finite(1))
-            let rows = Array(Line().undirected().shortestPathRows(using: .bellmanFord(weight: .uniform(1))))
+            let rows = Array(Line().undirected().lazy.shortestPathsForAllPairs(repeating: .bellmanFord(weight: .uniform(1))))
             #expect(rows.first?.distance(to: 1) == .finite(1))
             #expect(rows.last?.distance(to: 0) == .finite(1))
         }
@@ -45,7 +45,7 @@
                 orientations.append(edge.flipped)
                 return edge.flipped ? 3 : 1
             }
-            let rows = Array(line.undirected().shortestPathRows(using: .bellmanFord(weight: weight)))
+            let rows = Array(line.undirected().lazy.shortestPathsForAllPairs(repeating: .bellmanFord(weight: weight)))
             #expect(rows.map(\.source) == line.vertexList)
             #expect(rows.map { $0.distance(to: 1) } == [.finite(3), .finite(0), .finite(3), .infinite])
             #expect(rows[1].distance(to: 0) == .finite(1))

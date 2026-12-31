@@ -42,7 +42,7 @@
                         }
                     }
                 }
-                let streamed = Array(graph.connectedComponentSequence())
+                let streamed = Array(graph.lazy.connectedComponents())
                 guard streamed.flatMap({ $0 }).sorted() == Array(spec.vertices), Set(streamed.map(Set.init)) == Set(groups) else {
                     return "streamed \(streamed), expected \(groups)"
                 }
@@ -52,7 +52,7 @@
 
         @Test func strongComponentsFinishAfterTheirSuccessors() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "Strong component order") { spec in
-                let groups = Array(Input(spec: spec).stronglyConnectedComponentSequence())
+                let groups = Array(Input(spec: spec).lazy.stronglyConnectedComponents())
                 let expected = spec.strongComponents
                 guard groups.flatMap({ $0 }).sorted() == Array(spec.vertices), Set(groups.map(Set.init)) == expected else {
                     return "streamed \(groups), expected \(expected)"

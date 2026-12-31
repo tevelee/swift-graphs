@@ -16,11 +16,11 @@ struct TraitCompletionTests {
         let graph = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
         let lazyQueries = try completions(in: "\(client) { _ = graph.lazy.1️⃣ }").filter { $0.baseName == "cliques" }.map(\.name)
         let queries = Set(graph).intersection(["cliques()", "cliques(using:)", "maximalCliques()", "maximalCliques(using:)"])
-        let choices = try completions(in: "\(client) { _ = graph.maximalCliques(using: .1️⃣) }")
+        let choices = try completions(in: "\(client) { _ = graph.lazy.cliques(using: .1️⃣) }")
         let factories = choices.filter(\.isStaticMethod).map(\.name)
         #if CLIQUES_COMPLETIONS
             #expect(lazyQueries.sorted() == ["cliques()", "cliques(using:)"])
-            #expect(queries.count == 4)
+            #expect(queries == ["cliques()", "cliques(using:)"])
             #expect(factories == ["bronKerbosch()"])
         #else
             #expect(lazyQueries.isEmpty)
@@ -105,13 +105,18 @@ struct TraitCompletionTests {
         let operations = ["shortestPathsForAllPairs", "shortestDistanceRows", "shortestPathRows"]
         let names = Set(menu.filter { $0.module == "Graphs" && operations.contains($0.baseName) }.map(\.name))
         var expected: Set<String> = [
-            "shortestDistanceRows()", "shortestPathRows()", "shortestPathsForAllPairs()",
-            "shortestDistanceRows(using:)", "shortestPathRows(using:)", "shortestPathsForAllPairs(using:)", "shortestPathsForAllPairs(repeating:)",
+            "shortestPathsForAllPairs()", "shortestPathsForAllPairs(using:)", "shortestPathsForAllPairs(repeating:)",
         ]
         #if !CORE_COMPLETIONS
             expected.insert("shortestPathsForAllPairs(weight:)")
         #endif
         #expect(names == expected)
+        let lazyMenu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.lazy.1️⃣ }")
+        let rows = lazyMenu.filter { $0.baseName.hasSuffix("ForAllPairs") }.map(\.name)
+        #expect(rows.sorted() == [
+            "shortestDistancesForAllPairs()", "shortestDistancesForAllPairs(repeating:)",
+            "shortestPathsForAllPairs()", "shortestPathsForAllPairs(repeating:)",
+        ])
     }
 
     @Test func queriesFollowGraphCapabilities() throws {

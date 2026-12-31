@@ -7,7 +7,7 @@ struct RepeatedDistanceListingTests {
             vertex < 2 ? [vertex + 1] : []
         }.withVertices([2, 0, 1, 0, 3, 2])
         let paths = graph.shortestPaths(from: 0, using: .bfs())
-        let row = try #require(graph.shortestPathRows(using: .bfs()).first { $0.source == 0 })
+        let row = try #require(graph.lazy.shortestPathsForAllPairs(repeating: .bfs()).first { $0.source == 0 })
         for saved in [paths, row] {
             #expect(saved.isComplete)
             #expect(saved.distances == [0: .finite(0), 1: .finite(1), 2: .finite(2), 3: .infinite])

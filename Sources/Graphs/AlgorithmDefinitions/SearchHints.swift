@@ -68,14 +68,16 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] where A.Event == BreadthFirstSearch<Self>.Event {
         fatalError("unavailable")
     }
+}
 
+extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
     @_disfavoredOverload
     @available(*, unavailable, message: "Append '.recordingAllPredecessors()' to BFS to keep tied paths. Attach observers afterward.")
-    public func shortestPathSequence<A: ShortestPathCountAlgorithm<Self>>(
-        from source: VertexDescriptor,
-        to destination: VertexDescriptor,
+    public func allShortestPaths<A: ShortestPathCountAlgorithm<Base>>(
+        from source: Base.VertexDescriptor,
+        to destination: Base.VertexDescriptor,
         using algorithm: A
-    ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, A.Event> where A.Event == BreadthFirstSearch<Self>.Event {
+    ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, A.Event> where A.Event == BreadthFirstSearch<Base>.Event {
         fatalError("unavailable")
     }
 }

@@ -88,7 +88,7 @@ let routes = WeightedGraph<String, Int> {
     ("A", "C", 4)
 }
 if let ordered = routes.acyclicView() {
-    let rows = ordered.shortestDistanceRows(using: .dag())
+    let rows = ordered.lazy.shortestDistancesForAllPairs(repeating: .dag())
     let fromA = rows.first { $0.source == "A" }
     precondition(fromA?["C"] == -2)
 
@@ -105,7 +105,7 @@ distances. The rows use Connectivity. The metrics also require Analysis.
 
 To see which edges contribute to each search, pass
 `.dag().observing(.edgeExamined) { edge in print(edge) }` to
-`shortestDistanceRows(using:)`. The observer runs as you request rows.
+`lazy.shortestDistancesForAllPairs(repeating:)`. The observer runs as you request rows.
 An edge can be examined again for a different source.
 
 ## Use vertex numbers as the order

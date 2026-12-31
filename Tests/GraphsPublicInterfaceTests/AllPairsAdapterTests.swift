@@ -12,12 +12,12 @@ import Testing
     #expect(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 2])
     #expect(table.distance(from: 2, to: 0) == .infinite)
     #expect(table.distances == graph.shortestPathsForAllPairs(repeating: .bfs()).distances)
-    let distances = Array(graph.shortestDistanceRows())
-    #expect(distances == Array(graph.lazy.shortestDistancesForAllPairs()))
+    let distances = Array(graph.lazy.shortestDistancesForAllPairs())
+    #expect(distances == Array(graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())))
     let sink = try #require(distances.first { $0.source == 2 })
     #expect(sink.isComplete && sink.distances == [2: 0])
-    let paths = Array(graph.shortestPathRows())
-    #expect(paths.map(\.distances) == Array(graph.lazy.shortestPathsForAllPairs().map(\.distances)))
+    let paths = Array(graph.lazy.shortestPathsForAllPairs())
+    #expect(paths.map(\.distances) == Array(graph.lazy.shortestPathsForAllPairs(repeating: .bfs()).map(\.distances)))
     for row in paths {
         let source = try #require(row.source)
         #expect(row.distances == table.distances[source])
@@ -63,8 +63,8 @@ import Testing
         reads += 1
         return true
     }
-    let rows = graph.shortestDistanceRows(using: .bfs())
-    let paths = graph.shortestPathRows(using: .bfs())
+    let rows = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())
+    let paths = graph.lazy.shortestPathsForAllPairs(repeating: .bfs())
     #expect(reads == 0)
     let table = graph.shortestPathsForAllPairs(repeating: .bfs())
     let tableReads = reads

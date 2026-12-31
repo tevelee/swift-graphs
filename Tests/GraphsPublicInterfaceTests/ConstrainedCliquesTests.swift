@@ -27,8 +27,8 @@
             let all = graph.cliques().cliques
             for vertex in 0 ..< 4 {
                 let expected = all.filter { $0.count >= 2 && $0.contains(vertex) }.map { Set($0) }
-                let stream = graph.maximalCliques(using: .bronKerbosch().containing(vertex).minimumSize(2))
-                let actual = stream.map { Set($0) }
+                let stream = graph.lazy.cliques(using: .bronKerbosch().containing(vertex).minimumSize(2))
+                let actual = Array(stream.map { Set($0) })
                 #expect(actual.count == expected.count && Set(actual) == Set(expected))
                 #expect(stream.map { Set($0) } == actual)
             }
@@ -37,7 +37,7 @@
     @Test func cliqueStreamForwardsBothObserversAndStopsAtFirstAnswer() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2)])
         var events: [String] = []
-        let stream = graph.maximalCliques(
+        let stream = graph.lazy.cliques(
             using: .bronKerbosch().containing(0).observing { event in
                 if case .cliqueFound = event { events.append("strategy") }
             }

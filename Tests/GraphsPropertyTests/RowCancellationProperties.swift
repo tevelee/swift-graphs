@@ -41,9 +41,9 @@ struct RowCancellationProperties {
                 try graph.withTaskCancellation { view in
                     if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
                     if paths {
-                        rows = view.shortestPathRows(using: .bfs().observing(.vertexExamined, examine)).compactMap(\.source)
+                        rows = view.lazy.shortestPathsForAllPairs(repeating: .bfs().observing(.vertexExamined, examine)).compactMap(\.source)
                     } else {
-                        rows = view.shortestDistanceRows(using: .bfs().observing(.vertexExamined, examine)).map(\.source)
+                        rows = view.lazy.shortestDistancesForAllPairs(repeating: .bfs().observing(.vertexExamined, examine)).map(\.source)
                     }
                 }
                 return (rows, visits, false)

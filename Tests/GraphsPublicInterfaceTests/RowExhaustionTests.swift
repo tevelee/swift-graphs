@@ -36,9 +36,9 @@ struct RowExhaustionTests {
         }
 
         if savingPaths {
-            await check(graph.shortestPathRows(using: strategy))
+            await check(graph.lazy.shortestPathsForAllPairs(repeating: strategy))
         } else {
-            await check(graph.shortestDistanceRows(using: strategy))
+            await check(graph.lazy.shortestDistancesForAllPairs(repeating: strategy))
         }
     }
 
@@ -52,7 +52,7 @@ struct RowExhaustionTests {
             let result = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
             paths = result.paths(to: 3, in: graph)
         } else {
-            paths = AnySequence(graph.shortestPathSequence(from: 0, to: 3, using: .bfs().recordingAllPredecessors()))
+            paths = AnySequence(graph.lazy.allShortestPaths(from: 0, to: 3, using: .bfs().recordingAllPredecessors()))
         }
         let iterator = paths.makeIterator()
         #expect(iterator.next() != nil)

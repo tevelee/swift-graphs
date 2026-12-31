@@ -132,10 +132,6 @@
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func connectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func stronglyConnectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
-        @_alwaysEmitIntoClient
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }
 

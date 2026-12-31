@@ -76,24 +76,20 @@ predecessors. In that case the built-in tied-path queries yield no paths.
 An empty sequence alone cannot distinguish interruption from an unreachable
 destination.
 
-Existing sequence APIs work too. These expressions defer both path
-reconstruction and filtering, with the same minimum-hop objective.
+For a single matching route, pass the predicate to `first(where:)`.
 
 ```swift
 import Graphs
 
 let roads = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
-let a = roads.lazy.allShortestPaths(from: 0, to: 3)
-    .filter { $0.vertices.contains(2) }.prefix(1)
-let b = roads.shortestPathSequence(from: 0, to: 3)
-    .lazy.filter { $0.vertices.contains(2) }.prefix(1)
-precondition(Array(a).map(\.edges) == Array(b).map(\.edges))
+let route = roads.lazy.allShortestPaths(from: 0, to: 3)
+    .first { $0.vertices.contains(2) }
+precondition(route?.vertices == [0, 2, 3])
 ```
 
-Calling `shortestPathSequence(...).filter` without Swift's `.lazy` builds an
-array of all matches. On the eight-fork map, a predicate that accepts every
-route runs 256 times before `prefix(2)`. The two lazy forms need only two
-predicate calls to produce the same pair.
+On the eight-fork map, filtering an array of all routes runs the predicate
+256 times before `prefix(2)`. With `graph.lazy`, a predicate that accepts
+every route runs only twice to produce the same pair.
 
 ## Budget for the first element
 

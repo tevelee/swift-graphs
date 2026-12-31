@@ -27,6 +27,14 @@ func queryNames() {
         precondition(mutual.coloring(storingIn: &colors).colorCount == 3 && colors[0] != colors[1])
         precondition(mutual.coloring(storingIn: &colors, using: .greedy()).isProper)
         precondition(mutual.cliques().maximumCliques.first?.count == 3 && mutual.cliques(using: .bronKerbosch()).cliques.count == 2)
+        #if RELEASED_0_14_0
+            let groups = mutual.maximalCliques(using: .bronKerbosch())
+        #elseif !RELEASED_0_12_0 && !RELEASED_0_13_0
+            let groups = mutual.lazy.cliques(using: .bronKerbosch())
+        #endif
+        #if !RELEASED_0_12_0 && !RELEASED_0_13_0
+            precondition(Array(groups) == mutual.cliques().cliques)
+        #endif
         precondition(mutual.communities().communities.joined().sorted() == [0, 1, 2, 3])
         precondition(!mutual.communities(using: .louvain()).communities.isEmpty)
         precondition(Set(mutual.vertexOrder().orderedVertices) == [0, 1, 2, 3])

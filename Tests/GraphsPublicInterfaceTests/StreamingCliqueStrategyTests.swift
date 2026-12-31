@@ -38,7 +38,7 @@ struct StreamingCliqueStrategyTests {
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
             events = []
-            #expect(Array(graph.maximalCliques(using: strategy).prefix(1)) == [[2, 3]])
+            #expect(Array(graph.lazy.cliques(using: strategy).prefix(1)) == [[2, 3]])
             #expect(graph.cliques(using: strategy).cliques == groups)
             #expect(events == [0, 0, 1])
         #endif
@@ -67,7 +67,7 @@ struct StreamingCliqueStrategyTests {
             var events: [String] = []
             let strategy = Specialized().observing { events.append($0) }
             #expect(graph.cliques(using: strategy).cliques == [[1, 2]])
-            #expect(Array(graph.maximalCliques(using: strategy)) == [[1, 2]])
+            #expect(Array(graph.lazy.cliques(using: strategy)) == [[1, 2]])
             #expect(events == ["collected", "stream"])
         }
     #endif

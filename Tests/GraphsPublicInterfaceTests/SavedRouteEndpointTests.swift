@@ -196,7 +196,7 @@ struct SavedRouteEndpointTests {
                 var found = 0
                 let result: Void? = try? graph.withTaskCancellation { view in
                     let strategy = Dijkstra<CancellableGraphView<Network>, UInt>(weight: .unit).recordingAllPredecessors()
-                    let routes = view.shortestPathSequence(from: 0, to: 4, using: strategy).observing { event in
+                    let routes = view.lazy.allShortestPaths(from: 0, to: 4, using: strategy).observing { event in
                         if case .pathFound = event {
                             found += 1
                             if found == 2 { withUnsafeCurrentTask { $0?.cancel() } }

@@ -344,7 +344,7 @@ struct ExhaustiveRepresentationChecks {
                 mutual.arcs.removeAll { edge in
                     !spec.arcs.contains { $0.source == edge.target && $0.target == edge.source }
                 }
-                let reciprocal = built.graph.maximalCliques(using: .bronKerbosch().requiringReciprocalEdges())
+                let reciprocal = built.graph.lazy.cliques(using: .bronKerbosch().requiringReciprocalEdges())
                 func matches(_ answers: some Sequence<[Built.Vertex]>, _ expected: Set<Set<Int>>) -> Bool {
                     var remaining = expected
                     for clique in answers {

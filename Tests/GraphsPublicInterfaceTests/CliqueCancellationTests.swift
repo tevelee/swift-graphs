@@ -79,7 +79,7 @@
                 let input = Input(stop: "found")
                 _ = try? input.withTaskCancellation { graph in
                     let search = BronKerbosch<CancellableGraphView<Input>>()
-                    let iterator = graph.maximalCliques(using: required ? search.containing(2) : search)
+                    let iterator = graph.lazy.cliques(using: required ? search.containing(2) : search)
                         .observing { if case .cliqueFound = $0 { input.record("found") } }
                         .makeIterator()
                     #expect(iterator.next() == nil)
@@ -93,7 +93,7 @@
             await Task {
                 let input = Input(stop: "between")
                 _ = try? input.withTaskCancellation { graph in
-                    let iterator = graph.maximalCliques().observing { _ in input.record("event") }.makeIterator()
+                    let iterator = graph.lazy.cliques().observing { _ in input.record("event") }.makeIterator()
                     #expect(iterator.next() == [0, 1])
                     input.record("between")
                     #expect(iterator.next() == nil)

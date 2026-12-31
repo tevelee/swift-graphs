@@ -43,8 +43,8 @@ func strategyEvents() {
                 precondition(Array(roads.strongComponentSequence()).count == 1)
             #else
                 precondition(roads.connectedComponents(storingIn: &labels) == 1)
-                precondition(Array(roads.connectedComponentSequence()).count == 1)
-                precondition(Array(roads.stronglyConnectedComponentSequence()).count == 1)
+                precondition(Array(roads.lazy.connectedComponents()).count == 1)
+                precondition(Array(roads.lazy.stronglyConnectedComponents()).count == 1)
             #endif
             precondition(labels[0] == 0 && labels[1] == 0 && labels[2] == 0)
         #endif

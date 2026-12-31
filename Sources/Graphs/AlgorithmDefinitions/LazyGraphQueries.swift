@@ -60,7 +60,7 @@ extension LazyGraphQueries {
         to destination: Base.VertexDescriptor,
         using strategy: A
     ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, A.Event> {
-        .init(graph.shortestPathSequence(from: source, to: destination, using: strategy))
+        .init(strategy.shortestPathSequence(from: source, to: destination, in: graph))
     }
 }
 
@@ -71,7 +71,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
         from source: Base.VertexDescriptor,
         to destination: Base.VertexDescriptor
     ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, BreadthFirstSearch<Base>.Event> {
-        .init(graph.shortestPathSequence(from: source, to: destination))
+        allShortestPaths(from: source, to: destination, using: .bfs().recordingAllPredecessors())
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -82,7 +82,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
             to destination: Base.VertexDescriptor,
             weight: CostDefinition<Base, Weight>
         ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, BacktrackingDijkstra<Base, Weight>.Event> {
-            .init(graph.shortestPathSequence(from: source, to: destination, weight: weight))
+            allShortestPaths(from: source, to: destination, using: .backtrackingDijkstra(weight: weight))
         }
     #endif
 }
@@ -93,7 +93,7 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
     @inlinable public func shortestPathsForAllPairs()
         -> some LazySequenceProtocol & Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Int>>
     {
-        graph.shortestPathRows().lazy
+        shortestPathsForAllPairs(repeating: .bfs())
     }
 
     /// Runs one search per requested source. Check each row's `status` before using its paths.
@@ -104,13 +104,13 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
     @inlinable public func shortestPathsForAllPairs<W: AdditiveArithmetic & Comparable>(
         repeating strategy: some SingleSourceShortestPathAlgorithm<Base, W>
     ) -> some LazySequenceProtocol & Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, W>> {
-        graph.shortestPathRows(using: strategy).lazy
+        RowSources(graph, using: strategy) { graph.shortestPaths(from: $1, using: $0) }.lazy
     }
 
     /// Yields hop counts in vertex order, omitting unreachable destinations.
     /// Each requested source runs one BFS without storing predecessors.
     @inlinable public func shortestDistancesForAllPairs() -> some LazySequenceProtocol & Sequence<DistanceRow<Base.VertexDescriptor, Int>> {
-        graph.shortestDistanceRows().lazy
+        shortestDistancesForAllPairs(repeating: .bfs())
     }
 
     /// Runs one distance search per requested source. Check `isComplete` before
@@ -122,7 +122,11 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
     @inlinable public func shortestDistancesForAllPairs<D>(
         repeating strategy: some ShortestDistancesAlgorithm<Base, D>
     ) -> some LazySequenceProtocol & Sequence<DistanceRow<Base.VertexDescriptor, D>> {
-        graph.shortestDistanceRows(using: strategy).lazy
+        RowSources(graph, using: strategy, sparse: true) { strategy, source in
+            var map = SparsePropertyMap<Base.VertexDescriptor, D>()
+            let complete = graph.shortestDistances(from: source, storingIn: &map, using: strategy)
+            return DistanceRow(source: source, distances: map.values, isComplete: complete)
+        }.lazy
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
@@ -131,7 +135,7 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
         /// The Cliques trait supplies this operation. An edge in either direction
         /// connects two members. Use `.requiringReciprocalEdges()` to require both.
         @inlinable public func cliques() -> LazyAlgorithmResults<[Base.VertexDescriptor], BronKerbosch<Base>.Event> {
-            .init(graph.maximalCliques())
+            cliques(using: .bronKerbosch())
         }
 
         /// Yields maximal cliques that meet the strategy's membership and size requirements.
@@ -140,7 +144,7 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
         @inlinable public func cliques<A: MaximalCliqueSequenceAlgorithm<Base>>(
             using strategy: A
         ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {
-            .init(graph.maximalCliques(using: strategy))
+            .init(strategy.maximalCliques(in: graph))
         }
     #endif
 }

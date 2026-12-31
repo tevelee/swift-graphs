@@ -4,18 +4,23 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
-### Choose a component result or a row at a time
+### Stream graph results with `lazy`
 
-Use the same component names for a complete result, a sequence or a map you supply. The unqualified operations count weak components, treating each edge as a connection in either direction.
+Use `graph.lazy` to consume one result at a time. Each new iterator starts fresh work. You can still attach observers before filtering or mapping paths, components and cliques.
 
 | Previous call | Replacement |
 | --- | --- |
-| `graph.weakComponentSequence()` | `graph.connectedComponentSequence()` |
-| `graph.strongComponentSequence()` | `graph.stronglyConnectedComponentSequence()` |
+| `graph.shortestPathSequence(from: a, to: b)` | `graph.lazy.allShortestPaths(from: a, to: b)` |
+| `graph.weakComponentSequence()` | `graph.lazy.connectedComponents()` |
+| `graph.strongComponentSequence()` | `graph.lazy.stronglyConnectedComponents()` |
+| `graph.maximalCliques()` | `graph.lazy.cliques()` |
+| `graph.distanceRows(using: strategy)` | `graph.lazy.shortestDistancesForAllPairs(repeating: strategy)` |
+| `graph.shortestPathRows(using: strategy)` | `graph.lazy.shortestPathsForAllPairs(repeating: strategy)` |
 | `graph.labelWeaklyConnectedComponents(storingIn: &labels)` | `graph.connectedComponents(storingIn: &labels)` |
-| `graph.distanceRows(using: .bfs())` | `graph.shortestDistanceRows(using: .bfs())` |
 
-For routes between all pairs, `shortestDistanceRows(using:)` and `shortestPathRows(using:)` start a search as you request each row. The former stores distances only. The latter also saves predecessors for reconstructing paths. Use `shortestPathsForAllPairs(repeating:)` when you need the whole table.
+Keep `weight:` or `using:` on tied paths and `using:` on cliques. Both row queries default to BFS. Distance rows omit predecessors. Path rows retain them for reconstructing routes. Use `graph.shortestPathsForAllPairs(repeating:)` to keep the whole table.
+
+The lazy view defers `map` and `filter`. To keep an array, collect the transformed results with `Array(graph.lazy.connectedComponents().map(\.count))`.
 
 ### Report the outcome of a saved search
 
@@ -475,7 +480,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`, and return an `Int` from `depth()` in a ``BreadthFirstVisit`` of your own. A negative limit stops the program. |
 | `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
 | `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
-| `for (source, distances) in graph.distanceRows(using: strategy)` | Use `for row in graph.distanceRows(using: strategy)` and read `row.source`, `row.distances` and `row.isComplete`. |
+| `for (source, distances) in graph.distanceRows(using: strategy)` | Use `for row in graph.lazy.shortestDistancesForAllPairs(repeating: strategy)` and read `row.source`, `row.distances` and `row.isComplete`. |
 | `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
 | Repeated vertices in `VertexPartition(groups:)` | Keep the input arrays separately if memberships overlap. The partition now keeps only each vertex’s last occurrence, preserving empty group positions. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
@@ -641,7 +646,7 @@ let price = roads.shortestDistance(from: "A", to: "C", weight: .value)
 let ties = roads.allShortestPaths(from: "A", to: "C")
 ```
 
-The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
+The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `lazy.allShortestPaths` to consume them incrementally.
 
 ### Give a strategy its operation as context
 
@@ -776,7 +781,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |
 | Point-query `.yen` | Use `kShortestPaths(from:to:k:using:)` for ranked alternatives. |
 | `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
-| `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
+| `weakComponents()` and `strongComponents()` | Use `lazy.connectedComponents()` and `lazy.stronglyConnectedComponents()`. Each new iterator starts fresh work. |
 | `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
 | `orderVerticesForBandwidthReduction()` | Use `vertexOrder(using: .reverseCuthillMcKee())`. |
 | `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |

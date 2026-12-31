@@ -62,10 +62,11 @@ func observedDistances() {
     ) where A.Graph == Network, A.Distance == A.Weight {
         #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
             let sparse = Array(graph.distanceRows(using: strategy))
+            let saved = Array(graph.shortestPathRows(using: strategy))
         #else
-            let sparse = Array(graph.shortestDistanceRows(using: strategy))
+            let sparse = Array(graph.lazy.shortestDistancesForAllPairs(repeating: strategy))
+            let saved = Array(graph.lazy.shortestPathsForAllPairs(repeating: strategy))
         #endif
-        let saved = Array(graph.shortestPathRows(using: strategy))
         let table = graph.shortestPathsForAllPairs(repeating: strategy)
         precondition(table.distances[0] == saved[0].distances)
         precondition(table.distances[2] == saved[2].distances)

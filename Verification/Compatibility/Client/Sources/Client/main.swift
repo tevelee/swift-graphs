@@ -81,6 +81,22 @@ func goalFactories() {
     let ties = graph.allShortestPaths(from: 0, until: { $0 == 2 }, using: .bfs().recordingAllPredecessors())
     precondition(hops?.vertices == [0, 2])
     precondition(ties.map(\.vertices) == [[0, 2]])
+    #if RELEASED_0_14_0
+        let paths = graph.shortestPathSequence(from: 0, to: 2)
+    #elseif !RELEASED_0_12_0 && !RELEASED_0_13_0
+        let paths = graph.lazy.allShortestPaths(from: 0, to: 2)
+    #endif
+    #if !RELEASED_0_12_0 && !RELEASED_0_13_0
+        precondition(Array(paths).map(\.vertices) == [[0, 2]])
+        #if !CORE
+            #if RELEASED_0_14_0
+                let weighted = graph.shortestPathSequence(from: 0, to: 2, weight: .value)
+            #else
+                let weighted = graph.lazy.allShortestPaths(from: 0, to: 2, weight: .value)
+            #endif
+            precondition(Array(weighted).map(\.vertices) == [[0, 1, 2]])
+        #endif
+    #endif
     #if !CORE
         let cheapest = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .dijkstra(weight: .value))
         precondition(cheapest?.vertices == [0, 1, 2])
