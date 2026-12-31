@@ -58,6 +58,31 @@ import Testing
     #expect(saturated(Roads(exposesBothIncidences: false)) == [2])
 }
 
+@Test func restoringAFlowKeepsTheCutsUndirectedMembership() throws {
+    let roads = InlineGraph(edges: [(1, 0), (1, 0)]).indexingIncomingEdges().undirected()
+    let crossing = Array(roads.outgoingEdges(of: 0))
+    let forward = try #require(crossing.first)
+    let backward = try #require(Array(roads.outgoingEdges(of: 1)).first)
+    let cut = MinimumCutResult(in: roads, cutWeight: UInt(6), partitionA: [0], partitionB: [1], cutEdges: crossing)
+    let flow = MaximumFlowResult(edgeFlows: [forward: 6, backward: 0], residualCapacities: [forward: 0, backward: 6], cut: cut)
+
+    #expect(flow.flowValue == 6)
+    #expect(flow.sourceSideVertices == [0] && flow.sinkSideVertices == [1])
+    #expect(flow.cutEdges == [forward, forward])
+    #expect(flow.isCutEdge(forward) && flow.isCutEdge(backward))
+    #expect(flow.minimumCut == cut)
+    #expect(flow[backward] == 0 && flow.residualCapacity(of: backward) == 6)
+    try flow.verify(in: roads, from: 0, to: 1, capacity: .uniform(3))
+}
+
+@Test func flowInitializerReferencesKeepTheOriginalFieldOrder() {
+    typealias Flow = MaximumFlowResult<Int, Int, UInt>
+    let assemble = Flow.init
+    let flow = assemble(4, [7: 4], [7: 0], [7], [0], [1])
+    #expect(flow.flowValue == 4 && flow.cutEdges == [7])
+    #expect(flow.sourceSideVertices == [0] && flow.sinkSideVertices == [1])
+}
+
 @Test func savedCutSharesItsMembershipIndexWithTheFlow() {
     final class Edge: Hashable {
         var hashes = 0
@@ -86,7 +111,8 @@ import Testing
     )
     for edge in edges { edge.hashes = 0 }
     let cut = flow.minimumCut
-    let again = flow.minimumCut
+    let restored = MaximumFlowResult(edgeFlows: flow.edgeFlows, residualCapacities: flow.residualCapacities, cut: cut)
+    let again = restored.minimumCut
     #expect(edges.allSatisfy { $0.hashes == 0 })
     #expect(cut.cutEdges == crossing)
     #expect(again == cut)

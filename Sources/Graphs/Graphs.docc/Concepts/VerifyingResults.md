@@ -109,17 +109,17 @@ let connections = [[1, 1], [2], []]
 let network = LazyIncidenceGraph(neighbors: { connections[$0] }).withVertices(connections.indices)
 let first = SimpleEdge(source: 0, destination: 1)
 let last = SimpleEdge(source: 1, destination: 2)
+let cut = MinimumCutResult(cutWeight: 3, partitionA: [0, 1], partitionB: [2], cutEdges: [last])
 let flow = MaximumFlowResult(
-    flowValue: 3,
     edgeFlows: [first: 3, last: 3],
     residualCapacities: [first: 3, last: 0],
-    cutEdges: [last],
-    sourceSideVertices: [0, 1],
-    sinkSideVertices: [2]
+    cut: cut
 )
 try flow.verify(in: network, from: 0, to: 2, capacity: .uniform(3))
 print(flow.flowValue)  // 3
 ```
+
+The cut supplies the flow value and both sides of the network. Put the source in partition A and the sink in partition B. List each crossing from A to B. The flow shares the cut's membership index, so a cut built with an undirected graph keeps both directions available to `flow.isCutEdge(_:)`.
 
 The verifier uses the edge list when the network provides one. Otherwise, it reads each distinct vertex's outgoing edges once. List every vertex, including isolated pumps, and supply all the pipes so the verifier can detect changes since the flow was saved.
 
