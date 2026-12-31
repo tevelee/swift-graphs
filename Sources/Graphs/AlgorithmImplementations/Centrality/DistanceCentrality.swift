@@ -106,14 +106,20 @@
             .harmonic(using: BreadthFirstSearch<G>())
         }
 
-        /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.
+        /// Scores each vertex by the reciprocal of its mean distance to the other vertices.
+        ///
+        /// Supply a complete search with finite, nonnegative distances. A vertex
+        /// scores zero if any destination is unreachable or the total distance is zero.
         @inlinable
         public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
         where Self == DistanceCentrality<A>, A.Distance: BinaryInteger, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
             .init(base: strategy, measure: .closeness, convert: { Double($0) })
         }
 
-        /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.
+        /// Scores each vertex by the reciprocal of its mean distance to the other vertices.
+        ///
+        /// Supply a complete search with finite, nonnegative distances. A vertex
+        /// scores zero if any destination is unreachable or the total distance is zero.
         @inlinable
         public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
         where Self == DistanceCentrality<A>, A.Distance: BinaryFloatingPoint, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
