@@ -6,6 +6,8 @@ struct SearchTreeTests {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (3, 2), (2, 4), (4, 0)])
         let bfs = try #require(graph.searchTree(from: 0, using: .bfs()))
         let dfs = try #require(graph.searchTree(from: 0, using: .dfs()))
+        let defaultTree = try #require(graph.searchTree(from: 0))
+        #expect(defaultTree.parent(of: 2) == 3)
         #expect(bfs.parent(of: 2) == 0)
         #expect(dfs.parent(of: 2) == 3)
         #expect(Array(bfs.vertices()) == [0, 1, 3, 2, 4])

@@ -17,6 +17,19 @@ struct SearchForestTests {
         #expect(Array(limited.vertices()) == [0])
     }
 
+    @Test func defaultForestUsesHopsAndReadsSinglePassSourcesOnce() throws {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 1)
+            (1, 2, 1)
+            (3, 2, 20)
+        }
+        let starts = AnyIterator([0, 3, 0].makeIterator())
+        let forest = try #require(graph.searchForest(fromAnyOf: starts))
+        #expect(forest.trees.map(\.root) == [0, 3])
+        #expect(forest.parent(of: 2) == 3)
+        #expect(graph.searchForest(fromAnyOf: [])?.treeCount == 0)
+    }
+
     @Test func nearestOriginsAgreeWithAllPairsDistancesOnEveryFourVertexDigraph() throws {
         let ids = Array(0 ..< 4)
         let pairs = ids.flatMap { u in ids.filter { $0 != u }.map { (u, $0) } }

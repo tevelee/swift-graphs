@@ -124,6 +124,7 @@ struct GraphMemberCompletionTests {
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
+            flowField(toward: Sequence) → FlowField<MultiSourceVisits<BreadthFirstSearchVisits<ReversedGraphView<WeightedGraph<Int, UInt>>>, Int>>
             flowField(toward: Sequence, using: MultiSourceSearchAlgorithm) → FlowField<MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>>
             hamiltonianCycle() → GraphPath<Int, KeyedEdge<Int>>?
             hamiltonianCycle(using: HamiltonianCycleAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
@@ -244,9 +245,11 @@ struct GraphMemberCompletionTests {
             search(from: Int) → DepthFirstSearchVisits<WeightedGraph<Int, UInt>>
             search(fromAnyOf: Sequence) → MultiSourceVisits<BreadthFirstSearchVisits<WeightedGraph<Int, UInt>>, Int>
             search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
+            searchForest(fromAnyOf: Sequence) → IndexedRootedForest<WeightedGraph<Int, UInt>>?
             searchForest(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → IndexedRootedForest<WeightedGraph<Int, UInt>>?
             searchStrategy(strategy: SearchAlgorithm) → SearchAlgorithm
             searchTree(from: Hashable, using: SearchTreeAlgorithm) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
+            searchTree(from: Int) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
             shortestDistance(from: Equatable, to: Equatable, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, using: HasSearchGoal & ShortestDistanceAlgorithm) → (HasSearchGoal & ShortestDistanceAlgorithm).Distance?

@@ -1,6 +1,15 @@
 import OrderedCollections
 
 extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equatable {
+    /// Groups vertices by their nearest source in hops, ignoring edge weights.
+    ///
+    /// Each distinct source starts one tree. Empty input gives an empty forest.
+    /// Use finite sources on a finite graph. Cancellation returns nil.
+    @inlinable
+    public func searchForest(fromAnyOf sources: some Sequence<VertexDescriptor>) -> IndexedRootedForest<Self>? {
+        searchForest(fromAnyOf: sources, using: .bfs())
+    }
+
     /// Indexes the winning routes from one nearest-source search.
     ///
     /// Each tree starts at a settled origin and contains the vertices won by
