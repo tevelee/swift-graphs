@@ -61,6 +61,7 @@
         @usableFromInline var distances: [Distance?]
         /// The last arc on the route to each vertex, or -1.
         @usableFromInline var arrivals: [Int]
+        @usableFromInline var roundedUp = false
 
         @inlinable
         init(vertexCount: Int, sources: some Sequence<Int>) {
@@ -74,9 +75,17 @@
 
         /// The distance to a vertex over an arc that starts at the given distance, or `nil` if the known one is at least as good.
         @inlinable
-        func improvement(from start: Distance, to destination: Int, weight: Weight, cancellation: GraphCancellation) -> Distance? {
+        mutating func improvement(from start: Distance, to destination: Int, weight: Weight, cancellation: GraphCancellation) -> Distance? {
             let candidate = start + Distance(weight)
             guard !cancellation.hasRunOut else { return nil }
+            // Settled labels rule out a negative cycle only if d[v] <= d[u] + weight
+            // holds without rounding on every edge. Subtracting the larger operand
+            // from a finite rounded sum recovers the smaller one plus the rounding
+            // error. Check both orders, since either operand can be larger.
+            if !roundedUp, Weight.self is any BinaryFloatingPoint.Type {
+                let sum = candidate.value
+                roundedUp = sum - start.value > weight || sum - weight > start.value || sum - sum != .zero
+            }
             if let previous = distances[destination], previous <= candidate { return nil }
             return cancellation.hasRunOut ? nil : candidate
         }
@@ -152,15 +161,17 @@
                 if !improved { break }
                 // Rounding can keep improving a cycle until the last pass. Look for one after
                 // 8, 16, 32… passes, so that short searches need only the final check.
-                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasArrivalCycle(along: arcs, cancellation) { return .tangled(weights: weights) }
+                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasArrivalCycle(along: arcs, cancellation) { return .checkExactly(weights: weights) }
             }
 
             for index in arcs.indices {
                 guard examine(index) else { return .settled }
-                if improvement(along: index, at: step) != nil { return canRound ? .tangled(weights: weights) : .negativeCycle(arc: index) }
+                if improvement(along: index, at: step) != nil { return canRound ? .checkExactly(weights: weights) : .negativeCycle(arc: index) }
                 step += 1
             }
-            return needsCycleChecks && hasArrivalCycle(along: arcs, cancellation) ? .tangled(weights: weights) : .settled
+            guard needsCycleChecks else { return .settled }
+            if hasArrivalCycle(along: arcs, cancellation) { return .checkExactly(weights: weights) }
+            return roundedUp ? .checkExactly(weights: weights, repairRoutes: false) : .settled
         }
 
         /// Save both tables together. Each predecessor insertion can hash a client vertex.
@@ -196,7 +207,7 @@
         case settled
         /// This arc improves its destination however often it is relaxed.
         case negativeCycle(arc: Int)
-        /// Predecessors lead back to themselves, either around a negative cycle or because of rounding.
-        case tangled(weights: [Weight])
+        /// Rounding may have created or hidden a cycle. Only replace routes if the predecessor chains failed.
+        case checkExactly(weights: [Weight], repairRoutes: Bool = true)
     }
 #endif

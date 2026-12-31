@@ -84,7 +84,7 @@
         @inlinable
         static var canRound: Bool { !(Weight.zero is any FixedWidthInteger) }
 
-        /// Decides whether predecessors that lead back to themselves form a negative cycle.
+        /// Checks for a negative cycle when rounding can create or hide one.
         ///
         /// Adding 2.7 and taking it away again can leave a label lower than it started, so
         /// a cycle that costs nothing looks worth repeating. Search again with exact sums, which
@@ -94,15 +94,28 @@
         mutating func untangle(
             from sources: some Sequence<Int>,
             along arcs: [(source: Int, weight: Weight, destination: Int)],
+            repairRoutes: Bool,
             cancellation: GraphCancellation
         ) -> ExactRoutes? {
             var sums = [ExactSum<Weight>?](repeating: nil, count: distances.count)
             var arrivals = Array(repeating: -1, count: distances.count)
             var changed = Array(repeating: -1, count: distances.count)
-            for source in sources {
-                guard !cancellation.hasRunOut else { return nil }
-                sums[source] = ExactSum()
-                changed[source] = 0
+            if repairRoutes {
+                for source in sources {
+                    guard !cancellation.hasRunOut else { return nil }
+                    sums[source] = ExactSum()
+                    changed[source] = 0
+                }
+            } else {
+                // Reachability is known. Start each reached vertex at zero so
+                // even an infinite approach cost cannot mask a negative loop.
+                for vertex in distances.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    if distances[vertex] != nil {
+                        sums[vertex] = ExactSum()
+                        changed[vertex] = 0
+                    }
+                }
             }
 
             // A route visits each vertex once. An improvement in a later pass needs a negative cycle,
@@ -128,6 +141,8 @@
                 if let cycle { return .negativeCycle(arc: arrivals[cycle]) }
             }
 
+            // A valid predecessor tree keeps its original rounded distances and tie choices.
+            guard repairRoutes else { return .arrivals([]) }
             guard let routes = relabel(from: sources, along: arcs, arrivals: arrivals, cancellation: cancellation) else { return nil }
             return .arrivals(routes)
         }
