@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Filtered views count incoming and outgoing edges directly on ordinary directed rows, reducing the cost of degree queries.
 - When a custom strategy can save either one or all optimal predecessors, `shortestPaths(from:using:)` now infers `ShortestPathsWithAllPredecessors`. Specify `SingleSourceShortestPaths` to keep one predecessor.
 - Select one component with `.prim().startingAt(depot)` or `.prim(weight: cost).startingAt(depot)`. These replace the two `startVertex:` factories.
 - Core now points to the Pathfinding trait when a weighted search filters steps or observes edge relaxations, including searches from multiple sources.

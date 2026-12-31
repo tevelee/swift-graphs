@@ -109,6 +109,30 @@ struct FilteredOperationCountTests {
 }
 
 extension FilteredOperationCountTests {
+    @Test(arguments: [false, true])
+    func degreeChecksEachIncidenceOnceInRowOrder(incoming: Bool) {
+        let arcs = [1, 2, 1, 0].map { incoming ? ($0, 0) : (0, $0) }
+        let graph = CountedGraph(vertices: 3, arcs: arcs)
+        var tested: [Int] = []
+        let view = FilteredGraphView(
+            base: graph,
+            includeVertex: { $0 != 2 },
+            includeEdge: { edge in
+                tested.append(edge)
+                return edge != 0
+            }
+        )
+
+        let degree = incoming ? view.inDegree(of: 0) : view.outDegree(of: 0)
+        #expect(degree == 2)
+        #expect(tested == [0, 1, 2, 3])
+        #expect(graph.rows == (incoming ? [] : [0]))
+        #expect(graph.incomingRows == (incoming ? [0] : []))
+        #expect(graph.sources == (incoming ? [1, 2, 3] : []))
+        #expect(graph.destinations == (incoming ? [] : [1, 2, 3]))
+        #expect(graph.localOnly)
+    }
+
     // Regression budget for excluded vertices. Their rows are known to be
     // empty even when the underlying provider has infinitely many incidences.
     @Test(arguments: [1, 2, 128])
