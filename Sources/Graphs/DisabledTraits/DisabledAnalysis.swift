@@ -119,30 +119,6 @@
         public func coloring(in graph: Graph, observation: AlgorithmObservation<Never>?) -> GraphColoring<Graph.VertexDescriptor, Value> { disabledTrait() }
     }
 
-    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
-    extension ColoringAlgorithm where Color == Int {
-        @_alwaysEmitIntoClient
-        public static func dsatur<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func greedy<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func sequential<Graph>(
-            orderUsing orderingAlgorithm: some VertexOrderingAlgorithm<Graph>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func welshPowell<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
-    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: IntegerBasedColor {
-        @_alwaysEmitIntoClient
-        public func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public func breakingTies(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
-    }
-
     // MARK: - Communities and orderings
 
     extension DisabledAlgorithm: CommunityDetectionAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {

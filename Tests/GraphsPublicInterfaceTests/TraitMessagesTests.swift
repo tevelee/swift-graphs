@@ -274,14 +274,6 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
 }
 
 @available(*, unavailable)
-private func colorMap<G: BidirectionalGraph & VertexListGraph>(
-    graph: G,
-    colors: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
-) {
-    _ = graph.coloring(storingIn: &colors)
-}
-
-@available(*, unavailable)
 private func outgoingAnalysis<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
     _ = graph.vertexOrder()
     _ = graph.communities()
@@ -289,6 +281,23 @@ private func outgoingAnalysis<G: IncidenceGraph & VertexListGraph>(_ graph: G) w
     _ = graph.coloring(using: .greedy().ordered(using: .smallestLastVertex()))
     _ = graph.coloring(using: .greedy().ordered { _, _ in false })
     _ = graph.coloring(using: .dsatur().breakingTies { _, _ in false })
+    let _: GraphColoring<G.VertexDescriptor, NamedColor> = graph.coloring(
+        using: GreedyColoring().observing(.colorAssigned) { pair in
+            let _: G.VertexDescriptor = pair.vertex
+            let _: NamedColor = pair.color
+        }
+    )
+    _ = graph.coloring(using: .dsatur().observing(.vertexExamined) { _ in })
+    _ = graph.coloring(using: .welshPowell().observing(.cases().vertexSkipped) { _ in })
+    _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()).observing(.cases().orderingSelected) {})
+}
+
+@available(*, unavailable)
+private func colorMap<G: BidirectionalGraph & VertexListGraph>(
+    graph: G,
+    colors: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) {
+    _ = graph.coloring(storingIn: &colors)
 }
 
 @available(*, unavailable)

@@ -622,7 +622,17 @@ func analyze<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDesc
         '_ = graph.communities(using: .louvain().withResolution(0.5).ordered(using: .sorted(by: <))) }' \
         '_ = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst())) }' \
         '_ = graph.coloring(using: .greedy().ordered(by: <)) }' \
-        '_ = graph.coloring(using: .dsatur().breakingTies(by: <)) }'
+        '_ = graph.coloring(using: .dsatur().breakingTies(by: <)) }' \
+        '_ = graph.coloring(using: .greedy().observing(.colorAssigned) { _ in }) }' \
+        '_ = graph.coloring(using: .welshPowell().observing(.cases().vertexSkipped) { _ in }) }'
+
+    # Check the initializer itself. The unavailable graph query could mask a missing type.
+    expected_diagnostic='is unavailable: Enable the "Analysis" trait' check_client 'import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>' '_ = Network.self' \
+        '_ = GreedyColoring<Network, NamedColor>()' \
+        '_ = DSatur<Network, Int>()' \
+        '_ = WelshPowell<Network, Int>()' \
+        '_ = SequentialColoring<Network, Int>(using: .smallestLastVertex())'
 fi
 
 # Shorthand selects Int. A finite palette needs the strategy initializer.

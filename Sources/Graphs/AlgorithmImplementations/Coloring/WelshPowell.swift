@@ -1,69 +1,76 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     import OrderedCollections
+#endif
 
-    /// A Welsh-Powell graph coloring algorithm.
-    ///
-    /// This algorithm sorts vertices by degree in descending order and then colors them,
-    /// trying to assign the same color to as many non-adjacent vertices as possible.
-    ///
-    /// The vertex list and each outgoing row are consumed once, even with observation.
-    /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
-    ///
-    /// - Complexity: O(V log V + E) expected time and O(V + E) space.
-    ///   With observation, add the cost of emitting events for each candidate visit.
-    public struct WelshPowell<
-        Graph: IncidenceGraph & VertexListGraph,
-        Color: IntegerBasedColor
-    >: Sendable where Graph.VertexDescriptor: Hashable {
+/// A Welsh-Powell graph coloring algorithm.
+///
+/// This algorithm sorts vertices by degree in descending order and then colors them,
+/// trying to assign the same color to as many non-adjacent vertices as possible.
+///
+/// The vertex list and each outgoing row are consumed once, even with observation.
+/// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
+///
+/// - Complexity: O(V log V + E) expected time and O(V + E) space.
+///   With observation, add the cost of emitting events for each candidate visit.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
+public struct WelshPowell<
+    Graph: IncidenceGraph & VertexListGraph,
+    Color: IntegerBasedColor
+>: Sendable where Graph.VertexDescriptor: Hashable {
 
-        /// An event emitted while Welsh-Powell coloring advances.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
+    /// An event emitted while Welsh-Powell coloring advances.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
 
-            /// A vertex was examined.
-            case vertexExamined(Graph.VertexDescriptor)
-            /// An edge was examined.
-            case edgeExamined(Graph.EdgeDescriptor)
-            /// A color was assigned to a vertex.
-            case colorAssigned(vertex: Graph.VertexDescriptor, color: Color)
-            /// A vertex was skipped for the given reason.
-            case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)
+        /// A vertex was examined.
+        case vertexExamined(Graph.VertexDescriptor)
+        /// An edge was examined.
+        case edgeExamined(Graph.EdgeDescriptor)
+        /// A color was assigned to a vertex.
+        case colorAssigned(vertex: Graph.VertexDescriptor, color: Color)
+        /// A vertex was skipped for the given reason.
+        case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)
+    }
+
+    /// Typed selectors for Welsh-Powell-coloring events.
+    public enum EventCases {
+        /// Selects examined vertices.
+        public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .vertexExamined
         }
 
-        /// Typed selectors for Welsh-Powell-coloring events.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .vertexExamined
-            }
-
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .edgeExamined
-            }
-
-            /// Selects assigned colors.
-            public static var colorAssigned: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, color: Color)> {
-                .colorAssigned
-            }
-
-            /// Selects skipped vertices and their reasons.
-            public static var vertexSkipped: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, reason: String)> {
-                .init {
-                    guard case .vertexSkipped(let vertex, let reason) = $0 else { return nil }
-                    return (vertex, reason)
-                }
-            }
+        /// Selects examined edges.
+        public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
+            .edgeExamined
         }
 
-        /// Creates a new Welsh-Powell coloring algorithm.
-        @inlinable
-        public init() {}
+        /// Selects assigned colors.
+        public static var colorAssigned: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, color: Color)> {
+            .colorAssigned
+        }
 
+        /// Selects skipped vertices and their reasons.
+        public static var vertexSkipped: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, reason: String)> {
+            .init {
+                guard case .vertexSkipped(let vertex, let reason) = $0 else { return nil }
+                return (vertex, reason)
+            }
+        }
+    }
+
+    /// Creates a new Welsh-Powell coloring algorithm.
+    @inlinable
+    public init() {}
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension WelshPowell: ColoringAlgorithm {
         /// Colors the graph using the Welsh-Powell algorithm.
         ///
         /// - Parameters:
@@ -147,27 +154,35 @@
     }
 
     extension WelshPowell.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Color: Sendable {}
-
-#endif
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension WelshPowell.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
-        @inlinable
-        public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Color)? {
-            guard case .colorAssigned(let vertex, let color) = event else { return nil }
-            return (vertex, color)
-        }
-
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
+#else
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension WelshPowell: ColoringAlgorithm {
+        public func coloring(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphColoring<Graph.VertexDescriptor, Color> { disabledTrait() }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
+extension WelshPowell.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
+    @inlinable
+    public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Color)? {
+        guard case .colorAssigned(let vertex, let color) = event else { return nil }
+        return (vertex, color)
+    }
+
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexExamined(let vertex) = event else { return nil }
+        return vertex
+    }
+
+    @inlinable
+    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+        guard case .edgeExamined(let edge) = event else { return nil }
+        return edge
+    }
+}

@@ -81,4 +81,15 @@ struct OrderingCompletionTests {
             use(InlineGraph(edges: [(0, 1), (1, 0)]))
         }
     #endif
+
+    @Test func coloringStrategyMenusStayWithinTheirFamily() throws {
+        for strategy in [".greedy()", ".dsatur()", ".welshPowell()", ".sequential(orderUsing: .sorted(by: <))"] {
+            let menu = try completions(in: "func paint(_ graph: InlineGraph<Int, SimpleEdge<Int>>) { _ = graph.coloring(using: \(strategy).1️⃣) }")
+            let names = Set(menu.filter { $0.module == "Graphs" }.map(\.baseName))
+            #expect(names.contains("observing"))
+            #expect(names.isSubset(of: ["observing", "coloring", "ordered", "breakingTies"]))
+            if strategy != ".dsatur()" { #expect(!names.contains("breakingTies")) }
+            if strategy != ".greedy()" { #expect(!names.contains("ordered")) }
+        }
+    }
 }
