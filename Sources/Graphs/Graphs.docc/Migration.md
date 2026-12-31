@@ -189,6 +189,33 @@ Use the same short factory across searches, traversals, graph properties and pat
 | `.depthFirst(order: .postorder)` | `.dfs(order: .postorder)` |
 | `.depthFirst(maxLength: 3)` | `.dfs(maxLength: 3)` |
 
+### Choose how many neighbors to read
+
+An `AdjacencyGraph` now offers one result type for `adjacentVertices(of:)`.
+A graph that uses the default array implementation keeps returning an array.
+A graph that supplies another sequence, such as a lazy graph or a filtered view,
+uses that sequence even in code that also requires `IncidenceGraph`.
+
+If a type annotation used to select the array implementation, replace
+`let stops: [Int] = graph.adjacentVertices(of: start)` with
+`let stops = Array(graph.adjacentVertices(of: start))`. For a saved function
+that returns an array, use `{ Array(graph.adjacentVertices(of: $0)) }`.
+
+If you used `.first` on the implicit array, ask the sequence for one element
+instead. This can stop before reading the rest of the row.
+
+```swift
+import Graphs
+
+let graph = LazyIncidenceGraph(neighbors: { (stop: Int) in [stop + 1, stop + 2] })
+var neighbors = graph.adjacentVertices(of: 0).makeIterator()
+let first = neighbors.next()
+precondition(first == 1)
+```
+
+As with other cancellable sequences, collect the row inside
+`withTaskCancellation` and use the result only when the scope succeeds.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

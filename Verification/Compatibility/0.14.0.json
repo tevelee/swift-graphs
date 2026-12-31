@@ -1420,5 +1420,25 @@
       "func IncidenceGraph.stronglyConnectedComponents() has been removed",
       "func IncidenceGraph.weakComponentSequence() has been removed"
     ]
+  },
+  {
+    "client": "neighborDirection",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "An adjacency graph with its own sequence also offered an eager array overload that could read the entire row when the caller asked for the first neighbor.",
+    "migration": "Wrap adjacentVertices(of:) in Array to collect a finite sequence. Use an iterator for just the first neighbor. The default array implementation remains available to conformers that use it.",
+    "edits": [
+      [
+        "AdjacencyGraph",
+        "func adjacentVertices(of vertex: Self.VertexDescriptor) -> [Self.VertexDescriptor] where Self : IncidenceGraph // default implementation",
+        "func adjacentVertices(of vertex: Self.VertexDescriptor) -> [Self.VertexDescriptor] where Self : IncidenceGraph, Self.AdjacentVertices == [Self.VertexDescriptor] // default implementation"
+      ]
+    ],
+    "warnings": [
+      "func AdjacencyGraph.adjacentVertices(of:) has generic signature change from <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph> to <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph, Self.AdjacentVertices == [Self.VertexDescriptor]>"
+    ]
   }
 ]
