@@ -28,6 +28,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- On an undirected network, `flow.isCutEdge(_:)` and `flow.minimumCut.isCutEdge(_:)` now recognize a crossing road from either end. Built-in maximum-flow strategies still list each crossing once toward the sink in `flow.cutEdges`.
 - Stop checking a saved maximum flow when a balance or cut-edge lookup cancels the task inside `withTaskCancellation`.
 - Inside `withTaskCancellation`, checking a saved undirected flow stops before asking the graph for an edge identity if reading the saved amount cancels the task.
 - Checking a saved maximum flow now throws `VerificationError.invalidFlow` if one undirected edge carries positive flow in both directions. Distinct parallel edges can still carry flow in opposite directions.

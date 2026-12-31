@@ -138,6 +138,10 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
 
     /// Checks membership using the saved cut’s index in expected O(1) time.
     ///
+    /// Built-in strategies recognize both incidences of an undirected crossing.
+    /// On directed graphs, only edges from the source side to the sink side qualify.
+    /// To inspect the direction of each crossing, use ``cutEdges``.
+    ///
     /// - Parameter edge: The edge to check.
     /// - Returns: True if the edge is part of the minimum cut.
     @inlinable
