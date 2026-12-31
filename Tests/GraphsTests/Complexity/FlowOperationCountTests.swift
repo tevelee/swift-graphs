@@ -22,6 +22,19 @@
             func destination(of edge: Int) -> Int? { arcs[edge].1 }
         }
 
+        @Test func reverseArcsTakePriorityOnlyForAnUndirectedRoad() {
+            let pair = InlineGraph(edges: [(0, 1), (1, 0)])
+            let road = WeightedGraph<Int, Int> { (0, 1, 1) }.undirected()
+            let directed = ResidualNetwork(graph: pair, source: 0, sink: 1, capacityCost: .uniform(1))
+            let undirected = ResidualNetwork(graph: road, source: 0, sink: 1, capacityCost: .uniform(1))
+
+            // Both inputs supply two orientations. Only the road must undo flow before sending it back.
+            #expect(!directed.isUndirected)
+            #expect(undirected.isUndirected)
+            #expect(directed.outgoingArcs(of: directed.source).map { directed.capacity[$0] } == [1, 0])
+            #expect(undirected.outgoingArcs(of: undirected.source).map { undirected.capacity[$0] } == [0, 1])
+        }
+
         @Test func residualRowsPreserveInterleavedArcOrder() {
             let graph = Network(arcs: [(1, 0), (0, 1), (1, 1), (1, 2), (1, 0)])
             let network = ResidualNetwork(graph: graph, source: 0, sink: 2, capacityCost: .uniform(1))
