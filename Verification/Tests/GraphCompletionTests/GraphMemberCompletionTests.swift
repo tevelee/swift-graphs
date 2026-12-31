@@ -302,9 +302,9 @@ struct GraphMemberCompletionTests {
             shortestPaths(from: Hashable, using: SingleSourceShortestPathAlgorithm) → BoundPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             shortestPaths(from: Int) → BoundPaths<WeightedGraph<Int, UInt>, Int>
             shortestPaths(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → BoundPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
-            shortestPathsForAllPairs(repeating: SingleSourceShortestPathAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
-            shortestPathsForAllPairs(using: ShortestPathsForAllPairsAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
-            shortestPathsForAllPairs(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → AllPairsShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            shortestPathsForAllPairs(repeating: SingleSourceShortestPathAlgorithm) → BoundAllPairsPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
+            shortestPathsForAllPairs(using: ShortestPathsForAllPairsAlgorithm) → BoundAllPairsPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
+            shortestPathsForAllPairs(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → BoundAllPairsPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             shortestRoute(from: Hashable, to: Hashable?, visiting: Sequence, using: StopRouteAlgorithm) → StopRoute<Hashable, IncidenceGraph.EdgeDescriptor, AdditiveArithmetic & Comparable>?
             shortestRoute(from: Hashable, visiting: Sequence, using: StopRouteAlgorithm) → StopRoute<Hashable, IncidenceGraph.EdgeDescriptor, AdditiveArithmetic & Comparable>?
             shortestRoute(from: Int, to: Int?, visiting: Sequence) → StopRoute<Int, KeyedEdge<Int>, Int>?

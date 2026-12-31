@@ -502,7 +502,7 @@ A saved all-pairs table can supply a single-source tree. Read as many rows as ne
 let table = routes.shortestPathsForAllPairs(repeating: .bfs())
 let trips = table.shortestPaths(from: depot)
 let stop = trips?.closestVertex(where: isStation)
-let tree = trips.map { BoundPaths(graph: routes, paths: $0) }?.tree()
+let tree = trips?.tree()
 ```
 
 The same `shortestPathsForAllPairs(repeating:)` call works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.

@@ -335,6 +335,33 @@ A reachable negative cycle gives a row the status `.negativeCycle`. Distance and
 
 A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 
+## Switch origins without running another search
+
+If callers ask for routes between many pairs of stops, save a table with
+its graph. Use `path(from:to:)` for a single trip. To answer several questions
+about the same origin, select its row with `shortestPaths(from:)`. The row
+already has the graph it needs to reconstruct routes or build a tree.
+
+Run `swift run BoundTable` with Core.
+
+@Snippet(path: "Graphs/Snippets/BoundTable")
+
+Use `repeating: .bfs()` for hop counts. For weighted trips, Pathfinding offers
+`repeating: .dijkstra(weight: .value)` with nonnegative costs,
+`using: .johnson(weight: .value)` or `weight: .value` for Floyd–Warshall.
+All three forms return a ``BoundAllPairsPaths`` table.
+
+Reading `table.unbound` and selecting a source both share storage with
+the saved table. The table occupies O(V²) space.
+Keep only the selected row to release the other rows when the table goes
+out of scope. Use `graph.shortestPathRows(using:)` if you want to
+process one source at a time without building the table.
+
+Check `status` first. An interruption or a negative cycle invalidates the
+entire table, even for an origin in another component. On a completed table,
+an unknown origin has no row. A listed but unreachable destination has
+infinite cost, and its route is nil.
+
 ## Choose a dispatch point from a saved table
 
 A shuttle can leave the Hub for either stop in one trip. From the Park,

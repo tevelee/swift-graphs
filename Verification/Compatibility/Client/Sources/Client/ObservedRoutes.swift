@@ -9,7 +9,15 @@ func observedRoutes() {
     }
     precondition(graph.shortestPath(from: 0, to: 2)?.vertices == [0, 1, 2])
     precondition(graph.shortestPath(fromAnyOf: [0, 3], to: 2)?.vertices == [3, 2])
-    precondition(graph.shortestPathsForAllPairs(using: .bfs().allPairs()).distance(from: 0, to: 2) == .finite(2))
+    let hops = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
+    precondition(hops.distance(from: 0, to: 2) == .finite(2))
+    #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+        precondition(hops.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+    #else
+        precondition(hops.path(from: 0, to: 2)?.vertices == [0, 1, 2])
+        precondition(hops.shortestPaths(from: 0)?.tree()?.depth(of: 2) == 2)
+        let _: AllPairsShortestPaths<Int, Network.EdgeDescriptor, Int> = hops.unbound
+    #endif
     precondition(graph.distanceRows(using: .bfs()).map(\.source).count == 4)
     precondition(graph.shortestPathRows(using: .bfs()).map(\.isComplete).count == 4)
     // Clients can name the concrete traversal or use the strategy's associated type.
@@ -47,7 +55,11 @@ func observedRoutes() {
             let table = graph.shortestPathsForAllPairs(using: strategy)
             precondition(table.distance(from: 0, to: 2) == .finite(3))
             precondition(table.distance(from: 2, to: 0) == .infinite)
-            precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+            #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+                precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+            #else
+                precondition(table.path(from: 0, to: 2)?.vertices == [0, 1, 2])
+            #endif
         }
         checkTable(
             using: .johnson(weight: .value).observing { event in

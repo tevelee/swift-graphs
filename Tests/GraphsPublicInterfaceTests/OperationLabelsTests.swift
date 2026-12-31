@@ -16,7 +16,7 @@ struct OperationLabelsTests {
             let custom = graph.search(from: a, using: .aStar(weight: .unit, heuristic: .uniform(0), calculateTotalCost: +))
             #expect(Array(custom).count == 2)
             let paths = graph.shortestPathsForAllPairs(using: .johnson(weight: .uniform(2)))
-            #expect(paths.path(from: a, to: b, in: graph)?.vertices == [a, b])
+            #expect(paths.path(from: a, to: b)?.vertices == [a, b])
         }
     #endif
 

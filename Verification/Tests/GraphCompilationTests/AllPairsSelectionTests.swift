@@ -42,8 +42,8 @@ struct AllPairsSelectionTests {
             await assertCompilation(message: name) {
                 client(
                     """
-                    _ = roads.shortestPathsForAllPairs(repeating: .\(call))
-                    _ = roads.shortestPathsForAllPairs(using: .\(call).allPairs())
+                    _ = roads.shortestPathsForAllPairs(repeating: .\(call)).shortestPaths(from: 0)?.path(to: 1)
+                    _ = roads.shortestPathsForAllPairs(using: .\(call).allPairs()).path(from: 0, to: 1)
                     """
                 )
             } diagnostics: {

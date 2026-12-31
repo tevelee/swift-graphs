@@ -41,7 +41,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @available(*, unavailable, message: "Use 'shortestPathsForAllPairs(repeating:)' to run this strategy from each vertex.")
     public func shortestPathsForAllPairs<W>(
         using algorithm: some SingleSourceShortestPathAlgorithm<Self, W>
-    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, W> {
+    ) -> BoundAllPairsPaths<Self, W> {
         fatalError("unavailable")
     }
 }
