@@ -7,11 +7,13 @@ on:
     branches: [main]
     paths:
       - "Package*.swift"
+      - "Verification/Wasm/**"
       - ".github/workflows/platforms.yml"
   pull_request:
     types: [opened, reopened, synchronize, closed]
     paths:
       - "Package*.swift"
+      - "Verification/Wasm/**"
       - ".github/workflows/platforms.yml"
   schedule:
     - cron: "41 4 * * 2"
@@ -64,7 +66,8 @@ jobs:
       windows_build_command: Invoke-Program swift build --target Graphs --enable-all-traits
       enable_wasm_sdk_build: true
       wasm_sdk_versions: '["6.4"]'
-      wasm_sdk_build_command: swift build --target Graphs --enable-all-traits
+      # The client enables Full and runs with WasmKit. The shared workflow appends --swift-sdk.
+      wasm_sdk_build_command: swift run --package-path Verification/Wasm --disable-index-store
       enable_android_sdk_build: true
       android_sdk_versions: '["6.4"]'
       android_sdk_build_command: swift build --target Graphs --enable-all-traits

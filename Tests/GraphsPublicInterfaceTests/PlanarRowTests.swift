@@ -56,6 +56,21 @@
             #expect(small.listings == 1 && small.rows.isEmpty)
         }
 
+        @Test func highVertexPositionsKeepDistinctPairsOn32BitPlatforms() {
+            // The last six vertices form K₃,₃. An index of the form u * count + v exceeds Int32.max.
+            let count = 50_000
+            let left = (count - 6) ..< (count - 3)
+            let right = (count - 3) ..< count
+            let edges = left.flatMap { u in right.map { v in (u, v) } }
+            let listed = InlineGraph(vertices: 0 ..< count, edges: edges)
+            #expect(!listed.isPlanar())
+
+            let rows = LazyIncidenceGraph { (v: Int) in
+                v == count - 2 ? [count - 1] : []
+            }.withVertices(0 ..< count)
+            #expect(rows.satisfiesPlanarEdgeBound())
+        }
+
         @Test func aPassingBoundDoesNotDecidePlanarity() {
             let services = [[3, 4, 5], [3, 4, 5], [3, 4, 5], [], [], []]
             #expect(Lines(services).satisfiesPlanarEdgeBound())

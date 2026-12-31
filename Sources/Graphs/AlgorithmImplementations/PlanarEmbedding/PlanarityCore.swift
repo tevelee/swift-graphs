@@ -53,10 +53,10 @@
 
         /// Append each unordered pair once, in encounter order, whichever endpoint comes first.
         @inlinable
-        static func connect(_ a: Int, _ b: Int, adjacency: inout [[Int]], seen: inout Set<Int>) {
+        static func connect(_ a: Int, _ b: Int, adjacency: inout [[Int]], seen: inout Set<Pair<Int, Int>>) {
             guard a != b else { return }
-            let key = min(a, b) * adjacency.count + max(a, b)
-            guard seen.insert(key).inserted else { return }
+            // A flattened index can overflow on a sparse graph with 32-bit Int.
+            guard seen.insert(Pair(min(a, b), max(a, b))).inserted else { return }
             adjacency[a].append(b)
             adjacency[b].append(a)
         }
@@ -77,7 +77,7 @@
             guard !cancellation.hasRunOut else { return nil }
             let n = index.descriptors.count
             var adjacency = Array(repeating: [Int](), count: n)
-            var seen = Set<Int>()
+            var seen: Set<Pair<Int, Int>> = []
             for edge in cancellation.elements(edges) {
                 guard
                     let source = graph.source(of: edge),
@@ -123,7 +123,7 @@
             let index = input.index ?? graph.vertexIndex()
             let cancellation = GraphCancellation(Graph.self)
             var adjacency = Array(repeating: [Int](), count: input.count)
-            var seen = Set<Int>()
+            var seen: Set<Pair<Int, Int>> = []
             rows: for (a, vertex) in index.descriptors.enumerated() {
                 guard !cancellation.hasRunOut else { return nil }
                 for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {

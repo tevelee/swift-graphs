@@ -985,7 +985,8 @@ Swift Graphs needs Swift 5.9 or newer.
 | macOS 10.15 and Linux | Supported. CI runs every test. |
 | iOS 13, tvOS 13, watchOS 6, visionOS 1 | Supported. CI builds the library for devices and tests the same code on macOS. |
 | Mac Catalyst 13 | Supported. CI tests the same code on macOS, but has no Mac Catalyst build. |
-| Windows, Android, WebAssembly | Not supported yet. CI builds the library, but no tests run there. |
+| Windows and Android | Unsupported. CI builds the library on both platforms. |
+| WebAssembly | Unsupported. CI builds the library and runs [two 32-bit planarity checks](Verification/Overview.md#32-bit-webassembly-checks). |
 
 ## Algorithms by trait
 
