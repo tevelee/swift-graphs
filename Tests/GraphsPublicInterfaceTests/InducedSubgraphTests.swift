@@ -99,7 +99,7 @@ struct InducedSubgraphTests {
 
     @Test func finiteSelectionOfAnImplicitTreeIsStillAcyclic() {
         func tips<G: DirectedAcyclicGraph & VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
-            graph.vertices().filter { graph.isSink(vertex: $0) }
+            graph.vertices().filter { graph.isSink($0) }
         }
         // Each non-root vertex identifies its incoming edge.
         struct BinaryTree: RootedTree {

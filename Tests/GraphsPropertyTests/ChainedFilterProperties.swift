@@ -29,7 +29,7 @@ struct ChainedFilterProperties {
                         let id = input[edge]
                         if !inside(first, id) { sawHidden = true }
                         return contains(mask, id)
-                    }.filtered(includeVertex: { $0 == 2 || contains(last, $0) }, includeEdge: nil)
+                    }.filter(vertices: { $0 == 2 || contains(last, $0) }, edges: nil)
                         .filterVertices { $0 != 2 || contains(last, $0) }
                     let listed = view.edges().map { input[$0] }
                     let expected = edges.map { input[$0] }.filter(visible)

@@ -113,7 +113,7 @@ struct FilteredLookupTests {
                     calls += 1
                     return true
                 }
-                let view = combined ? base.filtered(includeVertex: rule, includeEdge: nil) : base.filterVertices(where: rule)
+                let view = combined ? base.filter(vertices: rule, edges: nil) : base.filterVertices(where: rule)
                 #expect(first(view) == nil)
                 #expect(calls == 0)
                 #expect(input.opened.isEmpty)

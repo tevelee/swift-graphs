@@ -100,7 +100,7 @@ struct UndirectedReadCancellationTests {
             let filtered = roads.undirected().filterEdges { _ in true }
             let result = try? filtered.withTaskCancellation { graph in
                 let visible = graph.filterVertices { _ in true }
-                #expect(!visible.isIsolated(vertex: 0))
+                #expect(!visible.isIsolated(0))
                 return true
             }
             #expect(result == nil)

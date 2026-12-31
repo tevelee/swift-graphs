@@ -58,7 +58,7 @@ struct RepresentationProperties {
 
             let keepVertex = { (v: Vertex) in mask.0 & (1 << built.vertexIDs[v]!) != 0 }
             let keepEdge = { (e: AdjacencyList.EdgeDescriptor) in mask.1 & (1 << built.edgeIDs[e]!) != 0 }
-            let filtered = graph.filtered(includeVertex: keepVertex, includeEdge: keepEdge)
+            let filtered = graph.filter(vertices: keepVertex, edges: keepEdge)
             let keptVertices = built.vertices.filter(keepVertex)
             let keptArcs = spec.arcs.indices
                 .filter { mask.1 & (1 << $0) != 0 && keepVertex(built.vertices[spec.arcs[$0].source]) && keepVertex(built.vertices[spec.arcs[$0].target]) }

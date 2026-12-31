@@ -1625,24 +1625,36 @@
       "full"
     ],
     "reason": "When both descriptors have the same type, a lone trailing closure on filtered can test edges in Swift 5 language mode and vertices in Swift 6.",
-    "migration": "Use filterVertices or filterEdges for one rule. Pass both arguments to filtered, with nil for an absent edge rule. Use filterVertices { _ in true } if an unrestricted view is needed.",
+    "migration": "Use filterVertices or filterEdges for one rule. Pass both rules to filter(vertices:edges:), using nil for an absent edge rule. Use the original graph for no rules.",
     "edits": [
       [
         "FilteredGraphView",
+        "",
+        "func filter(vertices includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool, edges includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Base>"
+      ],
+      [
+        "FilteredGraphView",
         "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Base>",
-        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Base>"
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func filter(vertices includeVertex: @escaping (Self.VertexDescriptor) -> Bool, edges includeEdge: ((Self.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Self>"
       ],
       [
         "IncidenceGraph",
         "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((Self.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Self>",
-        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool, includeEdge: ((Self.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Self>"
+        ""
       ]
     ],
     "warnings": [
       "func FilteredGraphView.filtered(includeVertex:includeEdge:) has removed default argument from parameter 0",
       "func FilteredGraphView.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1",
       "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 0",
-      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1"
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1",
+      "func FilteredGraphView.filtered(includeVertex:includeEdge:) has been renamed to func filter(vertices:edges:)",
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has been renamed to func filter(vertices:edges:)"
     ]
   },
   {
@@ -3762,5 +3774,63 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "vertexQueries",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A predicate takes the vertex directly, matching isLeaf on rooted forests. The rooted and degree-one definitions stay distinct.",
+    "migration": "Drop the vertex label from calls to isSource, isSink, isLeaf and isIsolated.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "func isIsolated(_ vertex: Self.VertexDescriptor) -> Bool"
+      ],
+      [
+        "BidirectionalGraph",
+        "func isIsolated(vertex: Self.VertexDescriptor) -> Bool",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "@_disfavoredOverload func isLeaf(_ vertex: Self.VertexDescriptor) -> Bool"
+      ],
+      [
+        "BidirectionalGraph",
+        "@_disfavoredOverload func isLeaf(vertex: Self.VertexDescriptor) -> Bool",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func isSource(_ vertex: Self.VertexDescriptor) -> Bool"
+      ],
+      [
+        "BidirectionalGraph",
+        "func isSource(vertex: Self.VertexDescriptor) -> Bool",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func isSink(_ vertex: Self.VertexDescriptor) -> Bool"
+      ],
+      [
+        "IncidenceGraph",
+        "func isSink(vertex: Self.VertexDescriptor) -> Bool",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.isIsolated(vertex:) has been renamed to func isIsolated(_:)",
+      "func BidirectionalGraph.isLeaf(vertex:) has been renamed to func isLeaf(_:)",
+      "func BidirectionalGraph.isSource(vertex:) has been renamed to func isSource(_:)",
+      "func IncidenceGraph.isSink(vertex:) has been renamed to func isSink(_:)"
+    ]
   }
 ]

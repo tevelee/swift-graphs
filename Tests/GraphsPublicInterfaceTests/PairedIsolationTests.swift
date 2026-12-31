@@ -43,7 +43,7 @@ struct PairedIsolationTests {
             let selected = roads.undirected()
                 .filterEdges { $0.flipped == flipped }
                 .filterVertices { index($0) != 1 }
-            let isolated = try selected.withTaskCancellation { $0.isIsolated(vertex: stops[0]) }
+            let isolated = try selected.withTaskCancellation { $0.isIsolated(stops[0]) }
             #expect(!isolated)
             #expect(roads.reads == [1, 2])
             #expect(roads.incomingRows == 0)
@@ -56,7 +56,7 @@ struct PairedIsolationTests {
     @Test func aReversedFilterChecksBothDirectionsBeforeReadingAnotherRoad() {
         let roads = Roads([0, 1, 2, 3], index: { $0 })
         let selected = roads.undirected().filterEdges { $0.flipped }.reversed()
-        #expect(!selected.isIsolated(vertex: 0))
+        #expect(!selected.isIsolated(0))
         #expect(roads.reads == [1])
         #expect(roads.incomingRows == 0)
     }
@@ -64,7 +64,7 @@ struct PairedIsolationTests {
     @Test func anEmptySelectionChecksBothEndsWithoutRestartingTheRow() {
         let roads = Roads([0, 1, 2, 3], index: { $0 })
         let selected = roads.undirected().filterEdges { $0.flipped }.filterEdges { !$0.flipped }
-        #expect(selected.isIsolated(vertex: 0))
+        #expect(selected.isIsolated(0))
         #expect(roads.reads == [1, 2, 3])
         #expect(roads.incomingRows == 1)
     }
@@ -79,7 +79,7 @@ struct PairedIsolationTests {
                 return false
             }
             let result = try? selected.withTaskCancellation { graph in
-                #expect(!graph.isIsolated(vertex: 0))
+                #expect(!graph.isIsolated(0))
                 return true
             }
             #expect(result == nil)

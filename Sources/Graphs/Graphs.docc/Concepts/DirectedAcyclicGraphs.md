@@ -225,8 +225,7 @@ Every child's height is then available when its parent is visited. A leaf
 has no children and keeps the initial height of zero. To list just the
 leaves, use `tree.vertices().filter { tree.isLeaf($0) }`.
 
-A root is a leaf only if it has no children. `isLeaf(vertex:)`, which every
-bidirectional graph has, gives the same answer on a rooted tree. A graph without a
+A root is a leaf only if it has no children. A bidirectional graph without a
 root cannot tell a parent from a child, so there it checks for exactly one edge.
 
 ```swift

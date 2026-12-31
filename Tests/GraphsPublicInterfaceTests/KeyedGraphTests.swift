@@ -31,7 +31,7 @@ struct KeyedGraphTests {
         #expect(modules.vertexCount == 4)
         #expect(Array(modules.successors(of: "App")) == ["UI", "Core"])
         #expect(Array(modules.predecessors(of: "Core")) == ["UI", "App"])
-        #expect(modules.isIsolated(vertex: "Tool"))
+        #expect(modules.isIsolated("Tool"))
         #expect(Array(modules.outgoingEdges(of: "missing")).isEmpty)
     }
 

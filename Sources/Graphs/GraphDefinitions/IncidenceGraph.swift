@@ -155,7 +155,7 @@ extension IncidenceGraph {
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex has no outgoing edges, `false` otherwise
     @inlinable
-    public func isSink(vertex: VertexDescriptor) -> Bool {
+    public func isSink(_ vertex: VertexDescriptor) -> Bool {
         rowIsEmpty(outgoingEdges(of: vertex), degree: outDegree(of: vertex))
     }
 }

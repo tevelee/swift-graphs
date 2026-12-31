@@ -16,10 +16,10 @@ if every other link closes. Each question needs a different subgraph.
 | A rule on vertices | `filterVertices(where:)` | Vertices passing the rule | Every edge with both ends passing |
 | A rule on incidences | `filterEdges(where:)` | Every original vertex | Incidences passing the rule |
 
-When you have both rules, use `filtered(includeVertex:includeEdge:)`.
+When you have both rules, use `filter(vertices:edges:)`.
 For a single rule, use `filterVertices` or `filterEdges`. This makes the choice
 clear even when both descriptors are integers. If an edge rule comes from
-an optional setting, pass it directly as `includeEdge`. A `nil` setting applies
+an optional setting, pass it directly as `edges`. A `nil` setting applies
 just the vertex rule.
 
 A selection of whole edges preserves a forest. For example, remove the

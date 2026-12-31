@@ -9,19 +9,19 @@ struct DegreePredicateTests {
             examined.append(edge.base.source)
             return true
         }
-        #expect(roads.isIsolated(vertex: 100))
+        #expect(roads.isIsolated(100))
         #expect(examined.isEmpty)
         examined.removeAll()
-        #expect(!roads.isIsolated(vertex: 0))
+        #expect(!roads.isIsolated(0))
         #expect(examined == [0])
     }
 
     @Test func aSingleVisibleDirectionStillConnectsBothEndpoints() {
         let roads = InlineGraph(edges: [(0, 1)]).indexingIncomingEdges().undirected().filterEdges { $0.flipped }
-        #expect(roads.isSource(vertex: 1))
-        #expect(roads.isSink(vertex: 0))
-        #expect(!roads.isIsolated(vertex: 0))
-        #expect(!roads.isIsolated(vertex: 1))
+        #expect(roads.isSource(1))
+        #expect(roads.isSink(0))
+        #expect(!roads.isIsolated(0))
+        #expect(!roads.isIsolated(1))
     }
 
     @Test(arguments: ["source", "sink", "isolated"])
@@ -34,9 +34,9 @@ struct DegreePredicateTests {
                     return true
                 }
                 switch query {
-                    case "source": #expect(!cancelling.isSource(vertex: 0))
-                    case "sink": #expect(!cancelling.isSink(vertex: 0))
-                    default: #expect(!cancelling.isIsolated(vertex: 0))
+                    case "source": #expect(!cancelling.isSource(0))
+                    case "sink": #expect(!cancelling.isSink(0))
+                    default: #expect(!cancelling.isIsolated(0))
                 }
                 return true
             }
@@ -56,7 +56,7 @@ extension DegreePredicateTests {
         }
 
         func isSink<G: IncidenceGraph>(_ graph: G) -> Bool where G.VertexDescriptor == Int {
-            graph.isSink(vertex: 0)
+            graph.isSink(0)
         }
 
         #expect(!isSink(graph))
@@ -76,20 +76,20 @@ extension DegreePredicateTests {
             reads += 1
             return edge.source != 1 && edge.destination != 1
         }
-        #expect(!visible.isSource(vertex: 0))
+        #expect(!visible.isSource(0))
         #expect(reads == 2)
         reads = 0
-        #expect(!visible.isSink(vertex: 0))
+        #expect(!visible.isSink(0))
         #expect(reads == 2)
         reads = 0
-        #expect(!visible.reversed().isSource(vertex: 0))
+        #expect(!visible.reversed().isSource(0))
         #expect(reads == 2)
         reads = 0
         #expect(
             graph.filterEdges { _ in
                 reads += 1
                 return false
-            }.isSink(vertex: 0)
+            }.isSink(0)
         )
         #expect(reads == 3)
     }
@@ -114,8 +114,8 @@ extension DegreePredicateTests {
         }
 
         let graph = Loop()
-        #expect(!graph.isSource(vertex: 0))
-        #expect(!graph.isSink(vertex: 0))
+        #expect(!graph.isSource(0))
+        #expect(!graph.isSink(0))
         #expect(graph.opened == 0)
     }
 }

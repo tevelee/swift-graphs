@@ -43,7 +43,7 @@ struct SinglePassNeighborhoodTests {
         let stops = [Stop(slot: 0), Stop(slot: 1)]
         let roads = Roads(stops, index: \.slot)
         let view = roads.undirected().filterEdges { $0.flipped }
-        #expect(!view.isIsolated(vertex: stops[0]))
+        #expect(!view.isIsolated(stops[0]))
         #expect(roads.listings == 0)
         #expect(roads.outgoing == [0] && roads.incoming.isEmpty)
     }
@@ -59,7 +59,7 @@ struct SinglePassNeighborhoodTests {
 
             let fresh = Roads(stops, index: \.slot, arcs: arcs)
             let reversed = fresh.undirected().filterEdges { !split || $0.base == 0 || !$0.flipped }.reversed()
-            #expect(reversed.isLeaf(vertex: stops[0]) == !split)
+            #expect(reversed.isLeaf(stops[0]) == !split)
         }
     }
 
@@ -155,7 +155,7 @@ struct SinglePassNeighborhoodTests {
             #expect(Array(view.weakNeighbors(of: 0)) == expected, "mask \(mask)")
             #expect(roads.outgoing == [0] && roads.incoming == [0])
             let fresh = Roads([0, 1, 2], index: { $0 }, arcs: arcs)
-            let isolated = fresh.undirected().filterEdges { keep($0.base, $0.flipped) }.isIsolated(vertex: 0)
+            let isolated = fresh.undirected().filterEdges { keep($0.base, $0.flipped) }.isIsolated(0)
             #expect(isolated == expected.isEmpty, "mask \(mask)")
         }
     }

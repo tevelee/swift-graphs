@@ -244,9 +244,13 @@ precondition(first == 1)
 As with other cancellable sequences, collect the row inside
 `withTaskCancellation` and use the result only when the scope succeeds.
 
+### Pass a vertex directly to a predicate
+
+Replace `graph.isSource(vertex: a)` with `graph.isSource(a)`. Apply the same change to `isSink`, `isIsolated` and `isLeaf`. A rooted leaf has no children. On an unrooted graph, a leaf has degree one.
+
 ### Choose which descriptors to filter
 
-`filtered(includeVertex:includeEdge:)` now requires both arguments on graphs
+Use `filter(vertices:edges:)` when you have both rules. It requires both arguments on graphs
 and filtered views. When both descriptors were integers, a call such as
 `road.filtered { $0 == 0 }` could keep edge 0 in Swift 5 language mode and
 vertex 0 in Swift 6. Choose the rule you intended.
@@ -255,11 +259,11 @@ vertex 0 in Swift 6. Choose the rule you intended.
 | --- | --- |
 | `road.filtered(includeVertex: open)` | `road.filterVertices(where: open)` |
 | `road.filtered(includeEdge: allowed)` | `road.filterEdges(where: allowed)` for a nonoptional rule |
-| `road.filtered(includeEdge: maybeAllowed)` | `road.filtered(includeVertex: { _ in true }, includeEdge: maybeAllowed)` |
+| `road.filtered(includeEdge: maybeAllowed)` | `road.filter(vertices: { _ in true }, edges: maybeAllowed)` |
 | `road.filtered()` | Use `road` directly, or `road.filterVertices { _ in true }` if you need the view type. |
 
-Calls that supply both arguments and saved references to the two-argument
-method keep working. Passing `nil` for the edge rule keeps both directions
+Replace `filtered(includeVertex:includeEdge:)` with `filter(vertices:edges:)`
+in calls and saved references. Passing `nil` for the edge rule keeps both directions
 of a symmetric edge whenever both endpoints pass.
 
 ## Update from 0.13

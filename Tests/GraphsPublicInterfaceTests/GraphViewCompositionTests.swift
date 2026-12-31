@@ -15,7 +15,7 @@ struct GraphViewCompositionTests {
         let blocked = try #require(blockedEdge)
         let hiddenEdge = roads.addEdge(from: closed, to: b)
         let hidden = try #require(hiddenEdge)
-        let view = roads.filtered(includeVertex: { $0 != closed }, includeEdge: { $0 != blocked })
+        let view = roads.filter(vertices: { $0 != closed }, edges: { $0 != blocked })
         let reversed = view.reversed()
 
         #expect(Array(view.edges()) == [kept])

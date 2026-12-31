@@ -86,7 +86,7 @@ struct BinaryViewTests {
                 }
                 let tree = LazyBinaryTree(root: 0) { $0 == 0 ? (1, 2) : (nil, nil) }
                 let completed = try? tree.withTaskCancellation { view in
-                    let filtered = view.filtered(includeVertex: include, includeEdge: { include($0.destination) })
+                    let filtered = view.filter(vertices: include, edges: { include($0.destination) })
                     switch position {
                         case .pair:
                             let pair = filtered.binaryEdges(of: 0)
