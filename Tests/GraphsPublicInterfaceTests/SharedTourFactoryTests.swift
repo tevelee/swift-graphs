@@ -1,7 +1,7 @@
 import Graphs
 import Testing
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     struct SharedTourFactoryTests {
         private func eulerian<A: EulerianPathAlgorithm<AdjacencyList> & EulerianCycleAlgorithm>(_ strategy: A) {
             var graph = AdjacencyList()

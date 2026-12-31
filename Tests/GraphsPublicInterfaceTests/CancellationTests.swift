@@ -340,7 +340,7 @@ struct CancellationTests {
 
     private enum Name: VertexProperty { static let defaultValue = "" }
 
-    #if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_PLANARITY)
+    #if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_PLANARITY)
         private static let edges = [(0, 1), (0, 2), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3), (1, 4), (4, 4)]
         private static let acyclicEdges = [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (4, 5), (1, 4)]
         private static let simpleEdges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3)]
@@ -468,7 +468,7 @@ struct CancellationTests {
     #endif
 }
 
-#if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_PLANARITY)
+#if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_PLANARITY)
     struct NamedAlgorithm<Graph> {
         var name: String
         var run: (Graph) -> Void
@@ -482,7 +482,7 @@ struct CancellationTests {
     /// Algorithms that work on a copy of the graph, which report each step they take.
     private var longRunningAlgorithms: [(name: String, run: (CancellableGraph, @escaping () -> Void) -> Void)] {
         let one = CostDefinition<CancellableGraph, Double>.uniform(1)
-        return [
+        var algorithms: [(name: String, run: (CancellableGraph, @escaping () -> Void) -> Void)] = [
             ("floydWarshall", { graph, step in _ = graph.allPairs.shortestPaths(using: .floydWarshall(weight: one).observing { _ in step() }) }),
             ("johnson", { graph, step in _ = graph.allPairs.shortestPaths(using: .johnson(weight: one).observing { _ in step() }) }),
             ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
@@ -493,14 +493,14 @@ struct CancellationTests {
             ("closeness", { graph, step in _ = graph.centrality(using: .closeness().observing { _ in step() }) }),
             ("pageRank", { graph, step in _ = graph.centrality(using: .pageRank(tolerance: 0).observing { _ in step() }) }),
             ("eigenvector", { graph, step in _ = graph.centrality(using: .eigenvector(tolerance: 0).observing { _ in step() }) }),
-            ("bronKerbosch", { graph, step in _ = graph.cliques(using: .bronKerbosch().observing { _ in step() }) }),
-            ("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }),
             ("edmondsKarp", { graph, step in _ = graph.flow(from: 0, to: 30).maximum(using: .edmondsKarp(capacity: one).observing { _ in step() }) }),
             ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
             (
                 "kShortestPaths",
                 { graph, step in _ = graph.kShortestPaths(from: 0, to: 30, k: 20, using: .yen(weight: .nonnegative(one)).observing { _ in step() }) }
             ),
+        ]
+        algorithms.append(
             (
                 "contractionHierarchy",
                 { graph, step in
@@ -510,8 +510,15 @@ struct CancellationTests {
                     }
                     _ = graph.shortestPath(from: 0, to: 30, using: ContractionHierarchyShortestPath(weight: .nonnegative(counted)))
                 }
-            ),
-        ]
+            )
+        )
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+            algorithms.append(("bronKerbosch", { graph, step in _ = graph.cliques(using: .bronKerbosch().observing { _ in step() }) }))
+        #endif
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
+            algorithms.append(("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }))
+        #endif
+        return algorithms
     }
 
     /// Every algorithm that accepts a general graph of six vertices.
@@ -534,7 +541,7 @@ struct CancellationTests {
         #else
             let routing: [NamedAlgorithm<Graph>] = []
         #endif
-        let common: [NamedAlgorithm<Graph>] = [
+        var common: [NamedAlgorithm<Graph>] = [
             .init(name: "bfs") { _ = $0.traverse(from: 0, using: .bfs()) },
             .init(name: "dfs") { _ = $0.traverse(from: 0, using: .dfs()) },
             .init(name: "search") { _ = Array($0.search(from: 0, using: .bfs())) },
@@ -600,21 +607,12 @@ struct CancellationTests {
             .init(name: "coloring sequential") { _ = $0.coloring(using: .sequential(orderUsing: .smallestLastVertex())) },
             .init(name: "smallestLastVertex") { _ = $0.vertexOrder(using: .smallestLastVertex()) },
             .init(name: "reverseCuthillMcKee") { _ = $0.vertexOrder(using: .reverseCuthillMcKee()) },
-            .init(name: "eulerianPath") { _ = $0.eulerian.path(using: .hierholzer()) },
-            .init(name: "eulerianCycle") { _ = $0.eulerian.cycle(using: .hierholzer()) },
-            .init(name: "hamiltonianPath") { _ = $0.hamiltonian.path(using: .backtracking()) },
-            .init(name: "hamiltonianPath from") { _ = $0.hamiltonian.path(from: 0, using: .backtracking()) },
-            .init(name: "hamiltonianCycle") { _ = $0.hamiltonian.cycle(using: .backtracking()) },
-            .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonian.path(using: .heuristic()) },
-            .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonian.cycle(using: .heuristic()) },
             .init(name: "isBipartite") { _ = $0.isBipartite() },
             .init(name: "isConnected") { _ = $0.isConnected() },
             .init(name: "isCyclic") { _ = $0.isCyclic() },
             .init(name: "isTree") { _ = $0.isTree() },
             .init(name: "hasEulerianPath") { _ = $0.eulerian.hasPath() },
             .init(name: "hasEulerianCycle") { _ = $0.eulerian.hasCycle() },
-            .init(name: "satisfiesDirac") { _ = $0.hamiltonian.satisfiesDirac() },
-            .init(name: "satisfiesOre") { _ = $0.hamiltonian.satisfiesOre() },
             .init(name: "isPlanar leftRight") { _ = $0.isPlanar(using: .leftRight()) },
             .init(name: "isPlanar eulerFormula") { _ = $0.isPlanar(using: .eulerFormula()) },
             .init(name: "planarEmbedding") { _ = $0.planarEmbedding(using: .leftRight()) },
@@ -625,12 +623,32 @@ struct CancellationTests {
             .init(name: "centrality eigenvector") { _ = $0.centrality(using: .eigenvector()) },
             .init(name: "centrality pageRank") { _ = $0.centrality(using: .pageRank()) },
             .init(name: "louvain") { _ = $0.communities(using: .louvain()) },
-            .init(name: "bronKerbosch") { _ = $0.cliques(using: .bronKerbosch()) },
-            .init(name: "vf2") { _ = $0.findIsomorphism(to: $0, using: .vf2()) },
-            .init(name: "weisfeilerLehman") { _ = $0.isIsomorphic(to: $0, using: .weisfeilerLehman()) },
             .init(name: "snapshot") { _ = $0.snapshot() },
         ]
-        return common + routing
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
+            common.append(contentsOf: [
+                .init(name: "eulerianPath") { _ = $0.eulerian.path(using: .hierholzer()) },
+                .init(name: "eulerianCycle") { _ = $0.eulerian.cycle(using: .hierholzer()) },
+                .init(name: "hamiltonianPath") { _ = $0.hamiltonian.path(using: .backtracking()) },
+                .init(name: "hamiltonianPath from") { _ = $0.hamiltonian.path(from: 0, using: .backtracking()) },
+                .init(name: "hamiltonianCycle") { _ = $0.hamiltonian.cycle(using: .backtracking()) },
+                .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonian.path(using: .heuristic()) },
+                .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonian.cycle(using: .heuristic()) },
+                .init(name: "satisfiesDirac") { _ = $0.hamiltonian.satisfiesDirac() },
+                .init(name: "satisfiesOre") { _ = $0.hamiltonian.satisfiesOre() },
+            ])
+        #endif
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+            common.append(.init(name: "bronKerbosch") { _ = $0.cliques(using: .bronKerbosch()) })
+        #endif
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
+            common.append(contentsOf: [
+                .init(name: "vf2") { _ = $0.findIsomorphism(to: $0, using: .vf2()) },
+                .init(name: "weisfeilerLehman") { _ = $0.isIsomorphic(to: $0, using: .weisfeilerLehman()) },
+            ])
+        #endif
+        common.append(contentsOf: routing)
+        return common
     }
 #endif
 

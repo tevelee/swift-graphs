@@ -16,7 +16,7 @@ struct ResultNameTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         @Test func theLargestCliqueIsMaximum() {
             // b–d is maximal, because no vertex extends it. Only the triangle is maximum.
             let friends = WeightedGraph<String, UInt> {

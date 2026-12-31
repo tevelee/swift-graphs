@@ -6,7 +6,7 @@ Find a route between two stations, then decide whether you want fewer stops or a
 
 In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/tevelee/swift-graphs.git`, select **Up to Next Minor Version** and add the **Graphs** product to your target. Before 1.0, a new minor version can change or remove API. This rule accepts patch releases only.
 
-From 1.0, the source compatibility guarantee covers both `Graphs` and the optional `GraphsSwiftUI` product. See <doc:Stability> before changing your version rule if you use `Routing`, `Advanced` or `Generation`.
+From 1.0, the source compatibility guarantee covers both `Graphs` and the optional `GraphsSwiftUI` product. See <doc:Stability> before changing your version rule if you use `Routing`, `Tours`, `Cliques`, `Isomorphism` or `Generation`.
 
 For a command-line app, run `swift package init --type executable --name Trip` in an empty directory. Replace `Package.swift` with this manifest.
 

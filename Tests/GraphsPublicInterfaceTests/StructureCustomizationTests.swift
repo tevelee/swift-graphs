@@ -72,7 +72,7 @@ struct StructureCustomizationTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
         @Test func labelledMappingBacktracks() {
             let g = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
             let witness = g.findIsomorphism(to: g, using: .vf2().matchingVertices { ($0 + 1) % 3 == $1 })

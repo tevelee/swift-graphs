@@ -325,10 +325,9 @@ import Testing
     }
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    /// Isomorphism, clique and Eulerian results checked against relabeling and exhaustive enumeration.
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     @Suite(.replaySeed)
-    struct AdvancedProperties {
+    struct TourProperties {
         /// The heuristic strategies promise a Hamiltonian path or cycle whenever one exists, like backtracking:
         /// only their order of exploration differs. Every entry point must agree with enumeration, and each
         /// result must visit every vertex once along existing edges.
@@ -401,7 +400,12 @@ import Testing
                 }
             }
         }
+    }
+#endif
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
+    @Suite(.replaySeed)
+    struct IsomorphismMappingProperties {
         /// Renaming vertices yields an isomorphic graph. Each strategy must find a bijection that preserves every arc and its multiplicity.
         @Test func isomorphismFindsAMappingForAnyRelabeling() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.keys) { spec, keys in
@@ -424,7 +428,12 @@ import Testing
                 }
             }
         }
+    }
+#endif
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+    @Suite(.replaySeed)
+    struct CliqueProperties {
         @Test func bronKerboschListsEveryMaximalClique() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
@@ -434,7 +443,12 @@ import Testing
                 #expect(Set(cliques) == spec.maximalCliques)
             }
         }
+    }
+#endif
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
+    @Suite(.replaySeed)
+    struct EulerianProperties {
         /// A trail through every edge exists exactly when the edges are connected and the degree balance allows it.
         @Test func eulerianTrailsExistExactlyWhenDegreesBalance() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 9)) { spec in

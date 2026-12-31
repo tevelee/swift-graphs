@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// A built-in check can use rows shared with other stages of the same decision.
     /// Client strategies receive the original graph and may rely on additional capabilities.
     protocol HamiltonianCheck: AlgorithmObserving {

@@ -99,7 +99,7 @@ struct SendableStrategiesTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         @Test func cliqueStrategiesCrossTasks() {
             requireSendable(BronKerbosch<Roads>())
         }

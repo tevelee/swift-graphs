@@ -1,6 +1,6 @@
 # What stays stable between releases
 
-From 1.0, the source compatibility promise covers both libraries, `Graphs` and `GraphsSwiftUI`. It applies to the graph operations you call, the public protocols you implement and the diagram views and layouts you use. Three algorithm families have a shorter migration period.
+From 1.0, the source compatibility promise covers both libraries, `Graphs` and `GraphsSwiftUI`. It applies to the graph operations you call, the public protocols you implement and the diagram views and layouts you use. Five algorithm families have a shorter migration period.
 
 ## Version numbers
 
@@ -9,7 +9,7 @@ Swift Graphs follows [semantic versioning](https://semver.org).
 | Release | Example | What can change |
 | --- | --- | --- |
 | Patch | 1.2.0 to 1.2.1 | Fixes and faster code. Your code keeps compiling. |
-| Minor | 1.2.1 to 1.3.0 | New API and deprecations. Your code keeps compiling, possibly with new warnings. [Three families](<doc:Stability#Families-that-are-still-changing>) are the exception. |
+| Minor | 1.2.1 to 1.3.0 | New API and deprecations. Your code keeps compiling, possibly with new warnings. [Five families](<doc:Stability#Families-that-are-still-changing>) are the exception. |
 | Major | 1.3.0 to 2.0.0 | API can be removed or renamed. <doc:Migration> lists each change. |
 
 The rules below apply from 1.0 on. Before that, a minor release can also remove or rename API without deprecating it first, and <doc:Migration> lists each change. Depend on a single minor version with `.upToNextMinor(from:)` until then.
@@ -39,7 +39,9 @@ The following families can still change in a minor release. The exception follow
 | Package trait | Contents |
 | --- | --- |
 | `Routing` | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules |
-| `Advanced` | Isomorphism, cliques, Eulerian and Hamiltonian paths, Dirac and Ore conditions |
+| `Tours` | Eulerian and Hamiltonian paths and cycles, Dirac and Ore conditions |
+| `Cliques` | Maximal clique enumeration and collection with Bron–Kerbosch |
+| `Isomorphism` | Graph comparison and vertex mappings with VF2 and Weisfeiler–Lehman |
 | `Generation` | Random graph generators |
 
 A change there still gets an entry in <doc:Migration>, and a renamed declaration stays available as deprecated for at least one minor release. If your app cannot take such a change, depend on a single minor version with `.upToNextMinor(from:)`. A later minor release can move a family to the full promise.

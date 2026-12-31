@@ -37,7 +37,7 @@ import Testing
     }
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     @Test func unsuccessfulCycleSearchExaminesEveryStart() {
         let graph = WeightedGraph<Int, Int>(vertices: [0, 1]) {}
         var backtracking: [Int] = []
@@ -75,7 +75,7 @@ import Testing
     #expect(result.vertices == [0, 1])
 }
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     @Test func oreStillChecksTheMissingDirectionOfAOneWayPair() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)]).indexingIncomingEdges()
         var adjacent: [Bool] = []

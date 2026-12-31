@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// Backtracking algorithm for finding Hamiltonian paths and cycles.
     ///
     /// This algorithm uses backtracking to systematically explore all possible
@@ -148,7 +148,7 @@
     extension BacktrackingHamiltonianPath: AlgorithmObserving {}
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension BacktrackingHamiltonianPath.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {

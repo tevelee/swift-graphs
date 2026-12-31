@@ -19,7 +19,7 @@ struct EulerianCompletionTests {
     @Test func operations() throws {
         let members = try choices(on: "BidirectionalGraph & VertexListGraph", after: "eulerian.")
         let decisions = ["hasCycle()", "hasCycle(using:)", "hasPath()", "hasPath(using:)"]
-        #if FULL_COMPLETIONS
+        #if TOURS_COMPLETIONS
             let routes = ["cycle()", "cycle(using:)", "path()", "path(using:)"]
             #expect(members == (decisions + routes).sorted())
         #else

@@ -53,7 +53,7 @@ struct SinglePassEulerianTests {
         graph.addEdge(from: 1, to: 0, value: 1)
         #expect(open.hasPath(using: .bfs()) && !open.hasCycle())
         #expect(graph.eulerian.hasCycle(using: .dfs()))
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
             #expect(open.path()?.vertices == [0, 1] && open.cycle() == nil)
             #expect(graph.eulerian.cycle(using: .hierholzer())?.edges.count == 2)
         #endif
@@ -167,7 +167,7 @@ struct SinglePassEulerianTests {
         #expect(path.eulerian.hasPath())
         #expect(path.eulerian.hasPath(using: .bfs()))
         #expect(!path.eulerian.hasCycle())
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
             #expect(cycle.eulerian.cycle()?.vertices == [2, 0, 1, 2])
             #expect(path.eulerian.path()?.vertices == [0, 1, 2])
         #endif
@@ -258,7 +258,7 @@ struct SinglePassEulerianTests {
         }.value
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
         @Test func preservesTheListingAndParallelEdges() throws {
             let input = Self.trail
             var examined: [Int] = []
@@ -314,7 +314,7 @@ extension SinglePassEulerianTests {
         #expect(graph(216).eulerian.hasPath())
         #expect(!graph(30).eulerian.hasCycle())
         #expect(!graph(96).eulerian.hasPath())
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
             #expect(graph(216).eulerian.cycle(using: .hierholzer()) == nil)
             let path = graph(216).eulerian.path(using: .hierholzer())
             let ids = path?.edges.map { 2 * $0.base.base + ($0.base.flipped ? 1 : 0) }

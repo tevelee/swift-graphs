@@ -247,14 +247,14 @@ struct TraitDiagnosticTests {
             }
             """
         } diagnostics: {
-            #if !FULL_COMPLETIONS
+            #if !TOURS_COMPLETIONS
                 """
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
                     _ = graph.hamiltonian.path(from: 0, to: 1)
                               ˄
-                              ╰─ error: 'hamiltonian' is unavailable: Enable the "Advanced" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'hamiltonian' is unavailable: Enable the "Tours" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -609,7 +609,7 @@ struct TraitDiagnosticTests {
         }
     }
 
-    @Test func advanced() async {
+    @Test func cliques() async {
         await assertCompilation {
             """
             import Graphs
@@ -619,14 +619,40 @@ struct TraitDiagnosticTests {
             }
             """
         } diagnostics: {
-            #if !FULL_COMPLETIONS
+            #if !CLIQUES_COMPLETIONS
                 """
                 import Graphs
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
                     _ = graph.cliques()
                               ˄
-                              ╰─ error: 'cliques()' is unavailable: Enable the "Advanced" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'cliques()' is unavailable: Enable the "Cliques" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func isomorphism() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.isIsomorphic(to: graph)
+            }
+            """
+        } diagnostics: {
+            #if !ISOMORPHISM_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.isIsomorphic(to: graph)
+                              ˄
+                              ╰─ error: 'isIsomorphic(to:)' is unavailable: Enable the "Isomorphism" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -647,7 +673,7 @@ struct TraitDiagnosticTests {
             }
             """
         } diagnostics: {
-            #if !FULL_COMPLETIONS
+            #if !CLIQUES_COMPLETIONS
                 """
                 import Graphs
                 typealias Network = InlineGraph<Int, SimpleEdge<Int>>
@@ -656,7 +682,7 @@ struct TraitDiagnosticTests {
                     _ = strategy.cliques(in: graph)
                     _ = graph.maximalCliques(using: strategy)
                               ˄
-                              ╰─ error: 'maximalCliques(using:)' is unavailable: Enable the "Advanced" trait of swift-graphs in Package.swift.
+                              ╰─ error: 'maximalCliques(using:)' is unavailable: Enable the "Cliques" trait of swift-graphs in Package.swift.
                 }
                 """
             #else

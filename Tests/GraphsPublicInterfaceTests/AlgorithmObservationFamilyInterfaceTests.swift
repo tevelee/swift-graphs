@@ -131,8 +131,8 @@ struct AlgorithmObservationFamilyInterfaceTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-        @Test func advancedFactoryForwardsQualifiedObservation() {
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+        @Test func cliqueFactoryForwardsQualifiedObservation() {
             var graph = AdjacencyList()
             let first = graph.addVertex()
             let second = graph.addVertex()

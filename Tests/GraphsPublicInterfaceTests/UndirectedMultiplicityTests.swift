@@ -10,7 +10,7 @@ struct UndirectedMultiplicityTests {
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
             #expect(roads.findCycle()?.vertices == [0, 1, 0])
         #endif
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
             let cycle = try #require(roads.eulerian.cycle())
             #expect(cycle.vertices == [0, 1, 0])
             #expect(cycle.edges.map(\.flipped) == [false, true])
@@ -24,7 +24,7 @@ struct UndirectedMultiplicityTests {
         #expect(region.edges().map(\.flipped) == [false, false, true, true])
         #expect(!region.isTree())
         #expect(region.isCyclic(using: .unionFind()))
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
             #expect(region.eulerian.cycle()?.edges.count == 4)
         #endif
     }

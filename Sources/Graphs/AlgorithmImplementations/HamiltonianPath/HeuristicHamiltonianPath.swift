@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension BacktrackingHamiltonianPath {
         /// Orders the unvisited successors tried at each step. The search still backtracks.
         @inlinable
@@ -206,7 +206,7 @@
     extension HeuristicHamiltonianPath: AlgorithmObserving {}
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension HeuristicHamiltonianPath.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {

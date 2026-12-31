@@ -47,9 +47,9 @@ The tree check combines two independent choices. The graph supplies the vertex a
 | Decision | Example | Trait |
 | --- | --- | --- |
 | Which ready task runs next? | `.kahn().prioritizing(by: <)` | Connectivity |
-| Which Hamiltonian successor should be tried first? | `.backtracking().orderingCandidates(by: .degreeBased)` | Advanced |
-| Which groups are large enough and include a member? | `.bronKerbosch().minimumSize(4).containing(member)` | Advanced |
-| Which neighbors contribute to refinement? | `.weisfeilerLehman().includingIncomingEdges()` | Advanced |
+| Which Hamiltonian successor should be tried first? | `.backtracking().orderingCandidates(by: .degreeBased)` | Tours |
+| Which groups are large enough and include a member? | `.bronKerbosch().minimumSize(4).containing(member)` | Cliques |
+| Which neighbors contribute to refinement? | `.weisfeilerLehman().includingIncomingEdges()` | Isomorphism |
 | Which vertices receive restart probability? | `.pageRank().personalized(by: weights)` | Analysis |
 | Which distances determine centrality? | `.harmonic(using: .bfs())` | Analysis |
 | Which paths contribute to betweenness? | `.betweenness(using: .bfs().recordingAllPredecessors())` | Analysis |
@@ -57,8 +57,8 @@ The tree check combines two independent choices. The graph supplies the vertex a
 | Which vertices move first? | `.louvain().ordered(using: .sorted(by: precedes))` | Analysis |
 | Which vertex wins a saturation and degree tie? | `.dsatur().breakingTies(by: precedes)` | Analysis |
 | Which equal-cost edge comes first? | `.prim(weight: cost).breakingTies(by: preferred)` | Optimization |
-| Which labels must a mapping preserve? | `.vf2().matchingVertices(sameKind).matchingEdges(sameLabel)` | Advanced |
-| Which directed links count toward a clique? | `.bronKerbosch().requiringReciprocalEdges()` | Advanced |
+| Which labels must a mapping preserve? | `.vf2().matchingVertices(sameKind).matchingEdges(sameLabel)` | Isomorphism |
+| Which directed links count toward a clique? | `.bronKerbosch().requiringReciprocalEdges()` | Cliques |
 | Which path extensions are legal? | `.dfs(maxLength: 8).allowingTraversal(legalTurn)` | Pathfinding |
 | Which agent may move or wait? | `.conflictBasedSearch(maximumSteps: 30).allowingMove(permitted)` | Routing |
 | Which embedding supplies the drawing? | `.chrobakPayne().embedding(using: .leftRight())` | Core |

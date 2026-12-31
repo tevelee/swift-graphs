@@ -117,7 +117,9 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 | **Routing** | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules | No |
 | **Optimization** | Max Flow, Min Cut, MST, Matching | No |
 | **Analysis** | Coloring, Centrality, Community Detection | No |
-| **Advanced** | Isomorphism, Cliques, Eulerian and Hamiltonian routes, Dirac and Ore conditions | No |
+| **Tours** | Eulerian and Hamiltonian paths and cycles, Dirac and Ore conditions | No |
+| **Cliques** | Maximal clique enumeration and collection with Bron–Kerbosch | No |
+| **Isomorphism** | Graph comparison and vertex mappings with VF2 and Weisfeiler–Lehman | No |
 | **Generation** | Random graph generators | No |
 | **Serialization** | DOT, GraphML, JSON | No |
 | **GridGraph** | 2D grid-based graphs | No |
@@ -157,7 +159,9 @@ The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strat
 
 ### Backward Compatibility
 
-Graph operations for Analysis, Optimization and Advanced require their trait even when the caller provides the algorithm. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.
+In Core, some operations accept a custom strategy even when no built-in strategy is available. For example, `graph.isPlanar(using: mine)` works in Core. Enable Planarity for `graph.isPlanar()` and the `.leftRight()` and `.eulerFormula()` suggestions.
+
+Graph operations for Analysis, Optimization, Tours, Cliques and Isomorphism require their trait even when the caller provides the algorithm. Eulerian eligibility checks remain in Core. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.
 
 ## See Also
 

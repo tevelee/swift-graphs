@@ -347,13 +347,17 @@ private func analysis(graph: Network) throws {
 }
 
 @available(*, unavailable)
-private func advanced(graph: Network, from a: Vertex) {
+private func cliques(graph: Network, from a: Vertex) {
     _ = graph.maximalCliques()
     _ = graph.cliques()
     _ = graph.cliques(using: .bronKerbosch())
     _ = graph.maximalCliques(using: .bronKerbosch().containing(a).minimumSize(4).requiringReciprocalEdges())
     _ = graph.cliques(using: .bronKerbosch().minimumSize(2).observing { if case .cliqueFound = $0 {} })
     _ = BronKerbosch<Network>().containing(a).maximalCliques(in: graph)
+}
+
+@available(*, unavailable)
+private func tours(graph: Network, from a: Vertex) {
     _ = graph.eulerian.path()
     _ = graph.eulerian.path(using: .hierholzer())
     _ = graph.eulerian.cycle()
@@ -374,6 +378,10 @@ private func advanced(graph: Network, from a: Vertex) {
     _ = graph.hamiltonian.satisfiesDirac(using: .standard())
     _ = graph.hamiltonian.satisfiesOre()
     _ = graph.hamiltonian.satisfiesOre(using: .standard())
+}
+
+@available(*, unavailable)
+private func isomorphism(graph: Network) {
     _ = graph.isIsomorphic(to: graph)
     _ = graph.isIsomorphic(to: graph, using: .vf2())
     _ = graph.isIsomorphic(to: graph, using: .weisfeilerLehman())

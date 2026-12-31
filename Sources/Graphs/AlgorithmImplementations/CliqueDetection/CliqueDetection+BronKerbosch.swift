@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
     /// Bron-Kerbosch algorithm for finding all maximal cliques.
     ///
     /// This algorithm finds all maximal cliques using the Bron-Kerbosch algorithm

@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     /// VF2 (Vento-Foggia) algorithm for graph isomorphism.
     /// This is a state-space search algorithm that explores possible vertex mappings
     /// between two graphs in a systematic way.
@@ -128,7 +128,7 @@
     extension VF2: AlgorithmObserving {}
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     extension VF2.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {

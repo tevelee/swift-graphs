@@ -22,7 +22,7 @@ import OrderedCollections
 /// A clique strategy that yields one maximal clique at a time.
 ///
 /// Custom strategies can stream and collect cliques directly in Core.
-/// Enable Advanced for Bron–Kerbosch and the graph's clique queries.
+/// Enable Cliques for Bron–Kerbosch and the graph's clique queries.
 public protocol MaximalCliqueSequenceAlgorithm<Graph>: CliqueDetectionAlgorithm {
     /// Returns a fresh search on each iteration.
     func maximalCliques(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event>
@@ -74,7 +74,7 @@ extension ObservedAlgorithm: MaximalCliqueSequenceAlgorithm where Base: MaximalC
     }
 }
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Indexes adjacency on the first request, then resumes Bron–Kerbosch at each maximal clique.
         /// The first clique need not be the largest. Edges connect their endpoints in either direction.

@@ -9,7 +9,7 @@ Open `Examples/Package.swift` in Xcode and choose an executable scheme, or use S
 | [ShiftPlanner](#assign-shifts-at-the-lowest-total-cost) | Match workers to shifts | `bipartiteView`, `.hungarian(minimizing:)` |
 | [LANParty](#solve-lan-party) | Solve Advent of Code 2024, Day 23 | `InlineGraph`, `cliques`, `maximumCliques` |
 
-The package enables the GridGraph, Optimization and Advanced traits. LANParty also uses [Swift Algorithms](https://github.com/apple/swift-algorithms) to enumerate combinations.
+The package enables the GridGraph, Optimization and Cliques traits. LANParty also uses [Swift Algorithms](https://github.com/apple/swift-algorithms) to enumerate combinations.
 
 ## Explore diagrams on macOS
 

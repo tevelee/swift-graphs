@@ -12,8 +12,8 @@ public struct HamiltonianQueries<Base: IncidenceGraph> where Base.VertexDescript
 
 extension HamiltonianQueries: Sendable where Base: Sendable {}
 
-#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Finds paths and cycles that visit every vertex exactly once.
@@ -22,8 +22,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     public var hamiltonian: HamiltonianQueries<Self> { .init(self) }
 }
 
-#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
 extension BidirectionalGraph where VertexDescriptor: Hashable {
     /// Tests Hamiltonian conditions. A vertex list also enables path and cycle searches.

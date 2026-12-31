@@ -634,7 +634,7 @@ if let walk = grid.shortestPath(from: start, to: goal),
 
 ### Eulerian and Hamiltonian tours
 
-An Eulerian tour uses every edge once. A Hamiltonian tour visits every vertex once before returning to the start. A directed ring has both. Core includes the Eulerian eligibility checks. Enable Advanced to construct either tour.
+An Eulerian tour uses every edge once. A Hamiltonian tour visits every vertex once before returning to the start. A directed ring has both. Core includes the Eulerian eligibility checks. Enable Tours to construct either tour.
 
 ```swift
 // Visit every edge or every vertex
@@ -898,7 +898,7 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accepts patch releases and leaves the next minor version for you to choose. In Xcode, select **Up to Next Minor Version**.
 
-From 1.0, both `Graphs` and `GraphsSwiftUI` have a source compatibility guarantee. If you use `Routing`, `Advanced` or `Generation`, keep the minor version pinned to review changes to [those families](Sources/Graphs/Graphs.docc/Stability.md#families-that-are-still-changing) before upgrading.
+From 1.0, both `Graphs` and `GraphsSwiftUI` have a source compatibility guarantee. If you use `Routing`, `Tours`, `Cliques`, `Isomorphism` or `Generation`, keep the minor version pinned to review changes to [those families](Sources/Graphs/Graphs.docc/Stability.md#families-that-are-still-changing) before upgrading.
 
 [Follow the getting started guide](Sources/Graphs/Graphs.docc/GettingStarted.md) for a complete package manifest.
 
@@ -967,7 +967,9 @@ Swift Graphs needs Swift 5.9 or newer.
 | Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |
 | Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
 | Analysis | Coloring, vertex ordering, communities and centrality |
-| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes, Dirac and Ore conditions |
+| Tours | Eulerian and Hamiltonian paths and cycles, Dirac and Ore conditions |
+| Cliques | Maximal clique enumeration and collection with Bron–Kerbosch |
+| Isomorphism | Graph comparison and vertex mappings with VF2 and Weisfeiler–Lehman |
 | Generation | Random graph models |
 | Serialization | DOT, GraphML and JSON readers and writers |
 

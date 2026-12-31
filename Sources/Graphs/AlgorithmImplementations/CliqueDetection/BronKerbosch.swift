@@ -1,5 +1,5 @@
-#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#if GRAPHS_USES_TRAITS && !GRAPHS_CLIQUES
+    @available(*, unavailable, message: "Enable the \"Cliques\" trait of swift-graphs in Package.swift.")
 #endif
 extension BronKerbosch {
     /// The vertex type of the graph.
@@ -61,7 +61,7 @@ extension BronKerbosch {
     }
 }
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
     import OrderedCollections
 
     extension BronKerbosch.Event: Sendable where Graph.VertexDescriptor: Sendable {}

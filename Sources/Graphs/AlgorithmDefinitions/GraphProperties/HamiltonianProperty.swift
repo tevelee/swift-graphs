@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension HamiltonianQueries where Base: VertexListGraph & BidirectionalGraph {
         /// Tests the degree conditions before searching for a Hamiltonian cycle.
         /// A heuristic search can miss a cycle when neither condition holds.
@@ -118,7 +118,7 @@ extension HamiltonianQueries where Base: BidirectionalGraph {
 
 // MARK: - Default Implementations
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension HamiltonianQueries where Base: VertexListGraph & BidirectionalGraph {
         /// Checks if the graph satisfies Dirac's theorem using standard algorithm as the default.
         /// This is the most commonly used algorithm for checking Dirac's condition.

@@ -5,12 +5,19 @@ cd "$(dirname "$0")/.."
 export GRAPHS_COMPLETION_TESTS=only
 reports=$(mktemp -d)
 trap 'rm -f "$reports"/*.xml && rmdir "$reports"' EXIT
-for profile in core default full; do
+for profile in core default full Tours Cliques Isomorphism; do
     export GRAPHS_COMPLETION_PROFILE=$profile
     echo "Checking $profile completions and client compilation"
     targets=(GraphCompletionTests GraphCompilationTests)
     if [[ $profile == full ]]; then targets+=(GraphSnapshotTests); fi
-    swift test --package-path Verification --xunit-output "$reports/$profile.xml" "$@"
+    case "$profile" in
+        Tours|Cliques|Isomorphism)
+            # Exercise each family without its former siblings, including the disabled menus.
+            swift test --package-path Verification --xunit-output "$reports/$profile.xml" \
+                --filter '(Eulerian|Hamiltonian|Isomorphism|Trait)CompletionTests|TraitDiagnosticTests' "$@"
+            ;;
+        *) swift test --package-path Verification --xunit-output "$reports/$profile.xml" "$@" ;;
+    esac
     # SwiftPM can write a separate report for Swift Testing.
     for target in "${targets[@]}"; do
         if ! grep -q "<testcase .*classname=\"$target" "$reports/$profile"*.xml; then

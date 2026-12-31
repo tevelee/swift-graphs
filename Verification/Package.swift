@@ -10,6 +10,7 @@ let graphs: Package.Dependency
 switch profile {
 case "core": graphs = .package(name: "swift-graphs", path: "..", traits: [])
 case "default": graphs = .package(name: "swift-graphs", path: "..")
+case "Tours", "Cliques", "Isomorphism": graphs = .package(name: "swift-graphs", path: "..", traits: [.trait(name: profile)])
 case "full": graphs = .package(name: "swift-graphs", path: "..", traits: ["Full"])
 default: fatalError("Unknown completion profile \(profile)")
 }
@@ -48,7 +49,10 @@ if completionTests == "1" || completionsOnly {
         .package(url: "https://github.com/pointfreeco/swift-compilation-testing", from: "0.1.0")
     )
     var settings: [SwiftSetting] = []
-    if profile == "core" { settings.append(.define("CORE_COMPLETIONS")) }
+    if profile != "default" && profile != "full" { settings.append(.define("CORE_COMPLETIONS")) }
+    for family in ["Tours", "Cliques", "Isomorphism"] where profile == family || profile == "full" {
+        settings.append(.define("\(family.uppercased())_COMPLETIONS"))
+    }
     if profile == "full" { settings.append(.define("FULL_COMPLETIONS")) }
     package.targets.append(
         .testTarget(

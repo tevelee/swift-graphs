@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// A hybrid query keeps the rows used to test the sufficient conditions for its exact fallback.
     @usableFromInline
     final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {

@@ -93,7 +93,7 @@ struct ExhaustiveRepresentationChecks {
             if graph.isCyclic() != cyclic { return "cycle detection" }
             let forward = graph.reversed().filterEdges { !$0.flipped }
             if forward.exposesBothIncidences != spec.arcs.isEmpty { return "single orientation" }
-            #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+            #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
                 var degree = Array(repeating: 0, count: spec.vertexCount)
                 for arc in spec.arcs {
                     degree[arc.source] += 1
@@ -282,9 +282,9 @@ struct ExhaustiveRepresentationChecks {
     }
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     @Suite(.replaySeed)
-    struct ExhaustiveAdvancedChecks {
+    struct ExhaustiveTourChecks {
         @Test func hamiltonianSearchesMatchEnumeration() {
             everyGraph(SmallGraphs.simple.filter { $0.vertexCount > 0 }, "backtracking Hamiltonian search") { base in
                 let spec = base.symmetric
@@ -330,7 +330,12 @@ struct ExhaustiveRepresentationChecks {
                 Built(spec).graph.hamiltonian.hasPath() == spec.hasHamiltonianWalk(closed: false) ? nil : "disagrees with enumeration"
             }
         }
+    }
+#endif
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+    @Suite(.replaySeed)
+    struct ExhaustiveCliqueChecks {
         @Test func cliquesAreExactlyTheMaximalOnes() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "Bron–Kerbosch") { spec in
                 let built = Built(spec)
@@ -355,7 +360,12 @@ struct ExhaustiveRepresentationChecks {
                 ])
             }
         }
+    }
+#endif
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
+    @Suite(.replaySeed)
+    struct ExhaustiveIsomorphismChecks {
         /// Every graph is isomorphic to its reversal and to its rotation of vertex names.
         @Test func isomorphismFindsAMappingForRelabelings() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "isomorphism") { spec in

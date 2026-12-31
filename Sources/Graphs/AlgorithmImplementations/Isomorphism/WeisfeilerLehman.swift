@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     /// Weisfeiler-Lehman algorithm for graph isomorphism.
     /// Refines vertex classes using outgoing neighbors, then searches for an exact mapping within the classes.
     public struct WeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
@@ -300,7 +300,7 @@
     extension EnhancedWeisfeilerLehman: AlgorithmObserving {}
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     extension WeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {

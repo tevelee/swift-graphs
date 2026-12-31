@@ -71,8 +71,8 @@ struct OrderingCustomizationTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-        @Test func contextualOrderAndReciprocalMembership() {
+    #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
+        @Test func contextualOrder() {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 1)])
             let path = graph.hamiltonian.path(
                 from: 0,
@@ -81,6 +81,12 @@ struct OrderingCustomizationTests {
                 }
             )
             #expect(path?.vertices == [0, 2, 1])
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+        @Test func reciprocalMembership() {
+            let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 1)])
             let groups = graph.maximalCliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))
             #expect(groups.map { Set($0) } == [[1, 2]])
             let excluded = graph.cliques(using: .bronKerbosch().containing(0).requiringReciprocalEdges().minimumSize(2))

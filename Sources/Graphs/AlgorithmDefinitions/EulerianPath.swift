@@ -1,5 +1,5 @@
-#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
 extension EulerianQueries {
     /// Finds an Eulerian path using the specified algorithm.
@@ -27,7 +27,7 @@ extension EulerianQueries {
 
 // MARK: - Default Implementations
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension EulerianQueries {
         /// Finds an Eulerian path using Hierholzer’s algorithm.
         ///

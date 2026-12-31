@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     /// Divides the vertices of two graphs into classes that no isomorphism can mix.
     ///
     /// Positions below `half` belong to the first graph, and the rest to the second. Two vertices share a class

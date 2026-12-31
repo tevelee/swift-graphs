@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// Counts the ways into and out of the vertices that a Hamiltonian search still has to visit.
     ///
     /// The path can only continue through its last vertex and the vertices it has not visited. If one of those has no way in,

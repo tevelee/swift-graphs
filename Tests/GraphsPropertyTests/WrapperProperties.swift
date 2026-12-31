@@ -2,7 +2,7 @@ import Graphs
 import PropertyBased
 import Testing
 
-#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_CONNECTIVITY)
+#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_TOURS && GRAPHS_CLIQUES && GRAPHS_CONNECTIVITY)
     /// Views and wrappers that pass a whole graph through must not change any answer about it.
     @Suite(.replaySeed)
     struct WrapperProperties {
