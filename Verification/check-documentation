@@ -19,13 +19,21 @@ if [[ $(uname -s) == Darwin ]]; then
     extract=(xcrun swift-symbolgraph-extract -sdk "$(xcrun --show-sdk-path)")
 fi
 # A member that satisfies a documented requirement inherits its comment here, as it does in Quick Help.
-"${extract[@]}" -module-name Graphs -target "$target" -I "$modules" \
-    -minimum-access-level public -skip-synthesized-members -output-dir "$work"
+libraries=(Graphs)
+if [[ -e "$modules/GraphsSwiftUI.swiftmodule" ]]; then libraries+=(GraphsSwiftUI); fi
+for library in "${libraries[@]}"; do
+    "${extract[@]}" -module-name "$library" -target "$target" -I "$modules" \
+        -minimum-access-level public -skip-synthesized-members -output-dir "$work"
+done
 
-swift - "$work" <<'SWIFT' | LC_ALL=C sort > "$work/current"
+swift - "$work" "${libraries[@]}" <<'SWIFT' | LC_ALL=C sort > "$work/current"
 import Foundation
 
-struct SymbolGraph: Decodable { let symbols: [Symbol] }
+struct SymbolGraph: Decodable {
+    struct Module: Decodable { let name: String }
+    let module: Module
+    let symbols: [Symbol]
+}
 
 struct Symbol: Decodable {
     struct Kind: Decodable { let displayName: String }
@@ -40,18 +48,25 @@ struct Symbol: Decodable {
 
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
 let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-var count = 0
+var checked: Set<String> = []
 for file in files where file.lastPathComponent.hasSuffix(".symbols.json") {
-    for symbol in try JSONDecoder().decode(SymbolGraph.self, from: Data(contentsOf: file)).symbols {
-        count += 1
+    let graph = try JSONDecoder().decode(SymbolGraph.self, from: Data(contentsOf: file))
+    if !graph.symbols.isEmpty { checked.insert(graph.module.name) }
+    for symbol in graph.symbols {
         // Stand-ins for a disabled trait carry a message instead.
         let unavailable = (symbol.availability ?? []).contains { $0.isUnconditionallyUnavailable ?? false }
         if symbol.docComment == nil, !unavailable {
-            print(symbol.pathComponents.joined(separator: "."), "(\(symbol.kind.displayName))")
+            let prefix = graph.module.name == "Graphs" ? "" : graph.module.name + "."
+            print(prefix + symbol.pathComponents.joined(separator: "."), "(\(symbol.kind.displayName))")
         }
     }
 }
-guard count > 0 else { fatalError("No public declarations found") }
+for library in CommandLine.arguments.dropFirst(2) where !checked.contains(library) {
+    #if !canImport(SwiftUI)
+    if library == "GraphsSwiftUI" { continue }
+    #endif
+    fatalError("No public declarations found in \(library)")
+}
 SWIFT
 
 if [[ ${2:-} == --record ]]; then

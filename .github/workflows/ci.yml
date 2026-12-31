@@ -277,6 +277,12 @@ jobs:
       - name: Check observed strategy substitution
         if: matrix.toolchain.traits
         run: Verification/check-strategy-families
+      - name: Check documentation for both libraries
+        if: matrix.toolchain.traits == 'full'
+        run: |
+          modules=$(Verification/modules-path)
+          test -e "$modules/GraphsSwiftUI.swiftmodule"
+          Verification/check-documentation "$modules"
       - name: Check that dependencies stay out of the public API
         if: matrix.toolchain.traits
         run: Verification/check-public-dependencies

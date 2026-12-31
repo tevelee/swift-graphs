@@ -46,6 +46,20 @@ build_module GraphsSwiftUI 'public struct Diagram {}'
 build_module Graphs 'struct InternalOnly {}'
 expect_dependency_failure 'No public declarations found in Graphs'
 
+# Both libraries must document their own declarations, even when the names match.
+documentation="$(dirname "$0")/check-documentation"
+build_module Graphs '/// A vertex.
+public struct Node {}'
+build_module GraphsSwiftUI 'public struct Node {}'
+if "$documentation" "$fixture" 2>"$fixture/errors"; then
+    echo "Expected the documentation check to reject the diagram declaration" >&2
+    exit 1
+fi
+grep -Fq 'GraphsSwiftUI.Node' "$fixture/errors"
+build_module GraphsSwiftUI '/// A diagram node.
+public struct Node {}'
+"$documentation" "$fixture"
+
 # Inject mixed compiler outcomes into the four isolated GridGraph probes.
 export PATH="$fixture:$PATH" CHECK_GRID_TRAITS=1
 checker="$(dirname "$0")/check-public-api"
