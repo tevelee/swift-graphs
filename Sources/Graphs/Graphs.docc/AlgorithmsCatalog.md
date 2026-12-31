@@ -499,13 +499,15 @@ let route = saved.path(to: school, in: routes)
 A saved all-pairs table can supply a single-source tree. Read as many rows as needed while the original graph stays unchanged. A missing row returns `nil`.
 
 ```swift
-let table = routes.shortestPathsForAllPairs(repeating: .bfs())
+let table = routes.shortestPathsForAllPairs()
 let trips = table.shortestPaths(from: depot)
 let stop = trips?.closestVertex(where: isStation)
 let tree = trips?.bound(to: routes).tree()
 ```
 
-The same `shortestPathsForAllPairs(repeating:)` call works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.
+The default counts hops with one BFS per source, even on a weighted graph. For a different cost, pass `weight:` or choose a single-source strategy with `repeating:`. Reusing the table avoids repeating those searches.
+
+For one source at a time, `routes.shortestDistanceRows()` yields sparse hop counts and `routes.shortestPathRows()` also keeps predecessors. Use `routes.lazy.shortestDistancesForAllPairs()` or `routes.lazy.shortestPathsForAllPairs()` to keep subsequent transformations lazy.
 
 Use `shortestPaths(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
 If you select a single-source search after `using:`, append `.allPairs()` to adapt it.

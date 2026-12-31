@@ -190,6 +190,18 @@ extension IncidenceGraph where Self: VertexListGraph {
     }
 }
 
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Builds a shortest-path table by counting hops from every vertex with BFS.
+    ///
+    /// Edge weights are ignored. Pass `weight:` to minimize a cost instead.
+    /// The table takes O(V²) space. Use `shortestPathRows()` to request one
+    /// source at a time. An interrupted search invalidates the entire table.
+    @inlinable
+    public func shortestPathsForAllPairs() -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Int> {
+        shortestPathsForAllPairs(repeating: .bfs())
+    }
+}
+
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

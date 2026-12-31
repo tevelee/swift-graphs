@@ -129,11 +129,11 @@ import Graphs
 let shuttles = InlineGraph(edges: [
     ("Hub", "Pier"), ("Hill", "Hub"), ("Pier", "Beach")
 ])
-let distances = shuttles.lazy.shortestDistancesForAllPairs(repeating: .bfs())
+let distances = shuttles.lazy.shortestDistancesForAllPairs()
 let direct = distances.filter { $0.isComplete && $0["Pier"] == 1 }
 precondition(Array(direct.map(\.source)) == ["Hub"])
 
-let paths = shuttles.lazy.shortestPathsForAllPairs(repeating: .bfs())
+let paths = shuttles.lazy.shortestPathsForAllPairs()
 let twoRides = paths.first { $0.status == .complete && $0.distance(to: "Pier") == .finite(2) }
 precondition(twoRides?.path(to: "Pier", in: shuttles)?.vertices == ["Hill", "Hub", "Pier"])
 ```

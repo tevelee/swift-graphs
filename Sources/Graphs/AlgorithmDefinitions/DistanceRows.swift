@@ -50,6 +50,14 @@ extension DistanceRow: Sendable where Vertex: Sendable, Distance: Sendable {}
 extension DistanceRow: Equatable where Distance: Equatable {}
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Yields hop counts for reachable vertices, running BFS once per requested source.
+    ///
+    /// Rows follow vertex order and omit unreachable destinations. To keep
+    /// predecessors as well, use `shortestPathRows()`.
+    @inlinable public func shortestDistanceRows() -> some Sequence<DistanceRow<VertexDescriptor, Int>> {
+        shortestDistanceRows(using: .bfs())
+    }
+
     /// Runs one distance query per requested source, in vertex order. Each dictionary
     /// is independent and can contain a partial result when a search has a work limit.
     /// Check `row.isComplete` before treating missing entries as unreachable.
@@ -66,6 +74,13 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             let complete = self.shortestDistances(from: source, storingIn: &map, using: strategy)
             return DistanceRow(source: source, distances: map.values, isComplete: complete)
         }
+    }
+
+    /// Yields a breadth-first predecessor tree and hop counts for each requested source.
+    ///
+    /// Rows follow vertex order. To retain the entire table, use `shortestPathsForAllPairs()`.
+    @inlinable public func shortestPathRows() -> some Sequence<SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Int>> {
+        shortestPathRows(using: .bfs())
     }
 
     /// Runs a single-source strategy on demand for each listed vertex, in order.
