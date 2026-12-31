@@ -228,10 +228,28 @@ else
         '_ = AdjacencyList.CSR.Indexed.Indexed()' '_ = AdjacencyList.Indexed()'
 fi
 
+# A DAG pass over whole rows requires a complete order, even with an observer.
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
+    expected_diagnostic='acyclicView()' check_client "$dagClient" \
+        '_ = graph.acyclicView()?.allPairs.distanceRows(using: .dag())' \
+        '_ = graph.allPairs.distanceRows(using: .dag())' \
+        '_ = graph.allPairs.distanceRows(using: .dag(weight: .value).observing { _ in })'
+    if [[ ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
+        for query in 'eccentricity(of: 0, ' 'eccentricities(' 'radius(' 'diameter('; do
+            expected_diagnostic='acyclicView()' check_client "$dagClient" \
+                "_ = graph.acyclicView()?.distanceMetrics.${query}using: .dag())" \
+                "_ = graph.distanceMetrics.${query}using: .dag())" \
+                "_ = graph.distanceMetrics.${query}using: .dag(weight: .value).observing { _ in })"
+        done
+    fi
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
         '_ = graph.shortestPath(from: 0, to: 1)' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))' \
+        '_ = graph.allPairs.distanceRows(using: .dag())' \
+        '_ = graph.allPairs.distanceRows(using: .dag(weight: .value))' \
         'paths(.dag())' \
         'paths(.dag(weight: .value))' \
         'shortest(.dag())' \

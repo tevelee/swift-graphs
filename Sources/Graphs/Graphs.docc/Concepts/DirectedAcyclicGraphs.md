@@ -73,6 +73,36 @@ snapshot first. With hashable vertex and edge descriptors, use
 isolated vertices. Read edge payloads from the original graph using the
 retained descriptors.
 
+## Reuse the order for distance queries
+
+A point query with `.dag()` only needs to rule out cycles on routes between
+its endpoints. A whole distance row needs a topological order for the graph.
+Use `acyclicView()` once and run the queries on the returned view.
+
+```swift
+import Graphs
+
+let routes = WeightedGraph<String, Int> {
+    ("A", "B", 3)
+    ("B", "C", -5)
+    ("A", "C", 4)
+}
+if let ordered = routes.acyclicView() {
+    let rows = ordered.allPairs.distanceRows(using: .dag())
+    let fromA = rows.first { $0.source == "A" }
+    precondition(fromA?["C"] == -2)
+
+    let reach = ordered.distanceMetrics.eccentricities(using: .dag())
+    precondition(reach.radius == .finite(3))
+    precondition(reach.diameter == .infinite)
+}
+```
+
+Going through B reduces the cost from A to C to −2. A can reach every
+vertex and its greatest distance is 3, to B. C cannot reach A, so the
+diameter is infinite. The queries share the order and compute their own
+distances. The rows use Connectivity. The metrics also require Analysis.
+
 ## Use vertex numbers as the order
 
 In a ``LadderGraph``, ``HypercubeGraph`` or ``CompleteBipartiteGraph``, every
