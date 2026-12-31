@@ -167,6 +167,28 @@ _ = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
     '_ = graph.shortestPathCount(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true })' \
     '_ = graph.allShortestPaths(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true }.recordingAllPredecessors())'
 
+# BFS needs the predecessor adapter to enumerate ties. A custom strategy can
+# support counting, enumeration and streaming with the same event type.
+expected_diagnostic="Append '.recordingAllPredecessors()'" check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1)])
+' '
+_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
+_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(2).recordingAllPredecessors())
+_ = graph.shortestPathSequence(from: 0, to: 1, using: .bfs().recordingAllPredecessors().observing(.edgeExamined) { _ in })
+
+func tied<G: IncidenceGraph, A: ShortestPathCountAlgorithm<G> & AllShortestPathsUntilAlgorithm & ShortestPathSequenceAlgorithm>(
+    _ graph: G, using strategy: A
+) where G.VertexDescriptor == Int, A.Event == BreadthFirstSearch<G>.Event {
+    _ = graph.allShortestPaths(from: 0, to: 1, using: strategy)
+    _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: strategy)
+    _ = graph.shortestPathSequence(from: 0, to: 1, using: strategy)
+}
+' \
+    '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())' \
+    '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(2))' \
+    '_ = graph.shortestPathSequence(from: 0, to: 1, using: .bfs().observing(.edgeExamined) { _ in })'
+
 # A strategy can answer both point questions. Only ordered graphs can also supply a DAG distance map.
 dagClient='
 import Graphs
@@ -720,9 +742,6 @@ _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal())
 _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .examined))
 ' \
         '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))'
-    expected_diagnostic="Append '.recordingAllPredecessors()'" check_client "$adapterClient" \
-        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())' \
-        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
 fi
 
 tourSetup='
