@@ -92,6 +92,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
 - With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
 - With `withTaskCancellation`, backtracking Dijkstra now discards the paths if hashing the destination cancels the task during the final cost lookup.
+- Erdős–Rényi generation now preserves very small edge probabilities when skipping pairs. With probabilities below about 1.49 × 10⁻⁸, a given seed may produce different edges.
 - Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
 - In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.

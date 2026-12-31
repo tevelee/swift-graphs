@@ -151,34 +151,60 @@
     /// Draws how many pairs to pass over before the next edge, if every pair has the same chance of an edge.
     @usableFromInline
     struct EdgeGaps {
-        /// The chances that 1, 2, 4, 8, … pairs in a row have no edge.
+        /// Probabilities for blocks of 1, 2, 4, 8, … pairs.
         @usableFromInline
         var chances: [Double] = []
 
         @usableFromInline
+        let usesHitProbability: Bool
+
+        @inlinable
         init(edgeProbability: Double, pairCount: UInt64) {
-            var chance = edgeProbability > 0 ? max(0, 1 - edgeProbability) : 1
+            // Subtracting a tiny p from one can lose more than half its significant bits, or all of them.
+            // In that range store the chance of at least one hit instead of the chance of no hits.
+            let probability = min(max(0, edgeProbability), 1)
+            usesHitProbability = probability > 0 && probability < Double.ulpOfOne.squareRoot()
+            var chance = usesHitProbability ? probability : 1 - probability
             var remaining = pairCount
             while remaining > 0 {
                 chances.append(chance)
-                chance *= chance
+                chance = usesHitProbability ? Self.hitProbability(chance, chance) : chance * chance
                 remaining >>= 1
             }
+        }
+
+        /// A hit in either block occurs if the first hits, or if it misses and the second hits.
+        @inlinable
+        static func hitProbability(_ first: Double, _ second: Double) -> Double {
+            first + (1 - first) * second
         }
 
         /// Returns a gap that ends at the next edge, or one at least as long as the pair count if no edge follows.
         @inlinable
         func next<RNG: RandomNumberGenerator>(using generator: inout RNG) -> UInt64 {
+            // Use all 64 random bits for small probabilities. Double.random has only 53 bits of resolution near zero.
+            if usesHitProbability {
+                let draw = min(Double(generator.next()) * 0x1p-64, Double(1).nextDown)
+                return gap(skipping: { draw >= $0 }, combined: Self.hitProbability)
+            }
             let draw = Double.random(in: 0 ..< 1, using: &generator)
+            return gap(skipping: { draw < $0 }, combined: *)
+        }
+
+        @inlinable
+        func gap(skipping skipped: (Double) -> Bool, combined: (Double, Double) -> Double) -> UInt64 {
             var step = 0
-            while step < chances.count, draw < chances[step] { step += 1 }
+            while step < chances.count, skipped(chances[step]) { step += 1 }
             guard step > 0 else { return 0 }
             // The longest gap that the draw allows starts with this power of two. Add the smaller ones that fit.
             var chance = chances[step - 1]
             var gap = UInt64(1) << (step - 1)
-            for smaller in (0 ..< step - 1).reversed() where draw < chance * chances[smaller] {
-                chance *= chances[smaller]
-                gap += 1 << smaller
+            for smaller in (0 ..< step - 1).reversed() {
+                let extended = combined(chance, chances[smaller])
+                if skipped(extended) {
+                    chance = extended
+                    gap += 1 << smaller
+                }
             }
             return gap
         }
