@@ -8,6 +8,9 @@
         /// without hashing vertices. With only outgoing rows, union-find groups the
         /// vertices first, then writes one final label per vertex.
         ///
+        /// On an undirected view, a road kept in either direction connects its endpoints.
+        /// Computed properties and outgoing row order do not affect the labels.
+        ///
         /// - Returns: The number of components, including isolated vertices.
         /// - Complexity: With constant-time map access and linear row traversal, O(V + E)
         ///   for bidirectional graphs or expected O(V + E α(V)) for union-find.
@@ -73,22 +76,51 @@
         @usableFromInline
         func weakComponentRows() -> Self? {
             guard self is any UndirectedIncidenceGraph else { return nil }
-            if let filter = self as? any WeakComponentFilter { return filter.weakRows() as? Self }
+            if let rows = filteredWeakRows() { return rows }
             return prepareIncidencePairs() ? self : nil
         }
     }
 
-    private protocol WeakComponentFilter {
-        func weakRows() -> Self
+    // Carry outer edge tests down to the paired rows. Checking either direction
+    // separately at each layer could join two vertices even when no edge survives.
+    private protocol WeakComponentFilter: IncidenceGraph {
+        func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self?
     }
 
-    extension FilteredGraphView: WeakComponentFilter where Base: ReversibleIncidenceRows {
-        // A one-way link still joins both endpoints. Try the opposite descriptor
-        // on the same row, even when vertices cannot be used as cache keys.
-        fileprivate func weakRows() -> Self {
-            guard filtersEdges else { return self }
+    extension IncidenceGraph {
+        // Recover the common descriptor type once per view, outside the row loop.
+        fileprivate func filteredWeakRows(keeping next: ((EdgeDescriptor) -> Bool)? = nil) -> Self? {
+            guard let filter = self as? any WeakComponentFilter else { return nil }
+            func apply<F: WeakComponentFilter>(_ view: F) -> Self? {
+                guard let next else { return view.weakRows(keeping: nil) as? Self }
+                guard let predicate = next as? (F.EdgeDescriptor) -> Bool else { return nil }
+                return view.weakRows(keeping: predicate) as? Self
+            }
+            return apply(filter)
+        }
+    }
+
+    extension FilteredGraphView: WeakComponentFilter where Base: BidirectionalGraph, Base.EdgeDescriptor: OrientedIncidence {
+        fileprivate func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self? {
+            let keep: (EdgeDescriptor) -> Bool = { edge in
+                guard !cancellation.hasRunOut else { return false }
+                guard let next else { return includeEdge(edge) }
+                let visible = filtersOnlyEdges ? includeEdge(edge) : visibleEndpoints(of: edge) != nil
+                return visible && !cancellation.hasRunOut && next(edge)
+            }
+            if let rows = base.filteredWeakRows(keeping: keep) {
+                // The inner row has already applied this edge test.
+                var view = Self(base: rows, includeVertex: includeVertex, includeEdge: { _ in true })
+                view.cancellation = cancellation
+                view.includeEndpoint = includeEndpoint
+                view.remainingVertexRule = remainingVertexRule
+                return view
+            }
+            // Weak labels need both incidences, but their row orders may differ.
+            guard base.prepareIncidencePairs() else { return nil }
+            guard filtersEdges || next != nil else { return self }
             var view = Self(base: base, includeVertex: includeVertex) { edge in
-                includeEdge(edge) || (!cancellation.hasRunOut && includeEdge(edge.opposite))
+                keep(edge) || (!cancellation.hasRunOut && keep(edge.opposite))
             }
             view.inputs = inputs
             view.cancellation = cancellation
@@ -99,11 +131,27 @@
     }
 
     extension CancellableGraphView: WeakComponentFilter where Base: WeakComponentFilter {
-        fileprivate func weakRows() -> Self { Self(base: readingBase.weakRows()) }
+        fileprivate func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self? { readingBase.weakRows(keeping: next).map { Self(base: $0) } }
     }
 
-    extension ReversedGraphView: WeakComponentFilter where Base: WeakComponentFilter {
-        fileprivate func weakRows() -> Self { Self(base: base.weakRows()) }
+    extension ReversedGraphView: WeakComponentFilter where Base: WeakComponentFilter & BidirectionalGraph {
+        fileprivate func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self? { base.weakRows(keeping: next).map { Self(base: $0) } }
+    }
+
+    extension ComputedEdgePropertyGraph: WeakComponentFilter where Base: WeakComponentFilter {
+        fileprivate func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self? { base.weakRows(keeping: next).map { Self(base: $0, compute: compute) } }
+    }
+
+    extension ComputedVertexPropertyGraph: WeakComponentFilter where Base: WeakComponentFilter {
+        fileprivate func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self? { base.weakRows(keeping: next).map { Self(base: $0, compute: compute) } }
+    }
+
+    extension OrderedIncidences: WeakComponentFilter where Base: WeakComponentFilter {
+        fileprivate func weakRows(keeping next: ((EdgeDescriptor) -> Bool)?) -> Self? {
+            // Labels follow vertex order. A comparator for the original selection
+            // cannot be asked to compare the opposite incidences added here.
+            base.weakRows(keeping: next).map { Self(base: $0, cancellation: cancellation) { _, _ in } }
+        }
     }
 
     @usableFromInline
