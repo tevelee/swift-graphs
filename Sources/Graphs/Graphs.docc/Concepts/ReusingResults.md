@@ -164,7 +164,7 @@ precondition(schedule.closestVertex(where: transfers.contains) == "Junction")
 precondition(schedule.shortestDistance(where: transfers.contains) == 10)
 
 let trip = schedule.path(to: "Airport")
-precondition(saved.isComplete && schedule.source == "Center")
+precondition(saved.status == .complete && schedule.source == "Center")
 precondition(schedule.tree()?.vertexCount == 3)
 precondition(schedule.distance(to: "Airport")?.finiteValue == 25)
 precondition(trip?.vertices == ["Center", "Junction", "Airport"])
@@ -216,7 +216,9 @@ Use `schedule.tree()` for an indexed tree with the original edge descriptors. Fo
 
 ### Tell an unfinished search from an unreachable stop
 
-For a saved row, check `saved.isComplete` or `schedule.isComplete`. If you
+For a saved row, check `saved.status` or `schedule.status`. Only `.complete` guarantees a valid, finished row. A search that detects a reachable negative cycle can finish with `isComplete == true` and `status == .negativeCycle`. A distance-only row reports `isComplete == false` in that case because it has no usable distances.
+
+An `.incomplete` row can still contain useful labels. If you
 stop after expanding Center and Junction, the cost to Junction is final.
 Airport and Island both show `.infinite` because neither has a settled
 distance. Only a completed search can tell you that Island is unreachable.

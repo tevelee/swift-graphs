@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Report the outcome of a saved search
+
+When writing a strategy, pass `status: .complete`, `status: .incomplete` or `status: .negativeCycle` to `SingleSourceShortestPaths`. The initializers with separate flags still accept earlier calls. Use `row.status == .complete` to require a valid finished result. Keep `row.isComplete` only when asking whether the search finished, including when it detected a negative cycle.
+
 ### Distinguish weak connectivity from directed reachability
 
 Keep `graph.isConnected()` for weak connectivity. Write `graph.canReachAll(from: root)` for `graph.isConnected(using: .bfs().startingAt(root))`. For `.traversing(using: traversal, startingVertex: root)`, pass the traversal directly to `graph.canReachAll(from: root, using: traversal)`. Both earlier forms still work.

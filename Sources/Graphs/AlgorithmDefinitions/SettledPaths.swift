@@ -295,7 +295,7 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
         var (distances, order) = searchedGraph.initialPathDistances(sharing: listing, as: Weight.self)
         // Creating the iterator can enqueue the root and announce its discovery.
         guard !cancellation.hasRunOut else {
-            return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
+            return .init(source: source, distances: [:], predecessors: [:], status: .incomplete)
         }
         var predecessors: [Element.Vertex: Element.Edge?] = [:]
         var iterator = makeIterator()
@@ -313,8 +313,7 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
             source: source,
             distances: distances,
             predecessors: predecessors,
-            hasNegativeCycle: false,
-            isComplete: !cancellation.hasRunOut && exhausted(iterator)
+            status: !cancellation.hasRunOut && exhausted(iterator) ? .complete : .incomplete
         ).savingListing(order)
     }
 }
