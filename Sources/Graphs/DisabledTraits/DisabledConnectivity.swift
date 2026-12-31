@@ -196,6 +196,39 @@
 #endif
 
 #if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
+    // DisabledAlgorithm.Event is Never. Use the same event selectors as the enabled strategy.
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    public struct DAGPaths<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm, LongestPathAlgorithm, ShortestDistancesAlgorithm
+    where G.VertexDescriptor: Hashable {
+        public typealias Graph = G
+        public typealias Distance = Weight
+
+        public init(weight: CostDefinition<G, Weight>) { disabledTrait() }
+        public var weight: CostDefinition<G, Weight> { disabledTrait() }
+
+        public func shortestPath(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? { disabledTrait() }
+
+        public func longestPath(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? { disabledTrait() }
+
+        public func shortestDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(
+            from source: G.VertexDescriptor,
+            in graph: G,
+            storingIn distances: inout Map,
+            observation: AlgorithmObservation<Event>?
+        ) -> Bool { disabledTrait() }
+    }
+
+    // Retain the existing public conformance for clients of DisabledAlgorithm.
     extension DisabledAlgorithm: LongestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
         public func longestPath(
             from source: Graph.VertexDescriptor,
@@ -209,20 +242,20 @@
     extension ShortestPathAlgorithm where Self: LongestPathAlgorithm {
         @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
-        where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
-        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
+        where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension LongestPathAlgorithm {
         @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
-        where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
-        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
+        where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     // Diagnose the missing trait even before the caller has checked the order.
@@ -230,10 +263,10 @@
     extension ShortestDistancesAlgorithm where Self: ShortestPathAlgorithm & LongestPathAlgorithm {
         @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
-        where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
-        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
+        where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")

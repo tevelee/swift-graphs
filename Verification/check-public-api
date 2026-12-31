@@ -228,6 +228,21 @@ else
         '_ = AdjacencyList.CSR.Indexed.Indexed()' '_ = AdjacencyList.Indexed()'
 fi
 
+# An event selector must not hide a missing Connectivity trait.
+observedDAGCalls=(
+    '_ = graph.shortestPath(from: 0, to: 1, using: .dag().observing(.edgeExamined) { _ in })'
+    '_ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value).observing(.cases().edgeExamined) { (edge: KeyedEdge<Int>) in _ = edge })'
+    'func rows(_ ordered: Ordered) { _ = ordered.allPairs.distanceRows(using: .dag().observing { if case .edgeExamined = $0 {} }) }'
+    'all(.dag(weight: .value).observing(.edgeExamined) { _ in })'
+    'paths(DAGPaths<Network, Int>(weight: .value).observing(.edgeExamined) { _ in })'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
+        '_ = graph.shortestPath(from: 0, to: 1)' "${observedDAGCalls[@]}"
+else
+    check_client "$dagClient" "$(printf '%s\n' "${observedDAGCalls[@]}")"
+fi
+
 # A DAG pass over whole rows requires a complete order, even with an observer.
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
     expected_diagnostic='acyclicView()' check_client "$dagClient" \
