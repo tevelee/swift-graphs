@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When a graph lacks numeric edge values, the compiler now suggests how to supply capacities to `.dinic()`, `.edmondsKarp()` and `.fordFulkerson()`.
 - Compute maximum and minimum-cost flows from a vertex list and outgoing rows. If you observe a maximum-flow or minimum-cost flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
 - Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional.
 - Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list. If you attach an observer without enabling `Optimization`, the compiler now names the missing trait.
