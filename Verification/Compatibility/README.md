@@ -2,6 +2,8 @@
 
 The **Source stability** CI check compares the proposed merge with the latest stable GitHub release. The [workflow](../../.github/workflows/source-compatibility.yml) resolves the release tag once and checks out its exact commit for every job. A missing release, unavailable tag, failed build or failed API extraction fails the check. The advisory PR report still compares the proposed merge with the PR base.
 
+The comparison also reads the deployment targets from the manifest selected by `swift package dump-package` in each checkout. Raising a minimum can break an app even when all declarations are unchanged. Switching between an explicit target and the SDK default also needs review. The same diagnostic applies to Core, default and Full.
+
 ## Run locally
 
 From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. On macOS, the release check also compares declarations that require Apple’s `simd` module and, for releases that include it, the `GraphsSwiftUI` library. CI runs the macOS comparison on pull requests that change Swift sources under `Sources/GraphsSwiftUI` or a package manifest, on pushes to `main` and on manual runs. Other pull requests that need a comparison use Linux for `Graphs`. The client logs used by both declaration jobs come from Linux. Run the command below on macOS to exercise the SwiftUI client locally.

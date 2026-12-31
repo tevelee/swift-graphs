@@ -52,8 +52,10 @@ From 1.0 on, replaced API is first marked `deprecated`, with the new name in the
 
 ## Swift and platform versions
 
-The package manifest names the oldest Swift version and operating systems that Swift Graphs supports, and CI builds each supported Swift version. Support for the oldest ones can end in a minor release. SwiftPM then keeps giving older toolchains the last version that supports them, so an update never breaks their build.
+The package manifest lists the minimum Swift tools version and deployment targets. CI builds each supported Swift version. A minor release can raise either minimum.
+
+SwiftPM considers the tools version when choosing a package version. It checks deployment targets after choosing one. For example, an app that supports macOS 13 can resolve a dependency that requires macOS 14 and then fail to build. To keep supporting macOS 13, use `.upToNextMinor(from:)` with a compatible release and review the deployment targets before moving to the next minor version.
 
 ## How the promise is checked
 
-The release comparison checks public declarations and runs small client programs against both versions. It flags removed or changed declarations for review. Pull requests that affect the API run the Linux comparison for `Graphs`. The macOS comparison on `main` also covers `GraphsSwiftUI` and platform-specific declarations in `Graphs`. Read [how the comparison works](https://github.com/tevelee/swift-graphs/blob/main/Verification/Compatibility/README.md).
+The release comparison checks public declarations and runs small client programs against both versions. It flags removed or changed declarations and increases in minimum deployment targets for review. Pull requests that affect the API run the Linux comparison for `Graphs`. The macOS comparison on `main` also covers `GraphsSwiftUI` and platform-specific declarations in `Graphs`. Read [how the comparison works](https://github.com/tevelee/swift-graphs/blob/main/Verification/Compatibility/README.md).

@@ -50,6 +50,33 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(any("GraphsSwiftUI" in warning and "draw" in warning for warning in warnings))
             self.assertTrue(check("default", edits, warnings, [], set()))
 
+    def test_deployment_targets_can_break_a_client_without_changing_any_declarations(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base, pr = root / "base", root / "pr"
+            for package, targets in [(base, '.macOS(.v13), .iOS(.v15), .watchOS("9.0"), .tvOS(.v14)'),
+                                     (pr, '.macOS(.v14), .iOS(.v14), .watchOS("9.0.0"), .visionOS(.v1)')]:
+                (package / "Sources/Graphs").mkdir(parents=True)
+                (package / "Sources/Graphs/Node.swift").write_text("public struct Node {}")
+                (package / "Package.swift").write_text(f"""
+                    // swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", platforms: [{targets}],
+                                          targets: [.target(name: "Graphs")])
+                """.lstrip())
+            with patch.object(Path, "cwd", return_value=pr), \
+                    patch("release.CONFIGURATIONS", {"default": ("Default", [])}):
+                edits, warnings, _ = compare(base, root / "cache", "fixture")["Default"]
+            self.assertEqual(edits, [])
+            self.assertEqual(warnings, [
+                "Minimum deployment target for macos changed from 13.0 to 14.0",
+                "Minimum deployment target for tvos changed from 14.0 to implicit",
+                "Minimum deployment target for visionos changed from implicit to 1.0",
+            ])
+            self.assertTrue(check("default", edits, warnings, [], set()))
+            review = dict(self.group, traits=["default"], edits=[], warnings=warnings)
+            self.assertFalse(check("default", edits, warnings, [review], {"paths"}))
+
     @patch("release.compare")
     def test_core_only_removal_fails_the_published_comparison(self, compare):
         removed = ("Graph", "func neighbors()", "")
@@ -71,8 +98,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(set(results), {"core", "default", "full"})
             self.assertIn("neighbors()", results["core"]["problems"][0])
 
+    @patch("release.deployment_changes", return_value=[])
     @patch("release.api_diff.compare_snapshots", return_value=([], [], {}))
-    def test_only_the_requested_release_snapshots_are_rebuilt(self, _):
+    def test_only_the_requested_release_snapshots_are_rebuilt(self, _, targets):
         built = []
 
         def snapshot(package, directory, flags, module):
