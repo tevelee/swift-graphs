@@ -29,6 +29,31 @@
             #expect(comparisons == 64)
         }
 
+        @Test func aReorderedPairDoesNotRescanEarlierParallelEdges() {
+            let count = 128
+            var graph = Network(vertices: [0, 1]) {}
+            for value in 0 ..< count {
+                graph.addEdge(from: 0, to: 1, value: value)
+            }
+
+            // In the second case, edge 1 must displace edge 0 from its first choice.
+            for ambiguous in [false, true] {
+                var comparisons = 0
+                let found = graph.isIsomorphic(
+                    to: graph,
+                    using: .vf2().matchingEdges { left, right in
+                        comparisons += 1
+                        let a = graph[left]
+                        let b = graph[right]
+                        if a == 0 { return b == 1 || (ambiguous && b == 0) }
+                        return a == 1 ? b == 0 : a == b
+                    }
+                )
+                #expect(found)
+                #expect(comparisons <= 3 * count)
+            }
+        }
+
         @Test func parallelEdgesCanReassignEarlierMatches() {
             // An edge may accept more than one partner. Try every compatibility table,
             // including tables where the only perfect pairing displaces an earlier match.

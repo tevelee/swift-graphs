@@ -452,19 +452,40 @@
             guard !cancellation.hasRunOut else { return false }
             if prefix == left.count { return true }
 
+            // The first mismatch is already known, even if a later search displaces that edge.
+            func compatible(_ i: Int, _ j: Int) -> Bool {
+                (i != prefix || j != prefix) && matches(left[i], right[j])
+            }
+
             var owner = Array(repeating: -1, count: left.count)
             for i in 0 ..< prefix { owner[i] = i }
-            var assigned = owner
+            // Before root, each entry is the chosen partner. The suffix holds the
+            // unclaimed right edges. A direct match consumes one with a single swap.
+            var assigned = Array(right.indices)
+            func unclaimedPartner(for root: Int) -> Int? {
+                for slot in root ..< assigned.count {
+                    guard !cancellation.hasRunOut else { return nil }
+                    if compatible(root, assigned[slot]) { return slot }
+                }
+                return nil
+            }
+
             for root in prefix ..< left.count {
+                if let slot = unclaimedPartner(for: root) {
+                    assigned.swapAt(root, slot)
+                    owner[assigned[root]] = root
+                    continue
+                }
+                guard !cancellation.hasRunOut else { return false }
+                // Only a displaced edge can use an unclaimed partner now.
                 var parent = Array(repeating: -1, count: right.count)
                 var pending = [root]
                 var free = -1
                 while free < 0, let index = pending.popLast() {
                     for j in right.indices where parent[j] < 0 {
-                        // This pair stopped the initial scan.
-                        if index == prefix && j == prefix { continue }
+                        if index == root && owner[j] < 0 { continue }
                         guard !cancellation.hasRunOut else { return false }
-                        guard matches(left[index], right[j]) else { continue }
+                        guard compatible(index, j) else { continue }
                         parent[j] = index
                         if owner[j] < 0 {
                             free = j
@@ -473,7 +494,10 @@
                         pending.append(owner[j])
                     }
                 }
-                guard free >= 0 else { return false }
+                guard free >= 0, let slot = assigned[root...].firstIndex(of: free) else { return false }
+                // Move the consumed partner out of the suffix and end the chain at root.
+                assigned[slot] = assigned[root]
+                assigned[root] = -1
                 while free >= 0 {
                     let i = parent[free]
                     owner[free] = i
