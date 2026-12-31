@@ -34,9 +34,10 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 
 | Starting point | Operation | What the tree covers |
 | --- | --- | --- |
+| A source | `graph.searchTree(from: s)` | Depth-first parents, matching `search(from:)` |
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
 | A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
-| Several starting vertices | `graph.searchForest(fromAnyOf: sources, using: .bfs())` | Settled vertices grouped by their winning origin |
+| Several starting vertices | `graph.searchForest(fromAnyOf: sources)` | Vertices grouped by the nearest source in hops |
 | Selected parent edges | `IndexedRootedTree(root: s, edges: chosen, in: graph)` | The root and the edges that form a tree from it |
 | A complete single-source result | `saved.bound(to: graph).tree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |

@@ -38,6 +38,17 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 }
 
+extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equatable {
+    /// Indexes the depth-first tree selected by `search(from:)`.
+    ///
+    /// Supply a valid starting vertex on a finite graph. To minimize the number
+    /// of edges from the root, pass `using: .bfs()`. Cancellation returns nil.
+    @inlinable
+    public func searchTree(from source: VertexDescriptor) -> IndexedRootedTree<Self>? {
+        searchTree(from: source, using: .dfs())
+    }
+}
+
 extension ObservedAlgorithm: SearchTreeAlgorithm where Base: SearchTreeAlgorithm {
     /// Forwards the attached observers to the same search that builds the tree.
     @inlinable

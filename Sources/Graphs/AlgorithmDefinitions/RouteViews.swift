@@ -63,6 +63,19 @@ extension FlowField: ConditionalMemoization {
     @usableFromInline var canMemoize: (() -> Bool)? { routes.canMemoize }
 }
 
+extension BidirectionalGraph where VertexDescriptor: Hashable {
+    /// Shares a reverse breadth-first search for the nearest destination by hop count.
+    ///
+    /// The finite destination sequence is saved once. Looking up a start advances
+    /// the search on demand. Pass an explicit strategy to account for edge costs.
+    @inlinable
+    public func flowField(
+        toward destinations: some Sequence<VertexDescriptor>
+    ) -> FlowField<MultiSourceVisits<BreadthFirstSearchVisits<ReversedGraphView<Self>>, Int>> {
+        flowField(toward: destinations, using: .bfs())
+    }
+}
+
 extension BidirectionalGraph {
     /// Shares a multi-source search across agents. The strategy runs on the reversed
     /// graph and receives the original edge descriptors. Use path-independent costs.

@@ -55,6 +55,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Build the default depth-first tree with `searchTree(from:)`. Use `searchForest(fromAnyOf:)` or `flowField(toward:)` to find the nearest source or destination by hop count.
 - Use `graph.search(fromAnyOf: starts)` for lazy breadth-first visits with the nearest source and hop count at each vertex.
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
 - Use `graph.lazy` to filter and map tied shortest paths, components, maximal cliques and all-pairs rows on demand. For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)` stops after the second match.

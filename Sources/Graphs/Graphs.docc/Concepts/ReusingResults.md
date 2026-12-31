@@ -12,7 +12,7 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | Most destinations from one origin need routes | `shortestPaths(from:using:)` | Distances and predecessor edges |
 | A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS, Dijkstra or uniform-cost search |
 | The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
-| Different starts share a set of destinations | `flowField(toward:using:)` | One reverse search for next steps and complete routes |
+| Different starts share a set of destinations | `flowField(toward:)` | One reverse breadth-first search for next steps and complete routes |
 | Several origins compete for each destination | `search(fromAnyOf:using:).settledPaths()` | One winning origin and distance per settled vertex |
 | You need every cheapest route from one origin | `shortestPaths(from:using:)` with `recordingAllPredecessors()` | All optimal incoming edges for later reconstruction |
 | You need separate answers for each origin | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
@@ -57,7 +57,7 @@ import Graphs
 let station = InlineGraph(edges: [
     ("Platform", "Hall"), ("Hall", "East"), ("Hall", "Lobby"), ("Lobby", "West"),
 ])
-let exits = station.indexingIncomingEdges().flowField(toward: ["East", "West"], using: .bfs())
+let exits = station.indexingIncomingEdges().flowField(toward: ["East", "West"])
 let bySteps = ["Hall", "Lobby", "Platform"].grouped(by: exits)
 precondition(bySteps[1] == ["Hall", "Lobby"])
 precondition(bySteps[2] == ["Platform"])

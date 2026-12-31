@@ -24,9 +24,25 @@ struct FlowFieldLookupTests {
         }
     }
 
+    @Test func defaultFieldFollowsForwardEdgesToTheNearestExit() {
+        let roads = WeightedGraph<Int, UInt> {
+            (0, 1, 1)
+            (1, 2, 1)
+            (0, 3, 20)
+            (2, 4, 1)
+        }
+        let field = roads.flowField(toward: AnyIterator([2, 3].makeIterator()))
+        #expect(field.destination(from: 0) == 3)
+        #expect(field.path(from: 0)?.vertices == [0, 3])
+        #expect(field.distance(from: 0) == 1)
+        #expect(field.nextStep(from: 1) == 2)
+        #expect(field.distance(from: 4) == nil)
+        #expect(roads.flowField(toward: []).distance(from: 0) == nil)
+    }
+
     @Test func groupingByDistanceSharesTheReverseSearch() {
         let graph = Chain()
-        let field = graph.flowField(toward: [4], using: .bfs())
+        let field = graph.flowField(toward: [4])
         #expect(graph.rows.isEmpty)
         #expect([4, 2, 2].grouped(by: field) == [0: [4], 2: [2, 2]])
         let prefix = graph.rows
