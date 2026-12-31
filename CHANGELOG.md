@@ -126,6 +126,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When Optimization is off, matching observer diagnostics add less code to the executable.
 - Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
 - On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
+- With fixed-width integers, `PathSumIndex` now handles overflowing root totals and branches. A query returns `nil` if the path sum itself is out of range.
 - A path sum from a vertex to itself is zero even when its total from the root is infinite.
 - On indexed rooted trees and forests, `ancestorIndex()` and `pathSumIndex(using:)` reuse the saved parent links without reading endpoints from the original graph.
 - On indexed rooted trees and forests, `parent(of:)`, `ancestors(of:)` and `children(of:)` now use the saved traversal order. Each step takes constant time after the initial lookup.

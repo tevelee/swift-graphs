@@ -24,7 +24,7 @@ public struct AncestorIndex<Vertex: Hashable> {
     static func build<T: RootedForest & TopologicallyOrderedGraph, Value>(
         _ tree: T,
         initial: Value,
-        extending extend: (Value, T.EdgeDescriptor) -> Value
+        extending extend: (Value, T.EdgeDescriptor, (parent: Int, child: Int, count: Int)) -> Value
     ) -> (Self, [Value]) where T.VertexDescriptor == Vertex {
         let cancellation = GraphCancellation(T.self)
         let empty: (Self, [Value]) = (Self(vertices: [], ranks: [:], depths: [], jumps: []), [])
@@ -52,7 +52,7 @@ public struct AncestorIndex<Vertex: Hashable> {
         var parents = Array(order.indices)
         var height = 0
         func link(_ i: Int, _ j: Int, _ edge: T.EdgeDescriptor) {
-            values[j] = extend(values[i], edge)
+            values[j] = extend(values[i], edge, (i, j, order.count))
             parents[j] = i
             depth[j] = depth[i] + 1
             height = max(height, depth[j])
@@ -182,6 +182,6 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// - Complexity: O(V log(h + 2)) expected time and space for height h.
     @inlinable
     public func ancestorIndex() -> AncestorIndex<VertexDescriptor> {
-        AncestorIndex.build(self, initial: ()) { _, _ in }.0
+        AncestorIndex.build(self, initial: ()) { _, _, _ in }.0
     }
 }
