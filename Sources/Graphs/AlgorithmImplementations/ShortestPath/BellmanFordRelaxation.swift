@@ -83,6 +83,8 @@
             // from a finite rounded sum recovers the smaller one plus the rounding
             // error. Check both orders, since either operand can be larger.
             if !roundedUp, Weight.self is any BinaryFloatingPoint.Type {
+                // A strictly worse rounded sum cannot beat the previous representable label.
+                if let previous = distances[destination], previous < candidate { return nil }
                 let sum = candidate.value
                 roundedUp = sum - start.value > weight || sum - weight > start.value || sum - sum != .zero
             }
@@ -161,17 +163,33 @@
                 if !improved { break }
                 // Rounding can keep improving a cycle until the last pass. Look for one after
                 // 8, 16, 32… passes, so that short searches need only the final check.
-                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasArrivalCycle(along: arcs, cancellation) { return .checkExactly(weights: weights) }
+                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasArrivalCycle(along: arcs, cancellation) { return .tangled(weights: weights) }
             }
 
             for index in arcs.indices {
                 guard examine(index) else { return .settled }
-                if improvement(along: index, at: step) != nil { return canRound ? .checkExactly(weights: weights) : .negativeCycle(arc: index) }
+                if improvement(along: index, at: step) != nil { return canRound ? .tangled(weights: weights) : .negativeCycle(arc: index) }
                 step += 1
             }
             guard needsCycleChecks else { return .settled }
-            if hasArrivalCycle(along: arcs, cancellation) { return .checkExactly(weights: weights) }
-            return roundedUp ? .checkExactly(weights: weights, repairRoutes: false) : .settled
+            if hasArrivalCycle(along: arcs, cancellation) { return .tangled(weights: weights) }
+            guard roundedUp, !cancellation.hasRunOut else { return .settled }
+
+            // Unlike SPFA, Bellman-Ford can receive the edges in any order.
+            var outgoing: [[Int]] = Array(repeating: [], count: distances.count)
+            for index in arcs.indices {
+                guard !cancellation.hasRunOut else { return .settled }
+                let vertex = arcs[index].source
+                if vertex >= 0, distances[vertex] != nil { outgoing[vertex].append(index) }
+            }
+            let cycle = hiddenCycle(
+                cancellation: cancellation,
+                outgoing: { outgoing[$0] },
+                destination: { arcs[$0].destination },
+                weight: { weights[$0] }
+            )
+            if let cycle { return .negativeCycle(arc: cycle) }
+            return .settled
         }
 
         /// Save both tables together. Each predecessor insertion can hash a client vertex.
@@ -207,7 +225,7 @@
         case settled
         /// This arc improves its destination however often it is relaxed.
         case negativeCycle(arc: Int)
-        /// Rounding may have created or hidden a cycle. Only replace routes if the predecessor chains failed.
-        case checkExactly(weights: [Weight], repairRoutes: Bool = true)
+        /// Predecessors lead back to themselves, either around a negative cycle or because of rounding.
+        case tangled(weights: [Weight])
     }
 #endif

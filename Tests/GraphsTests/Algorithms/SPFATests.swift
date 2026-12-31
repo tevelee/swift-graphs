@@ -48,6 +48,41 @@
             }
         }
 
+        @Test func exactCheckPropagatesDownTheChainInOneSweep() {
+            final class Counter { var additions = 0 }
+            struct Amount: AdditiveArithmetic, Comparable {
+                var value: Int
+                var counter: Counter?
+                static var zero: Self { Self(value: 0) }
+                static func == (lhs: Self, rhs: Self) -> Bool { lhs.value == rhs.value }
+                static func < (lhs: Self, rhs: Self) -> Bool { lhs.value < rhs.value }
+                static func + (lhs: Self, rhs: Self) -> Self {
+                    let counter = lhs.counter ?? rhs.counter
+                    counter?.additions += 1
+                    return Self(value: lhs.value + rhs.value, counter: counter)
+                }
+                static func - (lhs: Self, rhs: Self) -> Self {
+                    Self(value: lhs.value - rhs.value, counter: lhs.counter ?? rhs.counter)
+                }
+            }
+
+            // Follow n-1 descending edges of cost -1. The return edge costs n,
+            // so the cycle is positive. Sweeping in vertex order takes n passes.
+            let n = 256
+            let counter = Counter()
+            var labels = RelaxationLabels<Amount>(vertexCount: n, sources: 0 ..< n)
+            let cycle = labels.hiddenCycle(
+                cancellation: GraphCancellation(enabled: false),
+                outgoing: { CollectionOfOne($0) },
+                destination: { $0 == 0 ? n - 1 : $0 - 1 },
+                weight: { Amount(value: $0 == 0 ? n : -1, counter: counter) }
+            )
+            #expect(cycle == nil)
+            // One sweep improves the labels and one confirms them. Each offer
+            // and comparison combines at most one part, with two additions each.
+            #expect(counter.additions <= 2 * n * 4)
+        }
+
         static var examples: [Network] {
             [
                 Network(count: 1, arcs: []),
