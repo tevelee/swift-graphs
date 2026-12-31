@@ -1,3 +1,5 @@
+import OrderedCollections
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
@@ -36,8 +38,29 @@ extension MaximalCliqueSequenceAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
         let cancellation = GraphCancellation(Graph.self)
-        let groups = cancellation.collected(maximalCliques(in: graph).makeIterator(observation: observation))
-        return cancellation.checkedRead(CliqueDetectionResult(cliques: groups)) ?? CliqueDetectionResult(cliques: [])
+        guard cancellation.enabled else {
+            return CliqueDetectionResult(cliques: Array(maximalCliques(in: graph).makeIterator(observation: observation)))
+        }
+
+        // Hashing or comparing members can cancel the task. Finish checking
+        // one clique before asking a custom strategy for the next one.
+        var groups: [[Graph.VertexDescriptor]] = []
+        cancellation.forEach(maximalCliques(in: graph).makeIterator(observation: observation)) { group in
+            guard group.count > 1 else {
+                groups.append(group)
+                return
+            }
+            // A growing table can rehash earlier members after one of them
+            // cancels the task. The stream already supplies a sized array.
+            var members = OrderedSet<Graph.VertexDescriptor>(minimumCapacity: group.count)
+            for member in group {
+                guard !cancellation.hasRunOut else { return }
+                members.append(member)
+            }
+            guard !cancellation.hasRunOut else { return }
+            groups.append(members.count == group.count ? group : members.elements)
+        }
+        return CliqueDetectionResult(distinctMembers: cancellation.hasRunOut ? [] : groups)
     }
 }
 

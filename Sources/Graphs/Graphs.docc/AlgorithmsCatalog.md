@@ -2401,6 +2401,8 @@ In Core, call `strategy.maximalCliques(in: graph)` to stream groups or `strategy
 
 To write a strategy of your own, conform to ``MaximalCliqueSequenceAlgorithm`` and implement `maximalCliques(in:)`. The default `cliques(in:observation:)` collects the stream in order and forwards its events. Supply your own implementation if the search has a faster way to collect every clique.
 
+Within `withTaskCancellation`, the default collector checks for repeated members before requesting the next clique. If a member comparison or hash cancels the task, collection stops and discards the partial result. On an ordinary graph, collection keeps the first occurrence of each member even when the task is cancelled.
+
 For a saved result, `cliques(containing:)` selects groups that include a member. Use `result.contains(clique: [a, b])` to look for an exact match. If the result contains only the triangle `[a, b, c]`, the pair forms a clique in the graph but the lookup returns `false`. A size or membership filter can also exclude a maximal clique.
 
 **Characteristics:**
