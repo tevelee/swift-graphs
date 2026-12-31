@@ -40,6 +40,10 @@ func recoveryAdvice(for error: VerificationError) throws -> String {
 
 A switch with a `default` branch needs no change. Compilers that support `@nonexhaustive` require a fallback even if you list every current case. Use `@unknown default` to get a warning when a new case needs review. Include a fallback on older compilers too so the same source works across toolchains.
 
+### Reuse a saved vertex order
+
+Existing calls to `tree()` and `makePredecessorGraph()` on bound paths keep working. If a row carries its own vertex order, a generic helper can drop the `VertexListGraph` constraint. The tree still needs equatable edge descriptors to distinguish parallel edges. Both projections return `nil` when neither the result nor the graph supplies an order.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

@@ -264,5 +264,31 @@
     "warnings": [
       "enum VerificationError is now with @nonexhaustive"
     ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The saved vertex order can supply the complete reachable listing for either predecessor projection. Only the indexed tree needs equality on edges.",
+    "migration": "Keep existing calls and method references. Generic helpers may drop VertexListGraph when a saved vertex order is available. If neither source supplies an order, both projections return nil.",
+    "edits": [
+      [
+        "BoundPaths",
+        "func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        "func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>?"
+      ],
+      [
+        "BoundPaths",
+        "func tree() -> IndexedRootedTree<Base>? where Base : VertexListGraph, Base.EdgeDescriptor : Equatable",
+        "func tree() -> IndexedRootedTree<Base>? where Base.EdgeDescriptor : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func BoundPaths.makePredecessorGraph() has generic signature change from <Base, Weight where Base : Graphs.IncidenceGraph, Base : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.VertexDescriptor : Swift.Hashable> to <Base, Weight where Base : Graphs.IncidenceGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.VertexDescriptor : Swift.Hashable>",
+      "func BoundPaths.tree() has generic signature change from <Base, Weight where Base : Graphs.IncidenceGraph, Base : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.EdgeDescriptor : Swift.Equatable, Base.VertexDescriptor : Swift.Hashable> to <Base, Weight where Base : Graphs.IncidenceGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.EdgeDescriptor : Swift.Equatable, Base.VertexDescriptor : Swift.Hashable>"
+    ]
   }
 ]

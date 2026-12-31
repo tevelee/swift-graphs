@@ -196,10 +196,10 @@ both routes. The forest query returns `nil` in this case. Use
 - `makePredecessorGraph()` builds a mutable keyed graph with distances as vertex values and
   the original edge descriptors as edge values.
 - `tree()` indexes the saved parents directly. It keeps original edge
-  descriptors, orders siblings by the base vertex list and reads no adjacency
+  descriptors, orders siblings by the saved or original vertex list and reads no adjacency
   rows to find routes. Query `distance(to:)` on the saved result for route cost.
 
-Both operations require the graph to list each vertex with a finite saved
+Both operations need an order that lists each vertex with a finite saved
 distance exactly once. If a reachable leaf is missing or a vertex appears
 twice among the reachable vertices, both operations return `nil`.
 
@@ -211,8 +211,13 @@ rows you extract from an all-pairs table with `table.shortestPaths(from:)`.
 If your own strategy reads the list once, keep the vertices in their original
 order, including any duplicates. Pass that array as `vertexOrder:` when
 you create a complete ``SingleSourceShortestPaths`` or ``AllPairsShortestPaths``
-result. The table shares one array across all source rows. If you omit the
-order, each projection asks the graph for its vertices again.
+result. The table shares one array across all source rows.
+
+With a saved order, you can bind the row to an incidence graph that only
+resolves the selected edges and supplies outgoing rows. Neither projection
+opens those rows. If you omit the order, each projection asks the bound
+graph for its vertex list. If neither source supplies an order, both return
+`nil`. You can still reconstruct a single path with `path(to:)`.
 
 The direct index uses the final predecessor for each vertex. A tentative route
 to C costing 9 can be superseded by one costing 5. Collecting every successful
