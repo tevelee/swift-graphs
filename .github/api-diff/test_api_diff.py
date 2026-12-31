@@ -122,6 +122,58 @@ class APIDiffTests(unittest.TestCase):
             self.assertEqual(report.count("+ func cost()"), 1)
 
     @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
+    def test_external_conformances_break_unchanged_generic_calls(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            client = Path(root) / "Client.swift"
+            client.write_text("""
+                import Graphs
+                struct Label: VertexProperty {}
+                func property<P: VertexProperty>(_ type: P.Type) {}
+                func weight<W: NonnegativeWeight>(_ type: W.Type) {}
+                property(Label?.self)
+                weight(UInt64.self)
+                @available(macOS 13, *)
+                func unsigned() { weight(UInt.self) }
+            """)
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""// swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", targets: [.target(name: "Graphs")])
+                """)
+                (sources / "Graphs.swift").write_text(f"""
+                    public protocol NonnegativeWeight {{}}
+                    @available(macOS {"13" if package == base else "99"}, *)
+                    extension UInt: NonnegativeWeight {{}}
+                    {"extension UInt64: NonnegativeWeight {}" if package == base else ""}
+                    public protocol VertexProperty {{}}
+                    extension Optional: VertexProperty
+                        where Wrapped: VertexProperty{", Wrapped: Hashable" if package == pr else ""} {{}}
+                """)
+
+            edits, warnings, _ = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            for package in (base, pr):
+                result = subprocess.run(["swiftc", "-typecheck", "-I", modules(package), client],
+                                        capture_output=True, text=True)
+                if package == base:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("UInt64", result.stderr)
+                    self.assertIn("Hashable", result.stderr)
+                    if sys.platform == "darwin":
+                        self.assertIn("macOS 99", result.stderr)
+            optional = "extension Swift.Optional : VertexProperty where Wrapped : "
+            self.assertCountEqual(edits, [
+                ("Swift.UInt64", "extension Swift.UInt64 : NonnegativeWeight", ""),
+                ("Swift.Optional", optional + "VertexProperty", optional + "Hashable, Wrapped : VertexProperty"),
+            ])
+            self.assertIn("Swift.UInt: extension Swift.UInt : NonnegativeWeight now requires macOS 99.0", warnings)
+            self.assertEqual(len(check("default", edits, [], [], set())), 2)
+
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
     def test_overload_preference_changes_a_saved_factory(self):
         with tempfile.TemporaryDirectory() as root:
             base, pr = Path(root) / "base", Path(root) / "pr"

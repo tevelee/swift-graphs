@@ -35,7 +35,7 @@ runs:
         echo "directory=$RUNNER_TEMP" >> "$GITHUB_OUTPUT"
         echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
         toolchain=$(swift --version 2>&1 | sha256sum | cut -d' ' -f1)
-        echo "key=graphs-api-v1-$RUNNER_OS-$RUNNER_ARCH-$toolchain-$TRAIT-$REVISION" >> "$GITHUB_OUTPUT"
+        echo "key=graphs-api-v2-$RUNNER_OS-$RUNNER_ARCH-$toolchain-$TRAIT-$REVISION" >> "$GITHUB_OUTPUT"
 
     - uses: actions/cache@v6
       continue-on-error: true
