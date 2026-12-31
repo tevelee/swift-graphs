@@ -8,6 +8,10 @@ Start with the version you use now and apply the updates for each later version.
 
 Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
 
+### Handle a missing path step
+
+If you switch exhaustively over ``VerificationError``, add a case for ``VerificationError/invalidPath``. When a saved route fails this check, a new search may still find another route. A switch that already handles other errors with `default` needs no change.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

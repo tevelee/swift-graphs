@@ -187,5 +187,25 @@
       "func MaximumFlowResult.residualGraph(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.IncidenceGraph>",
       "func MaximumFlowResult.saturatedEdges(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.Graph>"
     ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A route can lose a selected edge while another route still reaches its destination. Saved path verification reports this separately from an invalid cycle.",
+    "migration": "Add .invalidPath to exhaustive switches over VerificationError or propagate unhandled cases with a default branch.",
+    "edits": [
+      [
+        "VerificationError",
+        "",
+        "case invalidPath"
+      ]
+    ],
+    "warnings": [
+      "enumelement VerificationError.invalidPath has been added as a new enum case"
+    ]
   }
 ]
