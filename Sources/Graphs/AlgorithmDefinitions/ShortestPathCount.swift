@@ -12,6 +12,21 @@ public protocol ShortestPathCountAlgorithm<Graph>: AlgorithmObserving {
     ) -> Count?
 }
 
+extension ShortestPathCountAlgorithm {
+    /// Counts minimum-cost routes using this strategy and its configured observers.
+    /// The count defaults to Int. BFS returns nil for an interrupted search or
+    /// a destination count outside the requested fixed-width integer range.
+    @inlinable
+    public func shortestPathCount<Count: Numeric>(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        as type: Count.Type = Int.self,
+        in graph: Graph
+    ) -> Count? {
+        shortestPathCount(from: source, to: destination, as: type, in: graph, observation: nil)
+    }
+}
+
 extension ObservedAlgorithm: ShortestPathCountAlgorithm where Base: ShortestPathCountAlgorithm {
     /// Forwards the count and both observations to the wrapped strategy.
     @inlinable
@@ -40,7 +55,7 @@ extension IncidenceGraph {
         as type: Count.Type = Int.self,
         using strategy: some ShortestPathCountAlgorithm<Self>
     ) -> Count? {
-        strategy.shortestPathCount(from: source, to: destination, as: type, in: self, observation: nil)
+        strategy.shortestPathCount(from: source, to: destination, as: type, in: self)
     }
 }
 

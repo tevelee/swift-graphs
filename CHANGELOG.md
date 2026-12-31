@@ -6,6 +6,16 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When a custom strategy can save either one or all optimal predecessors, `shortestPaths(from:using:)` now infers `ShortestPathsWithAllPredecessors`. Specify `SingleSourceShortestPaths` to keep one predecessor.
+- Select one component with `.prim().startingAt(depot)` or `.prim(weight: cost).startingAt(depot)`. These replace the two `startVertex:` factories.
+- Core now points to the Pathfinding trait when a weighted search filters steps or observes edge relaxations, including searches from multiple sources.
+- A* now infers stored weights for strategies shared across search, path and distance queries.
+- Core now suggests enabling Pathfinding when a Dijkstra, uniform-cost or A* query uses a filter, limit or observer before `.until`.
+- Code completion now suggests `.until { … }` after `.dijkstra()`, `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` in path and distance queries.
+- Reassign `route = route.until { … }` after attaching observers. The strategy keeps its observers and releases its previous goal when no other copy uses it.
+- When a numeric capacity or cost cannot accept `.nonnegative(…)`, the compiler now suggests passing the inner reader directly. For example, use `.value` for an `Int` capacity stored on the edge.
+- When you pass an inline edge field to `.value(…)`, the compiler now suggests `.edge(…)` to read it from the descriptor.
+- When a named edge cost cannot be read, the compiler now points to `EdgePropertyGraph` and explains when to use `.value` or `.edge` instead.
 - On indexed trees and forests, `path(from:to:)` now follows saved edges in time proportional to the path length. Neither it nor `path(to:)` on a rooted index needs to read endpoints from the original graph.
 - Compute a planar embedding or drawing from a vertex list and outgoing rows. Existing calls keep their spelling. A helper that reads the edge list through an embedding or drawing strategy `A` now needs `where A.Graph: EdgeListGraph`.
 - Compare graphs with `isIsomorphic(to:)` and `findIsomorphism(to:)` using just a vertex list and outgoing rows. If a generic helper reads an edge list through an isomorphism strategy `A`, add `where A.Graph: EdgeListGraph`.
@@ -24,6 +34,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.
 - Pass `storingIn: &map` to distance queries on a graph or on `graph.fromAnyOf(starts)`. Read the labels from that map.
 - Name the key when computing a property with `withVertexProperty(for:_:)` or `withEdgeProperty(for:_:)`, even when the result type supplies it.
+- When a `.dag()` query observes edges, the compiler now names the missing Connectivity trait even with a typed event handler.
 - Choose a shortest-path table or rows on demand under `graph.allPairs`. Pass a single-source strategy to `shortestPaths(repeating:)` to run it from every vertex. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-a-table-or-rows-for-all-pairs).
 - Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
 - Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
@@ -44,7 +55,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
+- Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
+- Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Bind saved tied routes to the original graph with `saved.bound(to: roads)` to count and enumerate alternatives without passing the graph again.
+- Call `search.shortestPathCount(from:to:in:)` or `search.recordingAllPredecessors().shortestPaths(from:in:)` directly on a configured breadth-first search. Both calls keep any observers attached to the strategy.
+- Use `UInt128` weights directly with Dijkstra and other nonnegative searches where Swift 6 provides the type. For `Int128` costs known to be nonnegative, use `.nonnegative(.value)`.
 - Generate scale-free graphs with any `MutableGraph` with hashable vertices. Preferential attachment now counts the edges it adds without querying the graph for degrees.
 - Prepare and restore contraction hierarchies from a vertex list and outgoing edges. `InlineGraph` and `LazyIncidenceGraph.withVertices(_:)` can now answer repeated shortest-path queries without a separate incoming edge index.
 - Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries.
@@ -73,12 +90,15 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
 - Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
 - With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
+- With `withTaskCancellation`, backtracking Dijkstra now discards the paths if hashing the destination cancels the task during the final cost lookup.
 - Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
 - In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
+- Inside `withTaskCancellation`, greedy and sequential coloring no longer hash or compare a color when reading it from your map cancels the task.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
+- When a coloring map or result uses a custom palette, the compiler now points from the integer shorthand to the matching strategy initializer, such as `DSatur()`.
 - On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(vertex:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
 - A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
 - When labeling weak components with `graph.components.weak(storingLabelsIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
@@ -96,6 +116,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- Core builds carry less code for weighted search and component observer diagnostics.
 - When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
 - When Optimization is off, matching observer diagnostics add less code to the executable.
 - Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.

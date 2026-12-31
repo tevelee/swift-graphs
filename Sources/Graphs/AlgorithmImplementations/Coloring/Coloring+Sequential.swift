@@ -14,7 +14,7 @@
     }
 
     extension ColoringAlgorithm where Color == Int {
-        /// Creates a Sequential Vertex Coloring algorithm.
+        /// Assigns `Int` colors in the supplied order. Use `SequentialColoring(using:)` to infer a different palette.
         ///
         /// - Parameter orderingAlgorithm: The vertex ordering algorithm to use
         /// - Returns: A new Sequential Vertex Coloring algorithm

@@ -191,13 +191,15 @@
                     observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
                 }
             }
-            // The observer can cancel while handling the final path.
-            guard !graph.hasRunOut else { return incomplete }
-            return Result(
-                source: source,
-                destination: labels.goals.first ?? destination ?? source,
-                paths: paths,
-                optimalCost: labels.goals.first.flatMap { labels.costs[$0] }
+            // The final path observer or the goal's hash during the cost lookup can cancel.
+            return graph.indexedValue(
+                Result(
+                    source: source,
+                    destination: labels.goals.first ?? destination ?? source,
+                    paths: paths,
+                    optimalCost: labels.goals.first.flatMap { labels.costs[$0] }
+                ),
+                or: incomplete
             )
         }
 

@@ -31,6 +31,30 @@ struct OrderingCompletionTests {
             use(InlineGraph(edges: [(0, 1), (1, 0)]))
         }
 
+        @Test func coloringShorthandsExplainHowToChooseAnotherPalette() throws {
+            for palette in ["Int", "NamedColor"] {
+                let setup = """
+                    func paint(_ graph: WeightedGraph<Int, UInt>) {
+                        var colors = DictionaryPropertyMap<Int, \(palette)?>(defaultValue: nil)
+                        _ = graph.coloring(storingIn: &colors, using:
+                    """
+                let choices = try completions(in: "\(setup) .1️⃣) }")
+                for (factory, initializer) in [
+                    ("greedy()", "GreedyColoring()"),
+                    ("dsatur()", "DSatur()"),
+                    ("welshPowell()", "WelshPowell()"),
+                    ("sequential(orderUsing:)", "SequentialColoring(using:)"),
+                ] {
+                    let matches = choices.filter { $0.isStaticMethod && $0.name == factory }
+                    #expect(matches.count == 1)
+                    #expect(matches.first?.documentation?.contains(initializer) == true)
+                }
+                let orders = try completions(in: "\(setup) .sequential(orderUsing: .1️⃣)) }")
+                let names = orders.filter(\.isStaticMethod).map(\.name).sorted()
+                #expect(names == ["largestDegreeFirst()", "reverseCuthillMcKee()", "smallestLastVertex()", "sorted(by:)"])
+            }
+        }
+
         @Test func outgoingOrdering() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
             func choices(_ query: String) throws -> Set<String> {

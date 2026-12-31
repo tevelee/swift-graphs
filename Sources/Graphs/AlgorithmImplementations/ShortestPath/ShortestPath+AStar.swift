@@ -13,7 +13,6 @@
 
     extension ShortestDistanceAlgorithm {
         /// Uses nonnegative costs and a consistent heuristic that is zero at every goal.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>,
@@ -24,7 +23,6 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self
         where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight {
@@ -32,7 +30,6 @@
         }
 
         /// Orders the frontier with a caller-provided total score and returns the travel cost to the goal.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
             weight: CostDefinition<Graph, EdgeWeight>,
@@ -43,7 +40,6 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
             heuristic: Heuristic<Graph, HScore>,
@@ -61,7 +57,6 @@
         ///   - heuristic: The heuristic function for estimating remaining cost
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* shortest path algorithm
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
             weight: CostDefinition<Graph, EdgeWeight>,
@@ -72,7 +67,6 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: IncidenceGraph & EdgeValuedGraph, HScore, FScore>(
             heuristic: Heuristic<Graph, HScore>,
@@ -87,7 +81,6 @@
         ///   - weight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* shortest path algorithm
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>,
@@ -97,7 +90,6 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: IncidenceGraph & EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self
         where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight {

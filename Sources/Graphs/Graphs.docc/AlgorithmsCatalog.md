@@ -375,6 +375,10 @@ let trips = routes.allShortestPaths(from: depot, to: school)
 let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 ```
 
+If you already have a configured breadth-first search, call `search.shortestPathCount(from: depot, to: school, in: routes)` for one destination. For several destinations, run `search.recordingAllPredecessors().shortestPaths(from: depot, in: routes)` once and use `pathCount(to:in:)` on the saved result.
+
+To enumerate tied routes with a configured BFS, use `.bfs().withinHops(3).recordingAllPredecessors()` with `allShortestPaths` or `shortestPathSequence`. Attach observers after `recordingAllPredecessors()`. For a count alone, pass `.bfs().withinHops(3)` directly to `shortestPathCount`.
+
 BFS combines all routes that reach a vertex at the same depth. If the count at the destination exceeds the requested integer range, the result is `nil`. Overflow on a branch that contributes no shortest path to the destination has no effect.
 
 Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBreadthFirstSearch``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
@@ -456,7 +460,7 @@ precondition(trips.pathCount(from: 0, to: 2) == 2)
 
 All three operations return `nil` for a cycle on a route between the endpoints. Cycles on branches that cannot reach the destination have no effect. If no route exists, the path queries return `nil` and the count is zero.
 
-For minimum costs to every destination, `.dag()` needs a complete topological order. If the graph already conforms to ``TopologicallyOrderedGraph``, query it directly. Otherwise validate the graph once with `acyclicView()` and reuse the order for each source.
+For a distance map, pass `.dag()` to a graph that conforms to ``TopologicallyOrderedGraph``. If the compiler asks for a topological order, call `acyclicView()` on the graph first. Use the resulting view for both returned and caller-owned maps. Each source can reuse the same order.
 
 ```swift
 if let ordered = trips.acyclicView() {
@@ -499,6 +503,11 @@ let tree = trips?.bound(to: routes).tree()
 ```
 
 The same `allPairs.shortestPaths(repeating:)` call works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.
+
+Use `shortestPaths(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
+If you select a single-source search after `using:`, append `.allPairs()` to adapt it.
+For example, `routes.allPairs.shortestPaths(using: .bfs().allPairs())` builds the same
+hop-count table as `routes.allPairs.shortestPaths(repeating: .bfs())`.
 
 ### Dijkstra's Algorithm
 
@@ -1254,7 +1263,7 @@ let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
 
 Prim can select links even when an edge carries a closure or another value without equality. Read the selected descriptors from `edges()` or `edge(from:to:)`. On a directed graph without edge equality, asking the result for the endpoints of a parallel edge only checks the ordered pair. On an undirected graph, `edgeIdentity(of:)` distinguishes parallel links.
 
-Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` or `.prim(weight: cost, startVertex: depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
+Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
 
 If the stored edge value is the weight, use `.prim()`. If the graph stores a record, select the field to minimize. Here the depot and port belong to separate components.
 
@@ -1558,7 +1567,16 @@ Assign colors to vertices so adjacent vertices differ.
 let coloring = graph.coloring(using: .greedy())
 ```
 
-The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
+The shorthand factories assign `Int` colors starting at zero. For a finite palette, the strategy initializer can infer the color type from your map or the result.
+
+```swift
+let conflicts = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+var colors = IndexedPropertyMap(count: 3, repeating: NamedColor?.none)
+let summary = conflicts.coloring(storingIn: &colors, using: DSatur())
+let plan: GraphColoring<Int, NamedColor> = conflicts.coloring(using: GreedyColoring())
+```
+
+The same rule applies to `WelshPowell()` and `SequentialColoring(using: .sorted(by: <))`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
 
 Greedy coloring depends on which vertex goes first. Choose an ordering strategy or supply a comparison. The graph only needs to list vertices and outgoing edges. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 

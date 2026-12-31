@@ -151,13 +151,17 @@ Choose a reader based on where the cost lives. To use a signed cost with Dijkstr
 | A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegative(.property(\.minutes))` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
+In a generic function, require ``EdgePropertyGraph`` to read `.property(Minutes.self)`. The key works across property containers. A key path such as `.property(\.minutes)` also needs a `minutes` field on the graph’s `EdgeProperties` type. If the record lives in a weighted graph’s stored edge value, read it with `.value(\.minutes)`.
+
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
 When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
 Keep the `weight:` label on graph methods, because `shortestPath(from:to:)` without it counts steps. Field readers also accept closures.
 
 ### Choose a search for signed costs
 
-Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
+Dijkstra and uniform-cost search require a ``NonnegativeWeight``. Unsigned costs work directly. For example, on platforms with `UInt128`, a graph storing `UInt128` can use `.dijkstra()` and keep distances wider than `UInt64.max`.
+
+When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
 
 The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
 
@@ -902,6 +906,10 @@ let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
 }
 let mathSlot = exams["Math"]?.slot
 ```
+
+Inside `withTaskCancellation`, greedy and sequential coloring discard a slot if
+reading it cancels the task. Earlier assignments remain in the map. Use the
+schedule only after the cancellation scope succeeds.
 
 A saved `GraphColoring` is a read-only property map. To print a timetable in registration order within each slot, group the exam names by their assigned color. Uncolored exams and names outside the graph share the `nil` group.
 

@@ -92,7 +92,8 @@
     extension Dijkstra: AlgorithmObserving {}
 
     extension ShortestPathsForAllPairsAlgorithm {
-        /// Append `.allPairs()` to search from every source. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
+        /// Use `shortestPaths(repeating: .dijkstra(weight: .unit))`. With `using:`, append `.allPairs()`.
+        /// For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func dijkstra<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
@@ -101,7 +102,8 @@
             .init(weight: weight)
         }
 
-        /// Append `.allPairs()` to search from every source. To count hops, pass `weight: .unit`.
+        /// Use `shortestPaths(repeating: .dijkstra())`. With `using:`, append `.allPairs()`.
+        /// To count hops, pass `weight: .unit`.
         ///
         /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
@@ -168,8 +170,7 @@
                 source: source,
                 distances: distances,
                 predecessors: predecessors,
-                hasNegativeCycle: false,
-                isComplete: complete
+                status: complete ? .complete : .incomplete
             ).savingListing(order)
         }
     }

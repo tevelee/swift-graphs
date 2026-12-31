@@ -65,6 +65,43 @@ struct ChainedGoalTests {
         #expect(run(Fare(), from: Stop(id: 0)) == 7)
     }
 
+    @Test func replacingAnObservedGoalKeepsTheStrategyAndHandlerOrder() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        var events: [String] = []
+        let original = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+            .observing(.vertexExamined) { events.append("first \($0)") }
+            .until { $0 == 1 }
+            .observing(.vertexExamined) { events.append("second \($0)") }
+            .observing(.vertexExamined) { events.append("third \($0)") }
+        var route = original
+        route = route.until { $0 == 2 }
+        #expect(graph.shortestPath(from: 0, using: route)?.vertices == [0, 1, 2])
+        #expect(events == (0 ... 2).flatMap { ["first \($0)", "second \($0)", "third \($0)"] })
+        #expect(graph.shortestDistance(from: 0, using: original) == 1)
+        #expect(graph.shortestDistance(from: 0, to: 0, using: route) == 0)
+    }
+
+    @Test func replacingAnObservedGoalReleasesThePreviousPredicate() {
+        final class Stop {
+            let id: Int
+            init(_ id: Int) { self.id = id }
+        }
+        weak var previous: Stop?
+        func makeGoal() -> (Int) -> Bool {
+            let stop = Stop(1)
+            previous = stop
+            return { $0 == stop.id }
+        }
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
+        let routes = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+            .recordingAllPredecessors()
+            .until(makeGoal())
+            .observing(.vertexExamined) { _ in }
+            .until { $0 == 3 }
+        #expect(graph.allShortestPaths(from: 0, using: routes).map(\.vertices) == [[0, 1, 3], [0, 2, 3]])
+        withExtendedLifetime(routes) { #expect(previous == nil) }
+    }
+
     @Test func observersCanSurroundTheGoal() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         var seen: [Int] = []

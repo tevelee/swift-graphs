@@ -40,7 +40,8 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     /// The source of this search, if supplied when the result was constructed.
     public let source: Vertex?
     /// Whether the search finished under its traversal rules without interruption.
-    /// A reachable negative cycle still invalidates the distances of a completed search.
+    /// Use `status == .complete` to require a valid row. A search can finish
+    /// by detecting a negative cycle, in which case this flag is still true.
     public let isComplete: Bool
     /// On incomplete rows, a finite cost is final and `.infinite` means no settled distance was recorded.
     public let distances: [Vertex: Cost<Weight>]
@@ -59,14 +60,34 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
         return copy
     }
 
-    /// A reachable negative cycle takes precedence over completion.
+    /// The outcome to check before using this row or interpreting a missing route.
+    /// A reachable negative cycle takes precedence over completion. An incomplete
+    /// row can still supply settled distances, but cannot prove unreachability.
     @inlinable
     public var status: ShortestPathStatus {
         if hasNegativeCycle { return .negativeCycle }
         return isComplete ? .complete : .incomplete
     }
 
-    /// Creates a new single-source shortest paths result.
+    /// Records a search outcome and its labels, optionally remembering the source.
+    ///
+    /// Use `.complete` for a valid row, `.incomplete` to retain settled labels after
+    /// an interruption, or `.negativeCycle` when the search finished by detecting
+    /// a reachable negative cycle. In the last case the raw dictionaries are
+    /// preserved for inspection, but route and distance queries return nil.
+    @inlinable
+    public init(source: Vertex? = nil, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], status: ShortestPathStatus) {
+        self.init(
+            source: source,
+            distances: distances,
+            predecessors: predecessors,
+            hasNegativeCycle: status == .negativeCycle,
+            isComplete: status != .incomplete
+        )
+    }
+
+    /// Creates a result from separate cycle and completion flags.
+    /// Prefer `init(source:distances:predecessors:status:)` when reporting one outcome.
     ///
     /// - Parameters:
     ///   - distances: The distances from the source to each vertex.
@@ -78,7 +99,9 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
         self.init(source: nil, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle, isComplete: isComplete)
     }
 
-    /// Creates a shortest-path result rooted at the supplied source.
+    /// Records the source and separate cycle and completion flags. When both
+    /// conditions apply, `status` reports the negative cycle and `isComplete`
+    /// retains the caller's independent completion flag.
     @inlinable
     public init(source: Vertex?, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool, isComplete: Bool = true) {
         self.source = source
@@ -95,7 +118,7 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     /// check reachable vertices without requesting the list again.
     @inlinable
     public init(source: Vertex, vertexOrder: [Vertex], distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?]) {
-        self.init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+        self.init(source: source, distances: distances, predecessors: predecessors, status: .complete)
         listing = vertexOrder
     }
 
@@ -152,8 +175,15 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
 extension SingleSourceShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    // A stored-weight factory can start either strategy chain. Give completion one
+    // context for the next modifier, keeping both choices of result type available.
     /// Saves distances and predecessor edges for repeated route queries from one source.
     /// Check `isComplete` before treating an infinite distance as evidence of disconnection.
+    ///
+    /// If a custom strategy can also save every optimal predecessor, specify
+    /// ``SingleSourceShortestPaths`` to keep one edge per reached vertex.
+    /// Without a result type, Swift selects ``ShortestPathsWithAllPredecessors``.
+    ///
     /// Built-in strategies can keep O(V) vertex descriptors for `bound(to:).tree()`
     /// and `bound(to:).makePredecessorGraph()` when the listing may be single-pass.
     ///
@@ -169,6 +199,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     #else
         @inlinable
     #endif
+    @_disfavoredOverload
     public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         using algorithm: some SingleSourceShortestPathAlgorithm<Self, Weight>

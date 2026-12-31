@@ -51,7 +51,7 @@
 
         @Test func componentStartingAtTheOtherEndUsesTheSameLinks() throws {
             let input = Input()
-            let tree = try #require(input.minimumSpanningTree(using: .prim(weight: input.cost, startVertex: 2)))
+            let tree = try #require(input.minimumSpanningTree(using: .prim(weight: input.cost).startingAt(2)))
             #expect(tree.edges() == [5, 2])
             #expect(tree.totalWeight == 3)
             #expect(tree.edge(from: 0, to: 1) == 3)

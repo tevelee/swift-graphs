@@ -1,17 +1,23 @@
-extension ShortestPathsWithAllPredecessors {
+// Both a saved row and a goal-directed search can count from the predecessor
+// lists alone. No graph-wide distance table or vertex listing is needed.
+@inlinable
+func countPredecessorPaths<Vertex: Hashable, Edge, Count: Numeric>(
+    from source: Vertex,
+    to destination: Vertex,
+    in graph: some IncidenceGraph<Vertex, Edge>,
+    predecessors: [Vertex: [Edge]],
+    as countType: Count.Type
+) -> Count? {
+    let cancellation = GraphCancellation(type(of: graph))
+    guard !cancellation.hasRunOut else { return nil }
+    if destination == source { return cancellation.checkedRead(1) }
+
     // Walk backward with one frame per vertex on the current simple path.
     // Each completed prefix contributes once per occurrence of its incoming edge.
-    @inlinable
-    func countPaths<Count: Numeric>(
-        to destination: Vertex,
-        in graph: some IncidenceGraph<Vertex, Edge>,
-        adding: (Count, Count) -> Count?
-    ) -> Count? {
-        let cancellation = GraphCancellation(type(of: graph))
-        guard !cancellation.hasRunOut else { return nil }
-        var totals: [Vertex: Count] = [source: 1]
+    func total<Number: Numeric>(_: Number.Type, adding: (Number, Number) -> Number?) -> Number? {
+        var totals: [Vertex: Number] = [source: 1]
         var active: [Vertex: Int] = [:]
-        typealias Frame = (vertex: Vertex, incoming: IndexingIterator<[Edge]>, earliestReturn: Int, count: Count)
+        typealias Frame = (vertex: Vertex, incoming: IndexingIterator<[Edge]>, earliestReturn: Int, count: Number)
         var stack: [Frame] = []
 
         func descend(to vertex: Vertex) -> Bool {
@@ -24,7 +30,7 @@ extension ShortestPathsWithAllPredecessors {
         guard descend(to: destination) else { return nil }
         while !cancellation.hasRunOut {
             let index = stack.count - 1
-            let contribution: Count
+            let contribution: Number
             if let edge = stack[index].incoming.next() {
                 guard let parent = graph.predecessorSource(of: edge, endingAt: stack[index].vertex, cancellation: cancellation) else { return nil }
                 if let depth = active[parent] {
@@ -55,4 +61,10 @@ extension ShortestPathsWithAllPredecessors {
         }
         return nil
     }
+
+    func checked<Integer: FixedWidthInteger>(_ type: Integer.Type) -> Count? {
+        total(type, adding: addingRouteCounts) as? Count
+    }
+    if let integer = countType as? any FixedWidthInteger.Type { return checked(integer) }
+    return total(countType) { $0 + $1 }
 }

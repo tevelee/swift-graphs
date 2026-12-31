@@ -164,6 +164,37 @@ struct CancellationTests {
     private static let ring = (0 ..< 1_000).map { ($0, ($0 + 1) % 1_000) }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func cancellationDuringTheFinalCostLookupDiscardsTiedPaths() async throws {
+            final class Stop: Hashable {
+                var pathFound = false
+
+                static func == (lhs: Stop, rhs: Stop) -> Bool { lhs === rhs }
+
+                func hash(into hasher: inout Hasher) {
+                    if pathFound { withUnsafeCurrentTask { $0?.cancel() } }
+                    hasher.combine(ObjectIdentifier(self))
+                }
+            }
+
+            try await Task {
+                // A zero-edge path leaves no other vertices to remove while backtracking.
+                let stop = Stop()
+                let base = InlineGraph<Stop, SimpleEdge<Stop>>(vertices: [stop], edges: [])
+                let graph = try base.withTaskCancellation { $0 }
+                let paths = graph.allShortestPaths(
+                    from: stop,
+                    to: stop,
+                    using: .backtrackingDijkstra(weight: .unit).observing { event in
+                        if case .pathFound = event { stop.pathFound = true }
+                    }
+                )
+                #expect(stop.pathFound)
+                #expect(Task.isCancelled)
+                #expect(paths.isEmpty)
+                #expect(base.allShortestPaths(from: stop, to: stop, using: .backtrackingDijkstra(weight: .unit)).count == 1)
+            }.value
+        }
+
         @Test func cancellationInterruptsPathEnumeration() async {
             let (cancelled, count, plainCount) = await Task {
                 let edges = (0 ..< 12).flatMap { [($0, $0 + 1), ($0, $0 + 1)] }

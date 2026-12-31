@@ -45,7 +45,7 @@
     }
 
     extension ColoringAlgorithm where Color == Int {
-        /// Creates a greedy coloring algorithm.
+        /// Greedily assigns `Int` colors. Use `GreedyColoring()` to infer a different palette.
         ///
         /// - Returns: A greedy coloring algorithm instance.
         @inlinable
@@ -137,7 +137,8 @@
                 guard !cancellation.hasRunOut else { break }
                 var unavailable: Set<Color> = []
                 cancellation.forEach(adjacent) { neighbor in
-                    if let color = colors[neighbor] {
+                    guard let stored = cancellation.checkedRead(colors[neighbor]) else { return }
+                    if let color = stored {
                         unavailable.insert(color)
                     } else if proper && sameVertex?(vertex, neighbor) == true {
                         proper = false
@@ -154,7 +155,15 @@
                 count = max(count, number + 1)
                 // Without descriptor equality, a loop is visible through the map
                 // only after the new color has been written.
-                if sameVertex == nil && proper && adjacent.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { proper = false }
+                if sameVertex == nil && proper {
+                    for neighbor in adjacent {
+                        guard let stored = cancellation.checkedRead(colors[neighbor]) else { break }
+                        if stored == color {
+                            proper = false
+                            break
+                        }
+                    }
+                }
             }
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }

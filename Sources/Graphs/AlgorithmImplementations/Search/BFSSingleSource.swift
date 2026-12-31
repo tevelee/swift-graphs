@@ -30,7 +30,7 @@ extension SingleSourceShortestPathAlgorithm {
 }
 
 extension ShortestPathsForAllPairsAlgorithm {
-    /// Seeds repeated breadth-first searches with `bfs().allPairs()`.
+    /// Use `shortestPaths(repeating: .bfs())`. With `using:`, append `.allPairs()`.
     @inlinable
     public static func bfs<G: IncidenceGraph & VertexListGraph>() -> BreadthFirstSearch<G>
     where Self == RepeatedSingleSource<BreadthFirstSearch<G>>, G.VertexDescriptor: Hashable { .init() }

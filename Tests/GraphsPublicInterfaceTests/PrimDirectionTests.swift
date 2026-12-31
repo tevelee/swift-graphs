@@ -37,8 +37,8 @@
             #expect(forest.totalWeight == expected.totalWeight)
             #expect(forest.edgeCount == expected.edgeCount)
             for start in 0 ..< 4 {
-                let tree = graph.minimumSpanningTree(using: .prim(weight: .value, startVertex: start))
-                let view = graph.undirected().minimumSpanningTree(using: .prim(weight: .value, startVertex: start))
+                let tree = graph.minimumSpanningTree(using: .prim(weight: .value).startingAt(start))
+                let view = graph.undirected().minimumSpanningTree(using: .prim(weight: .value).startingAt(start))
                 #expect(tree?.totalWeight == view?.totalWeight)
                 #expect(tree.map { Set($0.vertices()) } == view.map { Set($0.vertices()) })
             }
@@ -95,7 +95,7 @@
             #expect(Array(edges) == [0, 1, 2])
             #expect(graph.listings == 1)
             #expect(graph.rows == [0, 1, 2, 3])
-            #expect(Input().minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: 9)) == nil)
+            #expect(Input().minimumSpanningTree(using: .prim(weight: .uniform(1)).startingAt(9)) == nil)
         }
 
         @Test func cancellationInTheCostStopsTheSearch() async {

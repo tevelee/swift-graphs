@@ -91,7 +91,7 @@
                 try verify(graph.minimumSpanningTree(using: .boruvka(weight: cost)), "Borůvka")
                 try verify(graph.minimumSpanningTree(using: .prim(weight: cost)), "Prim")
                 for root in graph.vertices() {
-                    try verify(graph.minimumSpanningTree(using: .prim(weight: cost, startVertex: root)), "Prim from \(root)")
+                    try verify(graph.minimumSpanningTree(using: .prim(weight: cost).startingAt(root)), "Prim from \(root)")
                 }
             }
 
@@ -169,10 +169,10 @@
                 let endpoints = forest.edges().map { Set([view.source(of: $0), view.destination(of: $0)].compactMap { $0 }) }
                 #expect(Set(endpoints) == Set([Set([a, b]), Set([c, d])]))
             }
-            let rooted = try #require(view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: c)))
+            let rooted = try #require(view.minimumSpanningTree(using: .prim(weight: .uniform(1)).startingAt(c)))
             #expect(Set(rooted.vertices()) == Set([c, d]))
             #expect(rooted.edgeCount == 1)
-            let singleton = try #require(view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: isolated)))
+            let singleton = try #require(view.minimumSpanningTree(using: .prim(weight: .uniform(1)).startingAt(isolated)))
             #expect(Set(singleton.vertices()) == Set([isolated]))
             #expect(singleton.edgeCount == 0)
         }

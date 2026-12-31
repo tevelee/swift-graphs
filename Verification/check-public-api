@@ -167,6 +167,28 @@ _ = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
     '_ = graph.shortestPathCount(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true })' \
     '_ = graph.allShortestPaths(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true }.recordingAllPredecessors())'
 
+# BFS needs the predecessor adapter to enumerate ties. A custom strategy can
+# support counting, enumeration and streaming with the same event type.
+expected_diagnostic="Append '.recordingAllPredecessors()'" check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1)])
+' '
+_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
+_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(2).recordingAllPredecessors())
+_ = graph.shortestPathSequence(from: 0, to: 1, using: .bfs().recordingAllPredecessors().observing(.edgeExamined) { _ in })
+
+func tied<G: IncidenceGraph, A: ShortestPathCountAlgorithm<G> & AllShortestPathsUntilAlgorithm & ShortestPathSequenceAlgorithm>(
+    _ graph: G, using strategy: A
+) where G.VertexDescriptor == Int, A.Event == BreadthFirstSearch<G>.Event {
+    _ = graph.allShortestPaths(from: 0, to: 1, using: strategy)
+    _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: strategy)
+    _ = graph.shortestPathSequence(from: 0, to: 1, using: strategy)
+}
+' \
+    '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())' \
+    '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(2))' \
+    '_ = graph.shortestPathSequence(from: 0, to: 1, using: .bfs().observing(.edgeExamined) { _ in })'
+
 # A strategy can answer both point questions. Only ordered graphs can also supply a DAG distance map.
 dagClient='
 import Graphs
@@ -206,17 +228,50 @@ else
         '_ = AdjacencyList.CSR.Indexed.Indexed()' '_ = AdjacencyList.Indexed()'
 fi
 
+# An event selector must not hide a missing Connectivity trait.
+observedDAGCalls=(
+    '_ = graph.shortestPath(from: 0, to: 1, using: .dag().observing(.edgeExamined) { _ in })'
+    '_ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value).observing(.cases().edgeExamined) { (edge: KeyedEdge<Int>) in _ = edge })'
+    'func rows(_ ordered: Ordered) { _ = ordered.allPairs.distanceRows(using: .dag().observing { if case .edgeExamined = $0 {} }) }'
+    'all(.dag(weight: .value).observing(.edgeExamined) { _ in })'
+    'paths(DAGPaths<Network, Int>(weight: .value).observing(.edgeExamined) { _ in })'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
+        '_ = graph.shortestPath(from: 0, to: 1)' "${observedDAGCalls[@]}"
+else
+    check_client "$dagClient" "$(printf '%s\n' "${observedDAGCalls[@]}")"
+fi
+
+# A DAG pass over whole rows requires a complete order, even with an observer.
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
+    expected_diagnostic='acyclicView()' check_client "$dagClient" \
+        '_ = graph.acyclicView()?.allPairs.distanceRows(using: .dag())' \
+        '_ = graph.allPairs.distanceRows(using: .dag())' \
+        '_ = graph.allPairs.distanceRows(using: .dag(weight: .value).observing { _ in })'
+    if [[ ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
+        for query in 'eccentricity(of: 0, ' 'eccentricities(' 'radius(' 'diameter('; do
+            expected_diagnostic='acyclicView()' check_client "$dagClient" \
+                "_ = graph.acyclicView()?.distanceMetrics.${query}using: .dag())" \
+                "_ = graph.distanceMetrics.${query}using: .dag())" \
+                "_ = graph.distanceMetrics.${query}using: .dag(weight: .value).observing { _ in })"
+        done
+    fi
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
         '_ = graph.shortestPath(from: 0, to: 1)' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))' \
+        '_ = graph.allPairs.distanceRows(using: .dag())' \
+        '_ = graph.allPairs.distanceRows(using: .dag(weight: .value))' \
         'paths(.dag())' \
         'paths(.dag(weight: .value))' \
         'shortest(.dag())' \
         'longestAndDistances(.dag())' \
         'all(.dag())'
 else
-    expected_diagnostic='TopologicallyOrderedGraph' check_client "$dagClient" '
+    expected_diagnostic='acyclicView()' check_client "$dagClient" '
 _ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))
 _ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value))
 paths(.dag())
@@ -227,8 +282,16 @@ all(.dag().observing { _ in })
 let make: () -> DAGPaths<Ordered, Int> = DAGPaths<Ordered, Int>.dag
 let weighted = DAGPaths<Ordered, Int>.dag
 all(weighted(.value))
+if let ordered = graph.acyclicView() {
+    var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+    _ = ordered.shortestDistances(from: 0, using: .dag())
+    _ = ordered.shortestDistances(from: 0, storingIn: &costs, using: .dag(weight: .value).observing { _ in })
+}
 ' \
-        '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))'
+        '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))' \
+        '_ = graph.shortestDistances(from: 0, using: .dag().observing(.edgeExamined) { _ in })' \
+        'var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+_ = graph.shortestDistances(from: 0, storingIn: &costs, using: .dag())'
 fi
 
 callerFlags=("${flags[@]}")
@@ -537,6 +600,28 @@ if CommandLine.arguments.last != "1" {
 }
 SWIFT
 
+# Shorthand selects Int. A finite palette needs the strategy initializer.
+check_palette() {
+    local shorthand=$1 initializer=$2 replacement=${3:-$2}
+    local setup='
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+var colors = IndexedPropertyMap(count: 3, repeating: NamedColor?.none)
+'
+    local hint="Use $initializer" control="_ = graph.coloring(storingIn: &colors, using: $replacement)"
+    if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+        hint="Enable the \"Analysis\" trait and use $initializer"
+        control='_ = colors[0]'
+    fi
+    expected_diagnostic="$hint" check_client "$setup" "$control" \
+        "_ = graph.coloring(storingIn: &colors, using: $shorthand)" \
+        "let _: GraphColoring<Int, NamedColor> = graph.coloring(using: $shorthand)"
+}
+check_palette '.greedy()' 'GreedyColoring()'
+check_palette '.dsatur()' 'DSatur()'
+check_palette '.welshPowell()' 'WelshPowell()'
+check_palette '.sequential(orderUsing: .sorted(by: <))' 'SequentialColoring(using:)' 'SequentialColoring(using: .sorted(by: <))'
+
 # Planarity decisions can ignore isolates. An embedding and a drawing must include them.
 edgePlanarity='
 import Graphs
@@ -712,9 +797,6 @@ _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal())
 _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .examined))
 ' \
         '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))'
-    expected_diagnostic="Append '.recordingAllPredecessors()'" check_client "$adapterClient" \
-        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())' \
-        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
 fi
 
 tourSetup='
@@ -768,6 +850,14 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
 else
     check_client "$conditionSetup" "$(printf '%s\n' "${conditionCalls[@]}")"
 fi
+
+# An unavailable search should not suggest enabling Pathfinding for an unsupported filter.
+expected_diagnostic="has no member 'excluding'" check_client '
+import Graphs
+let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
+' '_ = binary.search(from: 0, using: .bfs().excluding([1]))' \
+    '_ = binary.search(from: 0, using: .dial(maximumEdgeWeight: 1).excluding([1]))' \
+    '_ = binary.fromAnyOf([0]).search(using: .zeroOneBFS().excluding([1]))'
 
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '

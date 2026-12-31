@@ -5,29 +5,6 @@
     /// - Complexity: O(V + E) time and space over the region reachable from the source.
     public struct DAGPaths<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm, LongestPathAlgorithm
     where G.VertexDescriptor: Hashable {
-        /// Each edge considered in topological order.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: EdgeExaminedEvent, HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// An edge was compared with the best route to its destination so far.
-            case edgeExamined(G.EdgeDescriptor)
-            @inlinable
-            public static func examinedEdge(from event: Self) -> G.EdgeDescriptor? {
-                switch event { case .edgeExamined(let edge): return edge
-                }
-            }
-        }
-
-        /// Typed selectors for paths in a directed acyclic graph.
-        public enum EventCases {
-            /// Selects edges considered in topological order.
-            public static var edgeExamined: AlgorithmEventCase<Event, G.EdgeDescriptor> { .edgeExamined }
-        }
-
         /// The cost assigned to each edge.
         public let weight: CostDefinition<G, Weight>
         @usableFromInline var rows: SearchRows<G>?
@@ -117,3 +94,32 @@
         }
     }
 #endif
+
+// Keep observed calls type-correct long enough to diagnose the missing trait.
+#if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+#endif
+extension DAGPaths {
+    /// Each edge considered in topological order.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: EdgeExaminedEvent, HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// An edge was compared with the best route to its destination so far.
+        case edgeExamined(G.EdgeDescriptor)
+        @inlinable
+        public static func examinedEdge(from event: Self) -> G.EdgeDescriptor? {
+            switch event { case .edgeExamined(let edge): return edge
+            }
+        }
+    }
+
+    /// Typed selectors for paths in a directed acyclic graph.
+    public enum EventCases {
+        /// Selects edges considered in topological order.
+        public static var edgeExamined: AlgorithmEventCase<Event, G.EdgeDescriptor> { .edgeExamined }
+    }
+}

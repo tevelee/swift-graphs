@@ -167,6 +167,8 @@ extension AllPairsShortestPaths {
 
 extension AllPairsQueries {
     /// Builds a shortest-path table with an all-pairs strategy.
+    /// For a single-source search, use `shortestPaths(repeating: .bfs())` or
+    /// adapt it first with `shortestPaths(using: .bfs().allPairs())`.
     /// The Pathfinding trait provides `.johnson(weight:)` and `.floydWarshall(weight:)`.
     @inlinable
     public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
@@ -243,7 +245,7 @@ extension AllPairsShortestPaths {
     @inlinable
     public func shortestPaths(from source: Vertex) -> SingleSourceShortestPaths<Vertex, Edge, Weight>? {
         guard let costs = distances[source] else { return nil }
-        let row = SingleSourceShortestPaths(source: source, distances: costs, predecessors: predecessors[source] ?? [:], hasNegativeCycle: false)
+        let row = SingleSourceShortestPaths(source: source, distances: costs, predecessors: predecessors[source] ?? [:], status: .complete)
         return row.savingListing(listing)
     }
 }

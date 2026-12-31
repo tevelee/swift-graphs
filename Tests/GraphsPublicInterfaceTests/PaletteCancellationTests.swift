@@ -29,6 +29,65 @@
             }.value
         }
 
+        private struct Slot: IntegerBasedColor {
+            let integerValue: Int
+
+            init?(integerValue: Int) {
+                self.integerValue = integerValue
+            }
+
+            func hash(into hasher: inout Hasher) {
+                if Task.isCancelled { Issue.record("Hashed the slot returned by a cancelled read") }
+                hasher.combine(integerValue)
+            }
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                if Task.isCancelled { Issue.record("Compared the slot returned by a cancelled read") }
+                return lhs.integerValue == rhs.integerValue
+            }
+        }
+
+        private struct Slots: MutablePropertyMap {
+            var values: [Int: Slot] = [:]
+
+            subscript(vertex: Int) -> Slot? {
+                get {
+                    let slot = values[vertex]
+                    if slot != nil { withUnsafeCurrentTask { $0?.cancel() } }
+                    return slot
+                }
+                set { values[vertex] = newValue }
+            }
+        }
+
+        @Test(arguments: [false, true])
+        func discardInterruptedNeighborColor(sequential: Bool) async {
+            await Task {
+                let conflicts = InlineGraph(edges: [(0, 1)])
+                var slots = Slots()
+                let result = try? conflicts.withTaskCancellation { graph in
+                    if sequential {
+                        return graph.coloring(storingIn: &slots, using: SequentialColoring(using: .sorted(by: <)))
+                    }
+                    return graph.coloring(storingIn: &slots)
+                }
+                #expect(result == nil)
+                #expect(slots.values.count == 1)
+            }.value
+        }
+
+        @Test func discardInterruptedLoopColor() async {
+            await Task {
+                let conflicts = WeightedGraph<Int, Int> { (0, 0, 1) }
+                var slots = Slots()
+                let result = try? conflicts.withTaskCancellation { graph in
+                    graph.coloring(storingIn: &slots)
+                }
+                #expect(result == nil)
+                #expect(slots.values[0]?.integerValue == 0)
+            }.value
+        }
+
         private struct CancellingComparison: IntegerBasedColor {
             let integerValue: Int
 

@@ -21,6 +21,15 @@ func graphCapabilities() {
     }
 
     let network = WeightedGraph<Int, Int> { (0, 1, 5) }
+    #if !FULL
+        // The disabled strategy cannot be instantiated. Check its conformance through its type.
+        func requireOrdering<Order: VertexOrderingAlgorithm>(_: Order.Type, for _: Order.Graph) {}
+        requireOrdering(DisabledAlgorithm<WeightedGraph<Int, Int>, Never>.self, for: network)
+        #if !RELEASED_0_14_0
+            let outgoing = InlineGraph(edges: [(0, 1)])
+            requireOrdering(DisabledAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Never>.self, for: outgoing)
+        #endif
+    #endif
     let road = network.edge(from: 0, to: 1)!
     precondition(value(road, in: network) == 5 && value(road, in: network.reversed()) == 5)
     precondition(places(network) == [0, 1] && roads(network) == 1 && arrivals(network) == 1)

@@ -164,7 +164,7 @@ precondition(schedule.closestVertex(where: transfers.contains) == "Junction")
 precondition(schedule.shortestDistance(where: transfers.contains) == 10)
 
 let trip = schedule.path(to: "Airport")
-precondition(saved.isComplete && schedule.source == "Center")
+precondition(saved.status == .complete && schedule.source == "Center")
 precondition(schedule.tree()?.vertexCount == 3)
 precondition(schedule.distance(to: "Airport")?.finiteValue == 25)
 precondition(trip?.vertices == ["Center", "Junction", "Airport"])
@@ -216,7 +216,9 @@ Use `schedule.tree()` for an indexed tree with the original edge descriptors. Fo
 
 ### Tell an unfinished search from an unreachable stop
 
-For a saved row, check `saved.isComplete` or `schedule.isComplete`. If you
+For a saved row, check `saved.status` or `schedule.status`. Only `.complete` guarantees a valid, finished row. A search that detects a reachable negative cycle can finish with `isComplete == true` and `status == .negativeCycle`. A distance-only row reports `isComplete == false` in that case because it has no usable distances.
+
+An `.incomplete` row can still contain useful labels. If you
 stop after expanding Center and Junction, the cost to Junction is final.
 Airport and Island both show `.infinite` because neither has a settled
 distance. Only a completed search can tell you that Island is unreachable.
@@ -259,7 +261,15 @@ For one trip, read the starting station from the path’s `source`. For a series
 
 Both four-minute routes reach School over the same final edge. Keeping both incoming edges at Park lets `saved.allPaths(to:in:)` recover the two alternatives. Ask for `saved.path(to:in:)` when you only need one. Enumerating all tied routes can take exponential time.
 
+For repeated lookups, pair the result with the original graph. `let trips = saved.bound(to: roads)` reads no edges. `trips.pathCount(to: "School")` counts both alternatives and `trips.paths(to: "School").prefix(1)` follows just the first route. Binding retains the graph. Repeat the search after editing the graph or its weights.
+
+Park is three minutes from East and School is four. The example uses `trips.closestVertex(where: stops.contains)` to choose Park, then counts two fastest routes and finds the three edges they use. Select the destination once so the count and the map refer to the same stop even if several stops tie.
+
+Use `trips.shortestDistance(where: stops.contains)` for the travel time alone or `trips.shortestPath(where: stops.contains)` for one trip.
+
 Use `saved.pathCount(to: "School", in: roads)` to count both four-minute routes without building either path. For an acyclic set of predecessors, the count reuses the total at Park each time a route passes through it. Zero-cost cycles can make counting exponential because a path cannot visit the same stop twice. Parallel edges count separately.
+
+To count the fastest routes to School alone, call `roads.shortestPathCount(from: "East", to: "School", using: .backtrackingDijkstra())`. With a configured strategy, pass `fastest.recordingAllPredecessors()` instead. The search finishes the destination’s cost level, including zero-cost ties, then counts from predecessor edges without constructing the trips. The count is zero for an unreachable stop and `nil` for interruption or integer overflow.
 
 The default `shortestPathCount(from:to:)` counts routes with the fewest hops. Only East → Park → School takes two hops, so the count is one. The route via Bridge takes three hops even though it is just as fast.
 

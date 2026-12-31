@@ -60,7 +60,17 @@
     precondition(saved.distance(to: "School") == .finite(4))
     precondition(saved.pathCount(to: "School", in: roads) == 2)
     precondition(roads.shortestPathCount(from: "East", to: "School") == 1)
+
+    // Pick a destination once, then inspect every fastest route to it.
+    let trips = saved.bound(to: roads)
+    let stops: Set = ["School", "Park"]
+    let stop = trips.closestVertex(where: stops.contains)!
+    precondition(stop == "Park")
+    precondition(trips.pathCount(to: stop) == 2)
+    precondition(trips.predecessorSubgraph(to: stop)?.edgeCount == 3)
     // snippet.hide
+    precondition(trips.shortestDistance(where: stops.contains) == 3)
+    precondition(trips.shortestPath(where: stops.contains)?.destination == stop)
     precondition(saved.allPaths(to: "School", in: roads).count == 2)
     precondition(saved.path(to: "School", in: roads)?.source == "East")
     precondition(departures.shortestDistance(to: "School", using: fastest) == 4)

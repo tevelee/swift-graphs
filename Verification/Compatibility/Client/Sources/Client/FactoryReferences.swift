@@ -23,6 +23,9 @@ import Graphs
         let stored = make(.nonnegative(.value))
         precondition(graph.shortestDistance(from: 0, to: 2, using: unit) == 1)
         precondition(graph.shortestDistance(from: 0, to: 2, using: stored) == 5)
+        let goal = stored.until
+        let priced: WithGoal<Dijkstra<Network, Weight>, Network> = goal { $0 == 2 }
+        precondition(graph.shortestDistance(from: 0, using: priced) == 5)
         let searched: Dijkstra<Network, Weight>.Graph = graph
         precondition(searched.vertexCount == 3)
 
@@ -59,6 +62,9 @@ import Graphs
         typealias All = RepeatedSingleSource<Buckets>
         typealias Predecessors = AllPredecessors<Network, Buckets.Event>
         let dial = Buckets.dial
+        let attach = Buckets.until
+        let bounded: WithGoal<Buckets, Network> = attach(dial(8, .value))({ $0 == 2 })
+        precondition(graph.shortestPath(from: 0, using: bounded)?.vertices == [0, 1, 2])
         let allDial = All.dial
         let tiedDial = Predecessors.dial
         let binary = Buckets.zeroOneBFS
@@ -78,6 +84,9 @@ import Graphs
         // A stored unsigned value also allows the shorthand. Bare references keep their original arity.
         typealias Compact = WeightedGraph<Int, UInt8>
         let compact = Compact { (0, 1, 1) }
+        let makeEstimate = AStar<Compact, UInt8, Float, Double>.aStar
+        let estimate = makeEstimate(.value, .uniform(0)) { Double($0) + Double($1) }
+        precondition(compact.shortestDistance(from: 0, to: 1, using: estimate) == 1)
         let compactDial = Dial<Compact>.dial
         let compactBinary = Dial<Compact>.zeroOneBFS
         let cost: CostDefinition<Compact, Int> = .value { Int($0) }
@@ -93,8 +102,18 @@ import Graphs
             _ = repairing(.nonnegative(.value), .uniform(0), 3)
             _ = dStar(.nonnegative(.value), nil)
             _ = lifelong(.nonnegative(.value), nil)
-            _ = Prim<Network, Int>.prim
-            _ = Prim<Network, Int>.Component.prim
+            let makePrim = Prim<Network, Int>.prim
+            typealias Component = Prim<Network, Int>.Component
+            #if RELEASED_0_14_0
+                let select = Component.prim
+                let from: (Int) -> Component = Component.prim
+            #else
+                let select: (CostDefinition<Network, Int>, Int) -> Component = { makePrim($0).startingAt($1) }
+                let from = makePrim(.value).startingAt
+            #endif
+            precondition(graph.minimumSpanningTree(using: select(.value, 1))?.totalWeight == 5)
+            precondition(graph.minimumSpanningTree(using: from(2))?.totalWeight == 5)
+            precondition(graph.minimumSpanningTree(using: from(3)) == nil)
             _ = Kruskal<Network, Int>.kruskal
             _ = Boruvka<Network, Int>.boruvka
             _ = Dinic<Network, Int>.dinic
