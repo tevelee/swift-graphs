@@ -158,8 +158,6 @@ public struct BarabasiAlbert<Graph: MutableGraph>: RandomGraphAlgorithm, Sendabl
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_GENERATION
-    extension BarabasiAlbert.Event: Sendable where Graph.VertexDescriptor: Sendable {}
-
     /// A sum tree over insertion order. Each subtree also counts available vertices
     /// so a round with only isolated candidates can draw uniformly from that same order.
     @usableFromInline
@@ -222,3 +220,8 @@ public struct BarabasiAlbert<Graph: MutableGraph>: RandomGraphAlgorithm, Sendabl
         }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_GENERATION
+    @available(*, unavailable, message: "Enable the \"Generation\" trait of swift-graphs in Package.swift.")
+#endif
+extension BarabasiAlbert.Event: Sendable where Graph.VertexDescriptor: Sendable {}
