@@ -95,6 +95,34 @@
             #expect(Self.routes(from: 0, in: graph, using: method)(1) == nil)
         }
 
+        @Test(arguments: [0x1p55, -0x1p55])
+        func roundingCanHideANegativeCycle(prefix: Double) {
+            // In travel order, adding -2 and then 1 leaves the rounded distance unchanged.
+            let graph = Roads(edges: [(0, 1, prefix), (1, 2, -2), (2, 1, 1), (3, 3, 0)])
+            var reports = 0
+            let slow = graph.shortestPaths(
+                from: 0,
+                using: .bellmanFord(weight: .value).observing { if case .negativeCycleDetected = $0 { reports += 1 } }
+            )
+            let fast = graph.shortestPaths(
+                from: 0,
+                using: .spfa(weight: .value).observing { if case .negativeCycleDetected = $0 { reports += 1 } }
+            )
+            #expect(slow.status == .negativeCycle)
+            #expect(fast.status == .negativeCycle)
+            #expect(reports == 2)
+            #expect(graph.shortestPaths(from: 3, using: .bellmanFord(weight: .value)).status == .complete)
+            #expect(graph.shortestPaths(from: 3, using: .spfa(weight: .value)).status == .complete)
+        }
+
+        @Test func aRoundedTieKeepsTheOriginalRouteWithoutACycle() throws {
+            let graph = Roads(edges: [(0, 1, 0x1p55), (0, 2, 0x1p55), (1, 2, -1)])
+            for method in [Method.bellmanFord, .spfa] {
+                let route = try #require(Self.routes(from: 0, in: graph, using: method)(2))
+                #expect(route.path.vertices == [0, 2])
+            }
+        }
+
         @Test func smallNegativeCyclesAreStillReported() {
             for size in [2, 3, 20] {
                 for gain in [0.1, 1e-9] {

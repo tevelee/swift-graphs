@@ -230,12 +230,13 @@
                 if hasNegativeCycle || isTangled { break }
             }
 
-            if isTangled {
+            if isTangled || (needsCycleChecks && labels.roundedUp) {
                 hasNegativeCycle = searchExactly(
                     from: start,
                     rows: rows,
                     numbering: numbering,
                     labels: &labels,
+                    repairRoutes: isTangled,
                     cancellation: cancellation,
                     observation: observation
                 )
@@ -249,7 +250,7 @@
             ) { rows.arcs[$0].edge }.savingListing(rows.vertices)
         }
 
-        /// Replaces the routes with the ones that sums without rounding lead to.
+        /// Checks for a negative cycle and repairs cyclic predecessor chains.
         /// - Returns: Whether the search found a negative cycle.
         @inlinable
         func searchExactly(
@@ -257,6 +258,7 @@
             rows: Listing,
             numbering: VertexNumbering<Vertex>,
             labels: inout RelaxationLabels<Weight>,
+            repairRoutes: Bool,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
@@ -278,7 +280,7 @@
                     return true
                 }
             }
-            switch labels.untangle(from: CollectionOfOne(source), along: arcs, cancellation: cancellation) {
+            switch labels.untangle(from: CollectionOfOne(source), along: arcs, repairRoutes: repairRoutes, cancellation: cancellation) {
                 case .negativeCycle(let arc):
                     observation?.receive(.negativeCycleDetected(numbering.vertices[arcs[arc].destination]))
                     return true
