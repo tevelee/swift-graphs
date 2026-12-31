@@ -804,6 +804,17 @@ let ch2 = graph.contractionHierarchy(
 )
 ```
 
+A timetable that lists every stop and the departures from each stop is enough. Preparation builds the incoming index from those departures.
+
+```swift
+let departures = LazyIncidenceGraph { (stop: Int) in
+    stop < 3 ? [stop + 1] : []
+}.withVertices(0...4)
+let routes = departures.contractionHierarchy(weight: .unit)
+let trip = routes.shortestPath(from: 0, to: 3)       // 0 → 1 → 2 → 3
+let back = routes.shortestDistance(from: 3, to: 0)  // nil
+```
+
 The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`. Preparation reads the vertex list and each outgoing row once. It evaluates the cost of each non-loop incidence once and retains the original edges for path reconstruction. Queries use that data, so rebuild after changing edges or costs.
 
 With floating-point weights, preparation checks whether sums along simple paths are exact in any order. If the graph-wide check is inconclusive, preparation checks each weakly connected component separately. Only queries starting in a component where costs may round run forward Dijkstra over the captured original edges. This preserves travel-order rounding and can visit more vertices than an upward search.
@@ -816,7 +827,7 @@ If cancellation interrupts preparation or restoration, the resulting hierarchy r
 - **Preprocessing:** Depends on contraction order and the work of finding alternative routes before adding shortcuts.
 - **Query Time:** Depends on the edges and shortcuts examined in both directions. Use `shortestDistance(from:to:)` to skip path reconstruction.
 - **Space Complexity:** O(V + E + S) for S shortcuts
-- **Requirements:** Non-negative weights, bidirectional graph
+- **Requirements:** Nonnegative weights, hashable vertices, a vertex list and outgoing edges
 - **Optimal:** Yes (exact shortest path)
 
 **Use when:**

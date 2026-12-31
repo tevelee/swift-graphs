@@ -3446,5 +3446,58 @@
       "typealias SinglePassTreeProperty.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
       "func IncidenceGraph.isTree() has been removed"
     ]
+  },
+  {
+    "client": "graphCapabilities",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A contraction hierarchy builds its incoming index from the vertex list and outgoing edges.",
+    "migration": "Declare G: BidirectionalGraph if a generic helper also reads incoming edges or total degrees.",
+    "edits": [
+      [
+        "ContractionHierarchy",
+        "extension ContractionHierarchy : Swift.Sendable where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, G : BidirectionalGraph, G : VertexListGraph, G.EdgeDescriptor : Sendable, G.VertexDescriptor : Hashable, G.VertexDescriptor : Sendable",
+        "extension ContractionHierarchy : Swift.Sendable where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, G : IncidenceGraph, G : VertexListGraph, G.EdgeDescriptor : Sendable, G.VertexDescriptor : Hashable, G.VertexDescriptor : Sendable"
+      ],
+      [
+        "ContractionHierarchy",
+        "extension ContractionHierarchy : Swift.SendableMetatype where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, G : BidirectionalGraph, G : VertexListGraph, G.EdgeDescriptor : Sendable, G.VertexDescriptor : Hashable, G.VertexDescriptor : Sendable",
+        "extension ContractionHierarchy : Swift.SendableMetatype where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, G : IncidenceGraph, G : VertexListGraph, G.EdgeDescriptor : Sendable, G.VertexDescriptor : Hashable, G.VertexDescriptor : Sendable"
+      ],
+      [
+        "Graphs",
+        "struct ContractionHierarchy<G, EdgeWeight> where G : BidirectionalGraph, G : VertexListGraph, EdgeWeight : NonnegativeWeight, G.VertexDescriptor : Hashable",
+        "struct ContractionHierarchy<G, EdgeWeight> where G : IncidenceGraph, G : VertexListGraph, EdgeWeight : NonnegativeWeight, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct ContractionHierarchyShortestPath<G, EdgeWeight> where G : BidirectionalGraph, G : VertexListGraph, EdgeWeight : NonnegativeWeight, G.VertexDescriptor : Hashable",
+        "struct ContractionHierarchyShortestPath<G, EdgeWeight> where G : IncidenceGraph, G : VertexListGraph, EdgeWeight : NonnegativeWeight, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func contractionHierarchy<EdgeWeight>(weight: CostDefinition<Self, EdgeWeight>, vertexRank: ((Self.VertexDescriptor) -> Int)? = nil) -> ContractionHierarchy<Self, EdgeWeight> where EdgeWeight : NonnegativeWeight, Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func contractionHierarchy<EdgeWeight>(weight: CostDefinition<Self, EdgeWeight>, vertexRank: ((Self.VertexDescriptor) -> Int)? = nil) -> ContractionHierarchy<Self, EdgeWeight> where EdgeWeight : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "constructor ContractionHierarchyShortestPath.init(weight:vertexRank:) has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "func ContractionHierarchy.prepare(graph:weight:vertexRank:) has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "func ContractionHierarchy.restore(from:graph:weight:) has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Decodable, G.VertexDescriptor : Swift.Encodable, G.VertexDescriptor : Swift.Hashable, EdgeWeight.Distance : Swift.Decodable, EdgeWeight.Distance : Swift.Encodable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Decodable, G.VertexDescriptor : Swift.Encodable, G.VertexDescriptor : Swift.Hashable, EdgeWeight.Distance : Swift.Decodable, EdgeWeight.Distance : Swift.Encodable>",
+      "func ContractionHierarchy.shortestDistance(from:to:) has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "func ContractionHierarchy.shortestPath(from:to:) has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "func ContractionHierarchy.snapshot() has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Decodable, G.VertexDescriptor : Swift.Encodable, G.VertexDescriptor : Swift.Hashable, EdgeWeight.Distance : Swift.Decodable, EdgeWeight.Distance : Swift.Encodable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Decodable, G.VertexDescriptor : Swift.Encodable, G.VertexDescriptor : Swift.Hashable, EdgeWeight.Distance : Swift.Decodable, EdgeWeight.Distance : Swift.Encodable>",
+      "func ContractionHierarchyShortestPath.shortestPath(from:to:in:observation:) has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.contractionHierarchy(weight:vertexRank:) has generic signature change from <Self, EdgeWeight where Self : Graphs.BidirectionalGraph, Self : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, Self.VertexDescriptor : Swift.Hashable> to <Self, EdgeWeight where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, Self.VertexDescriptor : Swift.Hashable>",
+      "struct ContractionHierarchy has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "struct ContractionHierarchyShortestPath has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "typealias ContractionHierarchy.Edge has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "typealias ContractionHierarchy.Vertex has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "typealias ContractionHierarchy.Weight has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "typealias ContractionHierarchyShortestPath.Event has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>",
+      "typealias ContractionHierarchyShortestPath.Graph has generic signature change from <G, EdgeWeight where G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable> to <G, EdgeWeight where G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, EdgeWeight : Graphs.NonnegativeWeight, G.VertexDescriptor : Swift.Hashable>"
+    ]
   }
 ]

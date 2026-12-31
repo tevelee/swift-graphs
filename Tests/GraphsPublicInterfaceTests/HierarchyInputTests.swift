@@ -52,6 +52,35 @@
             return UInt(graph.arcs[edge.id].2)
         }
 
+        @Test func outgoingRowsSupplyBothSearchDirections() throws {
+            var reads: [Int] = []
+            let departures = LazyIncidenceGraph { (stop: Int) -> [Int] in
+                reads.append(stop)
+                return stop < 3 ? [stop + 1] : []
+            }.withVertices(0 ... 4)
+
+            let index = departures.contractionHierarchy(weight: .unit, vertexRank: { $0 == 1 ? 0 : 1 })
+            let data = try JSONEncoder().encode(index.snapshot())
+            let saved = try JSONDecoder().decode(ContractionHierarchySnapshot<Int, UInt>.self, from: data)
+            #expect(saved.shortcuts.contains { $0.source == 0 && $0.via == 1 && $0.target == 2 })
+            #expect(reads.sorted() == Array(0 ... 4))
+
+            reads = []
+            let restored = ContractionHierarchy.restore(from: saved, graph: departures, weight: .unit)
+            for routes in [index, restored] {
+                #expect(routes.shortestPath(from: 0, to: 3)?.vertices == [0, 1, 2, 3])
+                #expect(routes.shortestDistance(from: 0, to: 3) == 3)
+                #expect(routes.shortestDistance(from: 3, to: 0) == nil)
+                #expect(routes.shortestDistance(from: 0, to: 4) == nil)
+            }
+            #expect(reads.sorted() == Array(0 ... 4))
+
+            reads = []
+            let path = departures.shortestPath(from: 0, to: 3, using: ContractionHierarchyShortestPath(weight: .unit))
+            #expect(path?.vertices == [0, 1, 2, 3])
+            #expect(reads.sorted() == Array(0 ... 4))
+        }
+
         @Test func roundedQueriesReuseCapturedParallelEdges() {
             let input = Input()
             let prefix = Float(1 << 24)

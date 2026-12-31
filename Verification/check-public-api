@@ -576,6 +576,25 @@ func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable {
 ' 'func test<G: Rows>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isPlanar() }'
 fi
 
+# Preparation indexes outgoing rows in both directions. The vertex list is still required.
+hierarchyClient='
+import Graphs
+let line = LazyIncidenceGraph { (stop: Int) in stop < 2 ? [stop + 1] : [] }
+let listed = line.withVertices(0...2)
+'
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client "$hierarchyClient" '_ = listed.vertexCount' \
+        '_ = listed.contractionHierarchy(weight: .unit).snapshot()' \
+        '_ = ContractionHierarchyShortestPath(weight: CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit)' \
+        '_ = ContractionHierarchySnapshot<Int, UInt>.self'
+else
+    expected_diagnostic='VertexListGraph' check_client "$hierarchyClient" '
+let saved = listed.contractionHierarchy(weight: .unit).snapshot()
+_ = ContractionHierarchy.restore(from: saved, graph: listed, weight: .unit)
+_ = listed.shortestPath(from: 0, to: 2, using: ContractionHierarchyShortestPath(weight: .unit))
+' '_ = line.contractionHierarchy(weight: .unit)' '_ = ContractionHierarchy.prepare(graph: line, weight: .unit)'
+fi
+
 # A graph that lists only outgoing edges needs an index before it can be followed backward. The diagnostic names it.
 expected_diagnostic="is unavailable: This graph lists only outgoing edges. Call 'indexingIncomingEdges()' first." check_client '
 import Graphs
