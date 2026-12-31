@@ -28,7 +28,8 @@ where Base.VertexDescriptor: Hashable {
 
     /// The graph supplying vertex and edge properties.
     public let base: Base
-    /// The sum of the selected weights, or nil if the final sum cannot be represented.
+    /// The sum of the selected weights, or nil if a fixed-width integer total does not fit.
+    /// Built-in strategies round finite Float and Double weights once, after summing all selected links.
     /// The forest remains usable even when its total does not fit.
     @inlinable public var totalWeight: Weight? { total.finiteValue }
     // Infinite when the sum does not fit. A disconnected graph has no tree, whatever its forest weighs.
@@ -236,7 +237,8 @@ where Base.VertexDescriptor: Hashable {
     /// The graph supplying vertex and edge properties.
     @inlinable public var base: Base { forest.base }
 
-    /// The sum of the selected weights, or nil if the final sum cannot be represented.
+    /// The sum of the selected weights, or nil if a fixed-width integer total does not fit.
+    /// Built-in strategies round finite Float and Double weights once, after summing all selected links.
     @inlinable public var totalWeight: Weight? { forest.totalWeight }
 
     /// Covered vertices in strategy order.

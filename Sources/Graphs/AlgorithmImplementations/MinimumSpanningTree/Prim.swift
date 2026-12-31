@@ -272,7 +272,7 @@
 
             @inlinable mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
                 var edges: [Edge] = []
-                var total = RelaxationDistance<Weight>.zero
+                var total = SpanningWeight<Weight>()
                 let graph = self.graph
                 let matches = cancellation.hasRunOut ? nil : MinimumSpanningForest<Graph, Weight>.reverseMatcher(for: graph)
                 var reverse: [Edge] = []
@@ -287,13 +287,13 @@
 
                 while let item = next(visited: checkReverse) {
                     edges.append(item.edge)
-                    total += RelaxationDistance(item.weight)
+                    total.add(item.weight)
                 }
                 return MinimumSpanningForest(
                     unchecked: graph,
                     vertices: vertices,
                     edges: edges,
-                    total: total,
+                    total: total.result,
                     reverseEdges: matches == nil ? nil : reverse
                 )
             }

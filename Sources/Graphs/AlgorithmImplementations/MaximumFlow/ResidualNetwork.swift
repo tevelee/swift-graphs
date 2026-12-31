@@ -302,7 +302,7 @@
             var observed: [Edge: Flow] = [:]
             // Keep each interruptible update from rehashing earlier descriptors.
             if aggregate && cancellation.enabled { observed.reserveCapacity(originals.count) }
-            var total = FlowTotal<Flow>()
+            var total = CompensatedSum<Flow>()
             while !cancellation.hasRunOut {
                 searchStarted()
                 guard !cancellation.hasRunOut else { break }

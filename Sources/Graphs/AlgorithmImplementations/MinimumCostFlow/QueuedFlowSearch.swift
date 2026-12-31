@@ -23,7 +23,7 @@
         // Only one set of labels is populated. Ordinary labels can become Dijkstra potentials.
         @usableFromInline var distances: [RelaxationDistance<Value>?] = []
         @usableFromInline var scaled: [RelaxationDistance<Int64>?] = []
-        @usableFromInline var prices: [FlowCost<Value>?] = []
+        @usableFromInline var prices: [BinarySum<Value>?] = []
         @usableFromInline var parents: [Int] = []
         @usableFromInline var queued: [Bool] = []
         @usableFromInline var queue: Deque<Int> = []
@@ -134,32 +134,16 @@
                         parents: &parents,
                         queued: &queued,
                         queue: &queue,
-                        zero: FlowCost<Value>(),
+                        zero: BinarySum<Value>(),
                         extending: { price, arc in
                             let rate = costs[arc / 2]
                             var next = price
-                            next.extend(by: arc.isMultiple(of: 2) ? rate : -rate, as: type)
+                            next.add(arc.isMultiple(of: 2) ? rate : -rate, as: type)
                             return next
                         },
-                        cheaper: { $0.isCheaper(than: $1, as: type) }
+                        cheaper: { $0.isLess(than: $1, as: type) }
                     )
             }
-        }
-    }
-
-    extension FlowCost {
-        @inlinable
-        mutating func extend(by rate: Value, as type: any BinaryFloatingPoint.Type) {
-            if products.isEmpty {
-                // Prices are already in the input format. Away from the ends of
-                // its range, TwoSum retains the entire price without a product.
-                let bound = (subtotal.high + subtotal.high) + (rate + rate)
-                if bound - bound == .zero {
-                    subtotal.addFloatingPoint(rate)
-                    return
-                }
-            }
-            addCharge(rate, times: 1, as: type)
         }
     }
 

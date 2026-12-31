@@ -56,12 +56,12 @@
             var selection = Selection(self, graph: graph, observation: observation)
             var edges: [Edge] = []
             // Signed weights can leave the range of the type and return before the last edge.
-            var total = RelaxationDistance<Weight>.zero
+            var total = SpanningWeight<Weight>()
             while let item = selection.next() {
                 edges.append(item.edge)
-                total += RelaxationDistance(item.weight)
+                total.add(item.weight)
             }
-            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, total: total, reverseRows: selection.reverseRows)
+            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, total: total.result, reverseRows: selection.reverseRows)
         }
 
         @usableFromInline struct Selection {

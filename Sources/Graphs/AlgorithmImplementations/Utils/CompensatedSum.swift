@@ -1,23 +1,22 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    /// Shipments can be smaller than the gap between adjacent floating-point totals.
-    /// Keep the discarded bits until reporting a total or limiting the next shipment.
+    /// Keep the discarded bits of floating-point additions until a caller needs the rounded total.
     @usableFromInline
-    struct FlowTotal<Flow: AdditiveArithmetic & Comparable> {
-        @usableFromInline var high: Flow
-        @usableFromInline var low: [Flow] = []
+    struct CompensatedSum<Value: AdditiveArithmetic & Comparable> {
+        @usableFromInline var high: Value
+        @usableFromInline var low: [Value] = []
 
-        @inlinable init(_ value: Flow = .zero) { high = value }
+        @inlinable init(_ value: Value = .zero) { high = value }
 
         // TwoSum recovers the rounding error even when the larger input comes last.
         @inlinable
-        static func error(_ a: Flow, _ b: Flow, sum: Flow) -> Flow {
+        static func error(_ a: Value, _ b: Value, sum: Value) -> Value {
             let used = sum - a
             return (a - (sum - used)) + (b - used)
         }
 
         @inlinable
-        static func += (total: inout Self, amount: Flow) {
-            if Flow.self is any BinaryFloatingPoint.Type {
+        static func += (total: inout Self, amount: Value) {
+            if Value.self is any BinaryFloatingPoint.Type {
                 total.addFloatingPoint(amount)
             } else {
                 total.high += amount
@@ -25,7 +24,7 @@
         }
 
         @inlinable
-        mutating func addFloatingPoint(_ amount: Flow) {
+        mutating func addFloatingPoint(_ amount: Value) {
             // Merge from smallest to largest. Nonzero errors occupy disjoint bits.
             var carry = amount
             var count = 0
@@ -52,7 +51,7 @@
 
         // Round down to cap an augmentation. A later one can carry the last fraction.
         @inlinable
-        func rounded(down: Bool = false) -> Flow {
+        func rounded(down: Bool = false) -> Value {
             var value = high
             for index in low.indices.reversed() {
                 let part = low[index]
@@ -60,7 +59,7 @@
                 let lost = Self.error(value, part, sum: sum)
                 if lost != .zero {
                     if down {
-                        if lost < .zero, let value = sum as? any BinaryFloatingPoint, let lower = value.nextDown as? Flow {
+                        if lost < .zero, let value = sum as? any BinaryFloatingPoint, let lower = value.nextDown as? Value {
                             return lower
                         }
                         return sum

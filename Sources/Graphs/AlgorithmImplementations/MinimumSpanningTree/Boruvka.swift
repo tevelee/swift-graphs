@@ -55,15 +55,15 @@
         ) -> MinimumSpanningForest<Graph, Weight> {
             var selection = Selection(self, graph: graph, observation: observation)
             var edges: [Edge] = []
-            var total = RelaxationDistance<Weight>.zero
-            while let edge = selection.next(accumulating: { total += RelaxationDistance($0) }) {
+            var total = SpanningWeight<Weight>()
+            while let edge = selection.next(accumulating: { total.add($0) }) {
                 edges.append(edge)
             }
             return MinimumSpanningForest(
                 unchecked: graph,
                 vertices: selection.components.vertices,
                 edges: edges,
-                total: total,
+                total: total.result,
                 reverseRows: selection.reverseRows
             )
         }
