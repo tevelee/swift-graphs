@@ -91,16 +91,27 @@ extension MatchingResult where Edge: Equatable {
         if coversLeft { return left }
 
         // Collapse two alternating steps into a single hop between left vertices.
-        var reachedRight: Set<Vertex> = []
-        let reachedLeft = Graphs.reachableVertices(fromAnyOf: unmatchedLeftVertices) { a, visit in
+        // A free right endpoint completes an augmenting path immediately.
+        var cover: Set<Vertex> = []
+        let reachedLeft = try Graphs.reachableVertices(startingWith: unmatchedLeftVertices) { a, visit in
+            try cancellation.check()
             for b in neighbors[a, default: []] {
-                guard !cancellation.hasRunOut else { return }
-                guard reachedRight.insert(b).inserted else { continue }
-                if let mate = partner(of: b) { visit(mate) }
+                try cancellation.check()
+                guard cover.insert(b).inserted else { continue }
+                try cancellation.check()
+                guard let mate = partner(of: b) else { throw VerificationError.augmentingPath }
+                try cancellation.check()
+                visit(mate)
             }
         }
-        try cancellation.check()
-        let cover = left.subtracting(reachedLeft).union(reachedRight)
+
+        // All unmatched left vertices were seeds. Only unreached matched ones can complete the cover.
+        for a in matchedLeftVertices {
+            try cancellation.check()
+            guard !reachedLeft.contains(a) else { continue }
+            try cancellation.check()
+            cover.insert(a)
+        }
         try cancellation.check()
         guard cover.count == matchingSize else { throw VerificationError.augmentingPath }
         return cover
