@@ -338,11 +338,11 @@
                         .add(from: source, to: destination, weight: RelaxationDistance(weight.costToExplore(edge, self).distance))
                 }
             }
-            let cuts = cutters.mapValues { (cutter: $0, links: $0.cut(cancellation)) }
+            let cuts = cutters.mapValues { $0.cut(cancellation) }
             guard !cancellation.hasRunOut else { return [] }
             return inside.filter { edge in
-                guard edge.source != edge.destination, let (cutter, links) = cuts[edge.component] else { return true }
-                return links.contains(cutter.link(from: edge.source, to: edge.destination))
+                guard edge.source != edge.destination, let links = cuts[edge.component] else { return true }
+                return links.contains(Pair(edge.source, edge.destination))
             }.map(\.edge)
         }
     }
