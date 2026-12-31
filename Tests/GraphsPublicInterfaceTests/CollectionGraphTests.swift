@@ -23,7 +23,7 @@ struct CollectionGraphTests {
             #expect(graph.outDegree(of: 0) == 3)
             #expect(graph.inDegree(of: 0) == 1)
             #expect(graph.degree(of: 0) == 4)
-            #expect(graph.isIsolated(vertex: 3))
+            #expect(graph.isIsolated(3))
             #expect(graph.reversed().outDegree(of: 1) == 2)
             #expect(graph.shortestPath(from: 0, to: 2)?.vertices == [0, 1, 2])
         }

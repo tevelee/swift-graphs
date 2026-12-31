@@ -8,7 +8,7 @@ protocol IncomingFilter: BidirectionalGraph where VertexDescriptor: Equatable {
 extension IncomingFilter where Self: FilteredRowLookup, FilterBase: BidirectionalGraph {
     var incomingFilter: FilteredGraphView<ReversedGraphView<FilterBase>> {
         let filter = lookupView
-        var result = filter.base.reversed().filtered(includeVertex: filter.includeVertex, includeEdge: filter.includeEdge)
+        var result = filter.base.reversed().filter(vertices: filter.includeVertex, edges: filter.includeEdge)
         result.remainingVertexRule = filter.remainingVertexRule
         // A saved selection or a symmetry check may already own the only
         // copy of both directions. Reverse the readers with the base.

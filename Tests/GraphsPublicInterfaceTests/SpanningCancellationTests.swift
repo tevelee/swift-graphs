@@ -185,7 +185,7 @@
                 }
                 let result = try? links.withTaskCancellation { graph in
                     let forest = graph.minimumSpanningForest(using: .kruskal(weight: .uniform(1)))
-                    let visible = forest.filtered(includeVertex: { _ in keep() }, includeEdge: { _ in keep() })
+                    let visible = forest.filter(vertices: { _ in keep() }, edges: { _ in keep() })
                     switch query {
                         case .count: #expect(visible.edgeCount == 0)
                         case .symmetry: #expect(!visible.exposesBothIncidences)

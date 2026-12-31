@@ -17,9 +17,17 @@ func composedViews() {
         precondition(line.lexicographicProduct(with: line).outDegree(of: Pair(0, 0)) == 3)
     #endif
     typealias Select = (@escaping (Int) -> Bool, @escaping (Roads.EdgeDescriptor) -> Bool) -> FilteredGraphView<Roads>
-    let select: Select = roads.filtered
+    #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+        let select: Select = roads.filtered
+    #else
+        let select: Select = roads.filter
+    #endif
     let visible = select({ $0 != 3 }, { roads[$0] < 5 })
-    let narrow: Select = visible.filtered
+    #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+        let narrow: Select = visible.filtered
+    #else
+        let narrow: Select = visible.filter
+    #endif
     precondition(visible.outDegree(of: 0) == 2)
     precondition(narrow({ $0 != 2 }, { _ in true }).outDegree(of: 0) == 1)
     #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
@@ -29,7 +37,7 @@ func composedViews() {
         let open = roads.filterVertices { $0 != 1 }
         let cheap = open.filterEdges { roads[$0] < 2 }
         let rule: ((Roads.EdgeDescriptor) -> Bool)? = nil
-        precondition(open.filtered(includeVertex: { _ in true }, includeEdge: rule).outDegree(of: 0) == 2)
+        precondition(open.filter(vertices: { _ in true }, edges: rule).outDegree(of: 0) == 2)
     #endif
     precondition(open.outDegree(of: 0) == 2)
     precondition(cheap.outDegree(of: 0) == 1)

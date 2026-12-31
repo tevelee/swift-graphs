@@ -61,7 +61,7 @@ extension RootedForest {
     /// The root of a single-vertex tree is a leaf. A root with one child is not.
     @inlinable
     public func isLeaf(_ vertex: VertexDescriptor) -> Bool {
-        isSink(vertex: vertex)
+        isSink(vertex)
     }
 }
 

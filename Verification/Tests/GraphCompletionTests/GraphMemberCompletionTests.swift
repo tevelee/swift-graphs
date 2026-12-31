@@ -117,9 +117,9 @@ struct GraphMemberCompletionTests {
             eulerianPath() → GraphPath<Int, KeyedEdge<Int>>?
             eulerianPath(using: EulerianPathAlgorithm) → GraphPath<Hashable, (BidirectionalGraph & VertexListGraph).EdgeDescriptor>?
             expanded(initialState: State, transition: (State, KeyedEdge<Int>) -> State?) → StateExpandedGraphView<WeightedGraph<Int, UInt>, State>
+            filter(vertices: (Int) -> Bool, edges: ((KeyedEdge<Int>) -> Bool)?) → FilteredGraphView<WeightedGraph<Int, UInt>>
             filterEdges(where: (KeyedEdge<Int>) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
             filterVertices(where: (Int) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
-            filtered(includeVertex: (Int) -> Bool, includeEdge: ((KeyedEdge<Int>) -> Bool)?) → FilteredGraphView<WeightedGraph<Int, UInt>>
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?

@@ -50,11 +50,11 @@ import Testing
         (2, 1, 7)
         (1, 0, 11)
     }
-    let previous = roads.filtered(includeVertex: { $0 != 2 }, includeEdge: { roads[$0] != 11 })
+    let previous = roads.filter(vertices: { $0 != 2 }, edges: { roads[$0] != 11 })
     var reads: [UInt] = []
-    let visible: FilteredGraphView<Roads> = previous.filtered(
-        includeVertex: { $0 != 3 },
-        includeEdge: { edge in
+    let visible: FilteredGraphView<Roads> = previous.filter(
+        vertices: { $0 != 3 },
+        edges: { edge in
             reads.append(roads[edge])
             return roads[edge] == 3
         }
@@ -82,7 +82,7 @@ func chainedEndpointChecksStopAtTheCancellingRule(stop: Int) async {
         }
         let completed = try? input.withTaskCancellation { graph in
             let view = graph.filterVertices { _ in keep() }.filterEdges { _ in keep() }
-                .filtered(includeVertex: { _ in keep() }, includeEdge: { _ in keep() })
+                .filter(vertices: { _ in keep() }, edges: { _ in keep() })
                 .filterVertices { _ in keep() }
             let target = view.destination(of: SimpleEdge(source: 0, destination: 1))
             #expect(target == (stop <= 8 ? nil : 1))

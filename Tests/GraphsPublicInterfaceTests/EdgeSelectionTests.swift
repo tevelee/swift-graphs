@@ -162,15 +162,15 @@ struct EdgeSelectionTests {
         let reverse = Road.EdgeDescriptor(from: true)
         for view in [
             road.filterVertices { _ in true },
-            road.filtered(includeVertex: { _ in true }, includeEdge: nil),
-            road.filterVertices { _ in true }.filtered(includeVertex: { _ in true }, includeEdge: nil),
+            road.filter(vertices: { _ in true }, edges: nil),
+            road.filterVertices { _ in true }.filter(vertices: { _ in true }, edges: nil),
         ] {
             #expect(view.exposesBothIncidences)
             #expect(view.retainingEdges([reverse]).outDegree(of: false) == 1)
             #expect(view.induced(byEdges: [reverse]).outDegree(of: false) == 1)
         }
 
-        let oneWay = road.filterEdges { $0.from }.filtered(includeVertex: { _ in true }, includeEdge: nil)
+        let oneWay = road.filterEdges { $0.from }.filter(vertices: { _ in true }, edges: nil)
         #expect(!oneWay.exposesBothIncidences)
         #expect(oneWay.retainingEdges([reverse]).outDegree(of: false) == 0)
     }
@@ -187,8 +187,8 @@ struct EdgeSelectionTests {
             return vertex != 2
         }
         #expect(view.exposesBothIncidences)
-        #expect(graph.filtered(includeVertex: view.includeVertex, includeEdge: nil).exposesBothIncidences)
-        #expect(view.filtered(includeVertex: view.includeVertex, includeEdge: nil).exposesBothIncidences)
+        #expect(graph.filter(vertices: view.includeVertex, edges: nil).exposesBothIncidences)
+        #expect(view.filter(vertices: view.includeVertex, edges: nil).exposesBothIncidences)
         #expect(view.memoized().reversed().filterVertices { _ in true }.exposesBothIncidences)
         #expect(reads.isEmpty)
         #expect(view.edgeCount == 2)

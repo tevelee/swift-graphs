@@ -41,7 +41,7 @@ extension InducedOperationCountTests {
         let graph = CountedGraph(vertices: 3, arcs: [(0, 1), (0, 1), (1, 2)])
         var checked: [Int] = []
         let first = graph.induced(by: [0, 1, 2]).filterEdges { $0 != 1 }
-        let second = first.filtered(includeVertex: { $0 != 2 }, includeEdge: { _ in true })
+        let second = first.filter(vertices: { $0 != 2 }, edges: { _ in true })
         let view = second.filterEdges {
             checked.append($0)
             return true

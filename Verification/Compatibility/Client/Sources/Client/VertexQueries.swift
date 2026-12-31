@@ -18,9 +18,13 @@ func vertexQueries() {
         precondition(hasVertex(tree, 3) && !hasVertex(tree, 4))
     #endif
     precondition(tree.contains(vertex: 3) && !tree.contains(vertex: 4))
-    precondition(tree.isLeaf(vertex: 3) && !tree.isLeaf(vertex: 0) && tree.isLeaf(3))
     let island = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges().undirected()
-    precondition(!island.isLeaf(vertex: 0))
+    #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+        precondition(tree.isLeaf(vertex: 3) && !tree.isLeaf(vertex: 0) && !island.isLeaf(vertex: 0))
+    #else
+        precondition(tree.isLeaf(3) && !tree.isLeaf(0) && !island.isLeaf(0))
+        precondition(tree.isSource(0) && tree.isSink(3) && !tree.isIsolated(0))
+    #endif
     precondition(Array(tree.vertices()).count == 4)
 
     // A palette that always has a color keeps its initializer. An optional accepts both releases.

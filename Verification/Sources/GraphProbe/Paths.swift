@@ -119,7 +119,7 @@ extension Fixture {
                 (GridGraph.Edge(source: cells[e.source], destination: cells[e.target]), id)
             }
         )
-        let map = grid.filtered(includeVertex: { ids[$0] != nil }, includeEdge: { passages[$0] != nil })
+        let map = grid.filter(vertices: { ids[$0] != nil }, edges: { passages[$0] != nil })
         let weight = CostDefinition<FilteredGraphView<GridGraph>, Double> { e, _ in Double(input.edges[passages[e]!].weight) }
         let goal = cells[target]
         let path: GraphPath<GridGraph.Vertex, GridGraph.Edge>?

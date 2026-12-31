@@ -88,18 +88,18 @@ extension BidirectionalGraph {
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex has no edges, `false` otherwise
     @inlinable
-    public func isIsolated(vertex: VertexDescriptor) -> Bool {
+    public func isIsolated(_ vertex: VertexDescriptor) -> Bool {
         // Zero incidences in both directions works even for a split undirected
         // view. Computing total degree can check symmetry across the entire graph.
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
-        if Self.self is any ReversibleIncidenceRows.Type { return isSink(vertex: vertex) }
+        if Self.self is any ReversibleIncidenceRows.Type { return isSink(vertex) }
         if let isolated = pairedIsolation(at: vertex, checking: cancellation) { return isolated }
         if let read = localRows(at: vertex) {
             return read(false, cancellation).isEmpty && !cancellation.hasRunOut
                 && read(true, cancellation).isEmpty && !cancellation.hasRunOut
         }
-        return isSink(vertex: vertex) && isSource(vertex: vertex)
+        return isSink(vertex) && isSource(vertex)
     }
 
     /// Determines whether the specified vertex is a source (has no incoming edges).
@@ -107,7 +107,7 @@ extension BidirectionalGraph {
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex has no incoming edges, `false` otherwise
     @inlinable
-    public func isSource(vertex: VertexDescriptor) -> Bool {
+    public func isSource(_ vertex: VertexDescriptor) -> Bool {
         rowIsEmpty(incomingEdges(of: vertex), degree: inDegree(of: vertex))
     }
 
@@ -122,7 +122,7 @@ extension BidirectionalGraph {
     /// - Returns: `true` if the vertex is a leaf, `false` otherwise
     @_disfavoredOverload
     @inlinable
-    public func isLeaf(vertex: VertexDescriptor) -> Bool {
-        self is any RootedForest ? isSink(vertex: vertex) : degree(of: vertex) == 1
+    public func isLeaf(_ vertex: VertexDescriptor) -> Bool {
+        self is any RootedForest ? isSink(vertex) : degree(of: vertex) == 1
     }
 }

@@ -118,13 +118,13 @@ let road = Road()
 let view = road.filterVertices { $0 == 0 }
 ' '
 _ = road.filterEdges { $0 == 0 }
-_ = road.filtered(includeVertex: { $0 == 0 }, includeEdge: nil)
-let _: FilteredGraphView<Road> = view.filtered(includeVertex: { $0 == 0 }, includeEdge: { $0 == 1 })
+_ = road.filter(vertices: { $0 == 0 }, edges: nil)
+let _: FilteredGraphView<Road> = view.filter(vertices: { $0 == 0 }, edges: { $0 == 1 })
 ' \
-    '_ = road.filtered { $0 == 0 }' \
-    '_ = view.filtered { $0 == 0 }' \
-    '_ = road.filtered()' \
-    '_ = view.filtered()'
+    '_ = road.filter { $0 == 0 }' \
+    '_ = view.filter { $0 == 0 }' \
+    '_ = road.filter()' \
+    '_ = view.filter()'
 
 # An invalid ordinary closure must diagnose its missing member, even with Graphs imported.
 expected_diagnostic="has no member 'missingProperty'" check_client '

@@ -252,7 +252,7 @@ extension FilteredOperationCountTests {
         for _ in 0 ..< depth {
             view =
                 combined
-                ? view.filtered(includeVertex: keep, includeEdge: allow)
+                ? view.filter(vertices: keep, edges: allow)
                 : view.filterVertices(where: keep).filterEdges(where: allow)
         }
         #expect(vertices == 0 && edges == 0)
