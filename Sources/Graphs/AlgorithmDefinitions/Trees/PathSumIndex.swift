@@ -33,6 +33,8 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// Prepares repeated path sums with one property read per edge.
     ///
     /// The ancestor tables and root-to-vertex totals share one scan of the forest.
+    /// Indexed rooted trees and forests supply the parent links directly. Only
+    /// the property map needs to look up edge values in the base graph.
     /// All root-to-vertex totals must be representable in the value type.
     /// - Complexity: Expected O(V log(h + 2)) time and space for height h,
     ///   linear enumeration and constant-time arithmetic and map reads.

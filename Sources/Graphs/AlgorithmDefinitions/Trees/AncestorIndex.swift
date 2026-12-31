@@ -30,9 +30,19 @@ public struct AncestorIndex<Vertex: Hashable> {
         let empty: (Self, [Value]) = (Self(vertices: [], ranks: [:], depths: [], jumps: []), [])
         var order: [Vertex] = []
         var index: [Vertex: Int] = [:]
-        for vertex in tree.topologicalOrder {
+        guard !cancellation.hasRunOut else { return empty }
+        let traversal = tree.topologicalOrder
+        // Reserve before hashing so growth cannot rehash earlier vertices after cancellation.
+        // Counting a filtered order could consume a full pass.
+        if let indexed = traversal as? any RandomAccessCollection {
+            guard let count = cancellation.readCount(indexed.count) else { return empty }
+            order.reserveCapacity(count)
+            index.reserveCapacity(count)
+        }
+        for vertex in traversal {
             guard !cancellation.hasRunOut else { return empty }
             index[vertex] = order.count
+            guard !cancellation.hasRunOut else { return empty }
             order.append(vertex)
         }
 
@@ -41,18 +51,26 @@ public struct AncestorIndex<Vertex: Hashable> {
         var depth = Array(repeating: 0, count: order.count)
         var parents = Array(order.indices)
         var height = 0
-        for (i, vertex) in order.enumerated() {
-            guard !cancellation.hasRunOut else { return empty }
-            for edge in tree.outgoingEdges(of: vertex) {
-                guard !cancellation.hasRunOut, let child = tree.destination(of: edge),
-                    !cancellation.hasRunOut, let j = index[child]
-                else { return empty }
-                values[j] = extend(values[i], edge)
-                parents[j] = i
-                depth[j] = depth[i] + 1
-                height = max(height, depth[j])
+        func link(_ i: Int, _ j: Int, _ edge: T.EdgeDescriptor) {
+            values[j] = extend(values[i], edge)
+            parents[j] = i
+            depth[j] = depth[i] + 1
+            height = max(height, depth[j])
+        }
+        if let scan = tree.preorderLinks {
+            scan(0, link)
+        } else {
+            for (i, vertex) in order.enumerated() {
+                guard !cancellation.hasRunOut else { return empty }
+                for edge in tree.outgoingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut, let child = tree.destination(of: edge),
+                        !cancellation.hasRunOut, let j = index[child], !cancellation.hasRunOut
+                    else { return empty }
+                    link(i, j, edge)
+                }
             }
         }
+        guard !cancellation.hasRunOut else { return empty }
 
         // Row k jumps 2^k edges. The root points to itself internally.
         var rows = [parents]
@@ -159,7 +177,8 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// Prepares an index for repeated ancestor, lowest common ancestor and distance queries.
     ///
     /// The order and outgoing edges supply all parent links. A forward-only tree can
-    /// therefore use the same index as a bidirectional tree.
+    /// therefore use the same index as a bidirectional tree. Indexed rooted trees
+    /// and forests reuse saved positions without querying the base graph.
     /// - Complexity: O(V log(h + 2)) expected time and space for height h.
     @inlinable
     public func ancestorIndex() -> AncestorIndex<VertexDescriptor> {

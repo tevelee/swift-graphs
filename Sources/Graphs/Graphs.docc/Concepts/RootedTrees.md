@@ -263,6 +263,11 @@ with itself. A query first lifts the deeper vertex until both depths
 match. If the vertices differ, take the largest jumps that still keep
 them apart. The next parent is their lowest common ancestor.
 
+An indexed rooted tree or forest already knows each child's position.
+Both `ancestorIndex()` and `pathSumIndex(using:)` reuse those positions
+without asking the original graph for endpoints. If you also need sums,
+build only the path-sum index and use its `ancestors` property.
+
 An index prepared on a subtree stops at its root. Zero steps returns the
 starting vertex. An unknown vertex, a negative step count or a jump past
 the root returns nil. The distance between two vertices adds their
