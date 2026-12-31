@@ -1608,7 +1608,9 @@ vertex has no neighbors in the matching, even if it had eligible partners in
 the original graph.
 
 Two matchings can pair the same vertices through different parallel edges.
-Endpoint queries check the selected input edge when its descriptor is equatable.
+Use `matching.contains(edge: incidence)` to check either direction of a selected pair.
+Pass a ``MatchingEdge`` from the matching, such as a step from `outgoingEdges(of:)`.
+The lookup checks the pair's position and endpoints and compares the selected input edge when its descriptor is equatable.
 For descriptors without equality, use incidences from that matching or a copy of it.
 
 On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing.
@@ -1617,7 +1619,7 @@ Use `maximumMatching(storingPartnersIn:)` to write both sides of each pair to a 
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 
-Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
+Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matching.contains(vertex: person)` to include everyone on the roster, paired or unpaired. On either concrete result, vertex and edge membership take expected O(1) time. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
 
 A ``MatchingResult`` is itself a ``BipartiteGraph``. An unfilled shift stays on its original side even when it has no incident edges in the matching. Use `partition(of:)` to check one vertex or `leftPartition()` and `rightPartition()` to list both sides. Calling `maximumMatching()` on the selected forest uses Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 
