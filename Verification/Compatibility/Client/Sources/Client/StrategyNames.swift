@@ -95,10 +95,16 @@ func strategyNames() {
         precondition(first(paths.allPaths(from: 0, to: 2, in: roads), as: SimplePaths<Roads>.self)?.vertices == [0, 2])
     #endif
 
+    func edgeCount<A: IsomorphismAlgorithm>(for _: A.Type, in graph: A.Graph) -> Int where A.Graph: EdgeListGraph {
+        graph.edgeCount
+    }
     #if FULL
         let isomorphism: VF2<Roads> = .vf2()
         let refinement: WeisfeilerLehman<Roads> = .weisfeilerLehman()
         precondition(roads.isIsomorphic(to: roads, using: isomorphism) && roads.isIsomorphic(to: roads, using: refinement))
+        let enhanced: EnhancedWeisfeilerLehman<Roads> = .enhancedWeisfeilerLehman()
+        precondition(edgeCount(for: VF2<Roads>.self, in: roads) == 3)
+        precondition(roads.findIsomorphism(to: roads, using: enhanced) == [0: 0, 1: 1, 2: 2])
         let tour: BacktrackingHamiltonianPath<Roads> = .backtracking()
         precondition(roads.hamiltonian.path(from: 0, using: tour)?.vertices == [0, 1, 2])
 
@@ -123,6 +129,8 @@ func strategyNames() {
             observation: nil
         )
         precondition(repeated.distance() == 3)
+    #else
+        precondition(edgeCount(for: DisabledAlgorithm<Roads, Never>.self, in: roads) == 3)
     #endif
     print("Verified \(#function)")
 }

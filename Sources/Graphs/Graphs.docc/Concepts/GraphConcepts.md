@@ -490,6 +490,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
 | Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
 | Handle negative costs with Bellman–Ford | `VertexListGraph` | Pathfinding |
+| Compare two graphs with `isIsomorphic(to:)` or `findIsomorphism(to:)` | `VertexListGraph` | Advanced |
 | Decide planarity with `isPlanar()`, `.leftRight()` or `.eulerFormula()` | `EdgeListGraph` | Planarity |
 | Check the planar edge bound, find an embedding or draw the graph | `VertexListGraph` and `EdgeListGraph` | Planarity |
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |

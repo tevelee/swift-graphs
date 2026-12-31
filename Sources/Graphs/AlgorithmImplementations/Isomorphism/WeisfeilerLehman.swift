@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     /// Weisfeiler-Lehman algorithm for graph isomorphism.
     /// Refines vertex classes using outgoing neighbors, then searches for an exact mapping within the classes.
-    public struct WeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct WeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -144,7 +144,7 @@
     // MARK: - Bidirectional Weisfeiler-Lehman refinement
 
     /// Refines vertex classes using incoming and outgoing neighbors before searching for an exact mapping.
-    public struct EnhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct EnhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.

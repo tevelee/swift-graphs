@@ -71,6 +71,17 @@ func extend(_ seed: borrowing DictionaryPropertyMap<Int, Int>) -> DictionaryProp
 A copy follows the map's usual sharing rules. For a class, it still refers
 to the same instance. Use `tabulate(_:_:)` to update an `inout` map directly.
 
+### Compare graphs from outgoing rows
+
+Keep existing calls to `isIsomorphic(to:)` and `findIsomorphism(to:)`. Each graph needs a list of its vertices and their outgoing edges. A helper that uses the separate edge list through an `IsomorphismAlgorithm` now needs to state that requirement.
+
+```swift
+func edgeCount<A: IsomorphismAlgorithm>(for _: A.Type, in graph: A.Graph) -> Int
+where A.Graph: EdgeListGraph {
+    graph.edgeCount
+}
+```
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

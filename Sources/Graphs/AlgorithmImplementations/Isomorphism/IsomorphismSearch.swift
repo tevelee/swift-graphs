@@ -92,7 +92,7 @@
     }
 
     @usableFromInline
-    enum IsomorphismSearch<G: IncidenceGraph & VertexListGraph & EdgeListGraph> where G.VertexDescriptor: Hashable {
+    enum IsomorphismSearch<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
         @usableFromInline
         typealias Vertex = G.VertexDescriptor
 
@@ -109,7 +109,14 @@
             // The default counts can consume the only listing or incidence row.
             // Only try a separate witness pass when both are backed by repeatable storage.
             let stored = G.self is any StoredGraphInput.Type
-            if stored && (first.vertexCount != second.vertexCount || first.edgeCount != second.edgeCount) { return nil }
+            if stored {
+                guard first.vertexCount == second.vertexCount else { return nil }
+                if let left = first as? any EdgeListGraph, let right = second as? any EdgeListGraph,
+                    left.edgeCount != right.edgeCount
+                {
+                    return nil
+                }
+            }
             guard !first.hasRunOut else { return nil }
             let leftVertices = Array(first.vertices())
             guard !first.hasRunOut else { return nil }

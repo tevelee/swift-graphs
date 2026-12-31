@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Compare graphs with `isIsomorphic(to:)` and `findIsomorphism(to:)` using just a vertex list and outgoing rows. If a generic helper reads an edge list through an isomorphism strategy `A`, add `where A.Graph: EdgeListGraph`.
 - When a graph lacks numeric edge values, the compiler now suggests how to supply capacities to `.dinic()`, `.edmondsKarp()` and `.fordFulkerson()`.
 - Compute maximum and minimum-cost flows from a vertex list and outgoing rows. If you observe a maximum-flow or minimum-cost flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
 - Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional.

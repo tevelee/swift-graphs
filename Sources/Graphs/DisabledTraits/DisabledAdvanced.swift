@@ -132,7 +132,7 @@
     // MARK: - Isomorphism
 
     extension DisabledAlgorithm: IsomorphismAlgorithm
-    where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph, Graph.VertexDescriptor: Hashable {
+    where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Never>?) -> Bool { disabledTrait() }
         public func findIsomorphism(
             _ graph1: Graph,
@@ -205,7 +205,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func isIsomorphic(to other: Self) -> Bool { disabledTrait() }
         @_alwaysEmitIntoClient

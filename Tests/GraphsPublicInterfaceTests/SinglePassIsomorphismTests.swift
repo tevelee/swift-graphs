@@ -34,6 +34,33 @@
             func destination(of edge: Int) -> Int? { arcs[edge].1 }
         }
 
+        @Test func renumberedStationsNeedOnlyOutgoingRows() {
+            typealias Lines = LazyIncidenceGraph<Int, SimpleEdge<Int>, [SimpleEdge<Int>]>.WithVertices<[Int]>
+
+            func check(_ strategy: some IsomorphismAlgorithm<Lines>) {
+                var reads: [Int] = []
+                func lines(_ stops: [[Int]]) -> Lines {
+                    LazyIncidenceGraph(edges: { station in
+                        reads.append(station)
+                        return stops[station].map { SimpleEdge(source: station, destination: $0) }
+                    }).withVertices([0, 1, 2, 3])
+                }
+
+                // Preserve both parallel services, the loop and the isolated station.
+                let before = lines([[1, 1], [1, 2], [], []])
+                let after = lines([[], [3, 3], [], [0, 3]])
+                let mapping = before.findIsomorphism(to: after, using: strategy)
+                #expect(mapping == [0: 1, 1: 3, 2: 0, 3: 2])
+                #expect(reads.sorted() == [0, 0, 1, 1, 2, 2, 3, 3])
+
+                let reduced = lines([[], [3], [], [0, 3]])
+                #expect(!before.isIsomorphic(to: reduced, using: strategy))
+            }
+            check(.vf2())
+            check(.weisfeilerLehman())
+            check(.enhancedWeisfeilerLehman())
+        }
+
         @Test(arguments: [false, true])
         func repeatedVerticesCannotFormABijection(repeatSource: Bool) {
             func check(_ strategy: some IsomorphismAlgorithm<Input>) {
