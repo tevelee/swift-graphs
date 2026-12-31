@@ -28,17 +28,14 @@ struct QuerySyntaxTests {
         #expect(graph.shortestDistances(fromAnyOf: singlePass, using: .bfs()) == [0: 0, 1: 1, 2: 1, 3: 0])
     }
 
-    @Test func savedWriterTypes() {
+    @Test func savedWriterReportsCompletion() {
         typealias Network = WeightedGraph<Int, Int>
         typealias Hops = DictionaryPropertyMap<Int, Int?>
         let graph = Network { (0, 1, 1) }
-        let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = graph.shortestDistances(fromAnyOf:storingIn:using:)
         let check: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Bool = graph.shortestDistances(fromAnyOf:storingIn:using:)
-        var first = Hops(defaultValue: nil)
-        var second = Hops(defaultValue: nil)
-        write([0], &first, .bfs())
-        #expect(check([0], &second, .bfs()))
-        #expect(first[1] == 1 && second[1] == 1)
+        var recorded = Hops(defaultValue: nil)
+        #expect(check([0], &recorded, .bfs()))
+        #expect(recorded[1] == 1)
     }
 
     @Test func tablesAndRows() {
@@ -161,15 +158,14 @@ extension QuerySyntaxTests {
         #expect(hops[1] == nil && starts.next() == 1)
     }
 
-    @Test func severalSourcesWriteOrReturnTheDistanceMap() {
+    @Test func severalSourcesWriteIntoTheSuppliedMap() {
         typealias Hops = DictionaryPropertyMap<Int, Int?>
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
         let starts = [0, 3]
         let empty = Hops(defaultValue: nil)
-        let explicit = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: .bfs())
-        let row = graph.shortestDistances(fromAnyOf: starts, storingIn: empty)
-        #expect(explicit[2] == 1 && row[2] == 1)
-        #expect(graph.shortestDistance(fromAnyOf: starts, to: 2, storingIn: empty) == 1)
+        var explicit = empty
+        let complete = graph.shortestDistances(fromAnyOf: starts, storingIn: &explicit, using: .bfs())
+        #expect(complete && explicit[2] == 1)
         var all = empty
         graph.shortestDistances(fromAnyOf: starts, storingIn: &all)
         #expect(all[2] == 1 && empty[2] == nil)

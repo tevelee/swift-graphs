@@ -7,7 +7,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Changed
 
 - Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
-- Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. The previous multi-source `unweightedDistance` and `unweightedDistances` names are deprecated. Keep any `storingIn:` argument when renaming them.
+- Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. These replace `unweightedDistance` and `unweightedDistances`. Pass distance maps with `storingIn: &map`. Saved multi-source writers with an explicit strategy now return `Bool`.
 - The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
 - Swift 6.2 and later now offer separate `Tours`, `Cliques` and `Isomorphism` traits. [Replace `Advanced`](Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) with the families you use. The defaults and `Full` are unchanged.
 - Filtered views count incoming and outgoing edges directly on ordinary directed and undirected rows. Once a view retains rows, degree queries reuse them.

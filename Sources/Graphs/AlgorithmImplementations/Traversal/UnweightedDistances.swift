@@ -315,17 +315,6 @@ extension BreadthFirstSearch: ShortestDistancesAlgorithm {
 }
 
 extension IncidenceGraph {
-    /// Finds the fewest edges from any source using the supplied map for discovery.
-    @inlinable
-    public func shortestDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        to destination: VertexDescriptor,
-        storingIn distances: consuming Map
-    ) -> Int? where VertexDescriptor: Equatable {
-        var result = distances
-        return shortestDistance(fromAnyOf: sources, until: { $0 == destination }, storingIn: &result)
-    }
-
     /// Records minimum hop counts in the caller's initially nil map until the destination is discovered.
     @inlinable
     public func shortestDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
@@ -345,17 +334,6 @@ extension IncidenceGraph {
         storingIn distances: inout Map
     ) -> Int? {
         recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: isGoal)
-    }
-
-    /// Returns the supplied map populated with minimum hop counts from the nearest source.
-    @inlinable
-    public func shortestDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        storingIn distances: consuming Map
-    ) -> Map {
-        var result = distances
-        recordNearestDistances(fromAnyOf: sources, storingIn: &result)
-        return result
     }
 
     /// Writes minimum hop counts from any of the sources into the caller's initially nil map.
@@ -395,66 +373,4 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         return distances.values
     }
 
-}
-
-// MARK: - Previous names for multi-source hop counts
-
-extension IncidenceGraph {
-    /// Finds the fewest edges from any source using the supplied map for discovery.
-    @available(*, deprecated, renamed: "shortestDistance(fromAnyOf:to:storingIn:)")
-    @inlinable
-    public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        to destination: VertexDescriptor,
-        storingIn distances: consuming Map
-    ) -> Int? where VertexDescriptor: Equatable {
-        shortestDistance(fromAnyOf: sources, to: destination, storingIn: distances)
-    }
-
-    /// Records minimum hop counts in the caller's initially nil map until the destination is discovered.
-    @available(*, deprecated, renamed: "shortestDistance(fromAnyOf:to:storingIn:)")
-    @inlinable
-    public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        to destination: VertexDescriptor,
-        storingIn distances: inout Map
-    ) -> Int? where VertexDescriptor: Equatable {
-        shortestDistance(fromAnyOf: sources, to: destination, storingIn: &distances)
-    }
-
-    /// Returns the supplied map populated with minimum hop counts from the nearest source.
-    @available(*, deprecated, renamed: "shortestDistances(fromAnyOf:storingIn:)")
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        storingIn distances: consuming Map
-    ) -> Map {
-        shortestDistances(fromAnyOf: sources, storingIn: distances)
-    }
-
-    /// Writes minimum hop counts from any of the sources into the caller's initially nil map.
-    @available(*, deprecated, renamed: "shortestDistances(fromAnyOf:storingIn:)")
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        storingIn distances: inout Map
-    ) {
-        shortestDistances(fromAnyOf: sources, storingIn: &distances)
-    }
-}
-
-extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Returns the fewest edges from any source to the destination.
-    @available(*, deprecated, renamed: "shortestDistance(fromAnyOf:to:)")
-    @inlinable
-    public func unweightedDistance(fromAnyOf sources: some Sequence<VertexDescriptor>, to destination: VertexDescriptor) -> Int? {
-        shortestDistance(fromAnyOf: sources, to: destination)
-    }
-
-    /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
-    @available(*, deprecated, renamed: "shortestDistances(fromAnyOf:)")
-    @inlinable
-    public func unweightedDistances(fromAnyOf sources: some Sequence<VertexDescriptor>) -> [VertexDescriptor: Int] {
-        shortestDistances(fromAnyOf: sources)
-    }
 }

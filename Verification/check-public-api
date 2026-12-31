@@ -93,13 +93,13 @@ var hops = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
 _ = graph.shortestDistance(from: 0, to: 2, storingIn: &hops)
 graph.shortestDistances(from: 0, storingIn: &hops)
 _ = graph.shortestDistances(from: 0, storingIn: &hops, using: .bfs())
-_ = graph.shortestDistance(fromAnyOf: [0, 1], to: 2, storingIn: hops)
-_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: hops)
-_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: hops, using: .bfs())
 _ = graph.shortestDistance(fromAnyOf: [0, 1], to: 2, storingIn: &hops)
 graph.shortestDistances(fromAnyOf: [0, 1], storingIn: &hops)
 _ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: &hops, using: .bfs())
 ' \
+    '_ = graph.shortestDistance(fromAnyOf: [0, 1], to: 2, storingIn: hops)' \
+    '_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: hops)' \
+    '_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: hops, using: .bfs())' \
     '_ = graph.shortestDistance(from: 0, to: 2, storingIn: hops)' \
     '_ = graph.shortestDistances(from: 0, storingIn: hops)' \
     '_ = graph.shortestDistances(from: 0, storingIn: hops, using: .bfs())'
