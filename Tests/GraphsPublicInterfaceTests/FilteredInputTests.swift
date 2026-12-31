@@ -849,7 +849,7 @@ extension FilteredInputTests {
         let inner = input.undirected().filterEdges { $0.base != 1 }
         try inner.withTaskCancellation { graph in
             let edges = graph.filterEdges { $0.base != 2 }
-            let restricted = combined ? edges.filtered(includeVertex: { $0 == 0 }) : edges.filterVertices { $0 == 0 }
+            let restricted = combined ? edges.filtered(includeVertex: { $0 == 0 }, includeEdge: nil) : edges.filterVertices { $0 == 0 }
             #expect(restricted.outDegree(of: 1) == 0)
             #expect(restricted.inDegree(of: 1) == 0)
             #expect(input.reads == 0)

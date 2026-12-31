@@ -92,8 +92,7 @@ struct GraphTransformationTests {
         graph.addEdge(from: c, to: d)
         graph.addEdge(from: d, to: a)
 
-        // Test filtered() method with vertex predicate
-        let filtered = graph.filtered { vertex in
+        let filtered = graph.filterVertices { vertex in
             // Only include vertices a and c
             vertex == a || vertex == c
         }

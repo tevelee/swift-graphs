@@ -507,7 +507,7 @@ extension CacheRecencyTests {
         let graph = LazyIncidenceGraph { (vertex: Int) in
             opened.append(vertex)
             return [vertex + 1, vertex + 2]
-        }.filtered().memoized(capacity: capacity)
+        }.filterVertices { _ in true }.memoized(capacity: capacity)
 
         var lastAccess: [Int: Int] = [:]
         var expected: [Int] = []

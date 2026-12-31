@@ -101,7 +101,7 @@ extension MemoizedGraph {
     // Reuse the listing cursor unless traversal has a different order.
     @usableFromInline
     var traversalAfterListing: FilteredGraphView<Base> {
-        var traversal = base.filtered()
+        var traversal = base.filterVertices { _ in true }
         traversal.remainingVertexRule = nil
         traversal.inputs = listingInputs(forTraversal: true)
         return traversal

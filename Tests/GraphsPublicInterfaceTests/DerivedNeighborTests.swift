@@ -15,7 +15,7 @@
                 let expected = Array(product.successors(of: start))
                 #expect(expected.count > Set(expected).count)
                 #expect(Array(neighbors(product, of: start)) == expected)
-                #expect(Array(neighbors(product.filtered(), of: start)) == expected)
+                #expect(Array(neighbors(product.filterVertices { _ in true }, of: start)) == expected)
             }
             let products = left.products(with: right)
             check(products.cartesian())

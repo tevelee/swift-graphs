@@ -153,7 +153,7 @@ extension FilteredOperationCountTests {
             edges += 1
             return true
         }
-        var view = input.filtered()
+        var view = input.filterVertices { _ in true }
         for _ in 0 ..< depth {
             view =
                 combined

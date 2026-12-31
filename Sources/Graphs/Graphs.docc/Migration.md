@@ -216,6 +216,24 @@ precondition(first == 1)
 As with other cancellable sequences, collect the row inside
 `withTaskCancellation` and use the result only when the scope succeeds.
 
+### Choose which descriptors to filter
+
+`filtered(includeVertex:includeEdge:)` now requires both arguments on graphs
+and filtered views. When both descriptors were integers, a call such as
+`road.filtered { $0 == 0 }` could keep edge 0 in Swift 5 language mode and
+vertex 0 in Swift 6. Choose the rule you intended.
+
+| Previous call | Replacement |
+| --- | --- |
+| `road.filtered(includeVertex: open)` | `road.filterVertices(where: open)` |
+| `road.filtered(includeEdge: allowed)` | `road.filterEdges(where: allowed)` for a nonoptional rule |
+| `road.filtered(includeEdge: maybeAllowed)` | `road.filtered(includeVertex: { _ in true }, includeEdge: maybeAllowed)` |
+| `road.filtered()` | Use `road` directly, or `road.filterVertices { _ in true }` if you need the view type. |
+
+Calls that supply both arguments and saved references to the two-argument
+method keep working. Passing `nil` for the edge rule keeps both directions
+of a symmetric edge whenever both endpoints pass.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product
@@ -241,7 +259,7 @@ Helpers requiring only ``EdgeValuedGraph`` can keep using `graph[edge]`.
 
 ### Keep both directions when filtering vertices
 
-Keep using `filtered()` or `filtered(includeVertex:)`. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. Omit the edge predicate when you only need a vertex rule. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
+Use `filterVertices(where:)` for a vertex rule. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
 
 ### Create sparse maps for several properties
 

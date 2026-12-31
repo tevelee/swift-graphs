@@ -148,7 +148,6 @@ struct GraphMemberCompletionTests {
             expanded(initialState: State, transition: (State, KeyedEdge<Int>) -> State?) → StateExpandedGraphView<WeightedGraph<Int, UInt>, State>
             filterEdges(where: (KeyedEdge<Int>) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
             filterVertices(where: (Int) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
-            filtered() → FilteredGraphView<WeightedGraph<Int, UInt>>
             filtered(includeVertex: (Int) -> Bool, includeEdge: ((KeyedEdge<Int>) -> Bool)?) → FilteredGraphView<WeightedGraph<Int, UInt>>
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?

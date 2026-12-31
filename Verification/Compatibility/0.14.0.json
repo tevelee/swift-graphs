@@ -1440,5 +1440,33 @@
     "warnings": [
       "func AdjacencyGraph.adjacentVertices(of:) has generic signature change from <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph> to <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph, Self.AdjacentVertices == [Self.VertexDescriptor]>"
     ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "When both descriptors have the same type, a lone trailing closure on filtered can test edges in Swift 5 language mode and vertices in Swift 6.",
+    "migration": "Use filterVertices or filterEdges for one rule. Pass both arguments to filtered, with nil for an absent edge rule. Use filterVertices { _ in true } if an unrestricted view is needed.",
+    "edits": [
+      [
+        "FilteredGraphView",
+        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Base>",
+        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Base>"
+      ],
+      [
+        "IncidenceGraph",
+        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((Self.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Self>",
+        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool, includeEdge: ((Self.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Self>"
+      ]
+    ],
+    "warnings": [
+      "func FilteredGraphView.filtered(includeVertex:includeEdge:) has removed default argument from parameter 0",
+      "func FilteredGraphView.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1",
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 0",
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1"
+    ]
   }
 ]
