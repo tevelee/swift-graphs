@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Core now points to the Pathfinding trait when a weighted search filters steps or observes edge relaxations, including searches from multiple sources.
 - A* now infers stored weights for strategies shared across search, path and distance queries.
 - Core now suggests enabling Pathfinding when a Dijkstra, uniform-cost or A* query uses a filter, limit or observer before `.until`.
 - Code completion now suggests `.until { … }` after `.dijkstra()`, `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` in path and distance queries.
