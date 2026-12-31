@@ -14,7 +14,7 @@ struct EccentricityMapTests {
         @Test func savedCostsDistinguishInfiniteFromMissingWithoutRepeatingSearches() {
             let graph = InlineGraph<Int?, SimpleEdge<Int?>>(edges: [(nil, 1), (nil, 2)])
             var visits = 0
-            let reach = graph.eccentricities(using: .bfs().observing(.vertexExamined) { _ in visits += 1 })
+            let reach = graph.distanceMetrics.eccentricities(using: .bfs().observing(.vertexExamined) { _ in visits += 1 })
             let originalVisits = visits
             let stops: [Int?] = [nil, 1, 2, 3]
             #expect(stops.map(reach) == [.finite(1), .infinite, .infinite, nil])
@@ -25,7 +25,7 @@ struct EccentricityMapTests {
 
         @Test func interruptedRunsHaveNoSavedCosts() {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-            let reach = graph.eccentricities(using: .bfs().stoppingAfterExpanding(1))
+            let reach = graph.distanceMetrics.eccentricities(using: .bfs().stoppingAfterExpanding(1))
             #expect(!reach.isComplete)
             #expect([0, 1, 2].map(reach) == [nil, nil, nil])
         }

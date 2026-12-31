@@ -151,30 +151,6 @@
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
-            from source: VertexDescriptor,
-            to sink: VertexDescriptor,
-            capacity: CostDefinition<Self, Flow>
-        ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
-            from source: VertexDescriptor,
-            to sink: VertexDescriptor,
-            capacity: CostDefinition<Self, Flow>,
-            storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>
-        ) -> Flow { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
-            from source: VertexDescriptor,
-            to sink: VertexDescriptor,
-            capacity: CostDefinition<Self, Value>,
-            unitCost: CostDefinition<Self, Value>,
-            demand: Value? = nil
-        ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> { disabledTrait() }
-
-        @_alwaysEmitIntoClient
         public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumCutResult<VertexDescriptor, EdgeDescriptor, Weight>? { disabledTrait() }

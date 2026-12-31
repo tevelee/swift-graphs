@@ -6,13 +6,6 @@ extension MultiSourceSearchAlgorithm where Self: SearchAlgorithm & ShortestDista
     public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @_disfavoredOverload
-    @inlinable
-    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
-        .init()
-    }
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

@@ -243,8 +243,8 @@ private final class RepeatedSources: BidirectionalGraph, VertexListGraph {
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     @Test func condensationCountsEachOriginalCrossingOnce() throws {
         for graph in [
-            RepeatedSources().condensation(using: .tarjan()),
-            RepeatedSources().condensation(using: .kosaraju()),
+            RepeatedSources().components.condensation(using: .tarjan()),
+            RepeatedSources().components.condensation(using: .kosaraju()),
         ] {
             #expect(graph.edgeCount == 1)
             let edge = try #require(graph.edges().first)

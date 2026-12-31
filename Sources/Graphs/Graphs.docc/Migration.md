@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Distinguish weak connectivity from directed reachability
+
+Keep `graph.isConnected()` for weak connectivity. Write `graph.canReachAll(from: root)` for `graph.isConnected(using: .bfs().startingAt(root))`. For `.traversing(using: traversal, startingVertex: root)`, pass the traversal directly to `graph.canReachAll(from: root, using: traversal)`. Both earlier forms still work.
+
 ### Check a saved bipartite matching
 
 Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
@@ -53,6 +57,137 @@ In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as 
 `MatchingResult(matchingEdges:in:)` now accepts any sequence of edge descriptors. Keep array literals and typed references to the initializer. If the selection relied on Swift inferring an array type for `.init()`, use `[]`. For `.init(repeating: edge, count: n)`, write `Array(repeating: edge, count: n)`.
 
 You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
+
+### Select several starting vertices
+
+Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Queries from one vertex still take `from:`.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.shortestPath(fromAnyOf: starts, to: end)` | `graph.fromAnyOf(starts).shortestPath(to: end)` |
+| `graph.search(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).search(using: strategy)` |
+| `graph.reachableVertices(fromAnyOf: starts)` | `graph.fromAnyOf(starts).reachableVertices()` |
+| `graph.searchForest(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).searchForest(using: strategy)` |
+
+Apply the same change to `shortestDistance` and `shortestDistances`. For hop counts, also drop the `unweighted` spelling as shown below. A query holds the source sequence. Use a collection when you plan to run several operations.
+
+The in-place `shortestDistances(storingIn:using:)` writer returns a completion flag. Statements can ignore it. A saved method reference binds the sources and returns `Bool`. To keep a function that accepts the sources and returns `Void`, use a closure.
+
+```swift
+let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+let write: ([Int], inout [Int: Int]) -> Void = { starts, distances in
+    graph.fromAnyOf(starts).shortestDistances(storingIn: &distances.propertyMap, using: .bfs())
+}
+```
+
+### Find the radius and diameter
+
+With Analysis enabled, select ``IncidenceGraph/distanceMetrics`` before calling `eccentricity`, `eccentricities`, `radius` or `diameter`. Keep the same strategy or weight.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.eccentricity(of: depot, using: .bfs())` | `graph.distanceMetrics.eccentricity(of: depot, using: .bfs())` |
+| `graph.eccentricities(weight: .value)` | `graph.distanceMetrics.eccentricities(weight: .value)` |
+| `graph.radius(using: .bfs())` | `graph.distanceMetrics.radius(using: .bfs())` |
+| `graph.diameter(weight: .value)` | `graph.distanceMetrics.diameter(weight: .value)` |
+
+Each call runs its own searches. To read both extrema, save the result of `graph.distanceMetrics.eccentricities(using: .bfs())` and read its `radius` and `diameter` properties. Keep using `tree.eccentricities()` for a tree and `table.eccentricities()` for a saved all-pairs table.
+
+### Choose the source and sink for a flow
+
+With Optimization enabled, select the endpoints once with ``IncidenceGraph/flow(from:to:)``. Each call on the query computes a new flow. You can compare strategies or try a different demand without changing the graph.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `pipes.maximumFlow(from: a, to: b, capacity: capacity)` | `pipes.flow(from: a, to: b).maximum(capacity: capacity)` |
+| `pipes.maximumFlow(from: a, to: b, storingEdgeFlowsIn: &loads, using: strategy)` | `pipes.flow(from: a, to: b).maximum(storingEdgeFlowsIn: &loads, using: strategy)` |
+| `pipes.minimumCostFlow(from: a, to: b, demand: 5, using: strategy)` | `pipes.flow(from: a, to: b).minimumCost(demand: 5, using: strategy)` |
+
+Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom flow algorithm requirements and saved result verification keep their signatures.
+
+### Choose weak or strong components
+
+Start with `graph.components`. For one edge A → B, `weak()` puts both vertices
+in one group and `strong()` gives two groups. Keep using `graph.isConnected()`
+to ask whether the whole graph is connected when ignoring edge direction.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.connectedComponents()` | `graph.components.weak()` |
+| `graph.stronglyConnectedComponents(using: .tarjan())` | `graph.components.strong(using: .tarjan())` |
+| `graph.weakComponentSequence()` | `graph.components.weakSequence()` |
+| `graph.strongComponentSequence()` | `graph.components.strongSequence()` |
+| `graph.labelWeaklyConnectedComponents(storingIn: &labels)` | `graph.components.weak(storingLabelsIn: &labels)` |
+| `graph.condensation()` | `graph.components.condensation()` |
+
+Keep the same `using:` arguments and observers. Custom strategies keep their
+existing protocol methods. The query stores the graph and runs each operation
+independently. To reuse a saved strong partition, call
+`result.condensation(in: graph)` as before.
+
+### Choose a table or rows for all pairs
+
+Use `graph.allPairs` for searches from every listed vertex. For a single
+source, keep calling `graph.shortestPaths(from:using:)`.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` | `graph.allPairs.shortestPaths(using: .johnson(weight: cost))` |
+| `graph.shortestPathsForAllPairs(weight: cost)` | `graph.allPairs.shortestPaths(weight: cost)` |
+| `graph.shortestPathsForAllPairs(using: search.allPairs())` | `graph.allPairs.shortestPaths(repeating: search)` |
+| `graph.distanceRows(using: search)` | `graph.allPairs.distanceRows(using: search)` |
+| `graph.shortestPathRows(using: search)` | `graph.allPairs.shortestPathRows(using: search)` |
+
+Pass an existing all-pairs algorithm, including one built with `search.allPairs()`,
+to `shortestPaths(using:)`. Use `repeating:` for a single-source strategy.
+Rows still run on demand. A saved table stores all pairs, including entries
+for unreachable destinations. A custom algorithm keeps its
+`shortestPathsForAllPairs(in:observation:)` implementation.
+
+### Name the computed property
+
+Pass the property key directly. Different keys can store the same type of value, so the closure alone cannot tell Swift which key to use.
+
+| 0.14 with a typed result | Replacement |
+| --- | --- |
+| `roads.withEdgeProperty { _, _ in 1 }` | `roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }` |
+| `roads.withVertexProperty { v, g in g.outDegree(of: v) }` | `roads.withVertexProperty(for: Departures.self) { v, g in g.outDegree(of: v) }` |
+
+### Pass distance storage by reference
+
+Create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `let hops = graph.unweightedDistances(from: a, storingIn: empty)` | `var hops = empty` then `graph.shortestDistances(from: a, storingIn: &hops)` |
+| `graph.unweightedDistance(from: a, to: b, storingIn: scratch)` | `graph.shortestDistance(from: a, to: b, storingIn: &scratch)` |
+| `let costs = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: search)` | `var costs = empty` then `graph.fromAnyOf(starts).shortestDistances(storingIn: &costs, using: search)` |
+
+For hashable vertices, omit `storingIn:` to get a dictionary of distances or a single distance without managing storage.
+
+### Count hops with the shortest distance queries
+
+With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.unweightedDistance(from: a, to: b)` | `graph.shortestDistance(from: a, to: b)` |
+| `graph.unweightedDistances(from: a)` | `graph.shortestDistances(from: a)` |
+| `graph.unweightedDistance(fromAnyOf: starts, to: b)` | `graph.fromAnyOf(starts).shortestDistance(to: b)` |
+| `graph.unweightedDistances(fromAnyOf: starts)` | `graph.fromAnyOf(starts).shortestDistances()` |
+
+Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
+
+### Use one factory name per search strategy
+
+Use the same short factory across searches, traversals, graph properties and path queries. Keep any arguments and modifiers. The concrete types `BreadthFirstSearch` and `DepthFirstSearch` are unchanged.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `.breadthFirst()` | `.bfs()` |
+| `.depthFirst()` | `.dfs()` |
+| `.depthFirst(order: .postorder)` | `.dfs(order: .postorder)` |
+| `.depthFirst(maxLength: 3)` | `.dfs(maxLength: 3)` |
 
 ## Update from 0.13
 
@@ -426,7 +561,7 @@ A strategy now has the name of its factory, so `.bfs()` makes a `BreadthFirstSea
 | `MaxFlowAlgorithm`, `MaxFlowResult` | `MaximumFlowAlgorithm`, `MaximumFlowResult` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
 
-The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The storage that `indexed()` returns is an `IndexedEdgeStorage` in place of a `CacheInOutEdges`. The factories `.bfs()` and `.dfs()` stay, and `.breadthFirst()` and `.depthFirst()` are the same strategies spelled out.
+The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The storage that `indexed()` returns is an `IndexedEdgeStorage` in place of a `CacheInOutEdges`. Use `.bfs()` and `.dfs()` for the factories.
 
 A search strategy returns a sequence of visits. That sequence has the strategy’s name with `Visits` added, and its elements are called `Visit` instead of `Result`. It takes `weight:` in place of `edgeWeight:`, like the strategy.
 
@@ -574,7 +709,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `.bfs().singleSource()` | Pass `.bfs()` directly. |
 | `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
 | `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |
-| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. Plain hop counts and caller-supplied maps keep the unweighted calls. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
+| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. For plain hop counts, see the update from 0.14. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
 | Graph-level `maximumEdgeWeight:` | Use `shortestDistances(from: start, using: .dial(maximumEdgeWeight: 3, weight: .value))`. The weight provider is stored. Copy any borrowed data needed by an escaping `.edge` closure. |
 | Point-query `.johnson` or `.floydWarshall` | Save `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` or the Floyd–Warshall table and call `table.path(from: a, to: b, in: graph)`. |
 | Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |

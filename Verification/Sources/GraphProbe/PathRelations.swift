@@ -17,7 +17,7 @@ private func measure<G: IncidenceGraph>(
                 }
         } ?? true
     return PathMeasures(
-        hops: graph.unweightedDistance(from: source, to: target),
+        hops: graph.shortestDistance(from: source, to: target),
         reachesTarget: graph.search(from: source, using: .dfs()).contains { $0.currentVertex == target },
         dijkstraCost: graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(weight)))[target],
         aStarCost: path.map { $0.edges.reduce(0) { $0 + weight.costToExplore($1, graph) } },

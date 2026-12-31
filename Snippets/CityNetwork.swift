@@ -76,15 +76,16 @@
     let tolls = CostDefinition<Network, Int>.value { Int($0) - 150 }
     let cheapest = roads.shortestPath(from: "SF", to: "Denver", using: .bellmanFord(weight: tolls))
     let prices = roads.shortestPaths(from: "SF", using: .spfa(weight: tolls))
-    let sparse = roads.shortestPathsForAllPairs(using: .johnson(weight: tolls))
-    let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
+    let pairs = roads.allPairs
+    let sparse = pairs.shortestPaths(using: .johnson(weight: tolls))
+    let dense = pairs.shortestPaths(using: .floydWarshall(weight: tolls))
     print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 
     // Components and points of failure
-    let regions = roads.connectedComponents(using: .unionFind())
-    let clusters = roads.connectedComponents(using: .dfs())
-    let roundTrips = roads.stronglyConnectedComponents(using: .tarjan())
-    let kosaraju = roads.stronglyConnectedComponents(using: .kosaraju())
+    let regions = roads.components.weak(using: .unionFind())
+    let clusters = roads.components.weak(using: .dfs())
+    let roundTrips = roads.components.strong(using: .tarjan())
+    let kosaraju = roads.components.strong(using: .kosaraju())
     let critical = twoWay.articulationPoints(using: .tarjan())
     print(regions.componentCount, roundTrips.componentCount)  // 1 6
     print(critical.cutVertices.sorted(), critical.bridges.count)  // ["Phoenix"] 1
@@ -95,7 +96,7 @@
     let postorder = roads.topologicalSort(using: .dfs())
     let batches = roads.topologicalGenerations()
     let reduced = roads.transitiveReduction()
-    let condensed = roads.condensation()
+    let condensed = roads.components.condensation()
     let longest = roads.longestPath(from: "SF", to: "Denver", weight: miles)
     if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
 
@@ -109,21 +110,16 @@
 
     // Flow and shipping costs
     let capacity = CostDefinition<Network, Int>.uniform(10)
-    let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
-    let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
-    let fordFulkerson = roads.maximumFlow(
-        from: "SF",
-        to: "Denver",
-        using: .fordFulkerson(capacity: capacity)
-    )
+    let shipping = roads.flow(from: "SF", to: "Denver")
+    let trucks = shipping.maximum(using: .dinic(capacity: capacity))
+    let edmondsKarp = shipping.maximum(capacity: capacity)
+    let fordFulkerson = shipping.maximum(using: .fordFulkerson(capacity: capacity))
     let bottleneck = trucks.minimumCut
     let saturated = trucks.saturatedEdges(in: roads)
     let residual = trucks.residualGraph(in: roads)
     print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
-    let shipment = roads.minimumCostFlow(
-        from: "SF",
-        to: "Denver",
+    let shipment = shipping.minimumCost(
         capacity: capacity,
         unitCost: .value { Int($0) },
         demand: 4
@@ -146,6 +142,10 @@
     let closeness = roads.centrality(using: .closeness())
     let influence = twoWay.centrality(using: .eigenvector())
     if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
+
+    // Which cities can reach every other city in at most two legs?
+    let reach = twoWay.distanceMetrics.eccentricities(using: .bfs())
+    print(reach.center.sorted())  // ["Phoenix", "San Diego", "Vegas"]
 
     // snippet.hide
     precondition(nearby.vertices == ["SF", "LA", "San Diego", "Vegas", "Phoenix"])
@@ -174,6 +174,8 @@
     precondition(shipment.flowValue == 4 && shipment.totalCost == 5820)
     precondition(colors.isProper && colors.colorCount == 3 && groups.maximumCliqueSize == 3)
     precondition(through.mostCentralVertex() == "Phoenix")
+    precondition(reach.radius == .finite(2) && reach.diameter == .finite(3))
+    precondition(reach.center == ["Phoenix", "San Diego", "Vegas"])
 #else
     print("Run swift run --traits Full CityNetwork")
 #endif

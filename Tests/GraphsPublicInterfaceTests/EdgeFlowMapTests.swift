@@ -18,7 +18,7 @@
                 observation: AlgorithmObservation<Never>?
             ) -> MaximumFlowResult<G.VertexDescriptor, G.EdgeDescriptor, Int> {
                 onStart()
-                let result = graph.maximumFlow(from: source, to: sink, capacity: .uniform(1))
+                let result = graph.flow(from: source, to: sink).maximum(capacity: .uniform(1))
                 return .init(
                     flowValue: result.flowValue,
                     edgeFlows: result.edgeFlows,
@@ -50,10 +50,10 @@
                 var stored = DictionaryPropertyMap<Int, Int>(defaultValue: -1)
                 withUnsafeCurrentTask { $0?.cancel() }
                 let stopped = Copy<CancellableGraphView<SinglePass>>(onStart: { calls += 1 })
-                #expect(view.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: stopped) == 0)
+                #expect(view.flow(from: 0, to: 1).maximum(storingEdgeFlowsIn: &stored, using: stopped) == 0)
                 #expect(calls == 0 && stored[0] == -1)
                 let ordinary = Copy<SinglePass>(onStart: { calls += 1 })
-                #expect(graph.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: ordinary) == 2)
+                #expect(graph.flow(from: 0, to: 1).maximum(storingEdgeFlowsIn: &stored, using: ordinary) == 2)
                 #expect(calls == 1 && stored[0] == 2)
             }.value
         }
@@ -61,7 +61,7 @@
         @Test func resultAdapterWritesTotalsWithoutRepeatingTheListing() {
             let graph = SinglePass()
             var stored = DictionaryPropertyMap<Int, Int>(defaultValue: -1)
-            let total = graph.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: Copy<SinglePass>())
+            let total = graph.flow(from: 0, to: 1).maximum(storingEdgeFlowsIn: &stored, using: Copy<SinglePass>())
             #expect(total == 2)
             #expect(stored[0] == 2)
             #expect(stored[1] == 0)
@@ -74,7 +74,7 @@
             typealias Roads = UndirectedGraphView<WeightedGraph<Int, Int>>
             let graph = base.undirected()
             var stored = DictionaryPropertyMap<Roads.EdgeDescriptor, Int>(defaultValue: -1)
-            let total = graph.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: Copy<Roads>())
+            let total = graph.flow(from: 0, to: 1).maximum(storingEdgeFlowsIn: &stored, using: Copy<Roads>())
             let forward = try #require(graph.outgoingEdges(of: 0).first { _ in true })
             let backward = try #require(graph.outgoingEdges(of: 1).first { _ in true })
             #expect(total == 1)
@@ -85,7 +85,7 @@
         @Test func writesFlowsForOutgoingOnlyNetworks() {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
             var flows = DictionaryPropertyMap<SimpleEdge<Int>, Double>(defaultValue: -1)
-            let total = graph.maximumFlow(from: 0, to: 2, capacity: .uniform(0.5), storingEdgeFlowsIn: &flows)
+            let total = graph.flow(from: 0, to: 2).maximum(capacity: .uniform(0.5), storingEdgeFlowsIn: &flows)
             #expect(total == 0.5 && graph.edges().allSatisfy { flows[$0] == 0.5 })
             #expect(flows[SimpleEdge(source: 1, destination: 0)] == -1)
         }
@@ -105,14 +105,14 @@
             let opposite = try pipe(from: sink, to: joint)
             let capacities = DictionaryPropertyMap([first: 2, second: 3, outlet: 5, opposite: 8], defaultValue: 0)
             var loads = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: -1)
-            let total = graph.maximumFlow(from: source, to: sink, capacity: .map(capacities), storingEdgeFlowsIn: &loads)
+            let total = graph.flow(from: source, to: sink).maximum(capacity: .map(capacities), storingEdgeFlowsIn: &loads)
             #expect(total == 5)
             #expect(loads[first] == 2 && loads[second] == 3 && loads[outlet] == 5 && loads[opposite] == 0)
 
             func check(_ algorithm: some MaximumFlowAlgorithm<AdjacencyList, Int>) {
                 loads[opposite] = 9
-                let full = graph.maximumFlow(from: source, to: sink, using: algorithm)
-                let value = graph.maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &loads, using: algorithm)
+                let full = graph.flow(from: source, to: sink).maximum(using: algorithm)
+                let value = graph.flow(from: source, to: sink).maximum(storingEdgeFlowsIn: &loads, using: algorithm)
                 #expect(value == full.flowValue)
                 #expect(graph.edges().allSatisfy { loads[$0] == full.flow(through: $0) })
             }

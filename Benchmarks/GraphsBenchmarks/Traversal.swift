@@ -7,10 +7,13 @@ func registerTraversalBenchmarks() {
     let start = GridGraph.Vertex(x: 0, y: 0)
     let endCell = GridGraph.Vertex(x: 255, y: 255)
     Benchmark("Traversal/BFS/fresh-map/point") { _ in
-        blackHole(room.unweightedDistance(from: start, to: endCell, storingIn: room.vertexMap(repeating: nil)))
+        var hops = room.vertexMap(repeating: Int?.none)
+        blackHole(room.shortestDistance(from: start, to: endCell, storingIn: &hops))
     }
     Benchmark("Traversal/BFS/fresh-map/all") { _ in
-        blackHole(room.unweightedDistances(from: start, storingIn: room.vertexMap(repeating: nil)))
+        var hops = room.vertexMap(repeating: Int?.none)
+        room.shortestDistances(from: start, storingIn: &hops)
+        blackHole(hops)
     }
 
     // MARK: BFS
@@ -92,7 +95,9 @@ func registerTraversalBenchmarks() {
     func registerGridDistances(_ name: String, using policy: some ShortestDistancesAlgorithm<GridGraph, Int>) {
         Benchmark("Traversal/BFS/grid-distances/\(name)") { benchmark in
             for _ in benchmark.scaledIterations {
-                blackHole(grid.shortestDistances(from: origin, storingIn: grid.vertexMap(repeating: nil), using: policy))
+                var hops = grid.vertexMap(repeating: Int?.none)
+                grid.shortestDistances(from: origin, storingIn: &hops, using: policy)
+                blackHole(hops)
             }
         }
     }

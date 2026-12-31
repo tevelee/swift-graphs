@@ -310,5 +310,1115 @@
     "warnings": [
       "func ShortestPathResult.recordedPath(to:in:) has generic signature change from <Self where Self : Graphs.ShortestPathResult, Self.Vertex : Swift.Hashable> to <Self where Self : Graphs.ShortestPathResult, Self.Vertex : Swift.Equatable>"
     ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Pathfinding supplies weighted shortcuts on the same multi-source query as the strategy-based operations.",
+    "migration": "Move fromAnyOf to the receiver. Use graph.fromAnyOf(starts).shortestPath(to: end, weight: .value).",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestDistance<W>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> W.Distance? where W : NonnegativeWeight, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestDistance<W>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, until isGoal: (Self.VertexDescriptor) -> Bool, weight: CostDefinition<Self, W>) -> W.Distance? where W : NonnegativeWeight, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestDistances<W>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, weight: CostDefinition<Self, W>) -> [Self.VertexDescriptor : W.Distance] where W : NonnegativeWeight, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPath<Weight>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Weight : NonnegativeWeight, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPath<Weight>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, until isGoal: (Self.VertexDescriptor) -> Bool, weight: CostDefinition<Self, Weight>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Weight : NonnegativeWeight, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance<W>(to destination: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> W.Distance? where W : NonnegativeWeight, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance<W>(until isGoal: (Base.VertexDescriptor) -> Bool, weight: CostDefinition<Base, W>) -> W.Distance? where W : NonnegativeWeight, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistances<W>(weight: CostDefinition<Base, W>) -> [Base.VertexDescriptor : W.Distance] where W : NonnegativeWeight, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestPath<Weight>(to destination: Base.VertexDescriptor, weight: CostDefinition<Base, Weight>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Weight : NonnegativeWeight, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestPath<Weight>(until isGoal: (Base.VertexDescriptor) -> Bool, weight: CostDefinition<Base, Weight>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Weight : NonnegativeWeight, Base.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:weight:) has been removed",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:until:weight:) has been removed",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:weight:) has been removed",
+      "func IncidenceGraph.shortestPath(fromAnyOf:to:weight:) has been removed",
+      "func IncidenceGraph.shortestPath(fromAnyOf:until:weight:) has been removed"
+    ]
+  },
+  {
+    "client": "distanceMetrics",
+    "traits": [
+      "full"
+    ],
+    "reason": "Grouping outgoing distance metrics keeps the eight strategy and weight overloads together under a single graph member.",
+    "migration": "Insert distanceMetrics before eccentricity, eccentricities, radius or diameter. For example, use graph.distanceMetrics.radius(using: .bfs()). Tree and saved all-pairs queries keep their spelling.",
+    "edits": [
+      [
+        "DistanceMetricQueries",
+        "",
+        "extension DistanceMetricQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "extension DistanceMetricQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func diameter<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func diameter<W>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricities<A>(using strategy: A) -> Eccentricities<Base.VertexDescriptor, A.Distance> where Base == A.Graph, A : ShortestDistancesAlgorithm, A.Distance : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricities<W>(weight: CostDefinition<Base, W>) -> Eccentricities<Base.VertexDescriptor, W.Distance> where W : NonnegativeWeight"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricity<D>(of source: Base.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func eccentricity<W>(of source: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func radius<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+      ],
+      [
+        "DistanceMetricQueries",
+        "",
+        "func radius<W>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct DistanceMetricQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var distanceMetrics: DistanceMetricQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func diameter<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func diameter<W>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricities<A>(using strategy: A) -> Eccentricities<Self.VertexDescriptor, A.Distance> where Self == A.Graph, A : ShortestDistancesAlgorithm, A.Distance : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricities<W>(weight: CostDefinition<Self, W>) -> Eccentricities<Self.VertexDescriptor, W.Distance> where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricity<D>(of source: Self.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func eccentricity<W>(of source: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func radius<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func radius<W>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.diameter(using:) has been removed",
+      "func IncidenceGraph.diameter(weight:) has been removed",
+      "func IncidenceGraph.eccentricities(using:) has been removed",
+      "func IncidenceGraph.eccentricities(weight:) has been removed",
+      "func IncidenceGraph.eccentricity(of:using:) has been removed",
+      "func IncidenceGraph.eccentricity(of:weight:) has been removed",
+      "func IncidenceGraph.radius(using:) has been removed",
+      "func IncidenceGraph.radius(weight:) has been removed"
+    ]
+  },
+  {
+    "client": "observedFlows",
+    "traits": [
+      "full"
+    ],
+    "reason": "Selecting the source and sink once groups the maximum and minimum-cost flow overloads on the same pair of endpoints.",
+    "migration": "Use graph.flow(from: source, to: sink).maximum(using: strategy) or .minimumCost(demand: amount, using: strategy). Keep the capacity, cost and edge map arguments on the operation.",
+    "edits": [
+      [
+        "FlowQueries",
+        "",
+        "extension FlowQueries : Swift.Sendable where Base : EdgeListGraph, Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "extension FlowQueries : Swift.SendableMetatype where Base : EdgeListGraph, Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func maximum<Flow>(using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow>"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func minimumCost<Value>(capacity: CostDefinition<Base, Value>, unitCost: CostDefinition<Base, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric"
+      ],
+      [
+        "FlowQueries",
+        "",
+        "func minimumCost<Value>(demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct FlowQueries<Base> where Base : EdgeListGraph, Base : IncidenceGraph, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func flow(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor) -> FlowQueries<Self> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Value>, unitCost: CostDefinition<Self, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.maximumFlow(from:to:capacity:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:capacity:storingEdgeFlowsIn:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:storingEdgeFlowsIn:using:) has been removed",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has been renamed to func flow(from:to:)",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has generic signature change from <Self, Flow> to <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.maximumFlow(from:to:using:) has return type change from Graphs.MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> to Graphs.FlowQueries<Self>",
+      "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has been removed",
+      "func IncidenceGraph.minimumCostFlow(from:to:demand:using:) has been removed"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Selecting weak or strong connectivity explicitly keeps both strategy entry points together, including custom algorithms in Core.",
+    "migration": "Use graph.components.weak(using: strategy) or graph.components.strong(using: strategy). Keep algorithm conformances and observers unchanged.",
+    "edits": [
+      [
+        "ComponentQueries",
+        "",
+        "extension ComponentQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "extension ComponentQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strong(using algorithm: some StronglyConnectedComponentsAlgorithm<Base>) -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weak(using algorithm: some ConnectedComponentsAlgorithm<Base>) -> ConnectedComponentsResult<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct ComponentQueries<Base> where Base : IncidenceGraph"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var components: ComponentQueries<Self> { get } where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func connectedComponents(using algorithm: some ConnectedComponentsAlgorithm<Self>) -> ConnectedComponentsResult<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func stronglyConnectedComponents(using algorithm: some StronglyConnectedComponentsAlgorithm<Self>) -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.connectedComponents(using:) has been removed",
+      "func IncidenceGraph.stronglyConnectedComponents(using:) has been removed"
+    ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Selecting all listed sources puts a complete table alongside the two streaming row formats. A single-source strategy can be repeated directly.",
+    "migration": "Use graph.allPairs.shortestPaths(using: algorithm) for an all-pairs algorithm or shortestPaths(repeating: search) for a single-source search. Call distanceRows(using:) and shortestPathRows(using:) on graph.allPairs.",
+    "edits": [
+      [
+        "AllPairsQueries",
+        "",
+        "extension AllPairsQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "extension AllPairsQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Base.VertexDescriptor, D>>\n"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPathRows<W>(using strategy: some SingleSourceShortestPathAlgorithm) -> some Sequence<SingleSourceShortestPaths<(some SingleSourceShortestPathAlgorithm).Graph.VertexDescriptor, (some SingleSourceShortestPathAlgorithm).Graph.EdgeDescriptor, W>>\n"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPaths<Weight>(repeating strategy: some SingleSourceShortestPathAlgorithm) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>"
+      ],
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPaths<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct AllPairsQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var allPairs: AllPairsQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathRows<W>(using strategy: some SingleSourceShortestPathAlgorithm) -> some Sequence<SingleSourceShortestPaths<(some SingleSourceShortestPathAlgorithm).Graph.VertexDescriptor, (some SingleSourceShortestPathAlgorithm).Graph.EdgeDescriptor, W>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.distanceRows(using:) has been removed",
+      "func IncidenceGraph.shortestPathRows(using:) has been removed",
+      "func IncidenceGraph.shortestPathsForAllPairs(using:) has been removed"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The Pathfinding weight shortcut builds the same table as the explicit Floyd-Warshall strategy on the all-pairs query.",
+    "migration": "Use graph.allPairs.shortestPaths(weight: cost).",
+    "edits": [
+      [
+        "AllPairsQueries",
+        "",
+        "func shortestPaths<Weight>(weight: CostDefinition<Base, Weight>) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> where Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(weight: CostDefinition<Self, Weight>) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathsForAllPairs(weight:) has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The closure can return a value shared by several property keys. Naming the key makes each completion usable without a contextual result type.",
+    "migration": "Pass for: Key.self to withVertexProperty or withEdgeProperty, including when the view has a type annotation.",
+    "edits": [
+      [
+        "Graph",
+        "func withEdgeProperty<Property>(for property: Property.Type = Property.self, _ compute: @escaping (Self.EdgeDescriptor, Self) -> Property.Value) -> ComputedEdgePropertyGraph<Self, Property> where Property : EdgeProperty",
+        "func withEdgeProperty<Property>(for property: Property.Type, _ compute: @escaping (Self.EdgeDescriptor, Self) -> Property.Value) -> ComputedEdgePropertyGraph<Self, Property> where Property : EdgeProperty"
+      ],
+      [
+        "Graph",
+        "func withVertexProperty<Property>(for property: Property.Type = Property.self, _ compute: @escaping (Self.VertexDescriptor, Self) -> Property.Value) -> ComputedVertexPropertyGraph<Self, Property> where Property : VertexProperty",
+        "func withVertexProperty<Property>(for property: Property.Type, _ compute: @escaping (Self.VertexDescriptor, Self) -> Property.Value) -> ComputedVertexPropertyGraph<Self, Property> where Property : VertexProperty"
+      ]
+    ],
+    "warnings": [
+      "func Graph.withEdgeProperty(for:_:) has removed default argument from parameter 0",
+      "func Graph.withVertexProperty(for:_:) has removed default argument from parameter 0"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance queries write into caller-owned storage. Accidentally omitting the ampersand used to pass a copy and lose the labels.",
+    "migration": "Initialize a variable with empty storage, pass storingIn: &map and read the map after the query. Omit storage for a dictionary result.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestDistances<Distance, Map>(from source: Self.VertexDescriptor, storingIn emptyMap: Map, using algorithm: some ShortestDistancesAlgorithm) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Distance?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: consuming Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: consuming Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestDistances(from:storingIn:using:) has been removed",
+      "func IncidenceGraph.unweightedDistance(from:to:storingIn:) has been removed",
+      "func IncidenceGraph.unweightedDistances(from:storingIn:) has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Breadth-first and depth-first strategies each have one factory name across the Core queries.",
+    "migration": "Use .bfs() and .dfs(), retaining any order argument.",
+    "edits": [
+      [
+        "AllShortestPathsAlgorithm",
+        "static func breadthFirst<G>() -> BreadthFirstSearch<G> where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G : IncidenceGraph, G.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BipartitePropertyAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == BreadthFirstBipartiteProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BipartitePropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstBipartiteProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ConnectedPropertyAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, BreadthFirstSearch<Graph>>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ConnectedPropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, OrderedDepthFirstSearch<Graph>>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "CyclicPropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstCyclicProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm",
+        ""
+      ],
+      [
+        "SearchAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "SearchAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "SearchAlgorithm",
+        "static func depthFirst<Graph>(order: DepthFirstOrder<Graph>) -> Self where Self == OrderedDepthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ShortestPathCountAlgorithm",
+        "static func breadthFirst<G>() -> Self where Self == BreadthFirstSearch<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : TraversalAlgorithm",
+        ""
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "static func breadthFirst<G>() -> BreadthFirstSearch<G> where Self == RepeatedSingleSource<BreadthFirstSearch<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TraversalAlgorithm",
+        "@_disfavoredOverload static func depthFirst<Graph>(order: DepthFirstOrder<Graph> = .preorder) -> Self where Self == OrderedDepthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TraversalAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : SearchAlgorithm",
+        ""
+      ],
+      [
+        "TreePropertyAlgorithm",
+        "static func breadthFirst<Graph>() -> Self where Self == CompositeTreeProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TreePropertyAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == CompositeTreeProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func AllShortestPathsAlgorithm.breadthFirst() has been removed",
+      "func BipartitePropertyAlgorithm.breadthFirst() has been removed",
+      "func BipartitePropertyAlgorithm.depthFirst() has been removed",
+      "func ConnectedPropertyAlgorithm.breadthFirst() has been removed",
+      "func ConnectedPropertyAlgorithm.depthFirst() has been removed",
+      "func CyclicPropertyAlgorithm.depthFirst() has been removed",
+      "func MultiSourceSearchAlgorithm.breadthFirst() has been removed",
+      "func SearchAlgorithm.breadthFirst() has been removed",
+      "func SearchAlgorithm.depthFirst() has been removed",
+      "func SearchAlgorithm.depthFirst(order:) has been removed",
+      "func ShortestDistanceAlgorithm.breadthFirst() has been removed",
+      "func ShortestDistancesAlgorithm.breadthFirst() has been removed",
+      "func ShortestPathAlgorithm.breadthFirst() has been removed",
+      "func ShortestPathCountAlgorithm.breadthFirst() has been removed",
+      "func ShortestPathsForAllPairsAlgorithm.breadthFirst() has been removed",
+      "func SingleSourceShortestPathAlgorithm.breadthFirst() has been removed",
+      "func TraversalAlgorithm.breadthFirst() has been removed",
+      "func TraversalAlgorithm.depthFirst(order:) has been removed",
+      "func TreePropertyAlgorithm.breadthFirst() has been removed",
+      "func TreePropertyAlgorithm.depthFirst() has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Connectivity and Pathfinding use the same short names for component, ordering and simple path strategies.",
+    "migration": "Use .dfs() for components and ordering, or .dfs(maxLength:) for bounded path enumeration.",
+    "edits": [
+      [
+        "AllPathsAlgorithm",
+        "static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ConnectedComponentsAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstConnectedComponents<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TopologicalSortAlgorithm",
+        "static func depthFirst<Graph>() -> Self where Self == DepthFirstTopologicalSort<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func AllPathsAlgorithm.depthFirst(maxLength:) has been removed",
+      "func ConnectedComponentsAlgorithm.depthFirst() has been removed",
+      "func TopologicalSortAlgorithm.depthFirst() has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Ford-Fulkerson selects an augmenting path strategy with the same short names as searches.",
+    "migration": "Pass .bfs() or .dfs() to augmentingPaths(using:).",
+    "edits": [
+      [
+        "FordFulkerson.AugmentingPathSearch",
+        "static func breadthFirst() -> FordFulkerson<Graph, Flow>.AugmentingPathSearch",
+        ""
+      ],
+      [
+        "FordFulkerson.AugmentingPathSearch",
+        "static func depthFirst() -> FordFulkerson<Graph, Flow>.AugmentingPathSearch where Flow : BinaryInteger",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func FordFulkerson.AugmentingPathSearch.breadthFirst() has been removed",
+      "func FordFulkerson.AugmentingPathSearch.depthFirst() has been removed"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Selecting the sources once keeps multi-source operations off the graph completion list. The query stores the sequence without iterating it. Strategies already require hashable vertices through SettledVisit. Putting the constraint on the query extension keeps strategy methods off other vertices’ menus. Swift pairs each old multi-source distance call with a single-source query. Selecting all the sources preserves the original answers.",
+    "migration": "Move fromAnyOf to the receiver, as in graph.fromAnyOf(starts).search(using: strategy). For a fixed destination, use graph.fromAnyOf(starts).shortestDistance(to: end, using: strategy). Bind the sources before saving a method reference. The in-place distance writer returns Bool.",
+    "edits": [
+      [
+        "Graphs",
+        "",
+        "struct MultiSourceQueries<Base, Sources> where Base : IncidenceGraph, Sources : Sequence, Base.VertexDescriptor == Sources.Element"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func fromAnyOf<Sources>(_ sources: Sources) -> MultiSourceQueries<Self, Sources> where Sources : Sequence, Self.VertexDescriptor == Sources.Element"
+      ],
+      [
+        "IncidenceGraph",
+        "@_disfavoredOverload func shortestDistances<A, M>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn map: inout M, using algorithm: A) where Self == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "@discardableResult func shortestDistances<A, M>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn map: inout M, using algorithm: A) -> Bool where Self == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func reachableVertices(fromAnyOf sources: some Sequence<Self.VertexDescriptor>) -> Set<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func reachableVertices(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, using algorithm: some TraversalAlgorithm<Self>) -> Set<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func search<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, using algorithm: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where Self == A.Graph, A : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func searchForest<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, using algorithm: A) -> IndexedRootedForest<Self>? where Self == A.Graph, A : MultiSourceSearchAlgorithm, Self.EdgeDescriptor : Equatable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestDistance<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor, using algorithm: A) -> A.Distance? where Self == A.Graph, A : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestDistance<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, until isGoal: (Self.VertexDescriptor) -> Bool, using algorithm: A) -> A.Distance? where Self == A.Graph, A : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestDistances<A, M>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn emptyMap: M, using algorithm: A) -> M where Self == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestDistances<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, using algorithm: A) -> [Self.VertexDescriptor : A.Distance] where Self == A.Graph, A : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPath(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPath(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, until isGoal: (Self.VertexDescriptor) -> Bool) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPath<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor, using algorithm: A) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self == A.Graph, A : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPath<A>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, until isGoal: (Self.VertexDescriptor) -> Bool, using algorithm: A) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self == A.Graph, A : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor) -> Int? where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance<Map>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor, storingIn distances: consuming Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance<Map>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, to destination: Self.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances(fromAnyOf sources: some Sequence<Self.VertexDescriptor>) -> [Self.VertexDescriptor : Int] where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances<Map>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn distances: consuming Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances<Map>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn distances: inout Map) where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "@discardableResult func shortestDistances<A, M>(storingIn map: inout M, using algorithm: A) -> Bool where Base == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Sources.Element == M.Key, M.Value == A.Distance?, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "extension MultiSourceQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base.VertexDescriptor == Sources.Element, Sources : Sendable, Sources : Sequence"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "extension MultiSourceQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base.VertexDescriptor == Sources.Element, Sources : Sendable, Sources : Sequence"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func reachableVertices() -> Set<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func reachableVertices(using algorithm: some TraversalAlgorithm<Base>) -> Set<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func search<A>(using algorithm: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func searchForest<A>(using algorithm: A) -> IndexedRootedForest<Base>? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.EdgeDescriptor : Equatable, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance<A>(to destination: Base.VertexDescriptor, using algorithm: A) -> A.Distance? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> A.Distance? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistances<A>(using algorithm: A) -> [Base.VertexDescriptor : A.Distance] where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestPath(to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestPath(until isGoal: (Base.VertexDescriptor) -> Bool) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestPath<A>(to destination: Base.VertexDescriptor, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestPath<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.reachableVertices(fromAnyOf:) has been removed",
+      "func IncidenceGraph.reachableVertices(fromAnyOf:using:) has been removed",
+      "func IncidenceGraph.search(fromAnyOf:using:) has been removed",
+      "func IncidenceGraph.searchForest(fromAnyOf:using:) has been removed",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has generic signature change from <Self, A where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has been renamed to func shortestDistance(from:to:)",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has return type change from A.Distance? to Swift.Int?",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has generic signature change from <Self, A where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has been renamed to func shortestDistance(from:until:)",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has return type change from A.Distance? to Swift.Int?",
+      "func IncidenceGraph.shortestPath(fromAnyOf:to:) has been removed",
+      "func IncidenceGraph.shortestPath(fromAnyOf:to:using:) has been removed",
+      "func IncidenceGraph.shortestPath(fromAnyOf:until:) has been removed",
+      "func IncidenceGraph.shortestPath(fromAnyOf:until:using:) has been removed",
+      "func IncidenceGraph.unweightedDistance(fromAnyOf:to:) has been removed",
+      "func IncidenceGraph.unweightedDistance(fromAnyOf:to:storingIn:) has been removed",
+      "func IncidenceGraph.unweightedDistances(fromAnyOf:) has been removed",
+      "func IncidenceGraph.unweightedDistances(fromAnyOf:storingIn:) has been removed"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance queries follow the same defaults as shortest paths. Omitting a weight counts edges even on a weighted graph. The API digester pairs one removed multi-source map writer with a single-source predicate query. The writer still fills the whole map.",
+    "migration": "Use shortestDistance and shortestDistances on the graph or on graph.fromAnyOf(starts). Keep weight: or using: for explicit costs and strategies. For a complete row use graph.fromAnyOf(starts).shortestDistances(storingIn: &labels, using: strategy). Use until: only for an early stop.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistance(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> Int? where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistances(from source: Self.VertexDescriptor) -> [Self.VertexDescriptor : Int] where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: inout Map) where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?"
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> Int? where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances(from source: Self.VertexDescriptor) -> [Self.VertexDescriptor : Int] where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: inout Map) where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance(to destination: Base.VertexDescriptor) -> Int? where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance<Map>(to destination: Base.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Base.VertexDescriptor : Equatable, Sources.Element == Map.Key, Map.Value == Int?"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistances() -> [Base.VertexDescriptor : Int] where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistances<Map>(storingIn distances: inout Map) where Map : MutablePropertyMap, Sources.Element == Map.Key, Map.Value == Int?"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self, Map where Self : Graphs.IncidenceGraph, Map : Graphs.MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Swift.Int?>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:until:storingIn:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 1 type change from M to (Self.VertexDescriptor) -> Swift.Bool",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:to:storingIn:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistances(from:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self, Map where Self : Graphs.IncidenceGraph, Map : Graphs.MutablePropertyMap, Self.VertexDescriptor : Swift.Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Swift.Int?>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 1 changing from InOut to Default",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 1 type change from M to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 2 changing from Default to InOut",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 2 type change from A to Map",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has return type change from () to Swift.Int?",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has return type change from M to Swift.Int?",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has return type change from Swift.Bool to [Self.VertexDescriptor : Swift.Int]",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has been renamed to func shortestDistances(from:storingIn:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has generic signature change from <Self, A where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm> to <Self, Map where Self : Graphs.IncidenceGraph, Map : Graphs.MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Swift.Int?>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has parameter 1 changing from Default to InOut",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has parameter 1 type change from A to Map",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has return type change from [Self.VertexDescriptor : A.Distance] to ()",
+      "func IncidenceGraph.unweightedDistance(from:to:) has been removed",
+      "func IncidenceGraph.unweightedDistances(from:) has been removed"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The Connectivity trait adds default strategies, streaming groups, weak labels and condensation to the component query.",
+    "migration": "Choose weak() or strong() on graph.components. Use weakSequence(), strongSequence(), weak(storingLabelsIn:) or condensation() on the same query.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "var components: ComponentQueries<Self> { get } where Self : VertexListGraph"
+      ],
+      [
+        "BidirectionalGraph",
+        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func condensation() -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func condensation(using algorithm: some StronglyConnectedComponentsAlgorithm<Base>) -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func strongSequence() -> AlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weak() -> ConnectedComponentsResult<Base.VertexDescriptor> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : VertexListGraph"
+      ],
+      [
+        "ComponentQueries",
+        "",
+        "func weakSequence() -> AlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func condensation() -> KeyedGraph<Int, [Self.VertexDescriptor], [Self.EdgeDescriptor]> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func condensation(using algorithm: some StronglyConnectedComponentsAlgorithm<Self>) -> KeyedGraph<Int, [Self.VertexDescriptor], [Self.EdgeDescriptor]> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func connectedComponents() -> ConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func strongComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func weakComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.labelWeaklyConnectedComponents(storingIn:) has been removed",
+      "func BidirectionalGraph.stronglyConnectedComponents() has been removed",
+      "func IncidenceGraph.condensation() has been removed",
+      "func IncidenceGraph.condensation(using:) has been removed",
+      "func IncidenceGraph.connectedComponents() has been removed",
+      "func IncidenceGraph.labelWeaklyConnectedComponents(storingIn:) has been removed",
+      "func IncidenceGraph.strongComponentSequence() has been removed",
+      "func IncidenceGraph.stronglyConnectedComponents() has been removed",
+      "func IncidenceGraph.weakComponentSequence() has been removed"
+    ]
   }
 ]

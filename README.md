@@ -24,7 +24,7 @@ How many rides from London to Rome? Give `InlineGraph` two pairs of station name
 import Graphs
 
 let trains = InlineGraph(edges: [("London", "Paris"), ("Paris", "Rome")])
-if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
+if let rides = trains.shortestDistance(from: "London", to: "Rome", using: .bfs()) {
     print(rides)  // 2
 }
 ```
@@ -238,19 +238,20 @@ Suppose you can start at Junction or Harbor. For one trip, ask for a path from e
 ```swift
 let stations = ["Junction", "Harbor"]
 let byTime = Dijkstra<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
-let trip = trips.shortestPath(fromAnyOf: stations, to: "Airport", using: byTime)
+let departures = trips.fromAnyOf(stations)
+let trip = departures.shortestPath(to: "Airport", using: byTime)
 let departure = trip?.source  // Junction
 ```
 
 For a list of destinations, keep one search. You can read the winning station and travel time without building a path.
 
 ```swift
-let nearest = trips.search(fromAnyOf: stations, using: byTime).settledPaths()
+let nearest = departures.search(using: byTime).settledPaths()
 let station = nearest.origin(of: "Airport")     // Junction
 let duration = nearest.distance(to: "Airport")  // 15
 ```
 
-Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
+Reusing `departures` selects the same starting stations for each new query. Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
 
 [Find nearby chargers, minimize a detour and choose a meeting point](Snippets/RouteQueries.swift) with retained searches. Run `swift run RouteQueries`.
 
@@ -409,8 +410,9 @@ Suppose a toll costs one cent per mile with a 150-cent credit on each leg. The 1
 let tolls = CostDefinition<Network, Int>.value { Int($0) - 150 }
 let cheapest = roads.shortestPath(from: "SF", to: "Denver", using: .bellmanFord(weight: tolls))
 let prices = roads.shortestPaths(from: "SF", using: .spfa(weight: tolls))
-let sparse = roads.shortestPathsForAllPairs(using: .johnson(weight: tolls))
-let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
+let pairs = roads.allPairs
+let sparse = pairs.shortestPaths(using: .johnson(weight: tolls))
+let dense = pairs.shortestPaths(using: .floydWarshall(weight: tolls))
 print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 ```
 
@@ -444,14 +446,14 @@ for trip in options.prefix(3) {
 
 ### Connectivity and dependencies
 
-The cities form one connected region, but the one-way roads allow no round trips. Treat the roads as two-way links to find the one bridge that keeps Denver connected.
+The cities form one weak component when you ignore directions. Each city is a separate strong component because the one-way roads allow no round trips. Treat the roads as two-way links to find the one bridge that keeps Denver connected.
 
 ```swift
 // Components and points of failure
-let regions = roads.connectedComponents(using: .unionFind())
-let clusters = roads.connectedComponents(using: .dfs())
-let roundTrips = roads.stronglyConnectedComponents(using: .tarjan())
-let kosaraju = roads.stronglyConnectedComponents(using: .kosaraju())
+let regions = roads.components.weak(using: .unionFind())
+let clusters = roads.components.weak(using: .dfs())
+let roundTrips = roads.components.strong(using: .tarjan())
+let kosaraju = roads.components.strong(using: .kosaraju())
 let critical = twoWay.articulationPoints(using: .tarjan())
 print(regions.componentCount, roundTrips.componentCount)  // 1 6
 print(critical.cutVertices.sorted(), critical.bridges.count)  // ["Phoenix"] 1
@@ -462,7 +464,7 @@ let order = roads.topologicalSort(using: .kahn())
 let postorder = roads.topologicalSort(using: .dfs())
 let batches = roads.topologicalGenerations()
 let reduced = roads.transitiveReduction()
-let condensed = roads.condensation()
+let condensed = roads.components.condensation()
 let longest = roads.longestPath(from: "SF", to: "Denver", weight: miles)
 if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
 ```
@@ -486,21 +488,16 @@ Now give each road capacity for ten trucks per day. All traffic into Denver shar
 ```swift
 // Flow and shipping costs
 let capacity = CostDefinition<Network, Int>.uniform(10)
-let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
-let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
-let fordFulkerson = roads.maximumFlow(
-    from: "SF",
-    to: "Denver",
-    using: .fordFulkerson(capacity: capacity)
-)
+let shipping = roads.flow(from: "SF", to: "Denver")
+let trucks = shipping.maximum(using: .dinic(capacity: capacity))
+let edmondsKarp = shipping.maximum(capacity: capacity)
+let fordFulkerson = shipping.maximum(using: .fordFulkerson(capacity: capacity))
 let bottleneck = trucks.minimumCut
 let saturated = trucks.saturatedEdges(in: roads)
 let residual = trucks.residualGraph(in: roads)
 print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
-let shipment = roads.minimumCostFlow(
-    from: "SF",
-    to: "Denver",
+let shipment = shipping.minimumCost(
     capacity: capacity,
     unitCost: .value { Int($0) },
     demand: 4
@@ -510,7 +507,7 @@ print(shipment.flowValue, shipment.totalCost)  // 4 5820
 
 ### Coloring, cliques and centrality
 
-Assign different colors to neighboring cities, find groups where every pair has a direct link, or rank cities by how often they lie on shortest paths.
+Assign different colors to neighboring cities, find groups where every pair has a direct link, or rank cities by how often they lie on shortest paths. For a depot location, compare how far each city is from its most distant destination. The cities with the smallest such distance form the center.
 
 ```swift
 // Coloring, cliques and communities
@@ -529,6 +526,10 @@ let through = roads.centrality(using: .betweenness())
 let closeness = roads.centrality(using: .closeness())
 let influence = twoWay.centrality(using: .eigenvector())
 if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
+
+// Which cities can reach every other city in at most two legs?
+let reach = twoWay.distanceMetrics.eccentricities(using: .bfs())
+print(reach.center.sorted())  // ["Phoenix", "San Diego", "Vegas"]
 ```
 
 ## Graph models and products
@@ -916,6 +917,8 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 ```
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
+
+SwiftPM combines trait requests from packages that depend on Swift Graphs. If another package requests Full, your code can see those operations too. In a generic helper, [choose the graph protocols it needs](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) to focus code completion.
 
 If you ship a self-contained macOS executable, you can also [measure how much unused code the linker can remove](Benchmarks/README.md#reducing-the-size-of-a-standalone-executable).
 

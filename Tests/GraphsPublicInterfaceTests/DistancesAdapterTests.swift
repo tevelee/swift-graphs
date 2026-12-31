@@ -53,7 +53,8 @@ struct DistanceDispatchTests {
         var events: [EdgelessRoutes.Event] = []
         let observer = AlgorithmObservation<EdgelessRoutes.Event> { events.append($0) }
         let direct = routes.shortestDistances(from: 0, in: graph, storingIn: empty, observation: observer)
-        let forwarded = graph.shortestDistances(from: 0, storingIn: empty, using: routes.observing(observer.receive))
+        var forwarded = empty
+        graph.shortestDistances(from: 0, storingIn: &forwarded, using: routes.observing(observer.receive))
         #expect(direct[0] == 0 && forwarded[0] == 0)
         #expect(events == [.row, .row])
 

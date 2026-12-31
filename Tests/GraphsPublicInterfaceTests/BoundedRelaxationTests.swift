@@ -48,7 +48,7 @@
                             case .visits:
                                 _ = Array(graph.search(from: source, using: strategy.observing(.edgeRelaxed) { _ in record() }))
                             case .nearestSource:
-                                _ = Array(graph.search(fromAnyOf: [source, other], using: strategy.observing(.edgeRelaxed) { _ in record() }))
+                                _ = Array(graph.fromAnyOf([source, other]).search(using: strategy.observing(.edgeRelaxed) { _ in record() }))
                             case .allPredecessors:
                                 _ = graph.shortestPaths(from: source, using: strategy.recordingAllPredecessors().observing(.edgeRelaxed) { _ in record() })
                         }

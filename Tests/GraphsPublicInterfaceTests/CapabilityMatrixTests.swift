@@ -13,7 +13,7 @@ struct CapabilityMatrixTests {
     private func listed<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
         #expect(graph.isConnected())
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-            _ = graph.stronglyConnectedComponents()
+            _ = graph.components.strong()
             _ = graph.topologicalSort()
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

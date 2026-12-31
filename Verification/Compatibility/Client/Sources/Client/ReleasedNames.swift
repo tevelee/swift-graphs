@@ -246,6 +246,163 @@ import Graphs
 #endif
 
 #if RELEASED_0_14_0
+    #if FULL
+        extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+            func flow(from source: VertexDescriptor, to sink: VertexDescriptor) -> ReleasedFlowQueries<Self> {
+                .init(graph: self, source: source, sink: sink)
+            }
+        }
+
+        struct ReleasedFlowQueries<G: IncidenceGraph & EdgeListGraph & VertexListGraph>
+        where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+            let graph: G
+            let source: G.VertexDescriptor
+            let sink: G.VertexDescriptor
+
+            func maximum<A: MaximumFlowAlgorithm>(using strategy: A) -> MaximumFlowResult<G.VertexDescriptor, G.EdgeDescriptor, A.Flow>
+            where A.Graph == G {
+                graph.maximumFlow(from: source, to: sink, using: strategy)
+            }
+
+            func maximum<A: MaximumFlowAlgorithm>(
+                storingEdgeFlowsIn flows: inout some MutablePropertyMap<G.EdgeDescriptor, A.Flow>, using strategy: A
+            ) -> A.Flow where A.Graph == G {
+                graph.maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: strategy)
+            }
+
+            func minimumCost<A: MinimumCostFlowAlgorithm>(
+                demand: A.Value? = nil, using strategy: A
+            ) -> MinimumCostFlowResult<G.VertexDescriptor, G.EdgeDescriptor, A.Value> where A.Graph == G {
+                graph.minimumCostFlow(from: source, to: sink, demand: demand, using: strategy)
+            }
+        }
+
+        extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+            var distanceMetrics: Self { self }
+        }
+    #endif
+
+    extension IncidenceGraph {
+        func shortestDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int?
+        where VertexDescriptor: Hashable {
+            unweightedDistance(from: source, to: destination)
+        }
+
+        func shortestDistance<M: MutablePropertyMap<VertexDescriptor, Int?>>(
+            from source: VertexDescriptor, to destination: VertexDescriptor, storingIn map: inout M
+        ) -> Int? where VertexDescriptor: Equatable {
+            unweightedDistance(from: source, to: destination, storingIn: &map)
+        }
+
+        func shortestDistances<M: MutablePropertyMap<VertexDescriptor, Int?>>(
+            from source: VertexDescriptor, storingIn map: inout M
+        ) {
+            unweightedDistances(from: source, storingIn: &map)
+        }
+
+        func shortestDistance(from source: VertexDescriptor, until isGoal: (VertexDescriptor) -> Bool) -> Int?
+        where VertexDescriptor: Hashable {
+            shortestDistance(from: source, until: isGoal, using: .bfs())
+        }
+
+        func fromAnyOf(_ sources: [VertexDescriptor]) -> ReleasedMultiSourceQueries<Self> {
+            .init(graph: self, sources: sources)
+        }
+    }
+
+    struct ReleasedMultiSourceQueries<G: IncidenceGraph> {
+        let graph: G
+        let sources: [G.VertexDescriptor]
+
+        func search<A: MultiSourceSearchAlgorithm>(using strategy: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == G {
+            graph.search(fromAnyOf: sources, using: strategy)
+        }
+
+        func shortestDistance<A: MultiSourceSearchAlgorithm>(to destination: G.VertexDescriptor, using strategy: A) -> A.Distance?
+        where A.Graph == G {
+            graph.shortestDistance(fromAnyOf: sources, to: destination, using: strategy)
+        }
+
+        func shortestDistance(until isGoal: (G.VertexDescriptor) -> Bool) -> Int? where G.VertexDescriptor: Hashable {
+            graph.shortestDistance(fromAnyOf: sources, until: isGoal, using: .bfs())
+        }
+
+        func shortestDistances<A: MultiSourceSearchAlgorithm>(using strategy: A) -> [G.VertexDescriptor: A.Distance]
+        where A.Graph == G, G.VertexDescriptor: Hashable {
+            graph.shortestDistances(fromAnyOf: sources, using: strategy)
+        }
+
+        func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<G.VertexDescriptor, A.Distance?>>(
+            storingIn map: inout M, using strategy: A
+        ) where A.Graph == G {
+            graph.shortestDistances(fromAnyOf: sources, storingIn: &map, using: strategy)
+        }
+
+        func shortestDistances<M: MutablePropertyMap<G.VertexDescriptor, Int?>>(storingIn map: inout M) {
+            graph.unweightedDistances(fromAnyOf: sources, storingIn: &map)
+        }
+
+        func reachableVertices() -> Set<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+            graph.reachableVertices(fromAnyOf: sources)
+        }
+
+        func reachableVertices(using strategy: some TraversalAlgorithm<G>) -> Set<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+            graph.reachableVertices(fromAnyOf: sources, using: strategy)
+        }
+    }
+#endif
+
+#if RELEASED_0_14_0 || RELEASED_0_13_0 || RELEASED_0_12_0
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        var components: ReleasedComponentQueries<Self> { .init(graph: self) }
+    }
+
+    struct ReleasedComponentQueries<G: IncidenceGraph> where G.VertexDescriptor: Hashable {
+        let graph: G
+
+        func weak(using algorithm: some ConnectedComponentsAlgorithm<G>) -> ConnectedComponentsResult<G.VertexDescriptor> {
+            graph.connectedComponents(using: algorithm)
+        }
+
+        func strong(using algorithm: some StronglyConnectedComponentsAlgorithm<G>) -> StronglyConnectedComponentsResult<G.VertexDescriptor> {
+            graph.stronglyConnectedComponents(using: algorithm)
+        }
+    }
+#endif
+
+#if RELEASED_0_14_0 || RELEASED_0_13_0 || RELEASED_0_12_0
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        var allPairs: ReleasedAllPairsQueries<Self> { .init(graph: self) }
+    }
+
+    struct ReleasedAllPairsQueries<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
+        let graph: G
+
+        func shortestPaths<W: AdditiveArithmetic & Comparable>(
+            using strategy: some ShortestPathsForAllPairsAlgorithm<G, W>
+        ) -> AllPairsShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W> {
+            graph.shortestPathsForAllPairs(using: strategy)
+        }
+
+        func shortestPaths<W: AdditiveArithmetic & Comparable>(
+            repeating strategy: some SingleSourceShortestPathAlgorithm<G, W>
+        ) -> AllPairsShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W> {
+            graph.shortestPathsForAllPairs(using: strategy.allPairs())
+        }
+
+        func distanceRows<D>(
+            using strategy: some ShortestDistancesAlgorithm<G, D>
+        ) -> some Sequence<DistanceRow<G.VertexDescriptor, D>> {
+            graph.distanceRows(using: strategy)
+        }
+
+        func shortestPathRows<W: AdditiveArithmetic & Comparable>(
+            using strategy: some SingleSourceShortestPathAlgorithm<G, W>
+        ) -> some Sequence<SingleSourceShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W>> {
+            graph.shortestPathRows(using: strategy)
+        }
+    }
+
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         func verify(bipartition sides: (left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>)) throws {
             try verifyBipartition(left: sides.left, right: sides.right)

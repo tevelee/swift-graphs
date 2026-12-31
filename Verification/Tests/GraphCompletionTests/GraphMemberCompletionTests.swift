@@ -19,11 +19,57 @@ struct GraphMemberCompletionTests {
             costs(cost: CostDefinition<Graph, Value>) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             edgeMap(read: (G.EdgeDescriptor) -> Value) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             vertexMap(read: (G.VertexDescriptor) -> Value) → ComputedPropertyMap<G.VertexDescriptor, Value>
-            withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<Graph>) throws -> Result) throws → Result
-            withVertexProperty(compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
             withVertexProperty(for: VertexProperty.Type, compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
+            """
+        }
+    }
+
+    @Test func allPairs() {
+        assertCompletions(matching: graphMember) {
+            client("graph.allPairs.1️⃣")
+        } matches: {
+            """
+            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<DistanceRow<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>>
+            shortestPathRows(using: SingleSourceShortestPathAlgorithm) → Sequence<SingleSourceShortestPaths<WeightedGraph<Int, UInt>.VertexDescriptor, WeightedGraph<Int, UInt>.EdgeDescriptor, AdditiveArithmetic & Comparable>>
+            shortestPaths(repeating: SingleSourceShortestPathAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
+            shortestPaths(using: ShortestPathsForAllPairsAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
+            shortestPaths(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → AllPairsShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            """
+        }
+    }
+
+    @Test func distanceMetrics() {
+        assertCompletions(matching: graphMember) {
+            client("graph.distanceMetrics.1️⃣")
+        } matches: {
+            """
+            diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            eccentricities(using: ShortestDistancesAlgorithm) → Eccentricities<Int, Comparable>
+            eccentricities(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Eccentricities<Int, AdditiveArithmetic & Comparable>
+            eccentricity(of: Int, using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            eccentricity(of: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            radius(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            """
+        }
+    }
+
+    @Test func flow() {
+        assertCompletions(matching: graphMember) {
+            client("graph.flow(from: 0, to: 1).1️⃣")
+        } matches: {
+            """
+            maximum(capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            maximum(capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
+            maximum(storingEdgeFlowsIn: &MutablePropertyMap, using: MaximumFlowAlgorithm) → AdditiveArithmetic & Comparable
+            maximum(using: MaximumFlowAlgorithm) → MaximumFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
+            minimumCost(capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
+            minimumCost(capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, demand: (Comparable & SignedNumeric)?) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
+            minimumCost(demand: (Comparable & SignedNumeric)?, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
+            minimumCost(using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
             """
         }
     }
@@ -40,6 +86,7 @@ struct GraphMemberCompletionTests {
             addVertex(key: Int) → Void
             adjacentVertices(of: Int) → [Int]
             agentSchedules(for: [(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor)], using: MultiAgentPathAlgorithm) → [[IncidenceGraph.VertexDescriptor]]?
+            allPairs → AllPairsQueries<WeightedGraph<Int, UInt>>
             allPaths(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: AllPathsAlgorithm) → Sequence
             allPaths(from: Int, to: Int) → SimplePaths<WeightedGraph<Int, UInt>>
             allPaths(from: Int, to: Int, maxLength: Int?) → SimplePaths<WeightedGraph<Int, UInt>>
@@ -57,6 +104,8 @@ struct GraphMemberCompletionTests {
             bipartiteView(using: BipartitionAlgorithm) → BipartiteGraphView<WeightedGraph<Int, UInt>>?
             bipartition() → (left: [Int], right: [Int])?
             bipartition(using: BipartitionAlgorithm) → (left: [Hashable], right: [Hashable])?
+            canReachAll(from: Int) → Bool
+            canReachAll(from: Int, using: TraversalAlgorithm) → Bool
             centrality() → CentralityResult<Int>
             centrality(storingIn: &MutablePropertyMap, using: PageRankAlgorithm) → PageRankConvergence
             centrality(storingIn: &MutablePropertyMap, using: PersonalizedPageRankAlgorithm) throws → PageRankConvergence
@@ -71,10 +120,7 @@ struct GraphMemberCompletionTests {
             communities() → CommunityDetectionResult<Int>
             communities(using: CommunityDetectionAlgorithm) → CommunityDetectionResult<Hashable>
             complement() → ComplementGraphView<WeightedGraph<Int, UInt>>
-            condensation() → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
-            condensation(using: StronglyConnectedComponentsAlgorithm) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
-            connectedComponents() → ConnectedComponentsResult<Int>
-            connectedComponents(using: ConnectedComponentsAlgorithm) → ConnectedComponentsResult<Hashable>
+            components → ComponentQueries<WeightedGraph<Int, UInt>>
             contains(edge: KeyedEdge<Int>) → Bool
             contains(vertex: Int) → Bool
             contractionHierarchy(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → ContractionHierarchy<WeightedGraph<Int, UInt>, NonnegativeWeight>
@@ -83,18 +129,12 @@ struct GraphMemberCompletionTests {
             degree(of: Int) → Int
             description → String
             destination(of: KeyedEdge<Int>) → Int?
-            diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
-            diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
-            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<DistanceRow<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>>
+            distanceMetrics → DistanceMetricQueries<WeightedGraph<Int, UInt>>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?
             dominatorTree(from: Hashable, using: DominatorsAlgorithm) → DominatorTree<Hashable>?
             dominatorTree(from: Int) → DominatorTree<Int>?
             earliestArrival(from: Equatable, to: Equatable, using: EarliestArrivalAlgorithm) → (time: Comparable, path: GraphPath<Equatable, IncidenceGraph.EdgeDescriptor>)?
-            eccentricities(using: ShortestDistancesAlgorithm) → Eccentricities<Int, Comparable>
-            eccentricities(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Eccentricities<Int, AdditiveArithmetic & Comparable>
-            eccentricity(of: Int, using: ShortestDistancesAlgorithm) → Cost<Comparable>?
-            eccentricity(of: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             edge(from: Int, to: Int) → KeyedEdge<Int>?
             edgeCount → Int
             edgeIndex() → DescriptorIndex<KeyedEdge<Int>>
@@ -113,7 +153,9 @@ struct GraphMemberCompletionTests {
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
+            flow(from: Int, to: Int) → FlowQueries<WeightedGraph<Int, UInt>>
             flowField(toward: Sequence, using: MultiSourceSearchAlgorithm) → FlowField<MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>>
+            fromAnyOf(sources: Sequence) → MultiSourceQueries<WeightedGraph<Int, UInt>, Sequence>
             hamiltonian → HamiltonianQueries<WeightedGraph<Int, UInt>>
             hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
@@ -139,7 +181,6 @@ struct GraphMemberCompletionTests {
             isTree(using: TreePropertyAlgorithm) → Bool
             kShortestPaths(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, k: Int, using: KShortestPathsAlgorithm) → [GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>]
             kShortestPaths(from: Int, to: Int, k: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [GraphPath<Int, KeyedEdge<Int>>]
-            labelWeaklyConnectedComponents(storingIn: &MutablePropertyMap) → Int // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             landmarks(count: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             landmarks(landmarks: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
@@ -153,20 +194,12 @@ struct GraphMemberCompletionTests {
             mapVertexValues(transform: (NoValue) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
             maximalCliques() → AlgorithmResults<[Int], BronKerbosch<WeightedGraph<Int, UInt>>.Event>
             maximalCliques(using: MaximalCliqueSequenceAlgorithm) → AlgorithmResults<[Hashable], MaximalCliqueSequenceAlgorithm.Event>
-            maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaximumFlowAlgorithm) → AdditiveArithmetic & Comparable
-            maximumFlow(from: Hashable, to: Hashable, using: MaximumFlowAlgorithm) → MaximumFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
-            maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
-            maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
             maximumMatching() → GeneralMatchingResult<Int, KeyedEdge<Int>>
             maximumMatching(storingPartnersIn: &MutablePropertyMap) → Int
             maximumMatching(storingPartnersIn: &MutablePropertyMap, using: GeneralMatchingAlgorithm) → Int
             maximumMatching(using: GeneralMatchingAlgorithm) → GeneralMatchingResult<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>
             memoized() → MemoizedGraph<WeightedGraph<Int, UInt>>
             memoized(capacity: Int) → MemoizedGraph<WeightedGraph<Int, UInt>>
-            minimumCostFlow(from: Hashable, to: Hashable, demand: (Comparable & SignedNumeric)?, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
-            minimumCostFlow(from: Hashable, to: Hashable, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
-            minimumCostFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
-            minimumCostFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, demand: (Comparable & SignedNumeric)?) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
             minimumCut(using: MinimumCutAlgorithm) → MinimumCutResult<Hashable, Hashable, AdditiveArithmetic & Comparable>?
             minimumCut(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MinimumCutResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
             minimumSpanningForest(using: MinimumSpanningForestAlgorithm) → MinimumSpanningForest<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
@@ -189,12 +222,8 @@ struct GraphMemberCompletionTests {
             products(with: IncidenceGraph) → GraphProducts<WeightedGraph<Int, UInt>, IncidenceGraph>
             quotient(by: VertexPartition<Int>) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             quotient(by: VertexPartition<Int>, initialEdgeValue: Value, accumulate: (inout Value, KeyedEdge<Int>) -> Void) → KeyedGraph<Int, [Int], Value>
-            radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
-            radius(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             reachableVertices(from: Hashable, using: TraversalAlgorithm) → Set<Hashable>
             reachableVertices(from: Int) → Set<Int>
-            reachableVertices(fromAnyOf: Sequence) → Set<Int>
-            reachableVertices(fromAnyOf: Sequence, using: TraversalAlgorithm) → Set<Hashable>
             readyGenerations() → AlgorithmResults<[Int], Kahn<WeightedGraph<Int, UInt>>.Event>
             remove(edge: KeyedEdge<Int>) → Void
             remove(vertex: Int) → Void
@@ -210,28 +239,22 @@ struct GraphMemberCompletionTests {
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
             search(from: Int) → DepthFirstSearchVisits<WeightedGraph<Int, UInt>>
-            search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
-            searchForest(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → IndexedRootedForest<WeightedGraph<Int, UInt>>?
             searchStrategy(strategy: SearchAlgorithm) → SearchAlgorithm
             searchTree(from: Hashable, using: SearchTreeAlgorithm) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
             shortestDistance(from: Equatable, to: Equatable, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, using: HasSearchGoal & ShortestDistanceAlgorithm) → (HasSearchGoal & ShortestDistanceAlgorithm).Distance?
+            shortestDistance(from: Int, to: Int) → Int?
+            shortestDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
+            shortestDistance(from: Int, until: (Int) -> Bool) → Int?
+            shortestDistance(from: Int, until: (Int) -> Bool, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
-            shortestDistance(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
-            shortestDistance(fromAnyOf: Sequence, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
-            shortestDistance(fromAnyOf: Sequence, until: (Hashable) -> Bool, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
-            shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
-            shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: MutablePropertyMap, using: ShortestDistancesAlgorithm) → MutablePropertyMap
+            shortestDistances(from: Int) → [Int : Int]
+            shortestDistances(from: Int, storingIn: &MutablePropertyMap) → Void
             shortestDistances(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
-            shortestDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap, using: MultiSourceSearchAlgorithm) → Bool
-            shortestDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap, using: MultiSourceSearchAlgorithm) → Void
-            shortestDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap, using: MultiSourceSearchAlgorithm) → MutablePropertyMap
-            shortestDistances(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → [Hashable : MultiSourceSearchAlgorithm.Distance]
-            shortestDistances(fromAnyOf: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
             shortestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             shortestPath(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestPathUntilAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             shortestPath(from: IncidenceGraph.VertexDescriptor, using: HasSearchGoal & ShortestPathUntilAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
@@ -239,17 +262,10 @@ struct GraphMemberCompletionTests {
             shortestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → GraphPath<Int, KeyedEdge<Int>>?
             shortestPath(from: Int, until: (Int) -> Bool) → GraphPath<Int, KeyedEdge<Int>>?
             shortestPath(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → GraphPath<Int, KeyedEdge<Int>>?
-            shortestPath(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → GraphPath<Hashable, IncidenceGraph.EdgeDescriptor>?
-            shortestPath(fromAnyOf: Sequence, to: Int) → GraphPath<Int, KeyedEdge<Int>>?
-            shortestPath(fromAnyOf: Sequence, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → GraphPath<Int, KeyedEdge<Int>>?
-            shortestPath(fromAnyOf: Sequence, until: (Hashable) -> Bool, using: MultiSourceSearchAlgorithm) → GraphPath<Hashable, IncidenceGraph.EdgeDescriptor>?
-            shortestPath(fromAnyOf: Sequence, until: (Int) -> Bool) → GraphPath<Int, KeyedEdge<Int>>?
-            shortestPath(fromAnyOf: Sequence, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → GraphPath<Int, KeyedEdge<Int>>?
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, as: Numeric.Type, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: Int, to: Int) → Numeric?
             shortestPathCount(from: Int, to: Int, as: Numeric.Type) → Numeric?
-            shortestPathRows(using: SingleSourceShortestPathAlgorithm) → Sequence<SingleSourceShortestPaths<WeightedGraph<Int, UInt>.VertexDescriptor, WeightedGraph<Int, UInt>.EdgeDescriptor, AdditiveArithmetic & Comparable>>
             shortestPathSequence(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathSequenceAlgorithm) → AlgorithmResults<GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>, ShortestPathSequenceAlgorithm.Event>
             shortestPathSequence(from: Int, to: Int) → AlgorithmResults<GraphPath<Int, KeyedEdge<Int>>, BreadthFirstSearch<WeightedGraph<Int, UInt>>.Event>
             shortestPathSequence(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → AlgorithmResults<GraphPath<Int, KeyedEdge<Int>>, BacktrackingDijkstra<WeightedGraph<Int, UInt>, NonnegativeWeight>.Event>
@@ -257,8 +273,6 @@ struct GraphMemberCompletionTests {
             shortestPaths(from: Hashable, using: SingleSourceShortestPathAlgorithm) → SingleSourceShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPaths(from: Int) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, Int>
             shortestPaths(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
-            shortestPathsForAllPairs(using: ShortestPathsForAllPairsAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
-            shortestPathsForAllPairs(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → AllPairsShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             shortestRoute(from: Hashable, to: Hashable?, visiting: Sequence, using: StopRouteAlgorithm) → StopRoute<Hashable, IncidenceGraph.EdgeDescriptor, AdditiveArithmetic & Comparable>?
             shortestRoute(from: Hashable, visiting: Sequence, using: StopRouteAlgorithm) → StopRoute<Hashable, IncidenceGraph.EdgeDescriptor, AdditiveArithmetic & Comparable>?
             shortestRoute(from: Int, to: Int?, visiting: Sequence) → StopRoute<Int, KeyedEdge<Int>, Int>?
@@ -270,9 +284,6 @@ struct GraphMemberCompletionTests {
             source(of: KeyedEdge<Int>) → Int?
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
             storedValue(of: Int) → NoValue
-            strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
-            stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
-            stronglyConnectedComponents(using: StronglyConnectedComponentsAlgorithm) → StronglyConnectedComponentsResult<Hashable>
             successors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
             topologicalGenerations() → [[Int]]?
             topologicalGenerations(using: TopologicalSortAlgorithm) → [[Int]]?
@@ -283,18 +294,6 @@ struct GraphMemberCompletionTests {
             traverse(from: IncidenceGraph.VertexDescriptor, using: TraversalAlgorithm) → TraversalResult<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>
             traverse(from: Int) → TraversalResult<Int, KeyedEdge<Int>>
             undirected() → UndirectedGraphView<WeightedGraph<Int, UInt>>
-            unweightedDistance(from: Int, to: Int) → Int?
-            unweightedDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
-            unweightedDistance(from: Int, to: Int, storingIn: MutablePropertyMap) → Int?
-            unweightedDistance(fromAnyOf: Sequence, to: Int) → Int?
-            unweightedDistance(fromAnyOf: Sequence, to: Int, storingIn: &MutablePropertyMap) → Int?
-            unweightedDistance(fromAnyOf: Sequence, to: Int, storingIn: MutablePropertyMap) → Int?
-            unweightedDistances(from: Int) → [Int : Int]
-            unweightedDistances(from: Int, storingIn: &MutablePropertyMap) → Void
-            unweightedDistances(from: Int, storingIn: MutablePropertyMap) → MutablePropertyMap
-            unweightedDistances(fromAnyOf: Sequence) → [Int : Int]
-            unweightedDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap) → Void
-            unweightedDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap) → MutablePropertyMap
             updateFirstEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
             verify(bipartition: (left: Sequence, right: Sequence)) throws → Void
             verify(oddCycle: [Int]) throws → Void
@@ -304,13 +303,10 @@ struct GraphMemberCompletionTests {
             vertexOrder() → VertexOrdering<Int>
             vertexOrder(using: VertexOrderingAlgorithm) → VertexOrdering<Hashable>
             vertices() → UniqueElements<Int>
-            weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : UniqueElements<Int>]
             weakNeighbors(of: Int) → UniqueElements<Int>
-            withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<WeightedGraph<Int, UInt>>) throws -> Result) throws → Result
-            withVertexProperty(compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
             withVertexProperty(for: VertexProperty.Type, compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
             """
         }
@@ -318,11 +314,10 @@ struct GraphMemberCompletionTests {
 
     @Test func multiSourceSearch() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("graph.search(fromAnyOf: [0, 1], using: .1️⃣)")
+            client("graph.fromAnyOf([0, 1]).search(using: .1️⃣)")
         } matches: {
             """
             bfs() → MultiSourceSearchAlgorithm
-            breadthFirst() → MultiSourceSearchAlgorithm
             dial(maximumEdgeWeight: Int) → MultiSourceSearchAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm
             dijkstra() → MultiSourceSearchAlgorithm

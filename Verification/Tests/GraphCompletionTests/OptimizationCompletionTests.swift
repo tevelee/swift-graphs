@@ -12,7 +12,7 @@ struct OptimizationCompletionTests {
     private func operations(_ graph: String, requiring constraints: String = "") throws -> Set<String> {
         let clause = constraints.isEmpty ? "" : " where \(constraints)"
         let source = "func test<G: \(graph)>(_ graph: G)\(clause) { _ = graph.1️⃣ }"
-        let names = ["maximumFlow", "minimumCostFlow", "minimumCut", "spanningTreeEdges"]
+        let names = ["flow", "maximumFlow", "minimumCostFlow", "minimumCut", "spanningTreeEdges"]
         let choices = try completions(in: source).filter { $0.module == "Graphs" && names.contains($0.baseName) }
         return Set(choices.map(\.name))
     }
@@ -75,14 +75,17 @@ struct OptimizationCompletionTests {
             #expect(vertices == ["minimumCut(using:)", "spanningTreeEdges(using:)"])
         }
 
+        @Test func minimumCostStrategies() throws {
+            let client = "func test(_ graph: WeightedGraph<Int, Int>) { _ = graph.flow(from: 0, to: 1).minimumCost(using: .1️⃣) }"
+            let choices = try completions(in: client).filter { $0.module == "Graphs" && $0.isStaticMethod }
+            #expect(Set(choices.map(\.name)) == ["successiveShortestPaths(capacity:unitCost:)"])
+        }
+
         @Test func readableNetwork() throws {
             let choices = try operations(network, requiring: hashable)
             #expect(
                 choices == [
-                    "maximumFlow(from:to:capacity:)", "maximumFlow(from:to:capacity:storingEdgeFlowsIn:)",
-                    "maximumFlow(from:to:using:)", "maximumFlow(from:to:storingEdgeFlowsIn:using:)",
-                    "minimumCostFlow(from:to:capacity:unitCost:)", "minimumCostFlow(from:to:capacity:unitCost:demand:)",
-                    "minimumCostFlow(from:to:using:)", "minimumCostFlow(from:to:demand:using:)",
+                    "flow(from:to:)",
                     "minimumCut(weight:)", "minimumCut(using:)", "spanningTreeEdges(using:)",
                 ]
             )

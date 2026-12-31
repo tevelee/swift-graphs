@@ -120,7 +120,7 @@ Use a vertex map when a caller chooses the sources. The closure runs on each rea
 import Graphs
 
 let routes = InlineGraph(edges: [(0, 1), (1, 2)])
-let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }
+let hops = routes.vertexMap { routes.shortestDistances(from: $0) }
 let reachable = routes.vertexMap { routes.reachableVertices(from: $0) }
 let eccentricity = routes.vertexMap { source in
     let row = hops[source]
@@ -130,7 +130,7 @@ precondition(hops[0][2] == 2 && reachable[1] == [1, 2])
 precondition(eccentricity[0] == 2 && eccentricity[1] == nil)
 ```
 
-This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
+This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.distanceMetrics.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
 
 Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cost definition to one graph value.
 
@@ -138,7 +138,7 @@ Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cos
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
 
-For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
+For one unit per edge, `.unit` supplies `UInt(1)`. If another input fixes the numeric type, use `.uniform(1)`. For example, `pipes.flow(from: a, to: b).minimumCost(capacity: .uniform(1), unitCost: .value)` gives each pipe one unit of capacity and reads its signed price.
 
 Choose a reader based on where the cost lives. To use a signed cost with Dijkstra when you know every value is nonnegative, wrap that reader in `.nonnegative(…)`.
 
@@ -161,7 +161,7 @@ Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know 
 
 The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
 
-If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf:` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
+If a transfer credit can make a leg cost less than zero, the built-in `fromAnyOf(_:)` searches cannot compare fares. On a graph with a repeatable vertex list and outgoing rows, run Bellman–Ford once per starting station. Check every result before comparing the fares. An interrupted search or a reachable negative cycle can invalidate the comparison.
 
 ```swift
 let fares = WeightedGraph<String, Int> {
@@ -215,8 +215,7 @@ Attach `observingReads` before memoization to measure cache misses. Attach it af
 Use ``IndexedPropertyMap`` when you can assign each key a stable slot in
 `0..<count`. This works for vertex descriptors, edge descriptors, and application
 types. For integer slots, `IndexedPropertyMap(count: count, repeating: value)`
-uses the key itself. To supply fresh storage inline, pass
-`storingIn: .indexed(count: connections.count, repeating: nil, index: \Stop.index)`.
+uses the key itself. For other keys, pass a key path such as `index: \Stop.index` to the initializer.
 For another storage layout, implement the read/write subscript of ``MutablePropertyMap``.
 
 When keys are names or sparse identifiers, build a ``DescriptorIndex`` once
@@ -228,7 +227,8 @@ import Graphs
 
 let lines = InlineGraph(edges: [("A", "B"), ("A", "C"), ("D", "C")])
 let stops = lines.vertexIndex()
-let hops = lines.unweightedDistances(from: "A", storingIn: stops.map(repeating: Int?.none))
+var hops = stops.map(repeating: Int?.none)
+lines.shortestDistances(from: "A", storingIn: &hops)
 let layers = lines.vertices().grouped(by: hops)
 // layers[1] contains B and C. layers[nil] contains D.
 ```
@@ -253,11 +253,11 @@ import Graphs
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
 let stops = routes.vertexIndex()
 var hops = stops.map(repeating: Int?.none)
-routes.unweightedDistances(from: "Depot", storingIn: &hops)
+routes.shortestDistances(from: "Depot", storingIn: &hops)
 let values = hops.values
 
 hops.fill(with: nil)
-routes.unweightedDistances(from: "Park", storingIn: &hops)
+routes.shortestDistances(from: "Park", storingIn: &hops)
 precondition(hops["Depot"] == nil && hops["School"] == 1)
 precondition(values == [0, 1, 2])
 ```
@@ -277,12 +277,10 @@ share a slot. An undirected view can list only one orientation per link,
 so use `edgeIdentity(of:)` as the key in a dictionary when both directions
 need to share a value. Equal inline roads also share that key. See <doc:GraphConcepts#Choose-the-edge-identity> for a comparison with keyed edges.
 
-For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
-map by value also returns a populated map of its concrete type. Use
-`graph.shortestDistances(from: start, storingIn: .sparse(), using: .bfs())`
-when you need a writable dictionary-backed property map. `.sparse()` starts
-with `nil` for every key. Use `.sparse(default:)` when a different algorithm
-calls for another default.
+For hashable vertices, omit `storingIn:` to get a dictionary. To choose the storage,
+create a mutable map and pass `storingIn: &map`. Read the labels from that same map.
+For a fresh search, every vertex must read as `nil`. If you want to keep an
+empty template, make a separate copy for each search using a map with value semantics.
 
 If you already own a dictionary, pass its `propertyMap` by reference.
 For a distance query, start with an empty dictionary so every vertex reads
@@ -293,13 +291,13 @@ import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
 var hops: [String: Int] = [:]
-routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
+routes.shortestDistances(from: "Depot", storingIn: &hops.propertyMap)
 precondition(hops["School"] == 2)
 
 // Keep the first result and reuse a separate map for later searches.
 var distances = hops.propertyMap
 distances.removeAll(keepingCapacity: true)
-routes.unweightedDistances(from: "Park", storingIn: &distances)
+routes.shortestDistances(from: "Park", storingIn: &distances)
 precondition(distances["Depot"] == nil && distances["School"] == 1)
 precondition(hops["School"] == 2)
 ```
@@ -378,14 +376,14 @@ let network = InlineGraph(edges: [("depot", "junction"), ("terminal", "junction"
 var distances = DictionaryPropertyMap<String, Int?>(defaultValue: nil)
 for origin in ["depot", "terminal"] {
     distances.removeAll(keepingCapacity: true)
-    network.unweightedDistances(from: origin, storingIn: &distances)
+    network.shortestDistances(from: origin, storingIn: &distances)
     precondition(distances["junction"] == 1)
 }
 ```
 
 To find the fewest hops from several origins to one stop, supply the origins
 together. The search stops on first discovery, so the map can still have
-empty entries for reachable stops. Use `unweightedDistances(fromAnyOf:storingIn:)`
+empty entries for reachable stops. Use `fromAnyOf(sources).shortestDistances(storingIn:)`
 to run a fresh search through every reachable stop.
 
 ```swift
@@ -394,13 +392,26 @@ import Graphs
 let routes = InlineGraph(edges: [("depot", "park"), ("terminal", "park"), ("park", "school")])
 let origins = ["depot", "terminal"]
 var hops: [String: Int] = [:]
-let closest = routes.unweightedDistance(fromAnyOf: origins, to: "park", storingIn: &hops.propertyMap)
+let closest = routes.fromAnyOf(origins).shortestDistance(to: "park", storingIn: &hops.propertyMap)
 precondition(closest == 1 && hops["school"] == nil)
 
 hops.removeAll(keepingCapacity: true)
-routes.unweightedDistances(fromAnyOf: origins, storingIn: &hops.propertyMap)
+routes.fromAnyOf(origins).shortestDistances(storingIn: &hops.propertyMap)
 precondition(hops["terminal"] == 0 && hops["school"] == 2)
 ```
+
+When several stops would work, pass a predicate. The map identifies each
+discovered vertex, so the vertex type needs neither equality nor hashing.
+The search records a stop before testing it and leaves later stops unread.
+
+```swift
+hops.removeAll(keepingCapacity: true)
+let open = ["park", "school"]
+let distance = routes.fromAnyOf(origins).shortestDistance(until: open.contains, storingIn: &hops.propertyMap)
+precondition(distance == 1 && hops["park"] == 1 && hops["school"] == nil)
+```
+
+For one origin, use `routes.shortestDistance(from: "depot", until: open.contains, storingIn: &hops.propertyMap)` with a fresh map.
 
 ### Reusing a cost through a graph view
 
@@ -453,7 +464,7 @@ struct Station {
 
 var stations = ["Depot", "Junction", "Terminal", "Isolated"].map { Station(name: $0) }
 stations.withPropertyMap(for: \.hops, index: \Stop.index) { hops in
-    routes.unweightedDistances(from: start, storingIn: &hops)
+    routes.shortestDistances(from: start, storingIn: &hops)
 }
 precondition(stations[end.index].hops == 1 && stations[isolated.index].hops == nil)
 ```
@@ -494,7 +505,7 @@ catalog.withPropertyMap(for: \.arrivals, default: { id in
 precondition(created == ["terminal"])
 
 catalog.withPropertyMap(for: \.hops, default: { Station(name: $0) }) { hops in
-    network.unweightedDistances(from: "depot", storingIn: &hops)
+    network.shortestDistances(from: "depot", storingIn: &hops)
 }
 precondition(catalog["depot"]?.hops == 0)
 precondition(catalog["junction"]?.name == "Main junction")
@@ -532,7 +543,8 @@ func cheapestSteps<G: IncidenceGraph, Cost: Comparable & AdditiveArithmetic>(
 // Each connection in this network is two-way.
 let neighbors = [[1, 2, 4], [0, 3], [0, 3], [1, 2], [0]]
 let lanes = LazyIncidenceGraph { (vertex: Int) in neighbors[vertex] }
-let toGoal = lanes.unweightedDistances(from: 3, storingIn: .indexed(count: neighbors.count, repeating: nil))
+var toGoal = IndexedPropertyMap(count: neighbors.count, repeating: Int?.none)
+lanes.shortestDistances(from: 3, storingIn: &toGoal)
 let choices = cheapestSteps(from: 0, in: lanes, distanceToGoal: { toGoal[$0] }, cost: { _ in 1 })
 precondition(choices.map(\.destination).sorted() == [1, 2])
 ```
@@ -719,7 +731,7 @@ print(local[Degree.self])                  // 0
 print(graphWithDegree[vertex][Degree.self]) // The degree in the graph
 ```
 
-Use `withEdgeProperty(for:)` to derive an edge property in the same way.
+Pass the key to `withEdgeProperty(for:_:)` in the same way. For example, two keys for minutes and fares can both hold integers. The key tells the graph which one to compute.
 For expensive graph-wide measures such as PageRank, compute the scores once
 and look them up in a map. See <doc:PropertiesAndPropertyMaps#Ranking-articles-for-a-particular-audience>.
 
@@ -778,7 +790,7 @@ across queries. Here two destinations share one search from the depot.
 import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
-let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }.memoized()
+let hops = routes.vertexMap { routes.shortestDistances(from: $0) }.memoized()
 precondition(hops["Depot"]["Park"] == 1)
 precondition(hops["Depot"]["School"] == 2)
 ```
@@ -802,9 +814,34 @@ import Graphs
 
 let floor = GridGraph(width: 4, height: 3, allowedDirections: [.down])
 var zones = floor.vertexMap(repeating: Int?.none)
-let zoneCount = floor.labelWeaklyConnectedComponents(storingIn: &zones) // 4
+let zoneCount = floor.components.weak(storingLabelsIn: &zones) // 4
 let sameZone = zones[.init(x: 0, y: 0)] == zones[.init(x: 0, y: 2)] // true
 ```
+
+A helper that receives a component query can label any graph that lists
+vertices and outgoing edges. The caller chooses the query, so the helper
+doesn’t need to know how the graph finds incoming neighbors or whether it
+can hash the vertices.
+
+```swift
+import Graphs
+
+func assignZones<G: IncidenceGraph & VertexListGraph>(
+    _ query: ComponentQueries<G>,
+    into zones: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) -> Int {
+    query.weak(storingLabelsIn: &zones)
+}
+
+let routes = InlineGraph(edges: [(1, 0), (1, 2), (3, 3)])
+var zones = IndexedPropertyMap(count: 4, repeating: Int?.none)
+let count = assignZones(routes.components, into: &zones) // 2
+```
+
+When you select `components` with both directions and a vertex list available,
+the search uses your map to track visits. When only outgoing rows and hashable
+vertices are known, union-find writes the final labels after grouping the vertices.
+Selecting the query reads no graph data.
 
 ### Reading the final flow through a pipe
 
@@ -823,8 +860,7 @@ guard let main = pipes.addEdge(from: pump, to: tank),
 }
 let capacities = DictionaryPropertyMap([main: 5, backupPipe: 2], defaultValue: 0)
 var loads = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: 0)
-let total = pipes.maximumFlow(
-    from: pump, to: tank, capacity: .map(capacities), storingEdgeFlowsIn: &loads
+let total = pipes.flow(from: pump, to: tank).maximum(capacity: .map(capacities), storingEdgeFlowsIn: &loads
 )
 let backupLoad = loads[backupPipe]
 precondition(total == 7 && loads[main] == 5 && backupLoad == 2)
@@ -1037,7 +1073,7 @@ let isolated = graph.addVertex()
 graph.addEdge(from: start, to: stop)
 
 var hops = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-graph.unweightedDistances(from: start, storingIn: &hops)
+graph.shortestDistances(from: start, storingIn: &hops)
 precondition(hops[start] == 0 && hops[stop] == 1 && hops[isolated] == nil)
 ```
 

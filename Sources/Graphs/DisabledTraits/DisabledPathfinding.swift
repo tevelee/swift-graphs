@@ -82,8 +82,6 @@
     extension AllPathsAlgorithm {
         @_alwaysEmitIntoClient
         public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G { disabledTrait() }
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -686,20 +684,6 @@
 
         @_alwaysEmitIntoClient
         public func shortestPath<Weight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            to destination: VertexDescriptor,
-            weight: CostDefinition<Self, Weight>
-        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            until isGoal: (VertexDescriptor) -> Bool,
-            weight: CostDefinition<Self, Weight>
-        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
@@ -752,29 +736,47 @@
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight.Distance> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension AllPairsQueries {
+        @_alwaysEmitIntoClient
+        public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Base, Weight>
+        ) -> AllPairsShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
 
         @_alwaysEmitIntoClient
-        public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
-            weight: CostDefinition<Self, Weight>
-        ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
+        public func shortestPath<Weight>(
+            until isGoal: (Base.VertexDescriptor) -> Bool,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
     }
 
     // The Analysis trait declares these with its own message when it is disabled too.
     #if GRAPHS_ANALYSIS
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-        extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        extension DistanceMetricQueries {
             @_alwaysEmitIntoClient
-            public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
+            public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Eccentricities<Base.VertexDescriptor, W.Distance> {
                 disabledTrait()
             }
             @_alwaysEmitIntoClient
-            public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+            public func eccentricity<W: NonnegativeWeight>(of source: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> Cost<W.Distance>? {
                 disabledTrait()
             }
             @_alwaysEmitIntoClient
-            public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+            public func radius<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? { disabledTrait() }
             @_alwaysEmitIntoClient
-            public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+            public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? { disabledTrait() }
         }
     #endif
 #endif

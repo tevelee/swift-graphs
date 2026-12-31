@@ -57,13 +57,42 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func bidirectionalLabelsDoNotRequireHashableVertices() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func label<G: BidirectionalGraph & VertexListGraph>(
+                _ query: ComponentQueries<G>, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+            ) {
+                _ = query.weak(storingLabelsIn: &labels)
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func label<G: BidirectionalGraph & VertexListGraph>(
+                    _ query: ComponentQueries<G>, into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+                ) {
+                    _ = query.weak(storingLabelsIn: &labels)
+                              ˄
+                              ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
+                Enable the "Connectivity" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func componentLabelsAndHierarchyQueries() async {
         await assertCompilation {
             """
             import Graphs
             func run(_ graph: AdjacencyList) {
                 var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                _ = graph.components.weak(storingLabelsIn: &labels)
                 _ = graph.contractionHierarchy(weight: .unit)
             }
             """
@@ -73,9 +102,9 @@ struct TraitDiagnosticTests {
                 import Graphs
                 func run(_ graph: AdjacencyList) {
                     var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
-                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
-                              ˄
-                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: \
+                    _ = graph.components.weak(storingLabelsIn: &labels)
+                                         ˄
+                                         ╰─ error: 'weak(storingLabelsIn:)' is unavailable: \
                 Enable the "Connectivity" trait of swift-graphs in Package.swift.
                     _ = graph.contractionHierarchy(weight: .unit)
                               ˄
@@ -144,6 +173,33 @@ struct TraitDiagnosticTests {
                                                         ˄
                                                         ╰─ error: 'aStar(heuristic:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func distanceMetrics() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.distanceMetrics.radius(using: .bfs())
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.distanceMetrics.radius(using: .bfs())
+                              ˄
+                              ╰─ error: 'distanceMetrics' is unavailable: \
+                Enable the "Analysis" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -264,7 +320,6 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
-                _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
                 _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
             }
             """
@@ -277,10 +332,6 @@ struct TraitDiagnosticTests {
                     _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
                                                                ˄
                                                                ╰─ error: 'dfs(maxLength:)' is unavailable: \
-                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
-                    _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
-                                                               ˄
-                                                               ╰─ error: 'depthFirst(maxLength:)' is unavailable: \
                 Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                     _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
                               ˄
@@ -301,7 +352,7 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
-                _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                 guard let view = graph.bipartiteView() else { return }
                 _ = view.maximumMatching(
                     using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
@@ -315,9 +366,9 @@ struct TraitDiagnosticTests {
                 func run() {
                     let graph = InlineGraph(edges: [(0, 1)])
                     var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
-                    _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                    _ = graph.flow(from: 0, to: 1).maximum(capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                               ˄
-                              ╰─ error: 'maximumFlow(from:to:capacity:storingEdgeFlowsIn:)' is unavailable: \
+                              ╰─ error: 'flow(from:to:)' is unavailable: \
                 Enable the "Optimization" trait of swift-graphs in Package.swift.
                     guard let view = graph.bipartiteView() else { return }
                     _ = view.maximumMatching(

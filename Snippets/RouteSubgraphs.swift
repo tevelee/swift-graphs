@@ -16,14 +16,14 @@
 
         print(region.edgeCount)  // 3
         print(route.edgeCount)  // 2
-        print(spanning.connectedComponents().componentCount)  // 2
+        print(spanning.components.weak().componentCount)  // 2
         // snippet.hide
         precondition(path.vertices == ["C", "B", "A"])
         precondition(region.vertexCount == 3 && region.edgeCount == 3)
         precondition(route.vertexCount == 3 && route.edgeCount == 2)
         precondition(spanning.vertexCount == 4 && spanning.edgeCount == 2)
         precondition(route.isTree() && !spanning.isTree())
-        precondition(spanning.connectedComponents().componentCount == 2)
+        precondition(spanning.components.weak().componentCount == 2)
         precondition(route.shortestPath(from: "A", to: "C", weight: .value)?.vertices == ["A", "B", "C"])
         // snippet.show
     }

@@ -14,8 +14,35 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 // MARK: - Default Implementations
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Whether breadth-first traversal from the given vertex reaches every listed vertex.
+    /// The source must belong to this graph. For weak connectivity, use `isConnected()`.
+    @inlinable
+    public func canReachAll(from source: VertexDescriptor) -> Bool {
+        isConnected(using: .bfs().startingAt(source))
+    }
+
+    /// Whether a traversal from `source` reaches every vertex along outgoing edges.
+    ///
+    /// The source must belong to this graph. An isolated vertex outside the traversal
+    /// makes the answer false. A custom traversal can restrict the edges or stop early.
+    /// Use `isConnected()` to ignore edge direction without choosing a source.
+    /// - Complexity: The cost of the traversal and vertex count, plus expected linear
+    ///   time in the number of visits. Plain BFS uses O(V) additional space.
+    @inlinable
+    public func canReachAll(
+        from source: VertexDescriptor,
+        using traversal: some TraversalAlgorithm<Self>
+    ) -> Bool {
+        // Only a plain BFS can use the distance scan. Policies, work limits and
+        // observers must run through the supplied traversal.
+        if let bfs = traversal as? BreadthFirstSearch<Self>, !bfs.hasBudget, bfs.policy == nil, bfs.rows == nil {
+            return canReachAll(from: source)
+        }
+        return isConnected(using: .traversing(using: traversal, startingVertex: source))
+    }
+
     /// Checks weak connectivity, counting the empty graph as connected.
-    /// Supply a starting vertex to the traversal strategy to check directed reachability instead.
+    /// Use `canReachAll(from:using:)` to follow outgoing edges from a chosen vertex.
     ///
     /// - Returns: `true` if the graph is connected, `false` otherwise
     @inlinable

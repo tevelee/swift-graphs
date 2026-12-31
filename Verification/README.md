@@ -4,6 +4,15 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
+[All-pairs calls](Tests/GraphCompilationTests/StrategyDiagnosticTests.swift)
+distinguish a table algorithm passed to `using:` from a single-source strategy
+passed to `repeating:`. The positive and negative examples use the same search.
+
+[Component queries](Tests/GraphCompletionTests/ComponentCompletionTests.swift) check that
+`graph.components` offers only operations supported by the graph and enabled traits.
+The [dispatch tests](../Tests/GraphsPublicInterfaceTests/ComponentDispatchTests.swift)
+exercise both default strong-component orders and check that selecting the query reads no edges.
+
 Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on Linux. The command builds Core, default and Full clients in turn. Each run checks both the suggestions at a call site and the calls that should compile there. Full also checks the complete suggestion lists and [text snapshots](Tests/GraphSnapshotTests/).
 
 The command sets `GRAPHS_COMPLETION_TESTS=only` to skip the verifier executables. To run just the default client checks, use `GRAPHS_COMPLETION_TESTS=only GRAPHS_COMPLETION_PROFILE=default swift test --package-path Verification`. To include the verifier tests with Full, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. The root package and ordinary verification runs omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing), [CompilationTesting](https://github.com/pointfreeco/swift-compilation-testing) and [SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing).
@@ -12,7 +21,9 @@ The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift)
 
 The [member tests](Tests/GraphCompletionTests/GraphMemberCompletionTests.swift) compare what appears at `graph.1️⃣` for a generic `G: Graph` and a concrete `WeightedGraph<Int, UInt>`. They also cover multi-source search, bipartite matching, weights, grid heuristics, traversal and search results. Member snapshots include declarations from Graphs so additions to the Swift standard library do not change the expected lists.
 
-Check both suggestions and compilation. For example, `search(fromAnyOf:using:)` should offer only strategies that seed a shared frontier. SourceKit can still suggest a factory whose weight requirements the graph does not meet. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
+[TraitCompletionTests](Tests/GraphCompletionTests/TraitCompletionTests.swift) checks the generic helpers described in [Graph Concepts](../Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper). Start with an incidence graph and hashable vertices, then add a vertex list, an edge list and hashable edges. Check the first point where each operation should appear. The [compilation benchmark](../Benchmarks/Compilation/Queries.swift) exercises the same constraints with real calls.
+
+Check both suggestions and compilation. For example, `fromAnyOf(sources).search(using:)` should offer only strategies that seed a shared frontier. SourceKit can still suggest a factory whose weight requirements the graph does not meet. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
 
 [SearchFactoryTests](Tests/GraphCompilationTests/SearchFactoryTests.swift) uses the same client twice. First it asks SourceKit which factories appear after the dot. Then it compiles each supported example in isolation, including the stored-weight and explicit-weight forms. When adding a factory, supply its name with labels and a call with concrete arguments. The empty `diagnostics` string requires a clean compile.
 

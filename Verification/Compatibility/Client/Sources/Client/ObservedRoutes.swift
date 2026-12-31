@@ -21,13 +21,13 @@ func observedRoutes() {
         let single = graph.search(from: 0, using: strategy)
         precondition(single.map(\.currentVertex) == [0, 1, 2])
         precondition(graph.shortestDistances(from: 0, using: strategy)[2] == 2)
-        precondition(graph.shortestDistances(fromAnyOf: [0, 3], using: strategy)[2] == 1)
+        precondition(graph.fromAnyOf([0, 3]).shortestDistances(using: strategy)[2] == 1)
     }
     checkBoth(.bfs())
 
     var discoveries: [Int] = []
     func checkNearestRoots(using strategy: some MultiSourceSearchAlgorithm<Network, Int>) {
-        let visits = graph.search(fromAnyOf: [0, 3], using: strategy)
+        let visits = graph.fromAnyOf([0, 3]).search(using: strategy)
         precondition(discoveries.isEmpty)
         let routes = visits.settledPaths()
         precondition(routes.path(to: 1)?.vertices == [0, 1])
@@ -39,7 +39,7 @@ func observedRoutes() {
     #if !CORE
         var starts: [Int] = []
         func checkTable(using strategy: some ShortestPathsForAllPairsAlgorithm<Network, Int>) {
-            let table = graph.shortestPathsForAllPairs(using: strategy)
+            let table = graph.allPairs.shortestPaths(using: strategy)
             precondition(table.distance(from: 0, to: 2) == .finite(3))
             precondition(table.distance(from: 2, to: 0) == .infinite)
             precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
@@ -67,7 +67,7 @@ private func checkSettledRoutes() {
     func check<A: MultiSourceSearchAlgorithm>(_ strategy: A, cost: Int, route: [Int])
     where A.Graph == Network, A.Distance == Int {
         examined.removeAll()
-        let visits = graph.search(fromAnyOf: [0, 3, 0], using: strategy)
+        let visits = graph.fromAnyOf([0, 3, 0]).search(using: strategy)
         let routes: SettledPaths<MultiSourceVisits<A.SearchSequence, Int>> = visits.settledPaths()
         let paths = routes.paths()
         precondition(examined.isEmpty)

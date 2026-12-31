@@ -61,10 +61,10 @@ import Testing
             ("cliques().cliques", { vertexLists(graph.cliques().cliques) }),
             ("topologicalSort(using: .kahn()).sortedVertices", { "\(graph.topologicalSort(using: .kahn()).sortedVertices.map(built.id))" }),
             ("topologicalSort(using: .dfs()).sortedVertices", { "\(graph.topologicalSort(using: .dfs()).sortedVertices.map(built.id))" }),
-            ("stronglyConnectedComponents(using: .tarjan()).components", { vertexLists(graph.stronglyConnectedComponents(using: .tarjan()).components) }),
-            ("stronglyConnectedComponents(using: .kosaraju()).components", { vertexLists(graph.stronglyConnectedComponents(using: .kosaraju()).components) }),
-            ("connectedComponents(using: .dfs()).components", { vertexLists(graph.connectedComponents(using: .dfs()).components) }),
-            ("connectedComponents(using: .unionFind()).components", { vertexLists(graph.connectedComponents(using: .unionFind()).components) }),
+            ("components.strong(using: .tarjan()).components", { vertexLists(graph.components.strong(using: .tarjan()).components) }),
+            ("components.strong(using: .kosaraju()).components", { vertexLists(graph.components.strong(using: .kosaraju()).components) }),
+            ("components.weak(using: .dfs()).components", { vertexLists(graph.components.weak(using: .dfs()).components) }),
+            ("components.weak(using: .unionFind()).components", { vertexLists(graph.components.weak(using: .unionFind()).components) }),
             ("undirected().articulationPoints().bridges", { "\(undirected.articulationPoints().bridges.map { built.id($0.base) })" }),
             ("undirected().communities().communities", { vertexLists(undirected.communities().communities) }),
             ("centrality(using: .closeness()).values", { perVertex(graph.centrality(using: .closeness()).values) }),
@@ -114,9 +114,9 @@ import Testing
                 { "\(Array(graph.allPaths(from: source, to: target, maxLength: 4)).map { $0.edges.map(built.id) })" }
             ),
             (
-                "maximumFlow(from: source, to: target, using: .dinic(capacity: capacity))",
+                "flow(from: source, to: target).maximum(using: .dinic(capacity: capacity))",
                 {
-                    let flow = graph.maximumFlow(from: source, to: target, using: .dinic(capacity: built.capacity))
+                    let flow = graph.flow(from: source, to: target).maximum(using: .dinic(capacity: built.capacity))
                     return "\(built.edges.map(flow.flow(through:)))"
                 }
             ),

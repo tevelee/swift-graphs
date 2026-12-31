@@ -6,7 +6,7 @@ import Testing
     var runs = 0
     let paths = graph.vertexMap { source in
         runs += 1
-        return graph.unweightedDistances(from: source)
+        return graph.shortestDistances(from: source)
     }
     #expect(runs == 0)
     #expect(paths[1][3] == 2 && runs == 1)

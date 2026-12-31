@@ -30,12 +30,5 @@
         where Self == DepthFirstConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
-
-        /// The same strategy as `dfs()`, spelled out.
-        @inlinable
-        public static func depthFirst<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == DepthFirstConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
-            .init()
-        }
     }
 #endif

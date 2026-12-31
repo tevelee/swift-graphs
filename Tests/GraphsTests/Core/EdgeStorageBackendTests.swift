@@ -83,7 +83,7 @@
 
             let graph = ArrayRows()
             #expect(graph.contiguousOutgoingRows() == nil)
-            #expect(graph.unweightedDistance(from: 0, to: 1) == 1)
+            #expect(graph.shortestDistance(from: 0, to: 1) == 1)
             #expect(graph.reachableVertices(from: 0) == [0, 1])
         }
 
@@ -100,7 +100,7 @@
             let rows = try #require(graph.contiguousOutgoingRows())
             #expect(rows(middle).elementsEqual(original))
             #expect(rows(vertices[129]).isEmpty)
-            #expect(graph.unweightedDistances(from: vertices[0])[vertices[129]] == 129)
+            #expect(graph.shortestDistances(from: vertices[0])[vertices[129]] == 129)
             #expect(graph.reachableVertices(from: vertices[0]) == Set(vertices))
 
             for edge in original { graph.remove(edge: edge) }
@@ -110,7 +110,7 @@
             #expect(edited(vertices[129]).elementsEqual(graph.outgoingEdges(of: vertices[129])))
             #expect(rows(middle).elementsEqual(original))
             #expect(graph.reachableVertices(from: vertices[0]) == Set(vertices.prefix(65)))
-            #expect(graph.unweightedDistance(from: vertices[0], to: vertices[129]) == nil)
+            #expect(graph.shortestDistance(from: vertices[0], to: vertices[129]) == nil)
         }
 
         @Test func csrEditsPreserveOrderAndSnapshotsAcrossRowBoundaries() {

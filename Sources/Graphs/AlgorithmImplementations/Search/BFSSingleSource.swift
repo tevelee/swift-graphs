@@ -27,23 +27,11 @@ extension SingleSourceShortestPathAlgorithm {
     public static func bfs<Graph: VertexListGraph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @_disfavoredOverload
-    @inlinable
-    public static func breadthFirst<Graph: VertexListGraph>() -> Self where Self == BreadthFirstSearch<Graph> {
-        .init()
-    }
 }
 
 extension ShortestPathsForAllPairsAlgorithm {
     /// Seeds repeated breadth-first searches with `bfs().allPairs()`.
     @inlinable
     public static func bfs<G: IncidenceGraph & VertexListGraph>() -> BreadthFirstSearch<G>
-    where Self == RepeatedSingleSource<BreadthFirstSearch<G>>, G.VertexDescriptor: Hashable { .init() }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @inlinable
-    public static func breadthFirst<G: IncidenceGraph & VertexListGraph>() -> BreadthFirstSearch<G>
     where Self == RepeatedSingleSource<BreadthFirstSearch<G>>, G.VertexDescriptor: Hashable { .init() }
 }

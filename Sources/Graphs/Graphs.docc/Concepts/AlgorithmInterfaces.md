@@ -80,7 +80,7 @@ Swift Graphs defines several algorithm protocol families:
 - `.dijkstra(weight:)` minimizes a nonnegative cost.
 - `.aStar(weight:heuristic:)` adds an estimate of remaining cost.
 - `.bellmanFord(weight:)` accepts negative edges.
-- For many pairs, consider `shortestPathsForAllPairs(using:)` with Johnson or Floyd–Warshall.
+- For many pairs, consider `allPairs.shortestPaths(using:)` with Johnson or Floyd–Warshall.
 
 When only the cost is needed, use `shortestDistance`. Dijkstra stops at the first qualifying vertex it settles. A* also accepts a goal predicate when its heuristic estimates the distance to the nearest goal.
 
@@ -103,7 +103,7 @@ Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. 
 
 ### Adapting a strategy you already have
 
-Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `allPairs()` to run that strategy once per listed vertex. The table stores a distance for every pair of listed vertices. A complete row can omit unreachable destinations and the table fills them with `.infinite`. A destination outside the graph returns `nil`. To avoid storing a quadratic table, consume one row at a time with `shortestPathRows(using:)`.
+Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `graph.allPairs.shortestPaths(repeating: strategy)` to run it once per listed vertex. Use `strategy.allPairs()` when another function needs a ``ShortestPathsForAllPairsAlgorithm`` value. The table stores a distance for every pair of listed vertices. A complete row can omit unreachable destinations and the table fills them with `.infinite`. A destination outside the graph returns `nil`. To avoid storing a quadratic table, consume one row at a time with `allPairs.shortestPathRows(using:)`.
 
 ```swift
 import Graphs
@@ -111,7 +111,7 @@ import Graphs
 let routes = InlineGraph(edges: [(0, 1), (1, 2)])
 let strategy = BellmanFord<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
 let costs = routes.shortestDistances(from: 0, using: strategy.distancesOnly())
-let table = routes.shortestPathsForAllPairs(using: strategy.allPairs())
+let table = routes.allPairs.shortestPaths(repeating: strategy)
 precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
 ```
 
@@ -124,7 +124,7 @@ let routes = InlineGraph(edges: [(0, 1), (1, 2)])
 let local = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(1)
 let stops = routes.traverse(from: 0, using: local).vertices
 let nearby = routes.shortestPaths(from: 0, using: local)
-let connections = routes.shortestPathsForAllPairs(using: local.allPairs())
+let connections = routes.allPairs.shortestPaths(repeating: local)
 precondition(stops == [0, 1] && nearby.distance(to: 1) == .finite(1))
 precondition(connections.distance(from: 0, to: 2) == .infinite)
 ```
@@ -242,7 +242,7 @@ to explore each component or `.unionFind()` to join the endpoints of each edge.
 import Graphs
 
 let roads = InlineGraph(edges: [(0, 1), (2, 1), (3, 4)])
-let components = roads.connectedComponents(using: .unionFind())
+let components = roads.components.weak(using: .unionFind())
 precondition(components.componentCount == 2)
 precondition(components.vertexToComponent[0] == components.vertexToComponent[2])
 ```

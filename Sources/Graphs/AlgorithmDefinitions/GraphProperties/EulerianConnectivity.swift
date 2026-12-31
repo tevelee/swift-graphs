@@ -27,7 +27,7 @@ extension BreadthFirstSearch: EulerianTraversal where Graph: BidirectionalGraph 
         let (start, _, count, _) = pass.endpoints
         guard count > 1 else { return true }
         guard let downstream = observation else {
-            let reached = pass.unweightedDistances(from: start)
+            let reached = pass.shortestDistances(from: start)
             return !graph.hasRunOut && reached.count == count
         }
 

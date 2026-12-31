@@ -57,12 +57,12 @@ struct SearchProjectionTests {
             let count: Int?
             switch projection {
                 case .forest:
-                    count = graph.searchForest(fromAnyOf: [input.start], using: .bfs())?.vertexCount
+                    count = graph.fromAnyOf([input.start]).searchForest(using: .bfs())?.vertexCount
                 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                     case .weightedTree:
                         count = graph.searchTree(from: input.start, using: .dijkstra(weight: .uniform(UInt(1))))?.vertexCount
                     case .weightedForest:
-                        count = graph.searchForest(fromAnyOf: [input.start], using: .dijkstra(weight: .uniform(UInt(1))))?.vertexCount
+                        count = graph.fromAnyOf([input.start]).searchForest(using: .dijkstra(weight: .uniform(UInt(1))))?.vertexCount
                 #endif
             }
             // The search discovers the endpoint. The projection then validates the incoming edge.

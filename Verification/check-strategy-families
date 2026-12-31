@@ -87,8 +87,8 @@ for (type, names) in factories where !factoryExceptions.contains(type) {
     }
 }
 for (family, names) in offered {
-    for (short, long) in [("bfs", "breadthFirst"), ("dfs", "depthFirst")] where names.contains(short) != names.contains(long) {
-        misnamed.append("\(family): offer both .\(short)() and .\(long)()")
+    for (short, long) in [("bfs", "breadthFirst"), ("dfs", "depthFirst")] where names.contains(long) {
+        misnamed.append("\(family): use .\(short)() instead of .\(long)()")
     }
 }
 

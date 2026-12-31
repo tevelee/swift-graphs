@@ -31,7 +31,8 @@ struct DensePropertyMapValuesTests {
     @Test func slotOrderMatchesTheDescriptorIndex() {
         let routes = InlineGraph(vertices: ["Park", "Island"], edges: [("Depot", "Park"), ("Park", "School")])
         let index = routes.vertexIndex()
-        let hops = routes.unweightedDistances(from: "Depot", storingIn: index.map(repeating: Int?.none))
+        var hops = index.map(repeating: Int?.none)
+        routes.shortestDistances(from: "Depot", storingIn: &hops)
         #expect(hops.values == [1, nil, 0, 2])
         #expect(hops.values == index.descriptors.map(hops))
     }

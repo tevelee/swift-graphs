@@ -2,6 +2,7 @@ import Dispatch
 
 // Reuse the same descriptors across six concrete graph types. Each view
 // owns its rows. Only the compiled cache operations can be shared.
+private enum Departures: VertexProperty { static let defaultValue = 0 }
 private enum Fee: EdgeProperty { static let defaultValue = 0 }
 
 // Keep construction inside the loop, even when every query uses the same vertex.
@@ -87,7 +88,11 @@ private func measureMemoizedViews() {
     add(graph.filterVertices { $0 >= 0 }, name: "filter")
     add(graph.induced(by: 0 ..< count), name: "induced")
     add(graph.orderingOutgoingEdges { graph[$0] < graph[$1] }, name: "ordered")
-    add(graph.withEdgeProperty(for: Fee.self) { edge, base in Int(base[edge]) }, name: "computed")
+    let computed = graph.withEdgeProperty(for: Fee.self) { edge, base in Int(base[edge]) }
+    let counts = graph.withVertexProperty(for: Departures.self) { vertex, base in base.outDegree(of: vertex) }
+    precondition(counts[0][Departures.self] == degree)
+    precondition(computed[graph.edge(from: 0, to: 1)!][Fee.self] == 1)
+    add(computed, name: "computed")
     for round in 0 ... 9 {
         for index in queries.indices {
             let (name, expected, query) = queries[(round + index) % queries.count]

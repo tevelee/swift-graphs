@@ -63,7 +63,12 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
             return areIncidentVerticesConnected(in: graph, from: root, count: count, observation: observation)
         }
 
-        // A filtered view can count by consuming its only vertex listing.
+        // A filtered view can retain its only listing while checking symmetry.
+        // Only a traversal that exhausts each reached row can use symmetry to
+        // rule out a link from an unvisited vertex.
+        let symmetric = exhaustsRows && graph.isUndirected
+        guard !graph.hasRunOut else { return false }
+
         // Keep the first two vertices to recognize trivial graphs without opening any rows.
         let listing = graph.vertices()
         var roots = listing.makeIterator()
@@ -82,7 +87,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         let vertices = OrderedSet(JoinedSequences([start, second], IteratorSequence(roots)))
         guard !graph.hasRunOut else { return false }
         if reached.count == vertices.count { return true }
-        guard !graph.isUndirected, let first = reached.first, let anchor = vertices.firstIndex(of: first) else { return false }
+        guard !symmetric, let first = reached.first, let anchor = vertices.firstIndex(of: first) else { return false }
         let cancellation = GraphCancellation(Graph.self)
         var forest = DisjointSetForest(count: vertices.count)
         for (index, vertex) in vertices.enumerated() {
@@ -124,7 +129,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         // Connectivity needs membership only. Use the same breadth-first row
         // order without building search snapshots or recording every edge.
         if exhaustsRows, observation == nil, Traversal.self == BreadthFirstSearch<Graph>.self {
-            let distances = graph.unweightedDistances(from: start)
+            let distances = graph.shortestDistances(from: start)
             return graph.hasRunOut ? [] : Array(distances.keys)
         }
         return graph.traverse(from: start, using: traversal, observation: observation).vertices

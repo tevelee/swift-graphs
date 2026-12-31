@@ -14,7 +14,7 @@
             let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, Int>.edge { edge in
                 edge.destination == 1 ? -2 : 3
             }
-            let result = graph.shortestPathsForAllPairs(
+            let result = graph.allPairs.shortestPaths(
                 using: .johnson(weight: weight).observing { event in
                     switch event {
                         case .vertexExamined(let vertex): vertices.append(vertex)
@@ -40,7 +40,7 @@
         @Test func unrepresentableReducedWeightStaysWide() {
             let graph = InlineGraph(edges: [(0, 2), (1, 2)])
             var reported: [Int8] = []
-            let result = graph.shortestPathsForAllPairs(
+            let result = graph.allPairs.shortestPaths(
                 using: .johnson(weight: .edge { $0.source == 0 ? Int8.min : Int8.max }).observing { event in
                     if case .edgeReweighted(let value) = event { reported.append(value.weight) }
                 }
@@ -52,7 +52,7 @@
         @Test func aNegativeCycleEndsPreprocessingBeforeReweighting() {
             let graph = InlineGraph(edges: [(0, 1), (2, 3), (3, 2)])
             var detected = 0
-            let result = graph.shortestPathsForAllPairs(
+            let result = graph.allPairs.shortestPaths(
                 using: .johnson(weight: .uniform(-1)).observing { event in
                     switch event {
                         case .negativeCycleDetected: detected += 1
@@ -84,7 +84,7 @@
                     let row = graph.shortestPaths(from: 0, using: .bellmanFord(weight: weight).observing { _ in step() })
                     return row.distance(to: 2)
                 case .johnson:
-                    let table = graph.shortestPathsForAllPairs(using: .johnson(weight: weight).observing { _ in step() })
+                    let table = graph.allPairs.shortestPaths(using: .johnson(weight: weight).observing { _ in step() })
                     return table.distance(from: 0, to: 2)
             }
         }

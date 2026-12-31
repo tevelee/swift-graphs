@@ -44,7 +44,7 @@ where G.VertexDescriptor: Hashable, G.VertexProperties == VertexPropertyValues, 
     func snapshot() -> EditSnapshot {
         func label(_ vertex: G.VertexDescriptor?) -> Int { vertices.first { $0.value == vertex }?.key ?? -1 }
         let source = vertices.keys.min().flatMap { vertices[$0] }
-        let hops = source.map { graph.unweightedDistances(from: $0) } ?? [:]
+        let hops = source.map { graph.shortestDistances(from: $0) } ?? [:]
         let rows = graph.vertices().map { vertex in
             EditSnapshot.Vertex(label: label(vertex), incoming: graph.inDegree(of: vertex), outgoing: graph.outDegree(of: vertex), hops: hops[vertex])
         }

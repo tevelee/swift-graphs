@@ -95,7 +95,7 @@ struct BreadthFirstCollectionTests {
         let jobs = (0 ..< 128).map { _ in Job() }
         let graph = InlineGraph(vertices: jobs) { job in job === jobs[0] ? Array(jobs.dropFirst()) : [] }
         for job in jobs { job.hashes = 0 }
-        let depths = graph.unweightedDistances(from: jobs[0])
+        let depths = graph.shortestDistances(from: jobs[0])
         let scan = jobs.reduce(0) { $0 + $1.hashes }
         for job in jobs { job.hashes = 0 }
         let visits = graph.traverse(from: jobs[0], using: .bfs())

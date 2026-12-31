@@ -85,7 +85,7 @@
     "file": "AlgorithmImplementations/ConnectedComponents/WeakComponentLabels.swift",
     "before": "labels[vertex] = nil",
     "after": "if !FAULT { labels[vertex] = nil }",
-    "tests": ["GraphsPublicInterfaceTests.WeakLabelInputTests/bothOverloadsLabelInListingOrder(bidirectional:)"]
+    "tests": ["GraphsPublicInterfaceTests.WeakLabelInputTests/bothStrategiesLabelInListingOrder(bidirectional:)"]
   },
   {
     "id": "one-based-weak-label",
@@ -93,7 +93,7 @@
     "file": "AlgorithmImplementations/ConnectedComponents/WeakComponentLabels.swift",
     "before": "labels[vertex] = label",
     "after": "labels[vertex] = FAULT ? label + 1 : label",
-    "tests": ["GraphsPublicInterfaceTests.WeakLabelInputTests/bothOverloadsLabelInListingOrder(bidirectional:)"]
+    "tests": ["GraphsPublicInterfaceTests.WeakLabelInputTests/bothStrategiesLabelInListingOrder(bidirectional:)"]
   },
   {
     "id": "ignore-finished-target",

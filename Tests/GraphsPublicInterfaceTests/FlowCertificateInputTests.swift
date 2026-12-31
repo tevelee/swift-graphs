@@ -65,10 +65,10 @@ struct FlowCertificateInputTests {
             let result: MaximumFlowResult<Int, Int, UInt>
             if checkCancellation {
                 result = try input.withTaskCancellation { graph in
-                    graph.maximumFlow(from: 0, to: 1, capacity: .uniform(3))
+                    graph.flow(from: 0, to: 1).maximum(capacity: .uniform(3))
                 }
             } else {
-                result = input.maximumFlow(from: 0, to: 1, capacity: .uniform(3))
+                result = input.flow(from: 0, to: 1).maximum(capacity: .uniform(3))
             }
             #expect(result.sourceSideVertices == [0])
             #expect(result.sinkSideVertices == [1, 2])

@@ -50,7 +50,20 @@ The first route goes straight to the airport. The faster route prints `Center â†
 
 - **Fewest rides** uses breadth-first search. Passing `using: .bfs()` makes the choice explicit.
 - **Least time** uses Dijkstra from the Pathfinding trait. `.value { $0 }` uses each trainâ€™s travel time as its cost. The search stops when Dijkstra visits the airport. That visit gives you both the route and its total time.
-- **Only the distance** uses `unweightedDistance(from:to:)` for steps or `shortestDistance(from:to:weight:)` for the minimum cost.
+- **Only the distance** uses `shortestDistance(from:to:)` for steps or `shortestDistance(from:to:weight:)` for the minimum cost.
+
+If several stops would work, pass a predicate instead of a destination.
+Omitting the weight still counts rides. You can also choose several starting stations.
+
+```swift
+import Graphs
+
+let line = InlineGraph(edges: [("Center", "Junction"), ("Junction", "Airport"), ("Harbor", "Terminal")])
+let terminals: Set<String> = ["Airport", "Terminal"]
+let rides = line.shortestDistance(from: "Center", until: terminals.contains)
+let best = line.fromAnyOf(["Center", "Harbor"]).shortestDistance(until: terminals.contains)
+precondition(rides == 2 && best == 1)
+```
 
 ## Choose the result you need
 
@@ -61,14 +74,14 @@ The first route goes straight to the airport. The faster route prints `Center â†
 | Vertices and edges in traversal order | `graph.traverse(from: start)` |
 | Visits you can stop consuming early | `graph.search(from: start)` |
 | One route | `graph.shortestPath(from: start, to: goal)` |
-| A distance to each reachable vertex | `graph.unweightedDistances(from: start)` |
+| A distance to each reachable vertex | `graph.shortestDistances(from: start)` |
 
 Traversal and lazy search default to DFS. The unweighted route and distance calls use BFS. Pass `using:` when you want to configure an algorithm. The operation narrows the choices, so `.bfs()` produces visits for `search` and a traversal result for `traverse`.
 
 If completion after `using: .` offers no strategies, check the operationâ€™s Quick Help.
-For example, `connectedComponents(using:)` accepts a custom strategy even with
+For example, `components.weak(using:)` accepts a custom strategy even with
 all optional traits disabled. Enable `Connectivity` to use
-`graph.connectedComponents(using: .dfs())` on a graph that lists its vertices.
+`graph.components.weak(using: .dfs())` on a graph that lists its vertices.
 
 To see what a graph holds, print it. A graph lists each vertex with its destinations, and a path lists its stops:
 

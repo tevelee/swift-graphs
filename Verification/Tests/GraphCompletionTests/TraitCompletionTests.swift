@@ -7,19 +7,104 @@ struct TraitCompletionTests {
     #if !CORE_COMPLETIONS
         @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
-            for operation in ["stronglyConnectedComponents", "condensation"] {
-                let menu = try completions(in: "\(declaration) { _ = graph.\(operation)(using: .1️⃣) }")
+            for operation in ["strong", "condensation"] {
+                let menu = try completions(in: "\(declaration) { _ = graph.components.\(operation)(using: .1️⃣) }")
                 #expect(Set(menu.filter(\.isStaticMethod).map(\.name)) == ["kosaraju()", "tarjan()"])
             }
             func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
-                _ = graph.stronglyConnectedComponents(using: .kosaraju())
-                _ = graph.stronglyConnectedComponents(using: .tarjan())
-                _ = graph.condensation(using: .kosaraju())
-                _ = graph.condensation(using: .tarjan())
+                _ = graph.components.strong(using: .kosaraju())
+                _ = graph.components.strong(using: .tarjan())
+                _ = graph.components.condensation(using: .kosaraju())
+                _ = graph.components.condensation(using: .tarjan())
             }
             use(InlineGraph(edges: [(0, 1), (1, 0)]))
         }
     #endif
+
+    @Test func allPairsOperations() throws {
+        let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.allPairs.1️⃣ }")
+        let names = Set(menu.filter { $0.module == "Graphs" }.map(\.name))
+        var expected: Set<String> = ["distanceRows(using:)", "shortestPathRows(using:)", "shortestPaths(using:)", "shortestPaths(repeating:)"]
+        #if !CORE_COMPLETIONS
+            expected.insert("shortestPaths(weight:)")
+        #endif
+        #expect(names == expected)
+    }
+
+    @Test func queriesFollowGraphCapabilities() throws {
+        func members(_ protocols: String, hashableEdges: Bool = false) throws -> Set<String> {
+            let edges = hashableEdges ? ", G.EdgeDescriptor: Hashable" : ""
+            let source = """
+            func use<G: \(protocols)>(_ graph: G) where G.VertexDescriptor: Hashable\(edges) {
+                _ = graph.1️⃣
+            }
+            """
+            return Set(try completions(in: source).filter { $0.module == "Graphs" }.map(\.baseName))
+        }
+
+        let outgoing = try members("IncidenceGraph")
+        let vertices = "IncidenceGraph & VertexListGraph"
+        let listed = try members(vertices)
+        let network = vertices + " & EdgeListGraph"
+        let opaqueEdges = try members(network)
+        let hashableEdges = try members(network, hashableEdges: true)
+        for names in [outgoing, listed, opaqueEdges, hashableEdges] {
+            #expect(names.isSuperset(of: ["shortestPath", "traverse", "search", "fromAnyOf"]))
+        }
+        #expect(!outgoing.contains("allPairs"))
+        #expect(listed.contains("allPairs"))
+        #expect(!outgoing.contains("distanceMetrics"))
+        #expect(!outgoing.contains("flow"))
+        #expect(!listed.contains("flow"))
+        #expect(try !members(vertices, hashableEdges: true).contains("flow"))
+        #expect(!opaqueEdges.contains("flow"))
+        #if FULL_COMPLETIONS
+            #expect(listed.contains("distanceMetrics"))
+            #expect(hashableEdges.contains("flow"))
+        #else
+            #expect(!listed.contains("distanceMetrics"))
+            #expect(!hashableEdges.contains("flow"))
+        #endif
+    }
+
+    @Test func distanceMetricsRequireAnalysis() throws {
+        let client = "func use(_ graph: WeightedGraph<Int, UInt>) { _ = graph.1️⃣ }"
+        let names = Set(try completions(in: client).filter { $0.module == "Graphs" }.map(\.baseName))
+        #expect(names.isDisjoint(with: ["eccentricity", "eccentricities", "radius", "diameter"]))
+        #if FULL_COMPLETIONS
+            #expect(names.contains("distanceMetrics"))
+        #else
+            #expect(!names.contains("distanceMetrics"))
+        #endif
+    }
+
+    @Test func selectingSourcesScopesTheQueries() throws {
+        func members(_ expression: String) throws -> [Completion] {
+            let client = "func use(_ graph: WeightedGraph<Int, UInt>) { _ = \(expression).1️⃣ }"
+            return try completions(in: client).filter { $0.module == "Graphs" }
+        }
+
+        let root = try members("graph")
+        #expect(root.filter { $0.baseName == "fromAnyOf" }.count == 1)
+        #expect(!root.contains { $0.name.contains("(fromAnyOf:") })
+        #expect(root.contains { $0.name == "shortestPath(from:to:)" })
+
+        let scoped = try members("graph.fromAnyOf([0, 1])")
+        #expect(Set(scoped.map(\.baseName)) == [
+            "reachableVertices", "search", "searchForest", "shortestDistance", "shortestDistances", "shortestPath",
+        ])
+        #expect(root.contains { $0.name == "shortestDistance(from:to:)" })
+        #expect(root.contains { $0.name == "shortestDistance(from:until:)" })
+        #expect(root.contains { $0.name == "shortestDistances(from:)" })
+        #expect(scoped.contains { $0.name == "shortestDistance(to:)" })
+        #expect(scoped.contains { $0.name == "shortestDistance(until:)" })
+        #expect(scoped.contains { $0.name == "shortestDistances()" })
+        #if CORE_COMPLETIONS
+            #expect(!scoped.contains { $0.name == "shortestPath(to:weight:)" })
+        #else
+            #expect(scoped.contains { $0.name == "shortestPath(to:weight:)" })
+        #endif
+    }
 
     private func check(_ declaration: String, on graph: String = "graph") throws {
         let source = "\(declaration) { _ = \(graph).shortestPath(from: 0, to: 1, using: .1️⃣) }"

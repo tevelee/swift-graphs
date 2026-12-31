@@ -22,7 +22,6 @@ struct AlgorithmCompletionTests {
             bidirectionalBFS() → ShortestPathAlgorithm
             bidirectionalDijkstra() → ShortestPathAlgorithm
             bidirectionalDijkstra(weight: CostDefinition<BidirectionalGraph, NonnegativeWeight>) → ShortestPathAlgorithm
-            breadthFirst() → ShortestPathAlgorithm
             dag() → ShortestPathAlgorithm
             dag(weight: CostDefinition<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             dial(maximumEdgeWeight: Int) → ShortestPathAlgorithm
@@ -58,7 +57,6 @@ struct AlgorithmCompletionTests {
             bellmanFord() → ShortestDistanceAlgorithm
             bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
             bfs() → ShortestDistanceAlgorithm
-            breadthFirst() → ShortestDistanceAlgorithm
             dial(maximumEdgeWeight: Int) → ShortestDistanceAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → ShortestDistanceAlgorithm
             dijkstra() → ShortestDistanceAlgorithm
@@ -81,7 +79,6 @@ struct AlgorithmCompletionTests {
             bellmanFord() → ShortestDistancesAlgorithm
             bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
             bfs() → ShortestDistancesAlgorithm
-            breadthFirst() → ShortestDistancesAlgorithm
             dag() → ShortestDistancesAlgorithm
             dag(weight: CostDefinition<TopologicallyOrderedGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
             dial(maximumEdgeWeight: Int) → ShortestDistancesAlgorithm
@@ -109,8 +106,6 @@ struct AlgorithmCompletionTests {
             bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SingleSourceShortestPathAlgorithm
             bfs() → BreadthFirstSearch<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
             bfs() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
-            breadthFirst() → BreadthFirstSearch<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
-            breadthFirst() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             dial(maximumEdgeWeight: Int) → Dial<EdgeValuedGraph & IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
             dial(maximumEdgeWeight: Int) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
@@ -135,13 +130,12 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPathsForAllPairs() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestPathsForAllPairs(using: .1️⃣)")
+            client("allPairs.shortestPaths(using: .1️⃣)")
         } matches: {
             """
             bellmanFord() → BellmanFord<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → BellmanFord<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             bfs() → BreadthFirstSearch<IncidenceGraph & VertexListGraph>
-            breadthFirst() → BreadthFirstSearch<IncidenceGraph & VertexListGraph>
             dial(maximumEdgeWeight: Int) → Dial<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → Dial<IncidenceGraph & VertexListGraph>
             dijkstra() → Dijkstra<EdgeValuedGraph & IncidenceGraph & VertexListGraph, NonnegativeWeight>
@@ -168,7 +162,6 @@ struct AlgorithmCompletionTests {
             backtrackingDijkstra() → AllShortestPathsAlgorithm
             backtrackingDijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → AllShortestPathsAlgorithm
             bfs() → BreadthFirstSearch<IncidenceGraph>
-            breadthFirst() → BreadthFirstSearch<IncidenceGraph>
             dial(maximumEdgeWeight: Int) → Dial<EdgeValuedGraph & IncidenceGraph>
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → Dial<IncidenceGraph>
             dijkstra() → Dijkstra<EdgeValuedGraph & IncidenceGraph, NonnegativeWeight>
@@ -187,7 +180,6 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             bfs() → ShortestPathCountAlgorithm
-            breadthFirst() → ShortestPathCountAlgorithm
             """
         }
     }
@@ -213,9 +205,6 @@ struct AlgorithmCompletionTests {
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → SearchAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → SearchAlgorithm
             bfs() → SearchAlgorithm
-            breadthFirst() → SearchAlgorithm
-            depthFirst() → SearchAlgorithm
-            depthFirst(order: DepthFirstOrder<IncidenceGraph>) → SearchAlgorithm
             dfs() → SearchAlgorithm
             dfs(order: DepthFirstOrder<IncidenceGraph>) → SearchAlgorithm
             dial(maximumEdgeWeight: Int) → SearchAlgorithm
@@ -243,9 +232,6 @@ struct AlgorithmCompletionTests {
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → AStar<IncidenceGraph, NonnegativeWeight, AdditiveArithmetic, Comparable>
             bestFirst(heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → TraversalAlgorithm
             bfs() → TraversalAlgorithm
-            breadthFirst() → TraversalAlgorithm
-            depthFirst() → TraversalAlgorithm
-            depthFirst(order: DepthFirstOrder<IncidenceGraph>) → TraversalAlgorithm
             dfs() → TraversalAlgorithm
             dfs(order: DepthFirstOrder<IncidenceGraph>) → TraversalAlgorithm
             dijkstra() → Dijkstra<EdgeValuedGraph & IncidenceGraph, NonnegativeWeight>
@@ -341,7 +327,6 @@ struct AlgorithmCompletionTests {
             client("topologicalSort(using: .1️⃣)")
         } matches: {
             """
-            depthFirst() → TopologicalSortAlgorithm
             dfs() → TopologicalSortAlgorithm
             kahn() → TopologicalSortAlgorithm
             """
@@ -377,12 +362,11 @@ struct AlgorithmCompletionTests {
         }
     }
 
-    @Test func connectedComponents() {
+    @Test func weakComponents() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("connectedComponents(using: .1️⃣)")
+            client("components.weak(using: .1️⃣)")
         } matches: {
             """
-            depthFirst() → ConnectedComponentsAlgorithm
             dfs() → ConnectedComponentsAlgorithm
             unionFind() → ConnectedComponentsAlgorithm
             """
@@ -417,7 +401,7 @@ struct AlgorithmCompletionTests {
 
     @Test func maximumFlow() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("maximumFlow(from: 0, to: 1, using: .1️⃣)")
+            client("flow(from: 0, to: 1).maximum(using: .1️⃣)")
         } matches: {
             """
             dinic() → MaximumFlowAlgorithm
@@ -436,9 +420,7 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             bfs() → TreePropertyAlgorithm
-            breadthFirst() → TreePropertyAlgorithm
             composite(connectedAlgorithm: ConnectedPropertyAlgorithm, cyclicAlgorithm: CyclicPropertyAlgorithm) → TreePropertyAlgorithm
-            depthFirst() → TreePropertyAlgorithm
             dfs() → TreePropertyAlgorithm
             singlePass() → TreePropertyAlgorithm
             """
@@ -451,8 +433,6 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             bfs() → BipartitePropertyAlgorithm
-            breadthFirst() → BipartitePropertyAlgorithm
-            depthFirst() → BipartitePropertyAlgorithm
             dfs() → BipartitePropertyAlgorithm
             """
         }

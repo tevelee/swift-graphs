@@ -52,9 +52,9 @@ import Testing
         }
         #expect(graph.shortestPath(from: 0, to: 2, using: observed)?.vertices == [0, 1, 2])
         #expect(starts == 3)
-        #expect(graph.shortestPathsForAllPairs(using: johnson).distance(from: 0, to: 2) == .finite(-1))
+        #expect(graph.allPairs.shortestPaths(using: johnson).distance(from: 0, to: 2) == .finite(-1))
         #expect(graph.shortestPath(from: 0, to: 2, using: floyd)?.vertices == [0, 1, 2])
-        #expect(graph.shortestPathsForAllPairs(using: floyd).distance(from: 0, to: 2) == .finite(-1))
+        #expect(graph.allPairs.shortestPaths(using: floyd).distance(from: 0, to: 2) == .finite(-1))
         #expect(graph.shortestPath(from: 0, to: 2, using: .spfa(weight: weights))?.vertices == [0, 1, 2])
         #expect(graph.shortestPath(from: 2, to: 0, using: .bellmanFord(weight: weights)) == nil)
     }

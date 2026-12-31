@@ -71,21 +71,11 @@ extension ShortestPathCountAlgorithm where Self: SearchAlgorithm & TraversalAlgo
     @inlinable
     public static func bfs<G: IncidenceGraph>() -> Self
     where Self == BreadthFirstSearch<G>, G.VertexDescriptor: Hashable { .init() }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @inlinable
-    public static func breadthFirst<G: IncidenceGraph>() -> Self
-    where Self == BreadthFirstSearch<G>, G.VertexDescriptor: Hashable { .init() }
 }
 
 extension AllShortestPathsAlgorithm {
     /// Configures BFS before selecting `recordingAllPredecessors()`.
     @inlinable
     public static func bfs<G: IncidenceGraph>() -> BreadthFirstSearch<G>
-    where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
-
-    /// The same strategy as `bfs()`, spelled out.
-    @inlinable
-    public static func breadthFirst<G: IncidenceGraph>() -> BreadthFirstSearch<G>
     where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
 }

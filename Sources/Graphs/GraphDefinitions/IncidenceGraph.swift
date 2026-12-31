@@ -51,47 +51,66 @@ extension IncidenceGraph where OutgoingEdges: Collection {
 struct IncidenceVertices<Row: Sequence, Vertex>: Sequence {
     @usableFromInline typealias Neighbor = (inout Row.Iterator?) -> Vertex?
     @usableFromInline let row: Row?
-    @usableFromInline let selected: Neighbor?
-    @usableFromInline let endpoint: (Row.Element) -> Vertex?
-    @usableFromInline let cancellation: GraphCancellation
+    @usableFromInline let endpoints: Endpoints
 
     @inlinable
     init<G: Graph>(in graph: G, row: @autoclosure () -> Row, endpoint: @escaping (Row.Element) -> Vertex?) {
-        self.cancellation = GraphCancellation(G.self)
-        self.row = cancellation.hasRunOut ? nil : row()
-        self.selected = Self.selectedNeighbor(in: G.self)
-        self.endpoint = endpoint
+        self.init(row: row(), endpoints: Endpoints(in: G.self, endpoint: endpoint))
     }
 
     @inlinable
-    func makeIterator() -> Iterator {
-        Iterator(row: cancellation.hasRunOut ? nil : row?.makeIterator(), selected: selected, endpoint: endpoint, cancellation: cancellation)
+    init(row: @autoclosure () -> Row, endpoints: Endpoints) {
+        self.row = endpoints.cancellation.hasRunOut ? nil : row()
+        self.endpoints = endpoints
     }
 
+    // A traversal can share the endpoint lookup across rows without retaining
+    // any row or advancing an iterator before it is needed.
     @usableFromInline
-    struct Iterator: IteratorProtocol {
-        @usableFromInline var row: Row.Iterator?
+    struct Endpoints {
         @usableFromInline let selected: Neighbor?
         @usableFromInline let endpoint: (Row.Element) -> Vertex?
         @usableFromInline let cancellation: GraphCancellation
 
         @inlinable
-        init(row: Row.Iterator?, selected: Neighbor?, endpoint: @escaping (Row.Element) -> Vertex?, cancellation: GraphCancellation) {
-            self.row = row
-            self.selected = selected
+        init<G: Graph>(in graph: G.Type, endpoint: @escaping (Row.Element) -> Vertex?) {
+            self.cancellation = GraphCancellation(graph)
+            self.selected = IncidenceVertices.selectedNeighbor(in: graph)
             self.endpoint = endpoint
-            self.cancellation = cancellation
+        }
+
+        @inlinable
+        func vertices(in row: @autoclosure () -> Row) -> IncidenceVertices {
+            IncidenceVertices(row: row(), endpoints: self)
+        }
+    }
+
+    @inlinable
+    func makeIterator() -> Iterator {
+        Iterator(row: endpoints.cancellation.hasRunOut ? nil : row?.makeIterator(), endpoints: endpoints)
+    }
+
+    @usableFromInline
+    struct Iterator: IteratorProtocol {
+        @usableFromInline var row: Row.Iterator?
+        @usableFromInline let endpoints: Endpoints
+
+        @inlinable
+        init(row: Row.Iterator?, endpoints: Endpoints) {
+            self.row = row
+            self.endpoints = endpoints
         }
 
         @inlinable
         mutating func next() -> Vertex? {
-            if let selected {
+            let cancellation = endpoints.cancellation
+            if let selected = endpoints.selected {
                 if !cancellation.hasRunOut, let neighbor = selected(&row), !cancellation.hasRunOut { return neighbor }
                 row = nil
                 return nil
             }
             while !cancellation.hasRunOut, let edge = row?.next(), !cancellation.hasRunOut {
-                if let vertex = endpoint(edge), !cancellation.hasRunOut {
+                if let vertex = endpoints.endpoint(edge), !cancellation.hasRunOut {
                     return vertex
                 }
             }

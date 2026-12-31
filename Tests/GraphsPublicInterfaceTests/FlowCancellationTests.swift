@@ -53,7 +53,7 @@
         ) -> Int {
             let capacity = CostDefinition<G, Int>.uniform(1)
             func solve<A: MaximumFlowAlgorithm<G, Int>>(_ algorithm: A) -> Int {
-                graph.maximumFlow(from: 0, to: 3, storingEdgeFlowsIn: &output, using: algorithm.observing { _ in step() })
+                graph.flow(from: 0, to: 3).maximum(storingEdgeFlowsIn: &output, using: algorithm.observing { _ in step() })
             }
             switch method {
                 case .breadthFirst: return solve(.fordFulkerson(capacity: capacity))
@@ -136,9 +136,7 @@
                 step()
                 return 1
             }
-            return graph.minimumCostFlow(
-                from: 0,
-                to: 3,
+            return graph.flow(from: 0, to: 3).minimumCost(
                 demand: demand,
                 using: .successiveShortestPaths(capacity: one, unitCost: one).observing { _ in step() }
             )
@@ -177,7 +175,7 @@
                 let graph = Self.network()
                 _ = try? graph.withTaskCancellation { view in
                     withUnsafeCurrentTask { $0?.cancel() }
-                    let interrupted = view.minimumCostFlow(from: 0, to: 0, capacity: .uniform(1), unitCost: .uniform(1))
+                    let interrupted = view.flow(from: 0, to: 0).minimumCost(capacity: .uniform(1), unitCost: .uniform(1))
                     #expect(!interrupted.isFeasible && interrupted.edgeFlows.isEmpty)
                 }
                 let complete = Self.minimumCost(in: graph, demand: nil) {}

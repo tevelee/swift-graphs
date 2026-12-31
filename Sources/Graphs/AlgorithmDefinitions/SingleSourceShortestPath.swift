@@ -179,7 +179,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Saves the routes with the fewest edges from one source, for repeated queries.
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
-    /// Use `unweightedDistances(from:)` for the numbers of edges alone.
+    /// Use `shortestDistances(from:)` for the numbers of edges alone.
     #if compiler(>=6.3)
         @export(implementation)
     #else

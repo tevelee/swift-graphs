@@ -39,7 +39,7 @@ import Testing
 
         @Test func unionFindReusesTheRegisteredSourceIndex() {
             let graph = ParallelRows(copies: 4096, interrupt: false)
-            let result = graph.connectedComponents(using: .unionFind())
+            let result = graph.components.weak(using: .unionFind())
             // Allow constant work to index the finished result.
             #expect(graph.start.hashes <= 4)
             #expect(result.components == [[graph.start, graph.end]])
@@ -50,7 +50,7 @@ import Testing
                 let graph = ParallelRows(copies: 1, interrupt: true)
                 #expect(throws: CancellationError.self) {
                     try graph.withTaskCancellation { view in
-                        let result = view.connectedComponents(using: .unionFind())
+                        let result = view.components.weak(using: .unionFind())
                         #expect(result.components.isEmpty)
                     }
                 }
@@ -94,7 +94,7 @@ import Testing
                 checks += 1
                 return true
             }
-            let components = filtered.connectedComponents(using: .unionFind()).components
+            let components = filtered.components.weak(using: .unionFind()).components
             #expect(components == (0 ..< size).map { [$0] })
             #expect(graph.listings.count == 1)
             #expect(checks <= 2 * size)
@@ -114,7 +114,7 @@ import Testing
                 checks += 1
                 return !split || edge.base != last || edge.flipped
             }
-            #expect(view.connectedComponents().componentCount == 1)
+            #expect(view.components.weak().componentCount == 1)
             #expect(checks <= 6 * size)
             checks = 0
             #expect(view.isBipartite(using: .dfs()))
@@ -129,7 +129,7 @@ import Testing
         func strongComponentsUseLinearPasses(_ family: GraphFamily, size: Int) {
             let graph = family.make(size: size).graph
             let expected = family == .dense ? 1 : graph.adjacency.count
-            let components = graph.stronglyConnectedComponents(using: .kosaraju()).components
+            let components = graph.components.strong(using: .kosaraju()).components
             #expect(components.count == expected)
             #expect(graph.listings.count == 1)
             #expect(graph.rows.sorted() == Array(graph.adjacency.indices))
@@ -141,7 +141,7 @@ import Testing
             #expect(singlePass)
 
             let other = family.make(size: size).graph
-            let streamed = other.strongComponentSequence()
+            let streamed = other.components.strongSequence()
             #expect(other.listings.isEmpty)
             #expect(Set(streamed.map { Set($0) }) == Set(components.map { Set($0) }))
             #expect(other.listings.count == 1 && other.incomingRows.isEmpty)
@@ -151,7 +151,7 @@ import Testing
 
         @Test func tarjanStopsWhenFirstComponentCloses() {
             let graph = GraphFamily.disconnected.make(size: 128).graph
-            let iterator = graph.strongComponentSequence().makeIterator()
+            let iterator = graph.components.strongSequence().makeIterator()
             #expect(iterator.next() == [1])
             #expect(graph.listings.first?.pulls == 1)
             #expect(graph.rows == [0, 1])

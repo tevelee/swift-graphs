@@ -280,20 +280,6 @@
 
         @_alwaysEmitIntoClient
         public func shortestDistance<W: NonnegativeWeight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            to destination: VertexDescriptor,
-            weight: CostDefinition<Self, W>
-        ) -> W.Distance? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestDistance<W: NonnegativeWeight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            until isGoal: (VertexDescriptor) -> Bool,
-            weight: CostDefinition<Self, W>
-        ) -> W.Distance? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestDistance<W: NonnegativeWeight>(
             from source: VertexDescriptor,
             until isGoal: (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, W>
@@ -304,11 +290,25 @@
             from source: VertexDescriptor,
             weight: CostDefinition<Self, W>
         ) -> [VertexDescriptor: W.Distance] { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func shortestDistance<W: NonnegativeWeight>(
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, W>
+        ) -> W.Distance? { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func shortestDistance<W: NonnegativeWeight>(
+            until isGoal: (Base.VertexDescriptor) -> Bool,
+            weight: CostDefinition<Base, W>
+        ) -> W.Distance? { disabledTrait() }
 
         @_alwaysEmitIntoClient
         public func shortestDistances<W: NonnegativeWeight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            weight: CostDefinition<Self, W>
-        ) -> [VertexDescriptor: W.Distance] { disabledTrait() }
+            weight: CostDefinition<Base, W>
+        ) -> [Base.VertexDescriptor: W.Distance] { disabledTrait() }
     }
 #endif

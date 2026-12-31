@@ -14,7 +14,7 @@ struct RecordFieldPropertyMapTests {
         func newService(id: String) -> Service { Service(id: id) }
         let distance = catalog.withPropertyMap(for: \.hops, default: newService(id:)) { hops in
             #expect(hops["unknown"] == nil)
-            network.unweightedDistances(from: "frontend", storingIn: &hops)
+            network.shortestDistances(from: "frontend", storingIn: &hops)
             return hops["store"]
         }
         #expect(distance == 2)

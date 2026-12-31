@@ -11,12 +11,13 @@ struct IndexedPropertyMapTests {
         let graph = LazyIncidenceGraph { (port: Port) in links[port.slot].map(Port.init(slot:)) }
         let source = Port(slot: 0)
         var hops = IndexedPropertyMap(count: links.count, repeating: Int?.none, index: \Port.slot)
-        graph.unweightedDistances(from: source, storingIn: &hops)
+        graph.shortestDistances(from: source, storingIn: &hops)
         #expect(hops[source] == 0)
         #expect(hops[Port(slot: 2)] == 2)
         #expect(hops[Port(slot: 3)] == nil)
 
-        let more = graph.unweightedDistances(from: Port(slot: 1), storingIn: .indexed(count: links.count, repeating: nil, index: \Port.slot))
+        var more: IndexedPropertyMap<Port, Int?> = .indexed(count: links.count, repeating: nil, index: \Port.slot)
+        graph.shortestDistances(from: Port(slot: 1), storingIn: &more)
         #expect(more[source] == nil)
         #expect(more[Port(slot: 2)] == 1)
     }

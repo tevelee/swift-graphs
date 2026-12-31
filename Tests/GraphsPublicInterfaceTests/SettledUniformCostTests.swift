@@ -30,7 +30,7 @@ import Testing
         #expect(costs == [0: 0, 1: 1, 2: 1])
         let row = graph.shortestPaths(from: 0, using: .uniformCostSearch(weight: .value))
         #expect(row.distance(to: 1) == .finite(1))
-        let table = graph.shortestPathsForAllPairs(using: .uniformCostSearch(weight: .value).allPairs())
+        let table = graph.allPairs.shortestPaths(using: .uniformCostSearch(weight: .value).allPairs())
         #expect(table.distance(from: 1, to: 2) == .finite(2))
         let routes = graph.allShortestPaths(from: 0, to: 1, using: .uniformCostSearch(weight: .value).recordingAllPredecessors())
         #expect(routes.count == 2)

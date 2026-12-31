@@ -74,7 +74,7 @@ struct GraphViewCompositionTests {
             func expectOneWayRoad<G: UndirectedIncidenceGraph & BidirectionalGraph & VertexListGraph>(_ roads: G, _ name: String)
             where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
                 let components = [
-                    roads.connectedComponents(using: .dfs()).components.count, roads.connectedComponents(using: .unionFind()).components.count,
+                    roads.components.weak(using: .dfs()).components.count, roads.components.weak(using: .unionFind()).components.count,
                 ]
                 let colors = [roads.coloring(using: .dsatur()).colorCount, roads.coloring(using: .welshPowell()).colorCount]
                 #expect(!roads.exposesBothIncidences, "\(name)")

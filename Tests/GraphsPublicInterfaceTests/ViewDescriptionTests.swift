@@ -26,7 +26,7 @@ struct ViewDescriptionTests {
         #expect("\(roads.memoized())" == same)
         #expect("\(roads.indexingIncomingEdges())" == same)
         #expect("\(try #require(roads.bipartiteView()))" == same)
-        #expect("\(roads.withEdgeProperty { _, _ in 1 } as ComputedEdgePropertyGraph<WeightedGraph<String, UInt>, Toll>)" == same)
+        #expect("\(roads.withEdgeProperty(for: Toll.self) { _, _ in 1 })" == same)
         #expect("\(roads.orderingOutgoingEdges { roads[$0] > roads[$1] })" == same)
     }
 

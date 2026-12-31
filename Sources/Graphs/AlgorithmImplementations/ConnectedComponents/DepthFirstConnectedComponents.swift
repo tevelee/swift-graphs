@@ -100,6 +100,7 @@
             edge: @escaping (Label) -> Edge,
             observation: AlgorithmObservation<Event>?
         ) -> AnyIterator<[Vertex]> where Weak.VertexDescriptor == Key, Weak.EdgeDescriptor == (source: Key, destination: Key, edge: Label) {
+            let cancellation = GraphCancellation(Graph.self)
             var roots = vertices.makeIterator()
             var labels = SparsePropertyMap<Key, Int>()
             var pending: [Key] = []
@@ -113,11 +114,10 @@
                         index: index,
                         storingIn: &labels,
                         pending: &pending,
-                        neighbors: { key in
-                            weak.outgoingEdges(of: key).lazy.map { incidence in
-                                // Resolving an undirected incidence can cancel inside destination(of:).
-                                if let observation, !graph.hasRunOut { observation.receive(.edgeExamined(edge(incidence.edge))) }
-                                return incidence.destination
+                        forEachNeighbor: { key, discover in
+                            cancellation.forEach(weak.outgoingEdges(of: key)) { incidence in
+                                observation?.receive(.edgeExamined(edge(incidence.edge)))
+                                discover(incidence.destination)
                             }
                         },
                         visit: { key in

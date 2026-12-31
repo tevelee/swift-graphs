@@ -1,5 +1,19 @@
 import Graphs
 
+// A single directed edge joins its endpoints in one weak component and two strong ones.
+private struct OneWayComponents: ConnectedComponentsAlgorithm, StronglyConnectedComponentsAlgorithm {
+    typealias Graph = WeightedGraph<Int, UInt>
+    typealias Event = Never
+
+    func connectedComponents(in graph: Graph, observation: AlgorithmObservation<Never>?) -> ConnectedComponentsResult<Int> {
+        .init(components: [Array(graph.vertices())])
+    }
+
+    func stronglyConnectedComponents(in graph: Graph, observation: AlgorithmObservation<Never>?) -> StronglyConnectedComponentsResult<Int> {
+        .init(components: graph.vertices().map { [$0] })
+    }
+}
+
 /// An observer can name an algorithm's events before and after its strategy took over that name.
 /// Strategies that dropped the `Algorithm` suffix keep their factories.
 func strategyEvents() {
@@ -11,6 +25,10 @@ func strategyEvents() {
         (2, 0, 1)
     }
 
+    let oneWay = Roads { (0, 1, 1) }.components
+    precondition(oneWay.weak(using: OneWayComponents()).componentCount == 1)
+    precondition(oneWay.strong(using: OneWayComponents()).componentCount == 2)
+
     func check(_ query: (_ matched: @escaping () -> Void) -> Void) {
         var matches = 0
         query { matches += 1 }
@@ -19,19 +37,19 @@ func strategyEvents() {
 
     #if !CORE
         check { matched in
-            _ = roads.connectedComponents(using: .dfs().observing(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.components.weak(using: .dfs().observing(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }
         check { matched in
             let selector = UnionFindConnectedComponents<Roads>.EventCases.componentFinished
-            _ = roads.connectedComponents(using: .unionFind().observing(selector) { _ in matched() })
+            _ = roads.components.weak(using: .unionFind().observing(selector) { _ in matched() })
         }
         check { matched in
-            _ = roads.stronglyConnectedComponents(
+            _ = roads.components.strong(
                 using: .tarjan().observing(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() }
             )
         }
         check { matched in
-            _ = roads.stronglyConnectedComponents(using: .kosaraju().observing(Kosaraju<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.components.strong(using: .kosaraju().observing(Kosaraju<Roads>.EventCases.componentFinished) { _ in matched() })
         }
         check { matched in
             _ = roads.articulationPoints(using: .tarjan().observing(TarjanArticulationPoints<Roads>.EventCases.vertexDiscovered) { _ in matched() })
@@ -54,7 +72,7 @@ func strategyEvents() {
         }
         check { matched in
             let selector = FloydWarshall<Roads, UInt>.EventCases.vertexExamined
-            _ = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: .value).observing(selector) { _ in matched() })
+            _ = roads.allPairs.shortestPaths(using: .floydWarshall(weight: .value).observing(selector) { _ in matched() })
         }
 
         // A handler can also spell out the event and its payload.

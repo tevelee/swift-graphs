@@ -6,6 +6,16 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`. Cancelling while reading successors skips the incoming row.
+- Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls still take `from:`. For vertices without hashing, `fromAnyOf` offers only the hop counts that accept your own map. See [how to focus code completion](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) and [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).
+- Choose breadth-first and depth-first strategies with `.bfs()` and `.dfs()`. The concrete types keep their full names.
+- Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.
+- Pass `storingIn: &map` to distance queries on a graph or on `graph.fromAnyOf(starts)`. Read the labels from that map.
+- Name the key when computing a property with `withVertexProperty(for:_:)` or `withEdgeProperty(for:_:)`, even when the result type supplies it.
+- Choose a shortest-path table or rows on demand under `graph.allPairs`. Pass a single-source strategy to `shortestPaths(repeating:)` to run it from every vertex. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-a-table-or-rows-for-all-pairs).
+- Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
+- Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
+- Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
 - Read a custom shortest-path visit with `recordedPath(to:in:)` when the vertices conform to `Equatable`. Checking for cycles no longer needs a set of visited vertices.
 - Build a predecessor tree or mutable graph from a saved shortest-path row even when the bound graph cannot list vertices. Supply `vertexOrder:` when saving the row.
 - Add a fallback to switches over `VerificationError`. Compilers that support `@nonexhaustive` require one so new checks can report additional failures.
@@ -22,6 +32,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Count hops to the nearest match with `shortestDistance(from:until:storingIn:)` or `fromAnyOf(_:).shortestDistance(until:storingIn:)`. A caller-owned map supports vertices without equality or hashing.
+- Count hops to the nearest matching vertex with `shortestDistance(from:until:)` or `fromAnyOf(_:).shortestDistance(until:)`. Both stop at the first match, even on a graph with stored weights.
 - Read a saved coloring’s `orderedVertices` to list every vertex in result order, including those left without a color.
 - Check that a saved path still uses live edges with `try path.verify(in: graph)` in Core. A missing step throws `VerificationError.invalidPath`.
 - Check a saved coloring against updated conflicts in Core with `coloring.verify(in:)`. Each vertex needs a color and each edge must join different colors.
@@ -36,9 +49,12 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
+- A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
+- When labeling weak components with `graph.components.weak(storingLabelsIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.

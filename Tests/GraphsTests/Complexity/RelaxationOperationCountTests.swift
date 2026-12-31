@@ -101,7 +101,7 @@
         @Test func johnsonReusesEachOrientedRowForAllSources() {
             let graph = Roads()
             let costs = [7, -2, 5, 1]
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .edge { costs[$0] }))
+            let result = graph.allPairs.shortestPaths(using: .johnson(weight: .edge { costs[$0] }))
             #expect(result.distance(from: 2, to: 0) == .finite(-1))
             #expect(result.path(from: 2, to: 0, in: graph)?.edges == [3, 1])
             #expect(result.distance(from: 0, to: 2) == .finite(12))
@@ -115,7 +115,7 @@
         func johnsonReadsEachParallelEdgeOnceAndKeepsTheFirstTie(_ cost: Int) {
             let graph = CountedGraph(vertices: 4, arcs: [(2, 1), (2, 1), (1, 0), (1, 0), (2, 0)])
             let weight = graph.weight { $0 == 4 ? 8 : cost }
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+            let result = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
             #expect(result.distance(from: 2, to: 0) == .finite(cost * 2))
             #expect(result.path(from: 2, to: 0, in: graph)?.edges == [0, 2])
             #expect(graph.listings.count == 1 && graph.counts == 0)

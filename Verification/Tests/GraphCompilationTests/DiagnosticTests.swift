@@ -73,21 +73,41 @@ struct DiagnosticTests {
                 """
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
-                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())
+                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())
                 }
                 """
             } diagnostics: {
                 """
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
-                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())
-                                                                ˄
-                                                                ╰─ error: 'dijkstra()' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())
+                                                               ˄
+                                                               ╰─ error: 'dijkstra()' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                 }
                 """
             }
         }
     #else
+        @Test func multiSourceCostRequiresANonnegativeWeight() async {
+            await assertCompilation {
+                """
+                import Graphs
+                func test<W>(_ graph: WeightedGraph<Int, UInt>, cost: CostDefinition<WeightedGraph<Int, UInt>, W>) {
+                    _ = graph.fromAnyOf([0]).shortestPath(to: 1, weight: cost)
+                }
+                """
+            } diagnostics: {
+                """
+                import Graphs
+                func test<W>(_ graph: WeightedGraph<Int, UInt>, cost: CostDefinition<WeightedGraph<Int, UInt>, W>) {
+                    _ = graph.fromAnyOf([0]).shortestPath(to: 1, weight: cost)
+                                             ˄
+                                             ╰─ error: instance method 'shortestPath(to:weight:)' requires that 'W' conform to 'NonnegativeWeight'
+                }
+                """
+            }
+        }
+
         @Test func signedWeights() async {
             await assertCompilation {
                 """

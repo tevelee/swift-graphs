@@ -36,7 +36,7 @@ import Testing
         }
         let roots = [0, 3, 3]
         let strategy = Dijkstra(weight: weight).withinCost(3).skippingSettledDestinations()
-        let visits = graph.search(fromAnyOf: roots, using: strategy.observing(.vertexExamined) { examined.append($0) })
+        let visits = graph.fromAnyOf(roots).search(using: strategy.observing(.vertexExamined) { examined.append($0) })
         #expect(examined.isEmpty && reads.isEmpty)
         let saved = visits.settledPaths()
         #expect(saved.path(to: 4)?.vertices == [3, 2, 1, 4])
@@ -46,9 +46,9 @@ import Testing
         #expect(examined.count == 5 && Set(examined) == [0, 1, 2, 3, 4])
         #expect(visits.map(\.settledDistance) == [0, 0, 1, 2, 3])
         #expect(examined.count == 10)
-        #expect(graph.shortestDistances(fromAnyOf: roots, using: strategy.stoppingAfterExpanding(0)).isEmpty)
-        #expect(graph.shortestDistances(fromAnyOf: [], using: strategy).isEmpty)
-        let forest = try #require(graph.searchForest(fromAnyOf: roots, using: .uniformCostSearch(weight: weight)))
+        #expect(graph.fromAnyOf(roots).shortestDistances(using: strategy.stoppingAfterExpanding(0)).isEmpty)
+        #expect(graph.fromAnyOf([]).shortestDistances(using: strategy).isEmpty)
+        let forest = try #require(graph.fromAnyOf(roots).searchForest(using: .uniformCostSearch(weight: weight)))
         #expect(forest.tree(containing: 5)?.root == 3)
         #expect(forest.treeCount == 2)
     }
@@ -75,10 +75,10 @@ import Testing
                 let best = roots.map { min(costs[$0][target], costs[$0][other] + costs[other][target]) }.min()!
                 if best < 3 { expected[target] = best }
             }
-            let uniform = graph.shortestDistances(fromAnyOf: roots, using: .uniformCostSearch(weight: .nonnegative(.value)))
-            let dijkstra = graph.shortestDistances(fromAnyOf: roots, using: .dijkstra(weight: .nonnegative(.value)))
-            let dial = graph.shortestDistances(fromAnyOf: roots, using: .dial(maximumEdgeWeight: 1, weight: .value))
-            let deque = graph.shortestDistances(fromAnyOf: roots, using: .zeroOneBFS(weight: .value))
+            let uniform = graph.fromAnyOf(roots).shortestDistances(using: .uniformCostSearch(weight: .nonnegative(.value)))
+            let dijkstra = graph.fromAnyOf(roots).shortestDistances(using: .dijkstra(weight: .nonnegative(.value)))
+            let dial = graph.fromAnyOf(roots).shortestDistances(using: .dial(maximumEdgeWeight: 1, weight: .value))
+            let deque = graph.fromAnyOf(roots).shortestDistances(using: .zeroOneBFS(weight: .value))
             #expect([uniform, dijkstra, dial, deque].allSatisfy { $0 == expected }, "Graph \(code)")
         }
     }

@@ -9,12 +9,13 @@ struct SearchFactoryTests {
             """
             import Graphs
             func test(_ graph: WeightedGraph<Int, \(weight)>) {
-                _ = graph.search(fromAnyOf: [0, 1], using: .\(factory))
+                _ = graph.fromAnyOf([0, 1]).search(using: .\(factory))
             }
             """
         }
 
         let choices = try completions(in: client("1️⃣")).filter(\.isStaticMethod).map(\.name)
+        #expect(!choices.contains("breadthFirst()"))
         #expect(!choices.contains { $0.hasPrefix("aStar(") || $0.hasPrefix("dfs(") || $0.hasPrefix("bellmanFord(") })
         for factory in factories {
             #expect(choices.contains(factory.name))
@@ -37,7 +38,6 @@ struct SearchFactoryTests {
     @Test func unweighted() async throws {
         try await check("UInt", factories: [
             ("bfs()", "bfs()"),
-            ("breadthFirst()", "breadthFirst()"),
         ])
     }
 

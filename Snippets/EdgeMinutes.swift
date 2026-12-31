@@ -33,7 +33,14 @@
         print(names.joined(separator: " → "))  // Oak Lane → Park Walk
         print(minutes)  // 4
     }
+    enum RushHourMinutes: EdgeProperty {
+        static let defaultValue: UInt = 1
+    }
+    let rushHour = streets.withEdgeProperty(for: RushHourMinutes.self) { edge, base in
+        base[edge][Minutes.self] * 2
+    }
     // snippet.hide
+    precondition(route?.total(using: rushHour.edgeMap(of: RushHourMinutes.self)) == 8)
     precondition(route?.total(using: streets.edgeMap(of: Minutes.self)) == 4)
     precondition(route?.edges.map(streets.edgeMap(of: Name.self)) == ["Oak Lane", "Park Walk"])
     precondition(route?.edges.map { streets[$0][Name.self] } == ["Oak Lane", "Park Walk"])

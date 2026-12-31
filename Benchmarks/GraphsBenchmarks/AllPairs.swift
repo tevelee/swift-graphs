@@ -13,7 +13,7 @@ func registerAllPairsBenchmarks() {
         let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            let result = graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
             blackHole(result)
         }
     }
@@ -24,7 +24,7 @@ func registerAllPairsBenchmarks() {
         let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+            let result = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
             blackHole(result)
         }
     }
@@ -41,7 +41,7 @@ private func registerSnapshotRows() {
 
         Benchmark("SnapshotRows/BFSFirst/2048-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()
-            var rows = graph.distanceRows(using: .bfs()).makeIterator()
+            var rows = graph.allPairs.distanceRows(using: .bfs()).makeIterator()
             let first = rows.next()
             benchmark.stopMeasurement()
             precondition(first?.distances.count == 2048)
@@ -53,7 +53,7 @@ private func registerSnapshotRows() {
             // The same reachable pairs as BFSFirst, through a lazy row.
             let filtered = graph.filterEdges { $0.destination > $0.source }
             benchmark.startMeasurement()
-            var rows = filtered.distanceRows(using: .bfs()).makeIterator()
+            var rows = filtered.allPairs.distanceRows(using: .bfs()).makeIterator()
             let first = rows.next()
             benchmark.stopMeasurement()
             precondition(first?.distances.count == 2048)
@@ -64,7 +64,7 @@ private func registerSnapshotRows() {
         let expected = 96 * 97 / 2
         Benchmark("SnapshotRows/BFS/96-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()
-            let count = graph.distanceRows(using: .bfs()).reduce(0) { $0 + $1.distances.count }
+            let count = graph.allPairs.distanceRows(using: .bfs()).reduce(0) { $0 + $1.distances.count }
             benchmark.stopMeasurement()
             precondition(count == expected)
         } setup: {
@@ -72,7 +72,7 @@ private func registerSnapshotRows() {
         }
         Benchmark("SnapshotRows/Dijkstra/96-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()
-            let count = graph.distanceRows(using: .dijkstra(weight: .uniform(UInt(1)))).reduce(0) { $0 + $1.distances.count }
+            let count = graph.allPairs.distanceRows(using: .dijkstra(weight: .uniform(UInt(1)))).reduce(0) { $0 + $1.distances.count }
             benchmark.stopMeasurement()
             precondition(count == expected)
         } setup: {
@@ -80,7 +80,7 @@ private func registerSnapshotRows() {
         }
         Benchmark("SnapshotRows/DAG/96-d\(width)", configuration: configuration) { benchmark, dag in
             benchmark.startMeasurement()
-            let count = dag.distanceRows(using: .dag(weight: .uniform(-1))).reduce(0) { $0 + $1.distances.count }
+            let count = dag.allPairs.distanceRows(using: .dag(weight: .uniform(-1))).reduce(0) { $0 + $1.distances.count }
             benchmark.stopMeasurement()
             precondition(count == expected)
         } setup: {
@@ -142,9 +142,9 @@ private func measureTable<G: IncidenceGraph & VertexListGraph>(
     benchmark.startMeasurement()
     switch method {
         case .floydWarshall:
-            table = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            table = graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
         case .johnson:
-            table = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+            table = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
     }
     benchmark.stopMeasurement()
     return table
@@ -234,7 +234,7 @@ private func registerRepeatedBFSTables() {
         let name = "AllPairs/RepeatedBFS/\(count)-cycle-\(size)"
         Benchmark(name) { benchmark in
             benchmark.startMeasurement()
-            let table = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
+            let table = graph.allPairs.shortestPaths(repeating: .bfs())
             benchmark.stopMeasurement()
 
             for source in 0 ..< count {

@@ -82,11 +82,11 @@ extension BreadthFirstGoalCancellationTests {
             let view = try graph.withTaskCancellation { $0 }
             var events = 0
             withUnsafeCurrentTask { $0?.cancel() }
-            #expect(view.unweightedDistance(from: 0, to: 0) == nil)
+            #expect(view.shortestDistance(from: 0, to: 0) == nil)
             #expect(view.shortestDistance(from: 0, to: 0, using: .bfs().observing { _ in events += 1 }) == nil)
             #expect(view.shortestPath(from: 0, to: 0, using: .bfs().observing { _ in events += 1 }) == nil)
             #expect(events == 0)
-            #expect(graph.unweightedDistance(from: 0, to: 0) == 0)
+            #expect(graph.shortestDistance(from: 0, to: 0) == 0)
         }.value
     }
 
@@ -113,7 +113,7 @@ extension BreadthFirstGoalCancellationTests {
             let graph = InlineGraph(edges: [(0, 1)])
             let view = try graph.withTaskCancellation { $0 }
             var distances = Distances(target: target, cancelOnRead: onRead)
-            let result = view.unweightedDistance(from: 0, to: target, storingIn: &distances)
+            let result = view.shortestDistance(from: 0, to: target, storingIn: &distances)
             #expect(Task.isCancelled && result == nil)
             #expect(distances.values[target] == (onRead ? nil : target))
         }.value
@@ -204,9 +204,9 @@ extension BreadthFirstGoalCancellationTests {
                 #expect(examined == [first])
             }
             if separateRoots {
-                check(view.search(fromAnyOf: roots, using: strategy.allowingTraversal { _ in true }.observing(.vertexExamined, observe)))
+                check(view.fromAnyOf(roots).search(using: strategy.allowingTraversal { _ in true }.observing(.vertexExamined, observe)))
             } else {
-                check(view.search(fromAnyOf: roots, using: strategy.observing(.vertexExamined, observe)))
+                check(view.fromAnyOf(roots).search(using: strategy.observing(.vertexExamined, observe)))
             }
         }.value
     }

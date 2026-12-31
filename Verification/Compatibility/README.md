@@ -117,8 +117,9 @@ events.
 [Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
 client-defined conditional conformance for point queries and a generic helper
 that returns the base strategy’s distance type. The same observed strategy
-produces sparse distance rows and saved path rows. At a sink, only the saved
-row contains explicit infinite distances to the other vertices. Core checks
+produces sparse distance rows, saved path rows and a complete table through
+`graph.allPairs`. At a sink, the saved row and the repeated table both record
+infinite distances to the other vertices. The sparse row omits them. Core checks
 BFS hop counts. The default and Full clients check Dijkstra costs. The default
 client also names the observed BFS and Dijkstra distance types directly.
 Full compares the last anytime A* solution with the Dijkstra row.
@@ -235,8 +236,12 @@ The `hopMaps()` client reads dictionary overrides through a generic property map
 on both releases. It compares a missing key, a stored nil and a replacement
 distance with the same overrides passed as a map. It also checks a multi-source
 search that ignores the return value and reads only the settled distances after
-two expansions. A saved `Void` function reference writes a complete row on both versions. The register pairs that writer with the
-new overload that reports whether the search finished.
+two expansions. A closure accepts new sources on each call and preserves the original
+`Void` writer signature. The release adapter forwards the scoped operations
+to 0.14’s graph methods. The candidate binds the sources before choosing the
+operation and reports completion from its in-place distance writer. The client also checks that a point query updates the caller’s map and that the empty template remains unchanged.
+`observedRoutes()` checks strategy inference and saved paths.
+`boundRoutes()` checks reachability with and without a traversal policy.
 
 The `visitProperties()` client saves a DFS depth and marks a traversed
 edge in separate sparse maps. Both 0.13.0 and the candidate accept the
@@ -283,8 +288,8 @@ three configurations.
 `searchRoutes()` writes the type down.
 The groups for `strategyNames()` list every strategy, sequence, result and event
 owner with a new name, and the initializers that now say `weight:` like the factories.
-The hop-count searches that now consume their distance map require `hopMaps()`,
-which also reuses the map and saves references to the functions.
+The 0.13 hop-count storage changes require `hopMaps()`,
+which now passes independent maps by reference and saves the in-place functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
 `graphInputs()` builds inline and weighted graphs from array literals and saves
@@ -299,6 +304,9 @@ Every graph protocol now names its vertex and edge types as primary associated
 types, as `VertexStorage` does with its vertex type. `graphCapabilities()` keeps the
 `where` clauses that both releases accept.
 Several algorithms had a second public type that ran them on one graph.
+`strategyEvents()` checks custom weak and strong component strategies on a
+one-way road in every configuration. With Connectivity it also observes DFS,
+union-find, Tarjan and Kosaraju through `graph.components`.
 `strategyEvents()` observes the strategies that replace both through the event names
 that the two releases share. `Engine(on: graph)` calls have no equivalent and move to
 a graph query.

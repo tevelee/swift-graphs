@@ -42,7 +42,7 @@ let result = dependencies.topologicalSort(using: .kahn())
 try result.verify(in: dependencies)
 
 if result.hasCycle {
-    let affected = dependencies.reachableVertices(fromAnyOf: result.cycleVertices)
+    let affected = dependencies.fromAnyOf(result.cycleVertices).reachableVertices()
     print(affected.sorted())  // ["App", "Core", "UI"]
 }
 ```
@@ -116,7 +116,7 @@ This checks the structure of the pairs. A graph that reads endpoints directly fr
 
 ## Explain a shortage
 
-You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.maximumFlow(from:to:capacity:)`.
+You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.flow(from: source, to: sink).maximum(capacity: capacity)`.
 
 A job board can supply workers, jobs and outgoing offers without building a third list of all participants. The verifier reads each partition once. If the board also provides a vertex list, the verifier checks that it includes exactly the same people and jobs, including those with no offers.
 

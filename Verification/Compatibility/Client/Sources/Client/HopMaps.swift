@@ -1,6 +1,6 @@
 import Graphs
 
-/// A map passed by value stays usable, whether the search borrows it or takes ownership.
+/// Independent copies of an empty map can record separate searches.
 func hopMaps() {
     typealias Network = WeightedGraph<Int, Int>
     typealias Hops = DictionaryPropertyMap<Int, Int?>
@@ -10,13 +10,25 @@ func hopMaps() {
         (3, 2, 4)
     }
 
+    // A single start needs two hops. Adding a second start puts the same goal one hop away.
+    precondition(graph.shortestDistance(from: 0, to: 2) == 2)
+    let goal = { (vertex: Int) in vertex == 2 }
+    precondition(graph.shortestDistance(from: 0, until: goal) == 2)
+    let starts = graph.fromAnyOf([0, 3])
+    precondition(starts.shortestDistance(to: 2, using: .bfs()) == 1)
+    precondition(starts.shortestDistance(until: goal) == 1)
+
     let empty = Hops(defaultValue: nil)
-    let single = graph.unweightedDistances(from: 0, storingIn: empty)
-    let several = graph.unweightedDistances(fromAnyOf: [0, 3], storingIn: empty)
+    var single = empty
+    var several = empty
+    graph.shortestDistances(from: 0, storingIn: &single)
+    graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &several)
     let project: (Hops) -> [Int?] = [0, 1, 2, 3].map
     precondition(project(single) == [0, 1, 2, nil])
     precondition([0, 1, 2, 3].map(several) == [0, 1, 1, 0])
-    precondition(graph.unweightedDistance(from: 0, to: 2, storingIn: empty) == 2)
+    var point = empty
+    precondition(graph.shortestDistance(from: 0, to: 2, storingIn: &point) == 2)
+    precondition(point[2] == 2)
     precondition([0, 1, 2, 3].allSatisfy { empty[$0] == nil })
 
     let keys = [0, 1, 2, 3]
@@ -36,18 +48,23 @@ func hopMaps() {
 
     // A statement can still ignore the completion flag and read the settled labels.
     var partial = empty
-    graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
+    graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
     precondition(labels(partial) == [0, nil, nil, 0])
 
-    // A saved reference keeps its published function type.
-    let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = graph.shortestDistances(fromAnyOf:storingIn:using:)
+    // Bind the sources inside a closure to keep the original writer type.
+    let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = { sources, map, strategy in
+        graph.fromAnyOf(sources).shortestDistances(storingIn: &map, using: strategy)
+    }
     var saved = empty
     write([0, 3], &saved, .bfs())
     precondition(labels(saved) == [0, 1, 1, 0])
 
-    let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
-    let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)
-    precondition(row(1, empty)[2] == 1)
-    precondition(distance(2, 0, empty) == nil)
+    let row: (Int, inout Hops) -> Void = graph.shortestDistances(from:storingIn:)
+    let distance: (Int, Int, inout Hops) -> Int? = graph.shortestDistance(from:to:storingIn:)
+    var fromOne = empty
+    var fromTwo = empty
+    row(1, &fromOne)
+    precondition(fromOne[2] == 1)
+    precondition(distance(2, 0, &fromTwo) == nil && fromTwo[2] == 0)
     print("Verified \(#function)")
 }

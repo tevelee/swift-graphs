@@ -23,11 +23,11 @@
                 updates.removeAll()
                 if writeMap {
                     var flows = DictionaryPropertyMap<Edge, UInt>(defaultValue: 99)
-                    let total = graph.maximumFlow(from: 0, to: 5, storingEdgeFlowsIn: &flows, using: algorithm)
+                    let total = graph.flow(from: 0, to: 5).maximum(storingEdgeFlowsIn: &flows, using: algorithm)
                     #expect(total == 3)
                     for edge in Set(graph.edges()) { #expect(updates[edge]?.last == flows[edge]) }
                 } else {
-                    let result = graph.maximumFlow(from: 0, to: 5, using: algorithm)
+                    let result = graph.flow(from: 0, to: 5).maximum(using: algorithm)
                     #expect(result.flowValue == 3)
                     try result.verify(in: graph, from: 0, to: 5, capacity: .uniform(1))
                     for edge in Set(graph.edges()) { #expect(updates[edge]?.last == result.flow(through: edge)) }
@@ -61,9 +61,7 @@
             let reverse = Pipe(source: 1, destination: 0, id: 2)
             let pipes = InlineGraph(edges: [a, b, a, reverse])
             var updates: [Pipe: [Int]] = [:]
-            let result = pipes.maximumFlow(
-                from: 0,
-                to: 1,
+            let result = pipes.flow(from: 0, to: 1).maximum(
                 using: .edmondsKarp(capacity: .uniform(2)).observing { event in
                     if case .flowUpdated(let update) = event { updates[update.edge, default: []].append(update.flow) }
                 }
@@ -74,9 +72,7 @@
 
         @Test func minimumCostReportsTotalsAndDinicReportsEachPush() {
             var totals: [Int] = []
-            let cheapest = graph.minimumCostFlow(
-                from: 0,
-                to: 5,
+            let cheapest = graph.flow(from: 0, to: 5).minimumCost(
                 using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .uniform(1)).observing { event in
                     if case .flowUpdated(let update) = event, update.edge == middle { totals.append(update.flow) }
                 }
@@ -86,9 +82,7 @@
             #expect(totals == [1, 2, 1])
 
             var pushes: [Int] = []
-            let blocking = graph.maximumFlow(
-                from: 0,
-                to: 5,
+            let blocking = graph.flow(from: 0, to: 5).maximum(
                 using: .dinic(capacity: .uniform(1)).observing { event in
                     if case .flowUpdated(let update) = event, update.edge == middle { pushes.append(update.flow) }
                 }

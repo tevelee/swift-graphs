@@ -5,7 +5,7 @@ struct DictionaryMapTests {
     @Test func aSearchWritesOnlyReachableVerticesBackToTheDictionary() {
         let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School"), ("Port", "Beach")])
         var hops: [String: Int] = [:]
-        routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
+        routes.shortestDistances(from: "Depot", storingIn: &hops.propertyMap)
         #expect(hops == ["Depot": 0, "Park": 1, "School": 2])
         let snapshot = hops.propertyMap
         hops.propertyMap["Park"] = nil
@@ -16,10 +16,10 @@ struct DictionaryMapTests {
 
     @Test func savedMapCanStartAnotherSearchWithNoStaleDistances() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2)])
-        let hops = routes.unweightedDistances(from: 0)
+        let hops = routes.shortestDistances(from: 0)
         var distances = hops.propertyMap
         distances.removeAll(keepingCapacity: true)
-        routes.unweightedDistances(from: 1, storingIn: &distances)
+        routes.shortestDistances(from: 1, storingIn: &distances)
 
         #expect(distances[0] == nil)
         #expect(distances[1] == 0)

@@ -2,26 +2,21 @@ import Graphs
 import Testing
 
 struct MultiSourceCompletionTests {
-    @Test func savedWritersSupportBothReturnTypes() {
+    @Test func savedWriterBindsItsSourcesAndReportsCompletion() {
         typealias Network = WeightedGraph<Int, Int>
         typealias Hops = DictionaryPropertyMap<Int, Int?>
         let routes = Network { (0, 1, 1) }
-        let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = routes.shortestDistances(fromAnyOf:storingIn:using:)
-        let check: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Bool = routes.shortestDistances(fromAnyOf:storingIn:using:)
-        var saved = Hops(defaultValue: nil)
+        let check: (inout Hops, BreadthFirstSearch<Network>) -> Bool = routes.fromAnyOf([0]).shortestDistances(storingIn:using:)
         var complete = Hops(defaultValue: nil)
-        write([0], &saved, .bfs())
-        #expect(check([0], &complete, .bfs()))
-        #expect(saved[1] == 1)
-        #expect(complete[1] == saved[1])
+        #expect(check(&complete, .bfs()))
+        #expect(complete[1] == 1)
     }
 
     @Test func cancellationScopeReturnsTheSearchCompletionFlag() throws {
         let roads = InlineGraph(edges: [(0, 1), (1, 2)])
         var hops: [Int: Int] = [:]
         let complete = try roads.withTaskCancellation { graph in
-            graph.shortestDistances(
-                fromAnyOf: [0],
+            graph.fromAnyOf([0]).shortestDistances(
                 storingIn: &hops.propertyMap,
                 using: .bfs().stoppingAfterExpanding(1)
             )
@@ -34,8 +29,7 @@ struct MultiSourceCompletionTests {
         let routes = InlineGraph(edges: [(0, 1), (2, 1), (1, 3)])
         var examined: [Int] = []
         var hops: [Int: Int] = [:]
-        let complete = routes.shortestDistances(
-            fromAnyOf: [0, 2, 0],
+        let complete = routes.fromAnyOf([0, 2, 0]).shortestDistances(
             storingIn: &hops.propertyMap,
             using: .bfs().stoppingAfterExpanding(2).observing(.vertexExamined) { examined.append($0) }
         )
@@ -44,7 +38,7 @@ struct MultiSourceCompletionTests {
         #expect(hops == [0: 0, 2: 0])
 
         hops.removeAll()
-        let exact = routes.shortestDistances(fromAnyOf: [0, 2], storingIn: &hops.propertyMap, using: .bfs().stoppingAfterExpanding(4))
+        let exact = routes.fromAnyOf([0, 2]).shortestDistances(storingIn: &hops.propertyMap, using: .bfs().stoppingAfterExpanding(4))
         #expect(exact)
         #expect(hops == [0: 0, 2: 0, 1: 1, 3: 2])
     }
@@ -52,12 +46,12 @@ struct MultiSourceCompletionTests {
     @Test func discoveryLimitCanDrainTheQueueWithoutExaminingItsEdges() {
         let routes = InlineGraph(edges: [(0, 1), (2, 3)])
         var hops = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-        let limited = routes.shortestDistances(fromAnyOf: [0, 2], storingIn: &hops, using: .bfs().stoppingAfterDiscovering(2))
+        let limited = routes.fromAnyOf([0, 2]).shortestDistances(storingIn: &hops, using: .bfs().stoppingAfterDiscovering(2))
         #expect(!limited)
         #expect(hops[0] == 0 && hops[2] == 0 && hops[1] == nil)
 
         hops.removeAll()
-        let restricted = routes.shortestDistances(fromAnyOf: [0, 2], storingIn: &hops, using: .bfs().withinHops(0))
+        let restricted = routes.fromAnyOf([0, 2]).shortestDistances(storingIn: &hops, using: .bfs().withinHops(0))
         #expect(restricted)
         #expect(hops[0] == 0 && hops[2] == 0 && hops[1] == nil)
     }
@@ -66,11 +60,11 @@ struct MultiSourceCompletionTests {
         let routes = InlineGraph(edges: [(0, 2), (1, 2), (2, 3)])
         let strategy = routes.searchStrategy(.bfs().allowingTraversal { step in step.to != 3 || step.context.origin == 0 })
         var hops: [Int: Int] = [:]
-        let partial = routes.shortestDistances(fromAnyOf: [0, 1], storingIn: &hops.propertyMap, using: strategy.stoppingAfterExpanding(3))
+        let partial = routes.fromAnyOf([0, 1]).shortestDistances(storingIn: &hops.propertyMap, using: strategy.stoppingAfterExpanding(3))
         #expect(!partial)
         #expect(hops == [0: 0, 1: 0, 2: 1])
         hops.removeAll()
-        let complete = routes.shortestDistances(fromAnyOf: [0, 1], storingIn: &hops.propertyMap, using: strategy)
+        let complete = routes.fromAnyOf([0, 1]).shortestDistances(storingIn: &hops.propertyMap, using: strategy)
         #expect(complete)
         #expect(hops[3] == 2)
     }
@@ -79,8 +73,8 @@ struct MultiSourceCompletionTests {
         let routes = InlineGraph(edges: [(0, 1)])
         var hops: [Int: Int] = [:]
         let strategy = routes.searchStrategy(.bfs().stoppingAfterExpanding(0))
-        let empty = routes.shortestDistances(fromAnyOf: [], storingIn: &hops.propertyMap, using: strategy)
-        let unstarted = routes.shortestDistances(fromAnyOf: [0], storingIn: &hops.propertyMap, using: strategy)
+        let empty = routes.fromAnyOf([]).shortestDistances(storingIn: &hops.propertyMap, using: strategy)
+        let unstarted = routes.fromAnyOf([0]).shortestDistances(storingIn: &hops.propertyMap, using: strategy)
         #expect(empty)
         #expect(!unstarted)
         #expect(hops.isEmpty)
@@ -100,7 +94,7 @@ struct MultiSourceCompletionTests {
         let routes = try InlineGraph(edges: [(0, 1)]).withTaskCancellation { $0 }
         await Task {
             var labels = Labels()
-            let complete = routes.shortestDistances(fromAnyOf: [0], storingIn: &labels, using: .bfs())
+            let complete = routes.fromAnyOf([0]).shortestDistances(storingIn: &labels, using: .bfs())
             #expect(!complete)
             #expect(labels.values == [0: 0, 1: 1])
         }.value
@@ -115,7 +109,7 @@ struct MultiSourceCompletionTests {
             }
             func check(_ strategy: some MultiSourceSearchAlgorithm<Network, UInt>, complete: Bool) {
                 var costs: [Int: UInt] = [:]
-                let finished = roads.shortestDistances(fromAnyOf: [0, 2], storingIn: &costs.propertyMap, using: strategy)
+                let finished = roads.fromAnyOf([0, 2]).shortestDistances(storingIn: &costs.propertyMap, using: strategy)
                 #expect(finished == complete)
                 #expect(costs == (complete ? [0: 0, 2: 0, 1: 1] : [0: 0, 2: 0]))
             }
@@ -135,13 +129,13 @@ extension MultiSourceCompletionTests {
                 var receivedIterator: [Bool] = []
                 let strategy = OneStart(enabled: enabled) { receivedIterator.append($0) }
                 var hops: [Int: Int] = [:]
-                let complete = routes.shortestDistances(fromAnyOf: roots, storingIn: &hops.propertyMap, using: strategy)
+                let complete = routes.fromAnyOf(roots).shortestDistances(storingIn: &hops.propertyMap, using: strategy)
                 #expect(complete == (enabled || roots.isEmpty))
                 #expect(receivedIterator == [enabled && !roots.isEmpty])
                 #expect(hops == (enabled && !roots.isEmpty ? [0: 0, 1: 1] : [:]))
 
                 // Ordinary iteration never requests a completion report.
-                _ = Array(routes.search(fromAnyOf: roots, using: strategy))
+                _ = Array(routes.fromAnyOf(roots).search(using: strategy))
                 #expect(receivedIterator.count == 1)
             }
         }
@@ -155,11 +149,11 @@ extension MultiSourceCompletionTests {
             tested.append(vertex)
             return vertex == 1
         }
-        let path = routes.shortestPath(fromAnyOf: [0], until: matches, using: strategy)
+        let path = routes.fromAnyOf([0]).shortestPath(until: matches, using: strategy)
         #expect(path?.vertices == [0, 1])
         #expect(tested == [0, 1])
         tested.removeAll()
-        #expect(routes.shortestDistance(fromAnyOf: [0], until: matches, using: strategy) == 1)
+        #expect(routes.fromAnyOf([0]).shortestDistance(until: matches, using: strategy) == 1)
         #expect(tested == [0, 1])
     }
 
@@ -169,7 +163,7 @@ extension MultiSourceCompletionTests {
         let strategy = OneStart(enabled: true) { _ in }
         typealias Observed = ObservedAlgorithm<OneStart>
         let observed = strategy.observing(.vertexDiscovered) { discovered.append($0) }
-        let visits: MultiSourceVisits<Observed.OriginSearchSequence, Observed.OriginDistance> = routes.search(fromAnyOf: [0], using: observed)
+        let visits: MultiSourceVisits<Observed.OriginSearchSequence, Observed.OriginDistance> = routes.fromAnyOf([0]).search(using: observed)
         #expect(discovered.isEmpty)
         #expect(visits.map(\.currentVertex) == [0, 1])
         #expect(discovered == [0, 1])

@@ -13,7 +13,7 @@ struct FilteredEndpointTests {
                 #expect(view.contains(vertex: query) == visible)
                 #expect(view.outDegree(of: query) == (visible ? 1 : 0))
                 #expect((view.edge(from: query, to: "B") != nil) == visible)
-                #expect(view.unweightedDistance(from: query, to: "B") == (visible ? 1 : nil))
+                #expect(view.shortestDistance(from: query, to: "B") == (visible ? 1 : nil))
             }
         }
 
@@ -70,7 +70,7 @@ struct FilteredEndpointTests {
                 #expect((view.edge(from: query, to: "C") != nil) == visible)
                 #expect((view.edge(from: "C", to: query) != nil) == visible)
                 try view.withTaskCancellation { checked in
-                    #expect(checked.unweightedDistance(from: query, to: "C") == (visible ? 1 : nil))
+                    #expect(checked.shortestDistance(from: query, to: "C") == (visible ? 1 : nil))
                 }
 
                 let missing = view.complement().edges()
