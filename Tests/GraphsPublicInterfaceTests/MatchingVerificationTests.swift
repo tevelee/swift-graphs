@@ -72,4 +72,59 @@ struct MatchingVerificationTests {
         let changed = try #require(other.bipartiteView { $0 < 2 ? .left : .right })
         #expect(throws: VerificationError.invalidMatching) { _ = try short.verify(in: changed) }
     }
+
+    private struct Applicant: Hashable {
+        let id: Int
+        var onMatch: (() -> Void)?
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            guard lhs.id == rhs.id else { return false }
+            lhs.onMatch?()
+            rhs.onMatch?()
+            return true
+        }
+
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
+
+    @Test func interruptedPartitionComparisonStopsAtThatVertex() async throws {
+        try await Task {
+            let edges: [SimpleEdge<Applicant>] = []
+            let people = (0 ..< 32).map { Applicant(id: $0) }
+            var compared: Set<Int> = []
+            var checking = false
+            let originals = people.map { person in
+                Applicant(
+                    id: person.id,
+                    onMatch: {
+                        guard checking else { return }
+                        compared.insert(person.id)
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                )
+            }
+            let original = InlineGraph(vertices: originals, edges: edges)
+            let current = InlineGraph(vertices: people, edges: edges)
+            let before = try #require(original.bipartiteView { $0.id < 16 ? .left : .right })
+            let after = try #require(current.bipartiteView { $0.id < 16 ? .left : .right })
+            let saved = try #require(MatchingResult(matchingEdges: [], in: before))
+            checking = true
+            let completed = try? after.withTaskCancellation { view in
+                #expect(throws: CancellationError.self) { try saved.verify(in: view) }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(compared.count == 1)
+        }.value
+    }
+
+    @Test func swappingIsolatesChangesTheSavedPartitions() throws {
+        let edges: [SimpleEdge<Int>] = []
+        let graph = InlineGraph(vertices: [0, 1, 2, 3], edges: edges)
+        let before = try #require(graph.bipartiteView { $0 < 2 ? .left : .right })
+        let after = try #require(graph.bipartiteView { $0.isMultiple(of: 2) ? .left : .right })
+        let saved = try #require(MatchingResult(matchingEdges: [], in: before))
+        #expect(try saved.verify(in: before).isEmpty)
+        #expect(throws: VerificationError.invalidMatching) { try saved.verify(in: after) }
+    }
 }

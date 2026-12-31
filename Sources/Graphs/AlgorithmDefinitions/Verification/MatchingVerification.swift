@@ -25,22 +25,42 @@ extension MatchingResult where Edge: Equatable {
         in graph: G,
         cancellation: GraphCancellation
     ) throws -> Set<Vertex> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        func contains(_ vertex: Vertex, in set: Set<Vertex>) throws -> Bool {
+            let present = set.contains(vertex)
+            try cancellation.check()
+            return present
+        }
+
         // An interrupted listing or missing endpoint is not evidence against the certificate.
         let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
         let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
+
+        func checkSides(_ vertices: some Sequence<Vertex>) throws {
+            guard left.count == matchedLeftVertices.count + unmatchedLeftVertices.count,
+                right.count == matchedRightVertices.count + unmatchedRightVertices.count
+            else { throw VerificationError.invalidMatching }
+            for vertex in vertices {
+                let onLeft = try contains(vertex, in: left)
+                guard try onLeft != contains(vertex, in: right) else { throw VerificationError.invalidMatching }
+                let matched = onLeft ? matchedLeftVertices : matchedRightVertices
+                let unmatched = onLeft ? unmatchedLeftVertices : unmatchedRightVertices
+                guard try contains(vertex, in: matched) || contains(vertex, in: unmatched) else {
+                    throw VerificationError.invalidMatching
+                }
+            }
+        }
         if let listed = graph as? any BipartiteGraph & VertexListGraph {
             // Recover the independent listing even through a less constrained generic caller.
             func check<L: BipartiteGraph & VertexListGraph>(_ source: L) throws {
                 let listing = try MatchingResult<L.VertexDescriptor, Edge>.distinctVertices(source.vertices(), cancellation: cancellation)
-                guard listing.count == left.count + right.count, let vertices = listing as? Set<Vertex>, vertices == left.union(right)
+                guard listing.count == left.count + right.count, let vertices = listing as? Set<Vertex>
                 else { throw VerificationError.invalidMatching }
+                try checkSides(vertices)
             }
             try check(listed)
-        } else if !left.isDisjoint(with: right) {
-            throw VerificationError.invalidMatching
+        } else {
+            try checkSides(JoinedSequences(left, right))
         }
-        guard left == matchedLeftVertices.union(unmatchedLeftVertices), right == matchedRightVertices.union(unmatchedRightVertices)
-        else { throw VerificationError.invalidMatching }
 
         // Each endpoint indexes one pair. Compare only the edge selected for that pair.
         var found = Array(repeating: false, count: matchingSize)
