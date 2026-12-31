@@ -94,8 +94,10 @@ struct TraitCompletionTests {
             "reachableVertices", "search", "searchForest", "shortestDistance", "shortestDistances", "shortestPath",
         ])
         #expect(root.contains { $0.name == "shortestDistance(from:to:)" })
+        #expect(root.contains { $0.name == "shortestDistance(from:until:)" })
         #expect(root.contains { $0.name == "shortestDistances(from:)" })
         #expect(scoped.contains { $0.name == "shortestDistance(to:)" })
+        #expect(scoped.contains { $0.name == "shortestDistance(until:)" })
         #expect(scoped.contains { $0.name == "shortestDistances()" })
         #if CORE_COMPLETIONS
             #expect(!scoped.contains { $0.name == "shortestPath(to:weight:)" })

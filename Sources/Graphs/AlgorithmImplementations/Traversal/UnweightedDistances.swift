@@ -16,6 +16,19 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         return shortestDistance(from: source, to: destination, storingIn: &distances)
     }
 
+    /// Counts edges to the nearest vertex that satisfies the predicate, ignoring stored costs.
+    ///
+    /// The search tests the source first, then each new vertex on discovery.
+    /// A matching source has distance zero. Returns nil if no match is reachable.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func shortestDistance(from source: VertexDescriptor, until isGoal: (VertexDescriptor) -> Bool) -> Int? {
+        shortestDistance(from: source, until: isGoal, using: .bfs())
+    }
+
     /// Returns the minimum number of edges from the source to each reachable vertex.
     ///
     /// Each edge counts as one step, regardless of its stored value.
@@ -309,6 +322,21 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     public func shortestDistance(to destination: Base.VertexDescriptor) -> Int? {
         var distances = SparsePropertyMap<Base.VertexDescriptor, Int>()
         return shortestDistance(to: destination, storingIn: &distances)
+    }
+
+    /// Counts edges from the nearest source to any matching vertex, ignoring stored costs.
+    ///
+    /// Tests each distinct source before following edges. A matching source returns
+    /// zero without reading later sources. The search stops at the first matching
+    /// discovery and returns nil for empty sources or unreachable goals.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func shortestDistance(until isGoal: (Base.VertexDescriptor) -> Bool) -> Int? {
+        var distances = SparsePropertyMap<Base.VertexDescriptor, Int>()
+        return graph.recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: isGoal)
     }
 
     /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
