@@ -7,7 +7,7 @@ import Testing
         // a cycle through 0 because 1 has not been assigned a component.
         let rows = [[1, 2], [0], [1, 3], []]
         let graph = InlineGraph(vertices: rows.indices) { rows[$0] }
-        let groups = graph.strongComponentSequence().map { $0.sorted() }
+        let groups = graph.stronglyConnectedComponentSequence().map { $0.sorted() }
         #expect(groups == [[3], [0, 1, 2]])
     }
 
@@ -16,7 +16,7 @@ import Testing
         // leave it. The next sibling closes a cycle with the original root.
         let rows = [[1, 2, 4], [], [3], [2], [0, 1]]
         let graph = InlineGraph(vertices: rows.indices) { rows[$0] }
-        let iterator = graph.strongComponentSequence().makeIterator()
+        let iterator = graph.stronglyConnectedComponentSequence().makeIterator()
         #expect(iterator.next() == [1])
         #expect(iterator.next() == [3, 2])
         #expect(iterator.next() == [4, 0])
@@ -25,9 +25,9 @@ import Testing
 
     @Test func separateComponentsAndReadyWork() {
         let g = InlineGraph(edges: [(0, 1), (1, 0), (1, 2), (3, 4)])
-        #expect(Array(g.weakComponentSequence()) == g.connectedComponents(using: .dfs()).components)
-        #expect(Array(g.strongComponentSequence()) == g.stronglyConnectedComponents(using: .tarjan()).components)
-        #expect(Set(g.strongComponentSequence().map { Set($0) }) == [Set([0, 1]), Set([2]), Set([3]), Set([4])])
+        #expect(Array(g.connectedComponentSequence()) == g.connectedComponents(using: .dfs()).components)
+        #expect(Array(g.stronglyConnectedComponentSequence()) == g.stronglyConnectedComponents(using: .tarjan()).components)
+        #expect(Set(g.stronglyConnectedComponentSequence().map { Set($0) }) == [Set([0, 1]), Set([2]), Set([3]), Set([4])])
         #expect(Array(g.readyGenerations()) == [[3], [4]])
         #expect(g.topologicalGenerations() == nil)
         let dag = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
@@ -37,7 +37,7 @@ import Testing
     @Test func unfinishedGroupsDoNotPublishEvents() {
         let graph = InlineGraph(vertices: [0, 1, 2, 3]) { v in v == 0 ? [1] : [] }
         var finished = 0
-        let strong = graph.strongComponentSequence().observing(.componentFinished) { _ in finished += 1 }
+        let strong = graph.stronglyConnectedComponentSequence().observing(.componentFinished) { _ in finished += 1 }
         let first = strong.makeIterator()
         let second = strong.makeIterator()
         #expect(finished == 0)
@@ -46,7 +46,7 @@ import Testing
         #expect(second.next() == [1])
         #expect(first.next() == [0])
         #expect(finished == 3)
-        let weak = graph.weakComponentSequence().observing(.componentFinished) { _ in finished += 1 }
+        let weak = graph.connectedComponentSequence().observing(.componentFinished) { _ in finished += 1 }
         #expect(Array(weak.prefix(1)) == [[0, 1]])
         #expect(finished == 4)
         #expect(Array(weak) == [[0, 1], [2], [3]])
@@ -63,8 +63,8 @@ import Testing
         for vertices in [[Int](), [0]] {
             let graph = InlineGraph(vertices: vertices) { _ in [Int]() }
             let expected = vertices.map { [$0] }
-            #expect(Array(graph.weakComponentSequence()) == expected)
-            #expect(Array(graph.strongComponentSequence()) == expected)
+            #expect(Array(graph.connectedComponentSequence()) == expected)
+            #expect(Array(graph.stronglyConnectedComponentSequence()) == expected)
             #expect(Array(graph.readyGenerations()) == expected)
         }
     }
@@ -104,7 +104,7 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     @Test func tarjanResumesWithinAnUnfinishedComponent() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 1), (1, 3), (3, 4), (4, 3), (1, 0), (0, 5)])
-        let components = graph.strongComponentSequence()
+        let components = graph.stronglyConnectedComponentSequence()
         let iterator = components.makeIterator()
         #expect(iterator.next() == [4, 3])
         let eager = graph.stronglyConnectedComponents(using: .tarjan()).components
@@ -121,7 +121,7 @@ import Testing
             var completed: [[Int]] = []
             #expect(throws: CancellationError.self) {
                 try graph.withTaskCancellation { view in
-                    let components = view.strongComponentSequence().observing { event in
+                    let components = view.stronglyConnectedComponentSequence().observing { event in
                         switch event {
                             case .vertexDiscovered: withUnsafeCurrentTask { $0?.cancel() }
                             case .componentFinished(let vertices): completed.append(vertices)

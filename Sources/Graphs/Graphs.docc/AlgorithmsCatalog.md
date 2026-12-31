@@ -698,7 +698,7 @@ for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
 }
 ```
 
-If you only need costs, `distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
+If you only need costs, `shortestDistanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
 Each ``DistanceRow`` is a read-only property map. To compare delivery zones
 for two depots, list them first and request just those two rows. Grouping
@@ -717,7 +717,7 @@ let roads = InlineGraph(vertices: ["Depot", "Pier", "Island"], edges: [
     ("Depot", "East"), ("Depot", "West"), ("West", "Park"), ("Pier", "Park")
 ])
 let stops = ["West", "Park", "Island", "East"]
-let rows = Array(roads.distanceRows(using: .bfs()).prefix(2))
+let rows = Array(roads.shortestDistanceRows(using: .bfs()).prefix(2))
 precondition(rows.allSatisfy { $0.isComplete })
 
 let zones = stops.grouped(by: rows[0])
@@ -1027,7 +1027,7 @@ Uses the **Connectivity** trait (enabled by default).
 
 Group vertices by weak connectivity. Both DFS and union–find ignore edge direction. Use `reachableVertices(from:)` to follow outgoing edges or strongly connected components to require paths in both directions.
 
-The default `connectedComponents()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `weakComponentSequence()` to consume one component at a time or `labelWeaklyConnectedComponents(storingIn:)` to write the labels into a vertex map.
+The default `connectedComponents()` uses DFS. Both weak and strong component results offer `componentIndex(for:)` and `areInSameComponent(_:_:)` for repeated lookups. Use `connectedComponentSequence()` to consume one component at a time or `connectedComponents(storingIn:)` to write the labels into a vertex map.
 
 ### DFS-Based Connected Components
 
@@ -1091,7 +1091,7 @@ Uses the **Connectivity** trait (enabled by default).
 
 Find maximal strongly connected subgraphs in directed graphs.
 
-The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `strongComponentSequence()` in reverse topological order.
+The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `stronglyConnectedComponentSequence()` in reverse topological order.
 
 ### Tarjan's Algorithm
 

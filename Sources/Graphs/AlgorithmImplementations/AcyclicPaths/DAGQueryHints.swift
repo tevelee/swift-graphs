@@ -4,7 +4,7 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_disfavoredOverload
         @available(*, unavailable, message: "DAG distances require a TopologicallyOrderedGraph. Check for cycles with 'acyclicView()' first.")
-        public func distanceRows<W: AdditiveArithmetic & Comparable, A: ShortestPathAlgorithm & LongestPathAlgorithm>(
+        public func shortestDistanceRows<W: AdditiveArithmetic & Comparable, A: ShortestPathAlgorithm & LongestPathAlgorithm>(
             using strategy: A
         ) -> EmptyCollection<DistanceRow<VertexDescriptor, W>> where A.Graph == Self, A.Event == DAGPaths<Self, W>.Event {
             fatalError("unavailable")

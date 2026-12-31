@@ -208,8 +208,8 @@ precondition(sizes.sorted() == [1, 2])
 
 Depth-first search and Tarjan can report a component while other vertices
 remain unexplored. Union-find reports its groups after reading all edges.
-Kosaraju reports each group during its second pass. On `weakComponentSequence()`
-and `strongComponentSequence()`, the observer runs as the iterator yields
+Kosaraju reports each group during its second pass. On `connectedComponentSequence()`
+and `stronglyConnectedComponentSequence()`, the observer runs as the iterator yields
 each group. Custom event streams can conform to ``ComponentFinishedEvent``.
 
 ### Observe color assignments

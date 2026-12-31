@@ -4,6 +4,19 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Choose a component result or a row at a time
+
+Use the same component names for a complete result, a sequence or a map you supply. The unqualified operations count weak components, treating each edge as a connection in either direction.
+
+| Previous call | Replacement |
+| --- | --- |
+| `graph.weakComponentSequence()` | `graph.connectedComponentSequence()` |
+| `graph.strongComponentSequence()` | `graph.stronglyConnectedComponentSequence()` |
+| `graph.labelWeaklyConnectedComponents(storingIn: &labels)` | `graph.connectedComponents(storingIn: &labels)` |
+| `graph.distanceRows(using: .bfs())` | `graph.shortestDistanceRows(using: .bfs())` |
+
+For routes between all pairs, `shortestDistanceRows(using:)` and `shortestPathRows(using:)` start a search as you request each row. The former stores distances only. The latter also saves predecessors for reconstructing paths. Use `shortestPathsForAllPairs(repeating:)` when you need the whole table.
+
 ### Report the outcome of a saved search
 
 When writing a strategy, pass `status: .complete`, `status: .incomplete` or `status: .negativeCycle` to `SingleSourceShortestPaths`. The initializers with separate flags still accept earlier calls. Use `row.status == .complete` to require a valid finished result. Keep `row.isComplete` only when asking whether the search finished, including when it detected a negative cycle.

@@ -37,7 +37,7 @@ import Testing
         reads += 1
         return true
     }
-    let rows = graph.distanceRows(using: .bfs())
+    let rows = graph.shortestDistanceRows(using: .bfs())
     let paths = graph.shortestPathRows(using: .bfs())
     #expect(reads == 0)
     let table = graph.shortestPathsForAllPairs(repeating: .bfs())

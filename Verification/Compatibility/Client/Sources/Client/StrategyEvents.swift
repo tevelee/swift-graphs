@@ -35,6 +35,19 @@ func strategyEvents() {
     }
 
     #if !CORE
+        #if !RELEASED_0_12_0 && !RELEASED_0_13_0
+            var labels = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+            #if RELEASED_0_14_0
+                precondition(roads.labelWeaklyConnectedComponents(storingIn: &labels) == 1)
+                precondition(Array(roads.weakComponentSequence()).count == 1)
+                precondition(Array(roads.strongComponentSequence()).count == 1)
+            #else
+                precondition(roads.connectedComponents(storingIn: &labels) == 1)
+                precondition(Array(roads.connectedComponentSequence()).count == 1)
+                precondition(Array(roads.stronglyConnectedComponentSequence()).count == 1)
+            #endif
+            precondition(labels[0] == 0 && labels[1] == 0 && labels[2] == 0)
+        #endif
         check { matched in
             _ = roads.connectedComponents(using: .dfs().observing(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }

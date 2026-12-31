@@ -99,10 +99,10 @@ struct TraitCompletionTests {
 
     @Test func allPairsOperations() throws {
         let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.1️⃣ }")
-        let operations = ["shortestPathsForAllPairs", "distanceRows", "shortestPathRows"]
+        let operations = ["shortestPathsForAllPairs", "shortestDistanceRows", "shortestPathRows"]
         let names = Set(menu.filter { $0.module == "Graphs" && operations.contains($0.baseName) }.map(\.name))
         var expected: Set<String> = [
-            "distanceRows(using:)", "shortestPathRows(using:)", "shortestPathsForAllPairs(using:)", "shortestPathsForAllPairs(repeating:)",
+            "shortestDistanceRows(using:)", "shortestPathRows(using:)", "shortestPathsForAllPairs(using:)", "shortestPathsForAllPairs(repeating:)",
         ]
         #if !CORE_COMPLETIONS
             expected.insert("shortestPathsForAllPairs(weight:)")

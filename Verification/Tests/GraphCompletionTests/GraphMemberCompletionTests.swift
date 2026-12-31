@@ -81,7 +81,9 @@ struct GraphMemberCompletionTests {
             complement() → ComplementGraphView<WeightedGraph<Int, UInt>>
             condensation() → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             condensation(using: StronglyConnectedComponentsAlgorithm) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
+            connectedComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             connectedComponents() → ConnectedComponentsResult<Int>
+            connectedComponents(storingIn: &MutablePropertyMap) → Int // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             connectedComponents(using: ConnectedComponentsAlgorithm) → ConnectedComponentsResult<Hashable>
             contains(edge: KeyedEdge<Int>) → Bool
             contains(vertex: Int) → Bool
@@ -93,7 +95,6 @@ struct GraphMemberCompletionTests {
             destination(of: KeyedEdge<Int>) → Int?
             diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
             diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
-            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<DistanceRow<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?
             dominatorTree(from: Hashable, using: DominatorsAlgorithm) → DominatorTree<Hashable>?
@@ -166,7 +167,6 @@ struct GraphMemberCompletionTests {
             isTree(using: TreePropertyAlgorithm) → Bool
             kShortestPaths(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, k: Int, using: KShortestPathsAlgorithm) → [GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>]
             kShortestPaths(from: Int, to: Int, k: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [GraphPath<Int, KeyedEdge<Int>>]
-            labelWeaklyConnectedComponents(storingIn: &MutablePropertyMap) → Int // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             landmarks(count: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             landmarks(landmarks: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             lexicographicProduct(with: IncidenceGraph & VertexListGraph) → LexicographicProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph & VertexListGraph>
@@ -262,6 +262,7 @@ struct GraphMemberCompletionTests {
             shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool) → Int?
             shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
+            shortestDistanceRows(using: ShortestDistancesAlgorithm) → Sequence<DistanceRow<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>>
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
             shortestDistances(from: Int) → [Int : Int]
@@ -311,8 +312,8 @@ struct GraphMemberCompletionTests {
             source(of: KeyedEdge<Int>) → Int?
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
             storedValue(of: Int) → NoValue
-            strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
+            stronglyConnectedComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
             stronglyConnectedComponents(using: StronglyConnectedComponentsAlgorithm) → StronglyConnectedComponentsResult<Hashable>
             successors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
@@ -335,7 +336,6 @@ struct GraphMemberCompletionTests {
             vertexOrder() → VertexOrdering<Int>
             vertexOrder(using: VertexOrderingAlgorithm) → VertexOrdering<Hashable>
             vertices() → UniqueElements<Int>
-            weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : UniqueElements<Int>]
             weakNeighbors(of: Int) → UniqueElements<Int>
             withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>

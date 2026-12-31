@@ -837,7 +837,7 @@ import Graphs
 
 let floor = GridGraph(width: 4, height: 3, allowedDirections: [.down])
 var zones = floor.vertexMap(repeating: Int?.none)
-let zoneCount = floor.labelWeaklyConnectedComponents(storingIn: &zones) // 4
+let zoneCount = floor.connectedComponents(storingIn: &zones) // 4
 let sameZone = zones[.init(x: 0, y: 0)] == zones[.init(x: 0, y: 2)] // true
 ```
 
@@ -852,7 +852,7 @@ func assignZones<G: IncidenceGraph & VertexListGraph>(
     _ graph: G,
     into zones: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
 ) -> Int where G.VertexDescriptor: Hashable {
-    graph.labelWeaklyConnectedComponents(storingIn: &zones)
+    graph.connectedComponents(storingIn: &zones)
 }
 
 let routes = InlineGraph(edges: [(1, 0), (1, 2), (3, 3)])

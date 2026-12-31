@@ -7,7 +7,7 @@ import Testing
     @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
     struct DAGQueryTests {
         @Test func distanceQueriesOfferOneOfEachDAGFactory() async throws {
-            let rows = ["distanceRows("]
+            let rows = ["shortestDistanceRows("]
             #if FULL_COMPLETIONS
                 let queries =
                     rows + [

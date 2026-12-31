@@ -25,6 +25,6 @@
     precondition(first?.vertices != second?.vertices)
     // snippet.hide
     precondition(first != nil && second != nil && iterator.next() == nil)
-    precondition(Array(roads.distanceRows(using: .bfs()).prefix(2)).count == 2)
+    precondition(Array(roads.shortestDistanceRows(using: .bfs()).prefix(2)).count == 2)
     precondition(Array(roads.shortestPathRows(using: .dijkstra(weight: .value)).prefix(1)).count == 1)
 #endif

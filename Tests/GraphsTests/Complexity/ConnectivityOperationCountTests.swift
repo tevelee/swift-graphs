@@ -141,7 +141,7 @@ import Testing
             #expect(singlePass)
 
             let other = family.make(size: size).graph
-            let streamed = other.strongComponentSequence()
+            let streamed = other.stronglyConnectedComponentSequence()
             #expect(other.listings.isEmpty)
             #expect(Set(streamed.map { Set($0) }) == Set(components.map { Set($0) }))
             #expect(other.listings.count == 1 && other.incomingRows.isEmpty)
@@ -151,7 +151,7 @@ import Testing
 
         @Test func tarjanStopsWhenFirstComponentCloses() {
             let graph = GraphFamily.disconnected.make(size: 128).graph
-            let iterator = graph.strongComponentSequence().makeIterator()
+            let iterator = graph.stronglyConnectedComponentSequence().makeIterator()
             #expect(iterator.next() == [1])
             #expect(graph.listings.first?.pulls == 1)
             #expect(graph.rows == [0, 1])

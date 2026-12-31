@@ -43,7 +43,7 @@ struct RowCancellationProperties {
                     if paths {
                         rows = view.shortestPathRows(using: .bfs().observing(.vertexExamined, examine)).compactMap(\.source)
                     } else {
-                        rows = view.distanceRows(using: .bfs().observing(.vertexExamined, examine)).map(\.source)
+                        rows = view.shortestDistanceRows(using: .bfs().observing(.vertexExamined, examine)).map(\.source)
                     }
                 }
                 return (rows, visits, false)

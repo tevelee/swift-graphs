@@ -25,7 +25,7 @@
             typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
             let graph = Roads(vertices: 0 ..< 5) { vertex in [[Int](), [0, 0], [1], [], [4]][vertex] }
             var labels = DictionaryPropertyMap<Int, Int?>(defaultValue: 99)
-            let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+            let count = graph.connectedComponents(storingIn: &labels)
             var examined: [SimpleEdge<Int>] = []
             var completed: [[Int]] = []
             typealias Cases = DepthFirstConnectedComponents<Roads>.EventCases
