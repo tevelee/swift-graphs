@@ -85,6 +85,17 @@ A disconnected network gives nil. Use `graph.minimumSpanningForest(weight: .valu
 to keep every component, including isolates. Calling `rootedForest()` on
 that result indexes each component separately.
 
+## Follow a branch
+
+On the tree rooted at A, `tree.parent(of: "F")` returns E and
+`Array(tree.ancestors(of: "F"))` gives E, B, A. Inside the subtree rooted
+at B the same walk stops at B. To visit only B's immediate children, use
+`tree.children(of: "B")`. This visits D and E and skips F.
+
+Indexed rooted trees and forests read these relationships from the saved
+traversal order. After locating the starting vertex, each step takes constant
+time and uses no edge endpoint lookups on the original graph.
+
 ## Keep the declared partitions
 
 When the base graph conforms to ``BipartiteGraph``, its indexed trees and spanning

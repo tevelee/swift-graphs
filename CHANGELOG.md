@@ -100,6 +100,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When Optimization is off, matching observer diagnostics add less code to the executable.
 - Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
 - On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
+- On indexed rooted trees and forests, `parent(of:)`, `ancestors(of:)` and `children(of:)` now use the saved traversal order. Each step takes constant time after the initial lookup.
 - On indexed rooted forests, `roots()` takes constant time per component. On an indexed rooted tree or subtree it reads the single saved root.
 - `tabulating(_:_:)` can reuse a fresh map's storage on the first write. For an explicitly `borrowing` parameter, call `(copy seed).tabulating(…)`.
 - `GraphPath.verify(in:)` skips grouping for paths with distinct vertices and indexes repeated departures by edge when descriptors are hashable.
