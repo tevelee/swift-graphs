@@ -235,9 +235,11 @@
     // one more word, even if later augmentations bring the total back to zero.
     // For N-bit integers the exact total is low + high * 2^N. The high part
     // needs at most one path sum since the total flow fits in Value.
+    // Floating-point charges use only the low part. Keeping small charges here
+    // matters when a later shipment cancels an earlier one.
     @usableFromInline
     struct FlowCost<Value: SignedNumeric & Comparable> {
-        @usableFromInline var low = Value.zero
+        @usableFromInline var low = FlowTotal<Value>()
         @usableFromInline var high = RelaxationDistance<Value>.zero
 
         @inlinable init() {}
@@ -265,7 +267,7 @@
 
         @inlinable
         mutating func addProduct<Integer: FixedWidthInteger>(_ cost: Integer, times amount: Value) {
-            guard let factor = amount as? Integer, let previous = low as? Integer else {
+            guard let factor = amount as? Integer, let previous = low.rounded() as? Integer else {
                 preconditionFailure("Cost and flow types must match")
             }
             let product = cost.multipliedFullWidth(by: factor)
@@ -273,19 +275,19 @@
             guard let lower = sum as? Value, let upper = product.high as? Value else {
                 preconditionFailure("Product and cost types must match")
             }
-            low = lower
+            low = FlowTotal(lower)
             high += RelaxationDistance(upper)
             // The product's low word is unsigned. Adding it to a signed
             // accumulator can only decrease the low word by crossing its maximum.
             if sum < previous { high += RelaxationDistance(1) }
         }
 
-        @inlinable var exactValue: Value? { high == .zero ? low : nil }
+        @inlinable var exactValue: Value? { high == .zero ? low.rounded() : nil }
 
         @inlinable var nearestValue: Value {
             guard high != .zero, let type = Value.self as? any FixedWidthInteger.Type,
                 let bound = (high < .zero ? type.min : type.max) as? Value
-            else { return low }
+            else { return low.rounded() }
             return bound
         }
     }

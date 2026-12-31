@@ -25,6 +25,21 @@
             #expect(result.flowValue == large + 4)
         }
 
+        @Test(arguments: [-1.0, 1.0])
+        func oppositePricesLeaveTheSmallCharge(price: Double) {
+            let graph = WeightedGraph<Int, Double>(edges: [(0, 1, -large), (0, 1, price), (0, 1, large)])
+            var charges: [Double] = []
+            let result = graph.minimumCostFlow(
+                from: 0,
+                to: 1,
+                using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value).observing { event in
+                    if case .iterationCompleted(let step) = event { charges.append(step.totalCost) }
+                }
+            )
+            #expect(result.totalCost == price)
+            #expect(charges == [-large, -large + price, price])
+        }
+
         @Test func aRoundedUpRemainderDoesNotExceedDemand() {
             let graph = WeightedGraph<Int, Double>(edges: [(0, 1, 1), (0, 1, large)])
             var pushes: [Double] = []
