@@ -38,5 +38,22 @@ func boundRoutes() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 3)])
     check(graph)
     try graph.withTaskCancellation { check($0) }
+
+    let shifts = InlineGraph(edges: [(0, 1), (2, 1)])
+    guard let sides = shifts.bipartition() else { preconditionFailure("Missing bipartition") }
+    try shifts.verify(bipartition: sides)
+    try shifts.verify(bipartition: (left: AnyIterator(sides.left.makeIterator()), right: Set(sides.right)))
+    try graph.verify(oddCycle: [0, 1, 2])
+
+    // A caller can distinguish a bad cycle and propagate other verification failures.
+    do {
+        try graph.verify(oddCycle: [0])
+        preconditionFailure("There is no loop at 0")
+    } catch let error as VerificationError {
+        switch error {
+            case .invalidCycle: break
+            default: throw error
+        }
+    }
     print("Verified \(#function)")
 }

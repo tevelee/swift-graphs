@@ -1,11 +1,19 @@
 /// A claim that failed an independent check against the supplied graph.
+///
+/// New checks can report additional failures. Handle the cases you can recover
+/// from and propagate the rest with a `default` branch.
+#if hasAttribute(nonexhaustive)
+    @nonexhaustive
+#endif
 public enum VerificationError: Error, Equatable {
-    /// The sides fail to partition the vertices or an edge stays on one side.
+    /// The sides or color classes fail to partition the vertices, or an edge stays within one group.
     case invalidPartition
     /// The order omits or repeats vertices, or an edge does not point forward.
     case invalidOrder
     /// The proposed cycle is missing, malformed or unsupported by the graph.
     case invalidCycle
+    /// A saved path has a missing vertex or a step that no longer follows a live edge.
+    case invalidPath
     /// A selected edge or a saved partner disagrees with the bipartite graph.
     case invalidMatching
     /// An alternating path can increase the matching size.

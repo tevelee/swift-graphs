@@ -6,6 +6,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Read a custom shortest-path visit with `recordedPath(to:in:)` when the vertices conform to `Equatable`. Checking for cycles no longer needs a set of visited vertices.
+- Build a predecessor tree or mutable graph from a saved shortest-path row even when the bound graph cannot list vertices. Supply `vertexOrder:` when saving the row.
+- Add a fallback to switches over `VerificationError`. Compilers that support `@nonexhaustive` require one so new checks can report additional failures.
+- Pass the pair from `bipartition()` directly to `graph.verify(bipartition:)`. Replace `verifyBipartition(left:right:)` and `verifyOddCycle(_:)` with `verify(bipartition:)` and `verify(oddCycle:)`.
 - Inspect saturated edges and residual graphs after a maximum-flow strategy consumes single-pass vertex and edge lists. Built-in results keep the original order, including repeated edges and isolated vertices.
 - When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup, including on listed undirected edges.
 - `BipartiteGraph.allVertices()` requests each partition as iteration reaches it. Reading a left-side prefix leaves a single-pass right partition untouched.
@@ -18,6 +22,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Read a saved coloring’s `orderedVertices` to list every vertex in result order, including those left without a color.
+- Check that a saved path still uses live edges with `try path.verify(in: graph)` in Core. A missing step throws `VerificationError.invalidPath`.
+- Check a saved coloring against updated conflicts in Core with `coloring.verify(in:)`. Each vertex needs a color and each edge must join different colors.
 - Build a maximum flow from a saved source-to-sink cut with `MaximumFlowResult(edgeFlows:residualCapacities:cut:)`. It reuses the cut’s membership index.
 - Inspect saturated pipes with `flow.saturatedEdges(in:)` on graphs without an edge list. A vertex list and outgoing rows preserve repeated pipes in a saved flow.
 - Rebuild a saved flow’s residual graph with `flow.residualGraph(in:)` on any incidence graph, including lazy graphs without vertex or edge lists.
@@ -29,7 +36,11 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
+- When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
+- Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
+- Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
 - On an undirected network, `flow.isCutEdge(_:)` and `flow.minimumCut.isCutEdge(_:)` now recognize a crossing road from either end. Built-in maximum-flow strategies still list each crossing once toward the sink in `flow.cutEdges`.
 - Stop checking a saved maximum flow when a balance or cut-edge lookup cancels the task inside `withTaskCancellation`.
@@ -40,6 +51,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Performance
 
+- A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
+- Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- `GraphPath.verify(in:)` skips grouping for paths with distinct vertices and indexes repeated departures by edge when descriptors are hashable.
 - Checking a saved maximum flow now rejects identical terminals before reading the graph and stops checking cut membership when a lookup cancels the task inside `withTaskCancellation`.
 - When some left vertices are unmatched, the cover search stores one neighbor per distinct pair. Verification still checks the exact selected edge among parallel offers.
 - Verify a saved matching that covers every left vertex using extra space proportional to the vertex count, even with many parallel offers.

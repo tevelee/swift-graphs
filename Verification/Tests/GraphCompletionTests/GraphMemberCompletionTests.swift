@@ -296,8 +296,8 @@ struct GraphMemberCompletionTests {
             unweightedDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap) → Void
             unweightedDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap) → MutablePropertyMap
             updateFirstEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
-            verifyBipartition(left: Sequence, right: Sequence) throws → Void
-            verifyOddCycle(vertices: [Int]) throws → Void
+            verify(bipartition: (left: Sequence, right: Sequence)) throws → Void
+            verify(oddCycle: [Int]) throws → Void
             vertexCount → Int
             vertexIndex() → DescriptorIndex<Int>
             vertexMap(read: (Int) -> Value) → ComputedPropertyMap<Int, Value>
@@ -508,6 +508,7 @@ struct GraphMemberCompletionTests {
             source → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor
             steps → Sequence<(source: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, edge: KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor, destination: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor)>
             total(using: PropertyMap) → AdditiveArithmetic
+            verify(in: IncidenceGraph & VertexListGraph) throws → Void
             vertices → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor]
             """
         }

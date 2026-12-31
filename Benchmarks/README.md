@@ -353,6 +353,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `DOTReader.swift` | DOT input | Path with inherited defaults at two nesting depths |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
+| `PathVerification.swift` | Saved paths | Verify 256 or 4,096 steps on unindexed ordered edges, directly and through task cancellation. Only verification is timed. |
 | `ResidualFlow.swift` | Residual networks | Dinic, Edmonds–Karp, Ford–Fulkerson and minimum-cost flow |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `MultiSource.swift` | Searches from several roots | Distances, visits, paths, forests and flow fields with BFS, Dijkstra, uniform cost and Dial |

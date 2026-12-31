@@ -187,5 +187,128 @@
       "func MaximumFlowResult.residualGraph(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.IncidenceGraph>",
       "func MaximumFlowResult.saturatedEdges(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.Graph>"
     ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A bipartition can be checked as the pair returned by the solver. Its two sides may still use different sequence types. Labels distinguish this check from an odd cycle.",
+    "migration": "Pass the pair to verify(bipartition:) or wrap the left and right sequences in a tuple. Change verifyOddCycle(_:) to verify(oddCycle:).",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "",
+        "func verify(bipartition sides: (left: some Sequence<Self.VertexDescriptor>, right: some Sequence<Self.VertexDescriptor>)) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func verify(oddCycle vertices: [Self.VertexDescriptor]) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func verifyBipartition(left: some Sequence<Self.VertexDescriptor>, right: some Sequence<Self.VertexDescriptor>) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func verifyOddCycle(_ vertices: [Self.VertexDescriptor]) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.verifyBipartition(left:right:) has been renamed to func verify(bipartition:)",
+      "func IncidenceGraph.verifyOddCycle(_:) has been renamed to func verify(oddCycle:)",
+      "func IncidenceGraph.verifyBipartition(left:right:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to (left: some Swift.Sequence<Self.VertexDescriptor>, right: some Swift.Sequence<Self.VertexDescriptor>)"
+    ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A route can lose a selected edge while another route still reaches its destination. Saved path verification reports this separately from an invalid cycle.",
+    "migration": "Add a default branch to switches over VerificationError. Handle .invalidPath separately if a missing step should trigger a new search.",
+    "edits": [
+      [
+        "VerificationError",
+        "",
+        "case invalidPath"
+      ]
+    ],
+    "warnings": [
+      "enumelement VerificationError.invalidPath has been added as a new enum case"
+    ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "New verification checks can report more failures. A fallback lets callers keep handling the cases they recognize and propagate the rest.",
+    "migration": "Use default to propagate other errors. Use @unknown default when listing all known cases and checking for additions.",
+    "edits": [
+      [
+        "Graphs",
+        "enum VerificationError",
+        "@nonexhaustive enum VerificationError"
+      ]
+    ],
+    "warnings": [
+      "enum VerificationError is now with @nonexhaustive"
+    ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The saved vertex order can supply the complete reachable listing for either predecessor projection. Only the indexed tree needs equality on edges.",
+    "migration": "Keep existing calls and method references. Generic helpers may drop VertexListGraph when a saved vertex order is available. If neither source supplies an order, both projections return nil.",
+    "edits": [
+      [
+        "BoundPaths",
+        "func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        "func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>?"
+      ],
+      [
+        "BoundPaths",
+        "func tree() -> IndexedRootedTree<Base>? where Base : VertexListGraph, Base.EdgeDescriptor : Equatable",
+        "func tree() -> IndexedRootedTree<Base>? where Base.EdgeDescriptor : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func BoundPaths.makePredecessorGraph() has generic signature change from <Base, Weight where Base : Graphs.IncidenceGraph, Base : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.VertexDescriptor : Swift.Hashable> to <Base, Weight where Base : Graphs.IncidenceGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.VertexDescriptor : Swift.Hashable>",
+      "func BoundPaths.tree() has generic signature change from <Base, Weight where Base : Graphs.IncidenceGraph, Base : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.EdgeDescriptor : Swift.Equatable, Base.VertexDescriptor : Swift.Hashable> to <Base, Weight where Base : Graphs.IncidenceGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.EdgeDescriptor : Swift.Equatable, Base.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "searchRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A recorded path can detect cycles by comparing vertices at checkpoints. No hash table is needed.",
+    "migration": "Keep existing calls and function references. Custom visits can relax the vertex constraint from Hashable to Equatable.",
+    "edits": [
+      [
+        "ShortestPathResult",
+        "func recordedPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Hashable",
+        "func recordedPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func ShortestPathResult.recordedPath(to:in:) has generic signature change from <Self where Self : Graphs.ShortestPathResult, Self.Vertex : Swift.Hashable> to <Self where Self : Graphs.ShortestPathResult, Self.Vertex : Swift.Equatable>"
+    ]
   }
 ]

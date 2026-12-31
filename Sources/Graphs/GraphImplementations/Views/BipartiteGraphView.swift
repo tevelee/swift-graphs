@@ -40,7 +40,7 @@ where Base.VertexDescriptor: Hashable {
         guard let partitions = base.bipartition(using: algorithm) else { return nil }
         if !(algorithm is any ValidatesBipartition) {
             do {
-                try base.verifyBipartition(left: partitions.left, right: partitions.right)
+                try base.verify(bipartition: partitions)
             } catch {
                 return nil
             }

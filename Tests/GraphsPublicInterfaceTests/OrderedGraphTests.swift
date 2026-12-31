@@ -31,6 +31,23 @@ struct OrderedGraphTests {
         }
     }
 
+    @Test func aCycleWitnessRulesOutReusingAnOtherwiseValidOrder() throws {
+        let graph = InlineGraph(edges: [(0, 1)])
+        let order = TopologicalSortResult(sortedVertices: [0, 1], cycleVertices: [0])
+        #expect(!order.isValid)
+        #expect(throws: VerificationError.invalidCycle) { try order.verify(in: graph) }
+        #expect(order.acyclicView(in: graph) == nil)
+
+        let valid = TopologicalSortResult(sortedVertices: [0, 1])
+        #expect(valid.isValid)
+        try valid.verify(in: graph)
+        #expect(valid.acyclicView(in: graph)?.topologicalOrder == [0, 1])
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+            #expect(order.generations(in: graph) == nil)
+            #expect(valid.generations(in: graph) == [[0], [1]])
+        #endif
+    }
+
     @Test func validatesSavedOrderAgainstTheSuppliedGraph() throws {
         let saved = TopologicalSortResult(sortedVertices: [0, 2, 1])
         let graph = WeightedGraph<Int, Int>(vertices: [2, 1, 0]) {

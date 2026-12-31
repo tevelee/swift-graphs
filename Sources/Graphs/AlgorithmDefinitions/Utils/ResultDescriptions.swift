@@ -1,16 +1,33 @@
 // Printing a result shows its answer. The synthesized text would list the lookup tables behind it,
 // in an order that changes between runs.
 
+private func ascending<C: Comparable, Element>(_: C.Type, _ a: Element, _ b: Element) -> Bool {
+    guard let a = a as? C, let b = b as? C else { return false }
+    return a < b
+}
+
 /// Sets and dictionaries iterate in a different order in every process. Print ascending values, or sort by text.
 private func printingOrder<Element>(_ elements: some Sequence<Element>) -> [Element] {
-    func ascending<C: Comparable>(_: C.Type, _ a: Element, _ b: Element) -> Bool {
-        guard let a = a as? C, let b = b as? C else { return false }
-        return a < b
-    }
     if let type = Element.self as? any Comparable.Type {
         return elements.sorted { ascending(type, $0, $1) }
     }
     return elements.map { (text: "\($0)", element: $0) }.sorted { $0.text < $1.text }.map(\.element)
+}
+
+/// Ignore omitted rows before printing or sorting keys. Distinct keys can share a label,
+/// such as parallel pipes with the same endpoints. Break those ties by the rest of the line.
+private func printedRows<Key: Hashable, Value>(_ entries: [Key: Value], suffix: (Key, Value) -> String?) -> [String] {
+    var rows: [(key: Key, label: String, suffix: String)] = []
+    for (key, value) in entries {
+        guard let text = suffix(key, value) else { continue }
+        rows.append((key, "\(key)", text))
+    }
+    if let type = Key.self as? any Comparable.Type {
+        rows.sort { ascending(type, $0.key, $1.key) }
+    } else {
+        rows.sort { ($0.label, $0.suffix) < ($1.label, $1.suffix) }
+    }
+    return rows.map { $0.label + $0.suffix }
 }
 
 private func list(_ elements: some Sequence, separator: String = ", ", empty: String = "(empty)") -> String {
@@ -23,9 +40,7 @@ private func lines(_ rows: [String]) -> String { list(rows, separator: "\n") }
 private func groupLines<Vertex>(_ groups: [[Vertex]]) -> [String] { groups.map { list($0) } }
 
 private func flowLines<Edge: Hashable, Flow: AdditiveArithmetic>(_ flows: [Edge: Flow]) -> [String] {
-    printingOrder(flows.keys).compactMap { edge in
-        flows[edge].flatMap { $0 == .zero ? nil : "\(edge) (\($0))" }
-    }
+    printedRows(flows) { _, amount in amount == .zero ? nil : " (\(amount))" }
 }
 
 // MARK: - Values
@@ -84,10 +99,13 @@ extension CliqueDetectionResult: CustomStringConvertible {
 
 extension GraphColoring: CustomStringConvertible {
     /// One line per color with its vertices, such as `0: A, B`.
+    /// When distinct colors print the same label and have no natural order, their printed vertices break the tie.
     public var description: String {
-        let rows = printingOrder(Set(vertexColors.values)).map { color in
-            "\(color): \(list(printingOrder(vertexColors.keys.filter { vertexColors[$0] == color })))"
+        var groups: [Color: [Vertex]] = [:]
+        for (vertex, color) in vertexColors {
+            groups[color, default: []].append(vertex)
         }
+        let rows = printedRows(groups) { _, vertices in ": \(list(printingOrder(vertices)))" }
         return lines(isProper ? rows : rows + ["not proper"])
     }
 }
@@ -143,16 +161,14 @@ extension SingleSourceShortestPaths: CustomStringConvertible {
 extension AllPairsShortestPaths: CustomStringConvertible {
     /// One line per source with the vertices it reaches, such as `A → B (4), C (9)`.
     public var description: String {
-        lines(
-            printingOrder(distances.keys).map { source in
-                let row = distances[source] ?? [:]
-                let reached = printingOrder(row.keys).compactMap { vertex -> String? in
-                    guard vertex != source, let cost = row[vertex], cost != .infinite else { return nil }
-                    return "\(vertex) (\(cost))"
-                }
-                return reached.isEmpty ? "\(source)" : "\(source) → \(list(reached))"
+        let rows = printedRows(distances) { source, row in
+            let reached = printedRows(row) { vertex, cost in
+                guard vertex != source, cost != .infinite else { return nil }
+                return " (\(cost))"
             }
-        )
+            return reached.isEmpty ? "" : " → \(list(reached))"
+        }
+        return lines(rows)
     }
 }
 
@@ -160,7 +176,7 @@ extension Eccentricities: CustomStringConvertible {
     /// One line per vertex, such as `A (4)`, then the radius and the diameter.
     public var description: String {
         guard let radius, let diameter else { return lines([]) }
-        let rows = printingOrder(values.keys).map { "\($0) (\(values[$0] ?? .infinite))" }
+        let rows = printedRows(values) { _, cost in " (\(cost))" }
         return lines(rows + ["radius: \(radius), diameter: \(diameter)"])
     }
 }

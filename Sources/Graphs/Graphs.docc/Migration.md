@@ -8,6 +8,42 @@ Start with the version you use now and apply the updates for each later version.
 
 Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
 
+### Check a bipartition or an odd cycle
+
+Replace `graph.verifyBipartition(left: a, right: b)` with `graph.verify(bipartition: (left: a, right: b))`. When you already have the pair returned by `bipartition()`, pass it directly. Each side can still be a different sequence type.
+
+```swift
+let original = InlineGraph(edges: [(0, 1), (2, 1)])
+let updated = InlineGraph(edges: [(0, 1), (2, 1), (1, 0)])
+if let sides = original.bipartition() {
+    try updated.verify(bipartition: sides)
+}
+```
+
+Replace `graph.verifyOddCycle(cycle)` with `graph.verify(oddCycle: cycle)`. A stored reference to `graph.verifyBipartition(left:right:)` now takes one pair. Use `graph.verify(oddCycle:)` to select the cycle check by name.
+
+### Handle new verification failures
+
+A saved route can fail with ``VerificationError/invalidPath`` even when a new search can still find a route. Handle the failures your caller can act on and rethrow the rest.
+
+```swift
+import Graphs
+
+func recoveryAdvice(for error: VerificationError) throws -> String {
+    switch error {
+        case .invalidPath: return "Find another route."
+        case .augmentingPath: return "Look for a larger matching."
+        default: throw error
+    }
+}
+```
+
+A switch with a `default` branch needs no change. Compilers that support `@nonexhaustive` require a fallback even if you list every current case. Use `@unknown default` to get a warning when a new case needs review. Include a fallback on older compilers too so the same source works across toolchains.
+
+### Reuse a saved vertex order
+
+Existing calls to `tree()` and `makePredecessorGraph()` on bound paths keep working. If a row carries its own vertex order, a generic helper can drop the `VertexListGraph` constraint. The tree still needs equatable edge descriptors to distinguish parallel edges. Both projections return `nil` when neither the result nor the graph supplies an order.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

@@ -26,6 +26,9 @@
                 #expect(!coloring.isProper)
                 #expect(coloring.colorCount == 4)
                 #expect(coloring.vertexColors.count == 4)
+                #expect(coloring.orderedVertices.count == 5)
+                let groups = coloring.orderedVertices.grouped(by: coloring)
+                #expect(groups[nil]?.count == 1)
                 #expect(Set(coloring.vertexColors.values) == Set(NamedColor.allCases))
 
                 var colors = DictionaryPropertyMap<G.VertexDescriptor, NamedColor?>(defaultValue: .red)
@@ -90,6 +93,7 @@
                 }
             )
             #expect(assigned == [1, 0])
+            #expect(observed.orderedVertices == [1, 2, 0])
             #expect(observed.vertices(with: 0) == assigned)
             #expect(graph.coloring(using: .dsatur()).vertices(with: 0) == assigned)
         }

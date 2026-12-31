@@ -4,6 +4,12 @@ import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct OrderingCompletionTests {
+    @Test func aSavedColoringOffersItsOrderAndEachColorClass() throws {
+        let menu = try completions(in: "func read(_ result: GraphColoring<Int, Int>) { _ = result.1️⃣ }")
+        let names = menu.filter { $0.baseName == "orderedVertices" || $0.baseName == "vertices" }.map(\.name)
+        #expect(names.sorted() == ["orderedVertices", "vertices(with:)"])
+    }
+
     #if FULL_COMPLETIONS
         @Test func communityQueriesNeedVerticesAndOutgoingRows() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"

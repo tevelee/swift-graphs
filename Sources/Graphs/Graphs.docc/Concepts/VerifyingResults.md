@@ -2,6 +2,36 @@
 
 Check a saved answer against a finite graph without running its solver again.
 
+## Check a saved route after a closure
+
+After the direct road closes, a detour still connects the same towns. Check the original trip before displaying it again.
+
+```swift
+import Graphs
+
+var roads = InlineGraph(edges: [("A", "B"), ("B", "C"), ("A", "C")])
+let direct = roads.edges().first { $0.destination == "C" && $0.source == "A" }!
+let trip = GraphPath(from: "A", edges: [direct], in: roads)!
+try trip.verify(in: roads)
+
+roads.remove(edge: direct)
+do {
+    try trip.verify(in: roads)
+} catch VerificationError.invalidPath {
+    print("Find a new route")  // A to C is still reachable via B.
+}
+```
+
+A path records the specific edge for each step. A different parallel road cannot stand in for the one you chose. With inline edges, include an identifier in the edge value to distinguish lanes that share endpoints. Equal descriptors with the same endpoints are indistinguishable, even if a storage slot has been reused.
+
+The check accepts repeated steps and requires every vertex to be listed, including the starting vertex of a trip with no edges. It checks whether you can still follow the route. If travel times changed, run a new search to find the fastest route.
+
+On a storage-backed adjacency list, verification checks the saved edge descriptors directly. Reversing the graph, computing properties, assigning a bipartition or opting into task cancellation keeps this shortcut. A filter can hide a live edge, so verification checks the filtered rows.
+
+A short route on an adjacency list can reuse the vertex index. If the vertex listing is a `UniqueElements` collection backed by a hash table or consecutive descriptor numbers, the verifier checks just the vertices on the path. Gaps in the numbers can make individual lookups more expensive. In that case the verifier checks the listing once.
+
+For a delivery route that returns to the depot, verification opens the depot's outgoing row at most once. With hashable edge descriptors, it looks up each outgoing road among the required departures. One live road can justify several trips to the same stop. Edges that support only equality also work, but each road may need a comparison with every remaining departure.
+
 ## Check the claim a result makes
 
 A successful topological sort must contain every vertex exactly once and put every prerequisite first. When a cycle prevents a complete order, the cycle itself proves that no such order exists.
@@ -23,17 +53,47 @@ For a bipartition, direction is irrelevant. Every edge requires different sides 
 
 ```swift
 let triangle = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
-try triangle.verifyOddCycle([0, 1, 2])
+try triangle.verify(oddCycle: [0, 1, 2])
 
 let path = InlineGraph(edges: [(0, 1), (2, 1)])
-try path.verifyBipartition(left: [0, 2], right: [1])
+try path.verify(bipartition: (left: [0, 2], right: [1]))
+if let sides = path.bipartition() {
+    let updated = InlineGraph(edges: [(0, 1), (2, 1), (1, 2)])
+    try updated.verify(bipartition: sides)
+}
 ```
 
 List each cycle vertex once. A single vertex proves an odd cycle only when it has a self-loop. A bipartition must include isolated vertices too.
 
 Cycle verification checks that every vertex is listed before opening any outgoing rows. A directed cycle needs an edge to the next vertex in each row. An odd cycle accepts either direction. In the triangle above, the rows for 0 and 1 already prove all three steps, so the verifier skips the row for 2. Each row is opened at most once.
 
-On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
+When checking a bipartition, order or cycle, the verifier checks the source of each edge it reads from an outgoing row. If the source is missing or belongs to a different row, verification stops before reading the destination. For example, an edge from 1 to 0 in the outgoing row of 0 cannot prove a self-loop at 0.
+
+On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, coloring, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
+
+## Recheck an exam schedule
+
+A saved coloring assigns a time slot to each exam. Each edge represents a pair
+of exams that a student needs to take. Check the assignments again when
+enrollment changes, even if the original schedule was proper.
+
+```swift
+let exams = ["Math", "Physics", "Chemistry", "History"]
+let schedule = GraphColoring(
+    vertexColors: ["Math": "AM", "Physics": "PM", "Chemistry": "AM", "History": "AM"],
+    isProper: true
+)
+let conflicts = InlineGraph(vertices: exams, edges: [("Math", "Physics"), ("Chemistry", "Physics")])
+try schedule.verify(in: conflicts)
+```
+
+Adding an edge between Math and Chemistry would throw `VerificationError.invalidPartition`
+because both use the morning slot. History needs a slot even though it has no conflicts.
+The check uses the saved assignments and the supplied graph. It leaves `isProper`
+unchanged and makes no claim about the fewest slots needed.
+
+Verification works in Core. Enable Analysis to compute a new coloring with
+`conflicts.coloring()`.
 
 ## Restore pairs without a bipartition
 

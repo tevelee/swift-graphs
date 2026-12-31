@@ -155,6 +155,8 @@ to the graph methods in 0.12.0 and 0.13.0.
 [Search routes](Client/Sources/Client/SearchRoutes.swift) reads how a search
 reached a vertex. An optional variable accepts the predecessor of both releases.
 Two overloads read the route, one for the pairs of 0.12.0 and one for a `GraphPath`.
+A custom visit also saves `recordedPath(to:in:)` as a function and uses it to
+read a route with hashable vertices in every trait configuration since 0.13.0.
 
 [Vertex queries](Client/Sources/Client/VertexQueries.swift) asks an indexed tree
 whether it contains a vertex and whether one is a leaf. It also makes
