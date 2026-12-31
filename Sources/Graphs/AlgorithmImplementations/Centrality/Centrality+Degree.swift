@@ -1,12 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension CentralityAlgorithm {
-        /// Creates a degree centrality algorithm.
+        /// Scores vertices by out-degree, counting parallel edges separately.
         ///
-        /// Degree centrality measures the number of connections a vertex has.
-        /// It's the simplest centrality measure, counting outgoing edges.
-        ///
-        /// - Parameter normalized: Whether to normalize values (default: true)
-        /// - Returns: A new degree centrality algorithm
+        /// - Parameter normalized: Divide by the largest out-degree in the graph when it is positive.
+        ///   Pass `false` to keep the counts.
+        /// - Returns: A degree centrality strategy with the requested scaling.
         @inlinable
         public static func degree<Graph: IncidenceGraph & VertexListGraph>(
             normalized: Bool = true

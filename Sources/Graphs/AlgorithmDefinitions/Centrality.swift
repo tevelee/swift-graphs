@@ -33,8 +33,8 @@ extension ObservedAlgorithm: CentralityAlgorithm where Base: CentralityAlgorithm
 
 /// Represents the result of a centrality algorithm.
 ///
-/// Contains both raw and normalized centrality values for all vertices in the graph.
-/// Normalized values are scaled to the range [0, 1] for easier comparison.
+/// `values` holds the scores returned by the strategy, including any scaling it applies.
+/// `normalizedValues` applies min-max scaling to those scores.
 public struct CentralityResult<Vertex: Hashable> {
     /// Whether the strategy produced scores for the whole graph, including an empty graph.
     ///
@@ -53,7 +53,7 @@ public struct CentralityResult<Vertex: Hashable> {
         maximumValue = nil
     }
 
-    /// The raw centrality values for each vertex.
+    /// The scores returned by the strategy for each vertex.
     public let values: [Vertex: Double]
 
     /// The normalized centrality values (0.0 to 1.0).
@@ -183,7 +183,7 @@ public struct CentralityResult<Vertex: Hashable> {
 extension CentralityResult: Sendable where Vertex: Sendable {}
 
 extension CentralityResult: PropertyMap {
-    /// The raw score for a vertex, or zero when absent, just like `centrality(for:)`.
+    /// The strategy’s score for a vertex, or zero when absent, just like `centrality(for:)`.
     /// Use `values[vertex]` to distinguish a missing score from a recorded zero.
     @inlinable
     public subscript(vertex: Vertex) -> Double { centrality(for: vertex) }
@@ -209,13 +209,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Computes degree centrality as the default.
+        /// Scores each vertex by its out-degree divided by the largest out-degree in this graph.
+        /// If there are no edges, every score is zero. Use `centrality(using: .degree().unnormalized())`
+        /// for the counts themselves.
         ///
-        /// Degree centrality is the simplest centrality measure, counting the number
-        /// of connections each vertex has. This is a fast O(V + E) algorithm suitable
-        /// for most initial analyses.
-        ///
-        /// - Returns: The centrality result using degree centrality.
+        /// - Complexity: O(V + E).
         @inlinable
         public func centrality() -> CentralityResult<VertexDescriptor> {
             centrality(using: .degree())
