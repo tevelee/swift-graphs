@@ -282,6 +282,16 @@ private func colorMap<G: BidirectionalGraph & VertexListGraph>(
 }
 
 @available(*, unavailable)
+private func outgoingAnalysis<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+    _ = graph.vertexOrder()
+    _ = graph.communities()
+    _ = graph.communities(using: .louvain().weighted(by: .uniform(1)).withResolution(0.5).ordered(using: .largestDegreeFirst()))
+    _ = graph.coloring(using: .greedy().ordered(using: .smallestLastVertex()))
+    _ = graph.coloring(using: .greedy().ordered { _, _ in false })
+    _ = graph.coloring(using: .dsatur().breakingTies { _, _ in false })
+}
+
+@available(*, unavailable)
 private func analysis(graph: Network) throws {
     _ = graph.centrality()
     _ = graph.centrality(using: .betweenness())
@@ -321,11 +331,8 @@ private func analysis(graph: Network) throws {
     _ = graph.coloring(using: .greedy())
     _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))
     _ = graph.coloring(using: .welshPowell())
-    _ = graph.communities()
     _ = graph.communities(using: .louvain())
-    _ = graph.communities(using: .louvain().weighted(by: .uniform(1)).withResolution(0.5).ordered(using: .largestDegreeFirst()))
     _ = graph.vertexOrder(using: .sorted { _, _ in false })
-    _ = graph.vertexOrder()
     _ = graph.vertexOrder(using: .smallestLastVertex())
     _ = graph.vertexOrder(using: .reverseCuthillMcKee())
 }
