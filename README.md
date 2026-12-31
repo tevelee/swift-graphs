@@ -259,6 +259,10 @@ For a departures board covering every stop, prefer `shortestPaths(from:using:)` 
 
 When every trip ends at the airport, [index arrivals and search backward](Snippets/AirportShuttles.swift) with `swift run AirportShuttles`. One search finds the fewest rides from every stop that can reach the airport.
 
+To keep a completed search with its graph, use `trips.bound.shortestPaths(from: "Center", weight: .edge(\.minutes))`.
+Read `path(to:)` and `shortestPath(where:)` from the same result. If you also make `Train` conform to `Equatable`, you can call `tree()` on it.
+[Run the example with one predecessor or every tied route](Snippets/BoundRoutes.swift).
+
 ### Which station gets you there fastest?
 
 Suppose you can start at Junction or Harbor. For one trip, ask for a path from either station. The path’s `source` tells you where to board.

@@ -17,21 +17,23 @@ struct SavedSearchCompletionTests {
             ]
         #endif
 
-        for strategy in strategies {
-            let client = """
-                import Graphs
-                func test(_ graph: WeightedGraph<Int, UInt>) {
-                    let saved = graph.shortestPaths(from: 0, using: .\(strategy)1️⃣)
-                    _ = saved.predecessors[1]
-                }
-                """
-            let choices = try completions(in: client.replacingOccurrences(of: "1️⃣", with: ".1️⃣"))
-            #expect(choices.filter { $0.name == "recordingAllPredecessors()" }.count == 1, "\(strategy)")
-            for suffix in ["", ".recordingAllPredecessors()"] {
-                await assertCompilation(message: strategy + suffix) {
-                    client.replacingOccurrences(of: "1️⃣", with: suffix)
-                } diagnostics: {
-                    ""
+        for (query, labels) in [("shortestPaths", "predecessors"), ("bound.shortestPaths", "predecessorMap")] {
+            for strategy in strategies {
+                let client = """
+                    import Graphs
+                    func test(_ graph: WeightedGraph<Int, UInt>) {
+                        let saved = graph.\(query)(from: 0, using: .\(strategy)1️⃣)
+                        _ = saved.\(labels)[1]
+                    }
+                    """
+                let choices = try completions(in: client.replacingOccurrences(of: "1️⃣", with: ".1️⃣"))
+                #expect(choices.filter { $0.name == "recordingAllPredecessors()" }.count == 1, "\(strategy)")
+                for suffix in ["", ".recordingAllPredecessors()"] {
+                    await assertCompilation(message: query + " " + strategy + suffix) {
+                        client.replacingOccurrences(of: "1️⃣", with: suffix)
+                    } diagnostics: {
+                        ""
+                    }
                 }
             }
         }
@@ -47,6 +49,9 @@ struct SavedSearchCompletionTests {
             ) {
                 typealias Vertex = S.Graph.VertexDescriptor
                 typealias Edge = S.Graph.EdgeDescriptor
+                let bound = graph.bound.shortestPaths(from: start, using: strategy)
+                let _: BoundPathsWithAllPredecessors<S.Graph, S.Weight> = bound
+                let _: BoundPaths<S.Graph, S.Weight> = graph.bound.shortestPaths(from: start, using: strategy)
                 let inferred = graph.shortestPaths(from: start, using: strategy)
                 let _: ShortestPathsWithAllPredecessors<Vertex, Edge, S.Weight> = inferred
                 let _: SingleSourceShortestPaths<Vertex, Edge, S.Weight> = graph.shortestPaths(from: start, using: strategy)

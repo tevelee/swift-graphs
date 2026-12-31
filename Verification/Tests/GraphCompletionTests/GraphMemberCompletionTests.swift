@@ -62,6 +62,7 @@ struct GraphMemberCompletionTests {
             bipartiteView(using: BipartitionAlgorithm) → BipartiteGraphView<WeightedGraph<Int, UInt>>?
             bipartition() → (left: [Int], right: [Int])?
             bipartition(using: BipartitionAlgorithm) → (left: [Hashable], right: [Hashable])?
+            bound → BoundGraphQueries<WeightedGraph<Int, UInt>>
             canReachAll(from: Int) → Bool
             canReachAll(from: Int, using: TraversalAlgorithm) → Bool
             cartesianProduct(with: IncidenceGraph) → CartesianProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>

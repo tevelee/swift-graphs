@@ -137,6 +137,31 @@ Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each r
 
 An unreachable destination exhausts a finite search and returns `nil`. On an infinite graph the lookup can run forever. Use `stoppingAfterExpanding(_:)` for a finite work budget when each vertex has finitely many outgoing edges. With a limit, `nil` can also mean the destination fell outside the search.
 
+## Keep the graph with the search
+
+If you expect to reconstruct several routes, start with `graph.bound`.
+The saved result uses the same graph for every lookup. This is especially
+useful when the graph expression creates a filtered view.
+
+Run `swift run BoundRoutes` with Core. The first search saves one predecessor
+per reached stop. The second keeps both ways to reach the Pier.
+
+@Snippet(path: "Graphs/Snippets/BoundRoutes")
+
+| What do you already have? | What to call | Work performed |
+| --- | --- | --- |
+| A graph | `graph.bound.shortestPaths(from: a)` | Run BFS once and keep the graph |
+| A graph with nonnegative costs | `graph.bound.shortestPaths(from: a, weight: .value)` | Run Dijkstra once with Pathfinding |
+| A saved row | `saved.bound(to: graph)` | Pair the row with its original graph in constant time |
+| A bound result | `routes.unbound` | Read the saved row in constant time, sharing its storage |
+
+The bound result retains the graph. Changes to reference-backed storage or
+captured inputs can invalidate saved routes. Run a fresh query when the
+topology or costs change. For labels alone, keep `graph.shortestPaths(from:)`
+or extract `unbound` and release the bound value. The row can then travel
+independently of the graph. Bound label maps respect the graph's cancellation
+policy. The unbound row keeps its original search outcome.
+
 ## Save a complete result
 
 A departure board needs most destinations at once. When the graph lists
