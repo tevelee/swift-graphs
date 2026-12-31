@@ -178,10 +178,12 @@
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     public struct Dinic<Graph: IncidenceGraph & VertexListGraph, Flow: AdditiveArithmetic & Comparable>: MaximumFlowAlgorithm
     where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+        // These events only support type checking. Indirection reduces the code needed
+        // to copy their generic payloads when the algorithm is unavailable.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: HasEventCases, EdgeExaminedEvent {
+        public indirect enum Event: HasEventCases, EdgeExaminedEvent {
             public typealias Cases = EventCases
             case edgeExamined(EdgeExamination)
             case pathAugmentationStarted(PathAugmentation)
@@ -218,7 +220,7 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: HasEventCases, EdgeExaminedEvent {
+        public indirect enum Event: HasEventCases, EdgeExaminedEvent {
             public typealias Cases = EventCases
             case edgeExamined(EdgeExamination)
             case pathAugmentationStarted(PathAugmentation)
@@ -253,7 +255,7 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: HasEventCases, EdgeExaminedEvent {
+        public indirect enum Event: HasEventCases, EdgeExaminedEvent {
             public typealias Cases = EventCases
             case edgeExamined(EdgeExamination)
             case pathAugmentationStarted(PathAugmentation)
