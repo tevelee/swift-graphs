@@ -3,29 +3,38 @@ extension MatchingResult where Edge: Equatable {
     ///
     /// The returned minimum cover explains shortages on either side. Left vertices outside the
     /// cover compete for exactly the right vertices in it, and conversely. Edge direction is ignored.
-    /// Each vertex must occur once in the vertex list and once across the two partitions.
+    /// Each vertex must occur once across the two partitions. If the graph also supplies
+    /// a vertex list, it must contain those same vertices exactly once.
     /// This checks cardinality only, even when the matching came from a weighted assignment.
     /// - Complexity: O(V + E) expected time and space.
     @discardableResult
     @inlinable
-    public func verify<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(in graph: G) throws -> Set<Vertex>
+    public func verify<G: BipartiteGraph & IncidenceGraph>(in graph: G) throws -> Set<Vertex>
     where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(G.self)
         return try cancellation.checking { try verifyMatching(in: graph, cancellation: cancellation) }
     }
 
     @inlinable
-    func verifyMatching<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(
+    func verifyMatching<G: BipartiteGraph & IncidenceGraph>(
         in graph: G,
         cancellation: GraphCancellation
     ) throws -> Set<Vertex> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         // An interrupted listing or missing endpoint is not evidence against the certificate.
         let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
         let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
-        let vertices = try Self.distinctVertices(graph.vertices(), cancellation: cancellation)
-        guard left == matchedLeftVertices.union(unmatchedLeftVertices),
-            right == matchedRightVertices.union(unmatchedRightVertices),
-            left.count + right.count == vertices.count, left.union(right) == vertices
+        if let listed = graph as? any BipartiteGraph & VertexListGraph {
+            // Recover the independent listing even through a less constrained generic caller.
+            func check<L: BipartiteGraph & VertexListGraph>(_ source: L) throws {
+                let listing = try MatchingResult<L.VertexDescriptor, Edge>.distinctVertices(source.vertices(), cancellation: cancellation)
+                guard listing.count == left.count + right.count, let vertices = listing as? Set<Vertex>, vertices == left.union(right)
+                else { throw VerificationError.invalidMatching }
+            }
+            try check(listed)
+        } else if !left.isDisjoint(with: right) {
+            throw VerificationError.invalidMatching
+        }
+        guard left == matchedLeftVertices.union(unmatchedLeftVertices), right == matchedRightVertices.union(unmatchedRightVertices)
         else { throw VerificationError.invalidMatching }
 
         // Each endpoint indexes one pair. Compare only the edge selected for that pair.
@@ -34,7 +43,8 @@ extension MatchingResult where Edge: Equatable {
         var neighbors = [Vertex: [Vertex]](minimumCapacity: matchingSize)
         // The default bipartite list would otherwise scan every edge for every vertex.
         let rows = graph.scannedRows()
-        for vertex in vertices {
+        // The original partition sequences may be single-pass.
+        for vertex in JoinedSequences(left, right) {
             try cancellation.check()
             let onLeft = left.contains(vertex)
             func check(_ edge: Edge) throws {
