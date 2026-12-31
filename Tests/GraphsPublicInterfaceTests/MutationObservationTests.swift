@@ -25,11 +25,9 @@ struct MutationObservationTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GENERATION
-        private struct RejectingGraph: RandomGraphConstructible, BidirectionalGraph {
+        private struct RejectingGraph: RandomGraphConstructible {
             typealias VertexDescriptor = Int
             typealias EdgeDescriptor = Int
-            func inDegree(of vertex: Int) -> Int { 0 }
-            func outDegree(of vertex: Int) -> Int { 0 }
             private var next = 0
             mutating func addVertex() -> Int {
                 defer { next += 1 }
@@ -38,10 +36,6 @@ struct MutationObservationTests {
             func addEdge(from source: Int, to destination: Int) -> Int? { nil }
             func remove(vertex: Int) {}
             func remove(edge: Int) {}
-            func outgoingEdges(of vertex: Int) -> [Int] { [] }
-            func incomingEdges(of vertex: Int) -> [Int] { [] }
-            func source(of edge: Int) -> Int? { nil }
-            func destination(of edge: Int) -> Int? { nil }
         }
 
         @Test func rejectedEdgesDoNotGenerateSuccessfulMutationEvents() {

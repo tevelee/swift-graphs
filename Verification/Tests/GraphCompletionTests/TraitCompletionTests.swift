@@ -213,6 +213,20 @@ struct TraitCompletionTests {
         #endif
     }
 
+    @Test func randomModelsOnAMutableGraph() throws {
+        let client = "func run<G: RandomGraphConstructible>(_ type: G.Type) where G.VertexDescriptor: Hashable"
+        let menu = try completions(in: "\(client) { _ = G.randomGraph(vertexCount: 6, using: .1️⃣) }")
+        let models = Set(menu.filter(\.isStaticMethod).map(\.baseName))
+        let factories = try completions(in: "\(client) { _ = G.1️⃣ }").map(\.baseName)
+        #if FULL_COMPLETIONS
+            #expect(models == ["barabasiAlbert", "erdosRenyi", "independentEdges", "wattsStrogatz"])
+            #expect(factories.contains("randomScaleFreeGraph"))
+        #else
+            #expect(models.isEmpty)
+            #expect(!factories.contains("randomScaleFreeGraph"))
+        #endif
+    }
+
     @Test func modifiers() throws {
         func observe<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> Bool where G.VertexDescriptor == Int {
             var receivedEvent = false

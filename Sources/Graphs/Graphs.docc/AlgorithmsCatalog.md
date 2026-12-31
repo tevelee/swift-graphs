@@ -2288,7 +2288,6 @@ print(roads.edgeCount)  // 6
 ```
 
 All four model factories accept a ``MutableGraph`` with hashable vertices.
-Preferential attachment also needs ``BidirectionalGraph`` to read degrees.
 Only creating a fresh graph with `randomGraph(vertexCount:using:)` requires
 ``RandomGraphConstructible``.
 
@@ -2335,6 +2334,11 @@ let graph = AdjacencyList.randomGraph(
     using: .barabasiAlbert(edgesPerVertex: 3)
 )
 ```
+
+Only vertices added in this call can become targets. Each accepted edge adds one
+to the degree of each endpoint. If the graph refuses an edge, the generator
+leaves both degrees unchanged and skips that target for the rest of the round.
+When all remaining candidates have degree zero, it draws uniformly.
 
 **Characteristics:**
 - **Power-law:** Degree distribution

@@ -13,7 +13,11 @@
         }
 
         @Test func scaleFreeConvenienceTakesTheSameCount() {
-            #expect(AdjacencyList.randomScaleFreeGraph(vertexCount: 10).edgeCount == 17)
+            func generate<G: RandomGraphConstructible>(_ type: G.Type) -> G where G.VertexDescriptor: Hashable {
+                G.randomScaleFreeGraph(vertexCount: 10)
+            }
+
+            #expect(generate(AdjacencyList.self).edgeCount == 17)
             #expect(AdjacencyList.randomScaleFreeGraph(vertexCount: 10, edgesPerVertex: 1).edgeCount == 9)
         }
     }
