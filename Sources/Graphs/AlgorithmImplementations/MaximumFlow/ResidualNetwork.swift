@@ -17,6 +17,9 @@
         @usableFromInline var isUndirected = false
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
+        // Keep extra storage only for arcs whose remaining capacity needs more than one word.
+        @usableFromInline var precise: [Int: CompensatedSum<Flow>] = [:]
+        @usableFromInline let floating = Flow.self is any BinaryFloatingPoint.Type
 
         @inlinable
         init<G: VertexListGraph & IncidenceGraph>(
@@ -157,9 +160,45 @@
         }
 
         @inlinable
+        @inline(__always)
         mutating func push(_ amount: Flow, through arc: Int) {
-            capacity[arc] -= amount
-            capacity[arc ^ 1] += amount
+            if floating {
+                adjust(arc, by: .zero - amount)
+                adjust(arc ^ 1, by: amount)
+            } else {
+                capacity[arc] -= amount
+                capacity[arc ^ 1] += amount
+            }
+        }
+
+        @inlinable
+        mutating func adjust(_ arc: Int, by change: Flow) {
+            var sum: CompensatedSum<Flow>
+            if !precise.isEmpty, let saved = precise.removeValue(forKey: arc) {
+                sum = saved
+            } else {
+                let previous = capacity[arc]
+                let next = previous + change
+                if CompensatedSum.error(previous, change, sum: next) == .zero {
+                    capacity[arc] = next
+                    return
+                }
+                sum = CompensatedSum(previous)
+            }
+            sum += change
+            capacity[arc] = sum.rounded()
+            if !sum.low.isEmpty { precise[arc] = sum }
+        }
+
+        // Report the nearest value, but never push more than the exact residual.
+        // Another augmentation can carry a remainder smaller than one ulp.
+        @inlinable
+        @inline(__always)
+        func available(_ arc: Int) -> Flow {
+            if !precise.isEmpty, let sum = precise[arc] {
+                return sum.rounded(down: true)
+            }
+            return capacity[arc]
         }
 
         /// Follows parent arcs from the sink and returns the path in augmentation order.
@@ -167,13 +206,13 @@
         func augmentingPath(parents: [Int]) -> (arcs: [Int], bottleneck: Flow)? {
             guard !cancellation.hasRunOut, parents[sink] >= 0 else { return nil }
             var arcs: [Int] = []
-            var bottleneck = capacity[parents[sink]]
+            var bottleneck = available(parents[sink])
             var vertex = sink
             while vertex != source {
                 guard !cancellation.hasRunOut else { return nil }
                 let arc = parents[vertex]
                 arcs.append(arc)
-                bottleneck = min(bottleneck, capacity[arc])
+                bottleneck = min(bottleneck, available(arc))
                 vertex = destination[arc ^ 1]
             }
             arcs.reverse()
@@ -203,18 +242,6 @@
                 push(amount, through: arc)
                 updated(originals[arc / 2], capacity[arc | 1], arc.isMultiple(of: 2))
             }
-        }
-
-        /// A backward arc undoes flow on one occurrence. Observers see the
-        /// total for its descriptor, just like the result and caller-owned map.
-        @inlinable
-        static func record(_ amount: Flow, forward: Bool, in total: inout Flow) -> Flow {
-            if forward {
-                total += amount
-            } else {
-                total -= amount
-            }
-            return total
         }
 
         /// Each frame remembers the next arc to try when a descendant reaches a dead end.
@@ -299,9 +326,9 @@
         ) -> Flow {
             let cancellation = self.cancellation
             let aggregate = updated != nil && hasParallelEdges()
-            var observed: [Edge: Flow] = [:]
             // Keep each interruptible update from rehashing earlier descriptors.
-            if aggregate && cancellation.enabled { observed.reserveCapacity(originals.count) }
+            let count = aggregate && cancellation.enabled ? originals.count : 0
+            var observed = FlowAssignments<Edge, Flow>(floating: floating, capacity: count)
             var total = CompensatedSum<Flow>()
             while !cancellation.hasRunOut {
                 searchStarted()
@@ -311,7 +338,7 @@
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
                 augment(path.arcs, by: path.bottleneck) { edge, flow, forward in
                     guard let updated else { return }
-                    let value = aggregate ? Self.record(path.bottleneck, forward: forward, in: &observed[edge, default: .zero]) : flow
+                    let value = aggregate ? observed.record(path.bottleneck, forward: forward, on: edge) : flow
                     guard !cancellation.hasRunOut else { return }
                     updated(edge, value)
                 }
@@ -403,6 +430,56 @@
             // by the caller do not belong to the graph's vertex listing.
             result.inputOrder = (vertices.prefix(listedVertexCount), originals)
             return result
+        }
+    }
+
+    /// A backward arc undoes flow on one occurrence. Observers and results use
+    /// the total for its descriptor. Only floating-point totals need extra precision.
+    @usableFromInline
+    struct FlowAssignments<Edge: Hashable, Flow: AdditiveArithmetic & Comparable> {
+        @usableFromInline let floating: Bool
+        @usableFromInline var direct: [Edge: Flow] = [:]
+        @usableFromInline var totals: [Edge: CompensatedSum<Flow>] = [:]
+
+        @inlinable
+        init(floating: Bool, capacity: Int) {
+            self.floating = floating
+            if floating {
+                totals.reserveCapacity(capacity)
+            } else {
+                direct.reserveCapacity(capacity)
+            }
+        }
+
+        @inlinable
+        mutating func initialize(_ edge: Edge) {
+            if floating {
+                totals[edge] = .init()
+            } else {
+                direct[edge] = .zero
+            }
+        }
+
+        @inlinable
+        mutating func record(_ amount: Flow, forward: Bool, on edge: Edge) -> Flow {
+            // Use one lookup so a cancelling hash cannot trigger a second one.
+            func add(to total: inout CompensatedSum<Flow>) -> Flow {
+                total += forward ? amount : .zero - amount
+                return total.rounded()
+            }
+            func update(_ total: inout Flow) -> Flow {
+                if forward {
+                    total += amount
+                } else {
+                    total -= amount
+                }
+                return total
+            }
+            return floating ? add(to: &totals[edge, default: .init()]) : update(&direct[edge, default: .zero])
+        }
+
+        @inlinable var values: [Edge: Flow] {
+            floating ? totals.mapValues { $0.rounded() } : direct
         }
     }
 #endif

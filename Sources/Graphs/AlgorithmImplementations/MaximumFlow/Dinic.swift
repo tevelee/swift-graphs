@@ -143,7 +143,7 @@
                             return .zero
                         }
                     }
-                    guard let pushed = path.lazy.map({ network.capacity[$0] }).min() else { return .zero }
+                    guard let pushed = path.lazy.map({ network.available($0) }).min() else { return .zero }
                     observation?.receive(.pathAugmentationStarted(.init(edges: path.map { network.originals[$0 / 2] }, flow: pushed)))
                     for arc in path.reversed() {
                         guard !cancellation.hasRunOut else { return .zero }
