@@ -3,7 +3,8 @@
 /// Dijkstra's algorithm and the strategies built on it settle a vertex once, when no cheaper route to it can remain. A negative
 /// weight breaks that rule and leads to wrong routes, so these strategies accept only types that conform to this protocol.
 ///
-/// Unsigned integers conform. For signed types such as `Int` and `Double`, use ``CostDefinition/nonnegative(_:)``
+/// Unsigned integers conform, including `UInt128` on platforms that support it.
+/// For signed types such as `Int` and `Double`, use ``CostDefinition/nonnegative(_:)``
 /// only when every cost is nonnegative. It checks each cost as the algorithm reads it.
 ///
 /// If costs can be negative, choose a query that supports them. For example, on a graph with vertex and edge lists,
@@ -38,6 +39,10 @@ extension UInt8: NonnegativeWeight {}
 extension UInt16: NonnegativeWeight {}
 extension UInt32: NonnegativeWeight {}
 extension UInt64: NonnegativeWeight {}
+#if compiler(>=6.0)
+    @available(macOS 15, iOS 18, watchOS 11, tvOS 18, visionOS 2, *)
+    extension UInt128: NonnegativeWeight {}
+#endif
 
 // Signed numbers do not conform. Declaring that explains how to continue at every call that needs a nonnegative weight,
 // where the compiler would otherwise only report the missing conformance.
@@ -71,6 +76,15 @@ extension Int32: NonnegativeWeight {}
     message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
 )
 extension Int64: NonnegativeWeight {}
+#if compiler(>=6.0)
+    @available(macOS 15, iOS 18, watchOS 11, tvOS 18, visionOS 2, *)
+    @available(
+        *,
+        unavailable,
+        message: "Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights."
+    )
+    extension Int128: NonnegativeWeight {}
+#endif
 @available(
     *,
     unavailable,

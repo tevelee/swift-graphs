@@ -31,6 +31,31 @@
             #expect(rejected.isEmpty)
         }
 
+        #if compiler(>=6.0)
+            @Test func wideWeightsKeepTheirFullRange() {
+                if #available(macOS 15, iOS 18, watchOS 11, tvOS 18, visionOS 2, *) {
+                    let high = UInt128(UInt64.max) + 1
+                    let graph = WeightedGraph<Int, UInt128> {
+                        (0, 1, high)
+                        (1, 2, high)
+                        (0, 2, .max)
+                        (2, 3, .max)
+                        (0, 4, .max)
+                        (4, 5, 1)
+                    }
+                    let distances = graph.shortestDistances(from: 0, using: .dijkstra())
+                    #expect(distances[2] == high * 2)
+                    #expect(distances[3] == nil)
+                    #expect(distances[4] == UInt128.max)
+                    #expect(distances[5] == nil)
+                    #expect(graph.shortestPath(from: 0, to: 2, weight: .value)?.vertices == [0, 1, 2])
+
+                    let signed = WeightedGraph<Int, Int128> { (0, 1, .max) }
+                    #expect(signed.shortestDistance(from: 0, to: 1, weight: .nonnegative(.value)) == Int128.max)
+                }
+            }
+        #endif
+
         @Test func dijkstraSkipsOverflowingDetours() {
             let graph = Self.network([("s", "a", 1), ("a", "t", .max), ("s", "b", 2), ("b", "t", 2)])
             let weight = CostDefinition<Network, Nonnegative<Int>>.nonnegative(.value { $0 })
