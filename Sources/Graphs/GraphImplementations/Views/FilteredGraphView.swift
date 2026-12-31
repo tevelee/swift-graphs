@@ -281,6 +281,22 @@ extension FilteredGraphView: IncidenceGraph {
             Iterator(self)
         }
 
+        // A degree query consumes the entire row. Plain rows need only the
+        // base iterator. Replay, nested selection and cancellation still
+        // require the filtered iterator's cursor and endpoint checks.
+        @inlinable
+        var visibleCount: Int {
+            guard includesSource else { return 0 }
+            guard inputs == nil, !nestedSelection, !cancellation.enabled else { return count }
+            var result = 0
+            for edge in base.outgoingEdges(of: vertex) {
+                if Self.accepts(edge, in: base, edgeOk: edgeOk, vertexOk: vertexOk, cancellation: cancellation) {
+                    result += 1
+                }
+            }
+            return result
+        }
+
         #if compiler(>=6.3)
             @export(implementation)
         #else
@@ -430,13 +446,18 @@ extension FilteredGraphView: IncidenceGraph {
 
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
-        cancellation.readCount(outgoingEdges(of: vertex).count) ?? 0
+        cancellation.readCount(outgoingEdges(of: vertex).visibleCount) ?? 0
     }
 }
 
 extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
+        incomingRow(of: vertex)
+    }
+
+    @inlinable
+    func incomingRow(of vertex: VertexDescriptor) -> FilteredGraphView<ReversedGraphView<Base>>.OutgoingEdges {
         var row = FilteredGraphView<ReversedGraphView<Base>>.OutgoingEdges(
             base: base.reversed(),
             vertex: vertex,
@@ -454,7 +475,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     }
 
     @inlinable
-    public func inDegree(of vertex: VertexDescriptor) -> Int { cancellation.readCount(incomingEdges(of: vertex).count) ?? 0 }
+    public func inDegree(of vertex: VertexDescriptor) -> Int { cancellation.readCount(incomingRow(of: vertex).visibleCount) ?? 0 }
 }
 
 // Edge-only graphs can list many representatives ending at the same vertex.
