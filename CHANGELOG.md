@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When restoring a bipartite matching, a missing, unlisted or already matched source now skips the destination lookup.
 - Pass a lazy or single-pass sequence to `MatchingResult(matchingEdges:in:)`. Use `[]` for an empty selection previously written as `.init()`.
 - Check a saved bipartite matching with `matching.verify(in:)` when edge descriptors conform to `Equatable`. Only the vertices need to be hashable. The two partitions and outgoing edges suffice, even without a separate vertex list.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

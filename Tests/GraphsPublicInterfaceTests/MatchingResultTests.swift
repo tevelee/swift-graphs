@@ -38,27 +38,33 @@ struct MatchingResultTests {
     }
 
     private struct Pair: BipartiteGraph, IncidenceGraph {
+        let interruptAtSource: Bool
         let left = Vertex()
         let right = Vertex()
         func leftPartition() -> [Vertex] { [left] }
         func rightPartition() -> [Vertex] { [right] }
         func partition(of vertex: Vertex) -> BipartitePartition? { vertex == left ? .left : .right }
         func outgoingEdges(of vertex: Vertex) -> [Int] { vertex == left ? [0] : [] }
-        func source(of edge: Int) -> Vertex? { left }
+        func source(of edge: Int) -> Vertex? {
+            left.interrupt = interruptAtSource
+            return left
+        }
         func destination(of edge: Int) -> Vertex? {
-            // The final endpoint resolves normally. Recording the pair interrupts the task.
+            // A read arms cancellation on the next hash of this endpoint.
             right.interrupt = true
             return right
         }
     }
 
-    @Test func interruptedPartnerStorageDiscardsTheMatching() async {
+    @Test(arguments: [true, false])
+    func interruptedPartnerStorageDiscardsTheMatching(interruptAtSource: Bool) async {
         await Task {
-            let pair = Pair()
+            let pair = Pair(interruptAtSource: interruptAtSource)
             _ = try? pair.withTaskCancellation { graph in
                 #expect(MatchingResult(matchingEdges: [0], in: graph) == nil)
             }
             #expect(Task.isCancelled)
+            #expect(pair.right.interrupt == !interruptAtSource)
             #expect(MatchingResult(matchingEdges: [0], in: pair)?.partner(of: pair.left) == pair.right)
         }.value
     }
