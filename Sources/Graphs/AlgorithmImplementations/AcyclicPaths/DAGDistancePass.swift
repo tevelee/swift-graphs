@@ -158,4 +158,31 @@
             .init(weight: .value)
         }
     }
+
+    // A point query can ignore cycles off the route. A distance row needs a
+    // complete order. Match the DAG event so observed strategies get the same hint.
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_disfavoredOverload
+        @available(*, unavailable, message: "DAG distances require a TopologicallyOrderedGraph. Check for cycles with 'acyclicView()' first.")
+        public func shortestDistances<W: AdditiveArithmetic & Comparable, A: ShortestPathAlgorithm & LongestPathAlgorithm>(
+            from source: VertexDescriptor,
+            using algorithm: A
+        ) -> [VertexDescriptor: W] where A.Graph == Self, A.Event == DAGPaths<Self, W>.Event {
+            fatalError("unavailable")
+        }
+
+        @_disfavoredOverload
+        @available(*, unavailable, message: "DAG distances require a TopologicallyOrderedGraph. Check for cycles with 'acyclicView()' first.")
+        public func shortestDistances<
+            W: AdditiveArithmetic & Comparable,
+            A: ShortestPathAlgorithm & LongestPathAlgorithm,
+            Map: MutablePropertyMap<VertexDescriptor, W?>
+        >(
+            from source: VertexDescriptor,
+            storingIn distances: inout Map,
+            using algorithm: A
+        ) -> Bool where A.Graph == Self, A.Event == DAGPaths<Self, W>.Event {
+            fatalError("unavailable")
+        }
+    }
 #endif

@@ -456,7 +456,7 @@ precondition(trips.pathCount(from: 0, to: 2) == 2)
 
 All three operations return `nil` for a cycle on a route between the endpoints. Cycles on branches that cannot reach the destination have no effect. If no route exists, the path queries return `nil` and the count is zero.
 
-For minimum costs to every destination, `.dag()` needs a complete topological order. If the graph already conforms to ``TopologicallyOrderedGraph``, query it directly. Otherwise validate the graph once with `acyclicView()` and reuse the order for each source.
+For a distance map, pass `.dag()` to a graph that conforms to ``TopologicallyOrderedGraph``. If the compiler asks for a topological order, call `acyclicView()` on the graph first. Use the resulting view for both returned and caller-owned maps. Each source can reuse the same order.
 
 ```swift
 if let ordered = trips.acyclicView() {
