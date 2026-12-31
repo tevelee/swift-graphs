@@ -111,17 +111,6 @@ extension ContextualBreadthFirstSearch: MultiSourceSearchAlgorithm, ShortestDist
         base.search(fromAnyOf: sources, in: graph, observation: observation, separatingOrigins: true)
     }
 
-    /// Records hop counts in the supplied empty map.
-    @inlinable
-    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        storingIn emptyMap: Map,
-        observation: AlgorithmObservation<Event>?
-    ) -> Map {
-        base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
-    }
-
     /// Writes each reached vertex's hop count into the caller's map.
     @discardableResult
     @inlinable

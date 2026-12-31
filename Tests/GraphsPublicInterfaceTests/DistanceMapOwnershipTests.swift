@@ -121,6 +121,52 @@ struct DistanceMapOwnershipTests {
         #expect(counter.copies == 0)
     }
 
+    @Test func strategyFillsFreshStorageAndPreservesSavedMaps() {
+        typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+        let routes = Network(edges: [(0, 1), (1, 2)])
+        let counter = Counter()
+        let bfs = BreadthFirstSearch<Network>()
+        let direct = bfs.shortestDistances(from: 0, in: routes, storingIn: Distances(counter))
+        #expect(direct[2] == 2)
+
+        func row<A: ShortestDistancesAlgorithm<Network, Int>>(_ strategy: A) -> Distances {
+            strategy.shortestDistances(from: 0, in: routes, storingIn: Distances(counter), observation: nil)
+        }
+        #expect(row(bfs)[2] == 2)
+        #expect(counter.copies == 0)
+
+        let empty = Distances(counter)
+        let filled = bfs.shortestDistances(from: 0, in: routes, storingIn: empty, observation: nil)
+        #expect(filled[2] == 2)
+        #expect(empty[2] == nil)
+        #expect(counter.copies == 1)
+    }
+
+    @Test func strategyForwardsBothObserversAndKeepsOnlySettledLabels() {
+        typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+        let routes = Network(edges: [(0, 1), (1, 2)])
+        let counter = Counter()
+        var attached = 0
+        var supplied = 0
+        let limited = BreadthFirstSearch<Network>().stoppingAfterExpanding(1)
+        let strategy = limited.observing { _ in attached += 1 }
+        let partial = strategy.shortestDistances(
+            from: 0,
+            in: routes,
+            storingIn: Distances(counter),
+            observation: .init { _ in supplied += 1 }
+        )
+        #expect(attached > 0)
+        #expect(supplied == attached)
+        #expect(counter.copies == 0)
+        #expect(partial[0] == 0)
+        #expect(partial[1] == nil)
+        var direct = Distances(counter)
+        let complete = limited.shortestDistances(from: 0, in: routes, storingIn: &direct)
+        #expect(!complete)
+        #expect([0, 1, 2].map(direct) == [0, 1, 2].map(partial))
+    }
+
     @Test func aRetainedMapKeepsItsOriginalValues() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2)])
         let counter = Counter()

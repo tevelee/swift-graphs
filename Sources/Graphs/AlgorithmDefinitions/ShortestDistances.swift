@@ -28,22 +28,24 @@ extension ShortestDistancesAlgorithm {
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
-        storingIn emptyMap: Map
+        storingIn emptyMap: consuming Map
     ) -> Map {
         shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: nil)
     }
 
-    /// Returns the supplied map with settled distances. Pass the map by reference to also read completion.
+    /// Returns the supplied map with settled distances. Start with a map that reads nil for every vertex.
+    ///
+    /// The strategy writes into the map through its in-place operation. A fresh map can reuse
+    /// its storage. Pass a variable with `&` to read the completion flag as well.
     @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
-        storingIn emptyMap: Map,
+        storingIn emptyMap: consuming Map,
         observation: AlgorithmObservation<Event>?
     ) -> Map {
-        var result = emptyMap
-        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
-        return result
+        shortestDistances(from: source, in: graph, storingIn: &emptyMap, observation: observation)
+        return emptyMap
     }
 
     /// Writes minimum costs into a map initially containing nil at every vertex.
@@ -128,17 +130,7 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
     public typealias Graph = Base.Graph
     public typealias Distance = Base.Distance
 
-    /// Returns the supplied map with distances from the wrapped strategy, forwarding events to both observers.
-    @inlinable
-    public func shortestDistances<Map: MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Distance?>>(
-        from source: Base.Graph.VertexDescriptor,
-        in graph: Base.Graph,
-        storingIn emptyMap: Map,
-        observation: AlgorithmObservation<Base.Event>?
-    ) -> Map {
-        withObservation(observation) { base, combined in base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: combined) }
-    }
-
+    /// Writes distances from the wrapped strategy, forwarding events to both observers.
     @inlinable
     @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Distance?>>(

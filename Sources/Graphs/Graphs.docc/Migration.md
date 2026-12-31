@@ -251,6 +251,16 @@ Calls that supply both arguments and saved references to the two-argument
 method keep working. Passing `nil` for the edge rule keeps both directions
 of a symmetric edge whenever both endpoints pass.
 
+### Pass an empty map to a distance strategy
+
+A direct strategy call such as `bfs.shortestDistances(from: start, in: graph, storingIn: seed)`
+now takes ownership of the empty map. Ordinary calls and saved method references keep their spelling.
+If your helper declares `seed` as `borrowing`, pass `storingIn: copy seed`. Copying a class reference
+still shares its storage.
+
+To inspect whether a search finished, pass `storingIn: &distances` and check the returned Boolean.
+Custom strategies only need to implement that in-place operation with its observation parameter.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

@@ -1522,5 +1522,103 @@
     "warnings": [
       "func MutablePropertyMap.tabulating(_:_:) has self access kind changing from NonMutating to Consuming"
     ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The shared strategy extension fills an owned map through the in-place requirement, including for observed and projected strategies.",
+    "migration": "Keep direct calls and saved references. Pass copy seed for an explicitly borrowed seed or &map to read the completion flag.",
+    "edits": [
+      [
+        "BreadthFirstSearch",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "ContextualBreadthFirstSearch",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<ContextualBreadthFirstSearch<Graph>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "DistanceProjection",
+        "func shortestDistances<Map>(from source: DistanceProjection<Base>.Graph.VertexDescriptor, in graph: DistanceProjection<Base>.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<DistanceProjection<Base>.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Base.Graph.VertexDescriptor, Map.Value == Base.Weight?",
+        ""
+      ],
+      [
+        "ObservedAlgorithm",
+        "func shortestDistances<Map>(from source: Base.Graph.VertexDescriptor, in graph: Base.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Base.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Base.Graph.VertexDescriptor, Map.Value == Base.Distance?, Base : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: consuming Map) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?, Self : SingleSourceShortestPathAlgorithm, Self.Distance == Self.Weight // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: consuming Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation"
+      ]
+    ],
+    "warnings": [
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func BreadthFirstSearch.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func ContextualBreadthFirstSearch.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func DistanceProjection.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func ObservedAlgorithm.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:) has parameter 2 changing from Default to Owned",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to Owned"
+    ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The shared strategy extension fills an owned map through the in-place requirement, including for observed and projected strategies.",
+    "migration": "Keep direct calls and saved references. Pass copy seed for an explicitly borrowed seed or &map to read the completion flag.",
+    "edits": [
+      [
+        "DAGPaths",
+        "func shortestDistances<Map>(from source: G.VertexDescriptor, in graph: G, storingIn emptyMap: Map, observation: AlgorithmObservation<DAGPaths<G, Weight>.Event>?) -> Map where Map : MutablePropertyMap, G.VertexDescriptor == Map.Key, Map.Value == Weight?, G : TopologicallyOrderedGraph",
+        ""
+      ],
+      [
+        "Dial",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Dial<Graph>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "Dijkstra",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Dijkstra<Graph, EdgeWeight>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == EdgeWeight.Distance?",
+        ""
+      ],
+      [
+        "UniformCostSearch",
+        "func shortestDistances<M>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: M, observation: AlgorithmObservation<UniformCostSearch<Graph, EdgeWeight>.Event>?) -> M where M : MutablePropertyMap, Graph.VertexDescriptor == M.Key, M.Value == EdgeWeight.Distance?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func DAGPaths.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func Dial.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func Dijkstra.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func UniformCostSearch.shortestDistances(from:in:storingIn:observation:) has been removed"
+    ]
   }
 ]
