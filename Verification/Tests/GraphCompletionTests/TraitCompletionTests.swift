@@ -63,6 +63,40 @@ struct TraitCompletionTests {
         #endif
     }
 
+    @Test func customStrategiesInCore() throws {
+        let client = "func use(_ graph: WeightedGraph<Int, UInt>)"
+        let members = Set(try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name))
+        let hooks: Set<String> = ["allPaths(from:to:using:)", "kShortestPaths(from:to:k:using:)", "topologicalSort(using:)"]
+        #expect(hooks.isSubset(of: members))
+        let defaults: Set<String> = ["allPaths(from:to:maxLength:)", "kShortestPaths(from:to:k:weight:)", "topologicalSort()"]
+
+        func strategies(_ call: String) throws -> Set<String> {
+            let menu = try completions(in: "\(client) { _ = graph.\(call) }")
+            return Set(menu.filter(\.isStaticMethod).map(\.baseName))
+        }
+        let paths = try strategies("allPaths(from: 0, to: 1, using: .1️⃣)")
+        let shortest = try strategies("kShortestPaths(from: 0, to: 1, k: 2, using: .1️⃣)")
+        let orders = try strategies("topologicalSort(using: .1️⃣)")
+        #if CORE_COMPLETIONS
+            #expect(members.isDisjoint(with: defaults))
+            #expect(paths.isEmpty)
+            #expect(shortest.isEmpty)
+            #expect(orders.isEmpty)
+        #else
+            #expect(defaults.isSubset(of: members))
+            #expect(paths == ["dfs", "yen"])
+            #expect(shortest == ["yen"])
+            #expect(orders == ["dfs", "kahn"])
+
+            let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
+            _ = graph.allPaths(from: 0, to: 1, using: .dfs())
+            _ = graph.allPaths(from: 0, to: 1, using: .yen())
+            _ = graph.kShortestPaths(from: 0, to: 1, k: 2, using: .yen())
+            _ = graph.topologicalSort(using: .dfs())
+            _ = graph.topologicalSort(using: .kahn())
+        #endif
+    }
+
     @Test func allPairsOperations() throws {
         let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.allPairs.1️⃣ }")
         let names = Set(menu.filter { $0.module == "Graphs" }.map(\.name))

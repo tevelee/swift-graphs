@@ -157,9 +157,17 @@ error: 'dinic(capacity:)' is unavailable: Enable the "Optimization" trait of swi
 
 The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strategy or entry point needs one there, and a call in `TraitMessagesTests`.
 
-### Backward Compatibility
+### Why does `using:` sometimes have no suggestions?
 
-In Core, some operations accept a custom strategy even when no built-in strategy is available. For example, `graph.isPlanar(using: mine)` works in Core. Enable Planarity for `graph.isPlanar()` and the `.leftRight()` and `.eulerFormula()` suggestions.
+Core accepts a custom strategy for the operations below. If you type a dot after `using:`, the editor can only suggest built-in strategies when you enable the corresponding trait and the graph meets the strategy’s requirements.
+
+| Call in Core | Enable | Example strategies |
+| --- | --- | --- |
+| `graph.allPaths(from: a, to: b, using: mine)` | Pathfinding | `.dfs()`, `.yen(weight: cost)` |
+| `graph.kShortestPaths(from: a, to: b, k: 3, using: mine)` | Pathfinding | `.yen(weight: cost)` |
+| `graph.topologicalSort(using: mine)` | Connectivity | `.dfs()`, `.kahn()` |
+| `graph.components.strong(using: mine)` | Connectivity | `.tarjan()`, `.kosaraju()` |
+| `graph.isPlanar(using: mine)` | Planarity | `.leftRight()`, `.eulerFormula()` |
 
 Graph operations for Analysis, Optimization, Tours, Cliques and Isomorphism require their trait even when the caller provides the algorithm. Eulerian eligibility checks remain in Core. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.
 
