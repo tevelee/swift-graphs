@@ -177,17 +177,42 @@ struct NarrowWeightProperties {
             }
         }
 
-        /// Each generated weight stands for one of the costs.
+        /// The large, intermediate and subnormal contributions can be counted separately. No matching
+        /// in these graphs has enough edges to outweigh even one unit of the next larger size.
+        @Test func assignmentsWithWidelySeparatedCostsMatchEveryMatchingTriedInTurn() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 24, weights: 0 ... 6)) { spec in
+                let large = Double.greatestFiniteMagnitude
+                let tiny = Double.leastNonzeroMagnitude
+                // A power of two needs one bit. A rounded decimal needs many more.
+                for middle in [1.0, 1.1] {
+                    let costs = [-large, -middle, -tiny, 0, tiny, middle, large]
+                    checkAssignments(spec, costs: costs) { indices in
+                        [large, middle, tiny].map { unit in
+                            indices.reduce(0) { count, index in
+                                count + (costs[index] == unit ? 1 : 0) - (costs[index] == -unit ? 1 : 0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         private func checkAssignments<W: FixedWidthInteger & Sendable>(_ generated: GraphSpec, costs: [W]) {
+            // Add the upper and lower halves separately so neither sum overflows.
+            checkAssignments(generated, costs: costs) { indices in
+                let upper = indices.reduce(0) { $0 + Int(costs[$1] >> 32) }
+                let lower = indices.reduce(0) { $0 + Int(costs[$1] & 0xFFFF_FFFF) }
+                return [upper + (lower >> 32), lower & 0xFFFF_FFFF]
+            }
+        }
+
+        /// Each generated weight stands for one of the costs.
+        private func checkAssignments<W: Numeric & Comparable>(_ generated: GraphSpec, costs: [W], score: ([Int]) -> [Int]) {
             let arcs = generated.arcs.filter { ($0.source + $0.target) % 2 == 1 }
             let built = Built(GraphSpec(vertexCount: generated.vertexCount, arcs: arcs))
             guard let sides = built.graph.bipartiteView(partition: { built.id($0) % 2 == 0 ? .left : .right }) else { return }
-
-            // The exact total. The upper and lower halves of the costs are added separately, so neither sum overflows.
             func total(_ ids: [Int]) -> [Int] {
-                let upper = ids.reduce(0) { $0 + Int(costs[arcs[$1].weight] >> 32) }
-                let lower = ids.reduce(0) { $0 + Int(costs[arcs[$1].weight] & 0xFFFF_FFFF) }
-                return [upper + (lower >> 32), lower & 0xFFFF_FFFF]
+                score(ids.map { arcs[$0].weight })
             }
             func shareAnEnd(_ first: Int, _ second: Int) -> Bool {
                 let ends = [arcs[first].source, arcs[first].target]

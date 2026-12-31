@@ -28,6 +28,8 @@ A `Double` sum that grows too large becomes infinity, and an infinite cost still
 
 Sums are rounded, so two routes that cost the same on paper can differ in the last digit. Use whole numbers, such as cents or meters, when ties matter. Costs must be comparable, which rules out `.nan`.
 
+Hungarian assignment compares sums of finite `Float` and `Double` costs exactly. For example, if two assignments share the same large cost, an extra cost of one still decides between them even when adding it in `Double` would leave the total unchanged. The comparison uses the stored binary values. Use integer cents if you want to compare decimal prices exactly.
+
 ## Counts and running totals
 
 Some queries add up something other than the cost of a result:

@@ -10,8 +10,8 @@
     /// vertex at a time along a cheapest alternating path, which it finds with Dijkstra's algorithm on costs shifted by
     /// vertex potentials.
     ///
-    /// Edge costs may be signed or unsigned, and maximizing can use the smallest signed integer. Sums of fixed-width
-    /// integers stay exact while the search compares them, even if they do not fit the cost type.
+    /// Edge costs may be signed or unsigned, and maximizing can use the smallest signed integer. The search
+    /// compares sums of fixed-width integers, `Float` and `Double` exactly, even when a sum does not fit the cost type.
     ///
     /// - Precondition: All costs are finite.
     /// - Complexity: O(V × E log V) at worst. A search usually ends after a small part of the graph.
@@ -74,6 +74,11 @@
             if Cost.Magnitude.self is any BinaryInteger.Type {
                 let amounts = costs.amounts.lazy.map { Amount(RelaxationDistance($0.magnitude), negative: $0.negative) }
                 return matching(of: AssignmentSearch(costs, amounts: amounts), partitions: partitions, observation: observation)
+            }
+            if let type = Cost.Magnitude.self as? any BinaryFloatingPoint.Type,
+                let result = matching(costs, as: type, partitions: partitions, observation: observation)
+            {
+                return result
             }
             return matching(of: AssignmentSearch(costs, amounts: costs.amounts), partitions: partitions, observation: observation)
         }

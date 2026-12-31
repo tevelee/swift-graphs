@@ -43,6 +43,55 @@
             #expect(assignment.matchingEdges.reduce(0) { $0 + shifts.base[$1] } == 21)
         }
 
+        @Test func alternatingPathCanRecoverFromAnOversizedDifference() throws {
+            // Giving up the first match costs another m. The alternating path then
+            // has a temporary cost of 1.5m, but ends up cheaper by half of m.
+            let m = Double.greatestFiniteMagnitude
+            let graph = WeightedGraph<Int, Double> {
+                (0, 2, -m)
+                (0, 3, -m)
+                (1, 2, m / 2)
+                (1, 3, m)
+            }
+            let view = try #require(graph.bipartiteView(partition: { $0 < 2 ? .left : .right }))
+            let cheapest = view.maximumMatching(using: .hungarian(minimizing: view.costFromBase(.value { $0 })))
+            let highest = view.maximumMatching(using: .hungarian(maximizing: view.costFromBase(.value { -$0 })))
+            for result in [cheapest, highest] {
+                #expect(result.partner(of: 0) == 3)
+                #expect(result.partner(of: 1) == 2)
+            }
+        }
+
+        @Test(arguments: [24, 58, 59, 63, 64, 65, 127])
+        func aUnitStillBreaksATieBetweenLargeCosts(exponent: Int) throws {
+            let large = Float(sign: .plus, exponent: exponent, significand: 1)
+            let graph = WeightedGraph<Int, Float> {
+                (0, 2, large)
+                (0, 3, large)
+                (1, 2, -1)
+                (1, 3, 0)
+            }
+            let view = try #require(graph.bipartiteView(partition: { $0 < 2 ? .left : .right }))
+            let cheapest = view.maximumMatching(using: .hungarian(minimizing: view.costFromBase(.value { $0 })))
+            #expect(cheapest.partner(of: 1) == 2)
+        }
+
+        @Test func maximumCardinalityCanRuleOutTheLargestEdge() throws {
+            // The edge 0–5 blocks the only partner for 2. Among two-pair matchings,
+            // prefer the smaller loss at 0, even when the total would round or overflow.
+            let m = Double.greatestFiniteMagnitude
+            let graph = WeightedGraph<Int, Double> {
+                (1, 0, -1)
+                (0, 3, -m)
+                (5, 2, -m)
+                (0, 5, m)
+            }
+            let view = try #require(graph.bipartiteView(partition: { $0.isMultiple(of: 2) ? .left : .right }))
+            let highest = view.maximumMatching(using: .hungarian(maximizing: view.costFromBase(.value { $0 })))
+            #expect(highest.partner(of: 0) == 1)
+            #expect(highest.partner(of: 2) == 5)
+        }
+
         @Test func theCheaperPersonCanReplaceTheFirstMatch() throws {
             var graph = KeyedGraph<String, NoValue, Int>()
             for vertex in ["Ada", "Ben", "night"] { graph.addVertex(vertex) }
