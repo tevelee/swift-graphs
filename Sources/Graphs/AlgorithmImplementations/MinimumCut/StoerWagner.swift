@@ -4,6 +4,10 @@
     /// The algorithm works by repeatedly performing a "minimum cut phase" using maximum adjacency ordering,
     /// then contracting the last two vertices. After V-1 phases, the lightest cut-of-the-phase is the global minimum cut.
     ///
+    /// Each link between distinct vertices needs a nonnegative weight. A negative
+    /// weight can make every phase miss the lightest cut, so the query returns
+    /// `nil` before the first phase. Self-loops never cross a cut and are ignored.
+    ///
     /// - Complexity: O(V · (V + E) · log V) on sparse graphs, including heap initialization and removal.
     ///   Dense graphs use a linear scan per selection and take O(V³).
     /// - Note: An edge joins its endpoints in both directions, so a directed graph and its `.undirected()` view get the same cut.
@@ -245,8 +249,6 @@
                     candidates[position].weight += weight
                     guard isHeap else { continue }
                     moveUp(from: position)
-                    // Only a negative weight moves a candidate back.
-                    if weight < .zero { moveDown(from: positions[vertex]) }
                 }
             }
 
@@ -316,7 +318,8 @@
         ///   - graph: The weighted graph
         ///   - observation: An optional observation to observe algorithm progress
         /// - Returns: The minimum cut, or `nil` if the graph has fewer than two
-        ///   vertices or the computation is interrupted by task cancellation.
+        ///   vertices, a link between distinct vertices has a negative weight,
+        ///   or the computation is interrupted by task cancellation.
         ///   When using `withTaskCancellation`, the enclosing call throws
         ///   `CancellationError` on cancellation.
         @inlinable
@@ -476,6 +479,12 @@
             let vertices = index.descriptors
             var contracted = ContractedGraph(count: vertices.count)
 
+            func linkWeight(_ edge: Edge) -> Total? {
+                let value = edgeWeight.costToExplore(edge, graph)
+                guard !cancellation.hasRunOut, value >= .zero else { return nil }
+                return Total(value)
+            }
+
             if let edges {
                 var rows: [[ContractedGraph.Link]] = Array(repeating: [], count: vertices.count)
                 for edge in edges {
@@ -485,7 +494,7 @@
                         let first = index[source], !cancellation.hasRunOut,
                         let second = index[destination], !cancellation.hasRunOut, first != second
                     else { continue }
-                    let weight = Total(edgeWeight.costToExplore(edge, graph))
+                    guard let weight = linkWeight(edge) else { return nil }
                     rows[first].append((second, weight))
                     rows[second].append((first, weight))
                 }
@@ -509,9 +518,10 @@
                     guard let destination = graph.destination(of: edge) else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     guard let neighbor = index[destination], !cancellation.hasRunOut, neighbor != source else { continue }
+                    guard let weight = linkWeight(edge) else { return nil }
                     if source < neighbor { edges?.append(edge) }
                     incidences?.append(edge)
-                    contracted.add(Total(edgeWeight.costToExplore(edge, graph)), to: neighbor, from: source)
+                    contracted.add(weight, to: neighbor, from: source)
                 }
                 contracted.endEditing(source)
             }

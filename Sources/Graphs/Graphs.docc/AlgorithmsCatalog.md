@@ -1515,7 +1515,9 @@ Find the minimum total edge weight whose removal disconnects the graph, without 
 
 ### Stoer-Wagner Algorithm
 
-**Best for:** Global minimum cut on weighted graphs
+**Best for:** Global minimum cut with nonnegative weights
+
+Each link between distinct vertices must have a nonnegative weight. A negative link can make every phase miss the cheapest partition, so the query returns `nil` before starting a phase. Zero-weight links are valid. Self-loops never cross the cut and their weights are ignored.
 
 ```swift
 let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
@@ -1543,13 +1545,12 @@ A custom strategy can return `MinimumCutResult(in: graph, cutWeight: weight, par
 - **Time Complexity:** O(V³)
 - **Space Complexity:** O(V²)
 - **Strategy:** Maximum adjacency ordering with vertex contraction
-- **Supports:** Any `AdditiveArithmetic & Comparable` weight, such as an integer, a floating-point number or a `Duration`
-- **Optimal:** Yes (exact solution)
+- **Supports:** Nonnegative `AdditiveArithmetic & Comparable` weights, including integers, floating-point numbers and `Duration`
+- **Optimal:** Yes, subject to [rounding and overflow](<doc:NumbersAndOverflow>)
 
 **Use when:**
 - Finding the weakest link that disconnects a network
 - Network reliability analysis (complement to articulation points)
-- Partitioning graphs into balanced communities
 - VLSI circuit design and image segmentation
 
 > Note: Edges count in both directions, so a directed graph and its `.undirected()` view have the same minimum cuts. Store one edge per physical link. Parallel and reciprocal edges each contribute their own cost.

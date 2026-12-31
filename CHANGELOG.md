@@ -110,6 +110,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
+- Stoer–Wagner now returns `nil` for a negative weight between distinct vertices. Previously, `minimumCut` could report a heavier cut as the minimum. Self-loops remain ignored.
 - On an undirected network, `flow.isCutEdge(_:)` and `flow.minimumCut.isCutEdge(_:)` now recognize a crossing road from either end. Built-in maximum-flow strategies still list each crossing once toward the sink in `flow.cutEdges`.
 - Stop checking a saved maximum flow when a balance or cut-edge lookup cancels the task inside `withTaskCancellation`.
 - Inside `withTaskCancellation`, checking a saved undirected flow stops before asking the graph for an edge identity if reading the saved amount cancels the task.
