@@ -90,6 +90,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Weak connectivity now checks the graph’s links even when the initial traversal visits no vertices.
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
 - Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
+- Inside `withTaskCancellation`, conflict-based search stops checking agents when hashing a vertex cancels the task, including while checking starts, goals and occupied vertices.
 - With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
 - With `withTaskCancellation`, backtracking Dijkstra now discards the paths if hashing the destination cancels the task during the final cost lookup.
 - Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
