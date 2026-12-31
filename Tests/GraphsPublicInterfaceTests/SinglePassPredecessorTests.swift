@@ -30,15 +30,15 @@ struct SinglePassPredecessorTests {
         }
     }
 
-    private func check<W>(_ saved: ShortestPathsWithAllPredecessors<Int, Int, W>, in graph: Input, cycles: Bool) throws {
-        #expect(saved.shortestPath(where: { $0 == 3 }, in: graph)?.edges == saved.path(to: 3, in: graph)?.edges)
-        let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+    private func check<W>(_ saved: BoundPathsWithAllPredecessors<Input, W>, in graph: Input, cycles: Bool) throws {
+        #expect(saved.shortestPath(where: { $0 == 3 })?.edges == saved.path(to: 3)?.edges)
+        let view = try #require(saved.predecessorSubgraph(to: 3))
         #expect(Array(view.vertices()) == [3, 2, 0, 1])
         #expect(Array(view.outgoingEdges(of: 0)) == [0, 1, 2])
         #expect(Array(view.outgoingEdges(of: 2)) == (cycles ? [5, 6] : [5]))
         #expect(view.edge(from: 0, to: 2) == 0)
         #expect(view.reachableVertices(from: 0) == [0, 1, 2, 3])
-        let other = try #require(saved.predecessorSubgraph(to: 4, in: graph))
+        let other = try #require(saved.predecessorSubgraph(to: 4))
         #expect(Array(other.vertices()) == [4, 0])
         #expect(Array(other.outgoingEdges(of: 0)) == [3])
         #expect(graph.listings == 1)
@@ -52,7 +52,7 @@ struct SinglePassPredecessorTests {
         let nearest = try #require(saved.closestVertex(where: goals.contains))
         #expect(nearest == 2)
         #expect(saved.shortestDistance(where: goals.contains) == 1)
-        #expect(saved.allPaths(to: nearest, in: graph).map(\.edges) == [[0], [2]])
+        #expect(saved.allPaths(to: nearest).map(\.edges) == [[0], [2]])
         #expect(saved.shortestDistance { $0 == 0 } == 0)
         #expect(saved.closestVertex { $0 == 5 } == nil)
         #expect(graph.listings == 1)
@@ -63,11 +63,11 @@ struct SinglePassPredecessorTests {
         let graph = Input()
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
         graph.inspected = []
-        #expect(saved.shortestPath(where: { $0 == 5 }, in: graph) == nil)
-        #expect(saved.shortestPath(where: { $0 == 0 }, in: graph)?.vertices == [0])
+        #expect(saved.shortestPath(where: { $0 == 5 }) == nil)
+        #expect(saved.shortestPath(where: { $0 == 0 })?.vertices == [0])
         #expect(graph.inspected.isEmpty)
         let goals: Set = [2, 3, 5]
-        #expect(saved.shortestPath(where: goals.contains, in: graph)?.edges == [0])
+        #expect(saved.shortestPath(where: goals.contains)?.edges == [0])
         #expect(graph.inspected == [0])
         #expect(graph.listings == 1)
         #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
@@ -81,7 +81,7 @@ struct SinglePassPredecessorTests {
             graph.inspected = []
             var calls = 0
             let completed = try? graph.withTaskCancellation { view in
-                let route = saved.shortestPath(
+                let route = saved.unbound.shortestPath(
                     where: { vertex in
                         calls += 1
                         if calls == limit { withUnsafeCurrentTask { $0?.cancel() } }
@@ -95,7 +95,7 @@ struct SinglePassPredecessorTests {
             #expect(completed == nil)
             #expect(calls == limit)
             #expect(graph.inspected.isEmpty)
-            #expect(saved.shortestPath(where: { $0 == 2 }, in: graph)?.edges == [0])
+            #expect(saved.shortestPath(where: { $0 == 2 })?.edges == [0])
         }.value
     }
 
@@ -138,12 +138,12 @@ struct SinglePassPredecessorTests {
         }
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
         let work = comparisons
-        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 3))
         #expect(Array(paths.outgoingEdges(of: 0)) == [2, 1, 0])
         #expect(paths.edge(from: 0, to: 2) == 2)
         #expect(Array(paths.edges()) == [5, 0, 1, 2, 4])
         #expect(paths.edgeCount == 5)
-        let other = try #require(saved.predecessorSubgraph(to: 2, in: graph))
+        let other = try #require(saved.predecessorSubgraph(to: 2))
         #expect(Array(other.edges()) == [0, 2])
         #expect(Array(other.outgoingEdges(of: 0)) == [2, 0])
         #expect(comparisons == work)
@@ -169,7 +169,7 @@ struct SinglePassPredecessorTests {
         let input = Input()
         let graph = input.induced(by: 0 ... 5).orderingOutgoingEdges(by: >).filterEdges { $0 != 3 }
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let view = try #require(saved.predecessorSubgraph(to: 2, in: graph))
+        let view = try #require(saved.predecessorSubgraph(to: 2))
         #expect(Array(view.outgoingEdges(of: 0)) == [2, 0])
         #expect(Array(view.edges()) == [0, 2])
         #expect(Array(view.memoized().edges()) == [0, 2])
@@ -180,7 +180,7 @@ struct SinglePassPredecessorTests {
         let input = Input()
         let graph = input.induced(by: [2, 0, 3, 1, 5, 4])
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let view = try #require(saved.predecessorSubgraph(to: 3))
         #expect(view.edges().first(where: { _ in true }) == 5)
         #expect(Array(view.edges()) == [5, 0, 1, 2, 4])
         #expect(view.edgeCount == 5)
@@ -191,14 +191,14 @@ struct SinglePassPredecessorTests {
         let input = Input()
         let graph = input.induced(by: [2, 0, 3, 1, 5, 4]).orderingOutgoingEdges(by: >)
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let view = try #require(saved.predecessorSubgraph(to: 3))
         let sorted = view.orderingOutgoingEdges(by: <).filterEdges { $0 != 1 }
         let next = sorted.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(next.predecessorSubgraph(to: 3, in: sorted))
+        let paths = try #require(next.predecessorSubgraph(to: 3))
         #expect(Array(paths.outgoingEdges(of: 0)) == [0, 2])
         #expect(Array(paths.edges()) == [5, 0, 2])
         let again = view.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let original = try #require(again.predecessorSubgraph(to: 2, in: view))
+        let original = try #require(again.predecessorSubgraph(to: 2))
         #expect(Array(original.outgoingEdges(of: 0)) == [2, 0])
         #expect(Array(original.edges()) == [0, 2])
         #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
@@ -216,7 +216,7 @@ struct SinglePassPredecessorTests {
         }
         let graph = Roads().induced(by: [1, 0]).orderingOutgoingEdges(by: >)
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 1, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 1))
         #expect(Array(paths.outgoingEdges(of: 0)) == [2, 0])
         #expect(Array(paths.edges()) == [0, 2])
         #expect(!paths.exposesBothIncidences)
@@ -230,7 +230,7 @@ struct SinglePassPredecessorTests {
         let graph = base.undirected().induced(by: [0, 1, 2]).orderingOutgoingEdges { base[$0.base] > base[$1.base] }
         for (start, end) in [(0, 1), (1, 0)] {
             let saved = graph.shortestPaths(from: start, using: .bfs().recordingAllPredecessors())
-            let paths = try #require(saved.predecessorSubgraph(to: end, in: graph))
+            let paths = try #require(saved.predecessorSubgraph(to: end))
             #expect(paths.outgoingEdges(of: start).map { base[$0.base] } == [2, 0])
             #expect(paths.edges().map { base[$0.base] } == [0, 2])
             #expect(paths.edgeCount == 2)
@@ -240,7 +240,7 @@ struct SinglePassPredecessorTests {
     @Test func hopBoundaryDoesNotReopenExaminedRows() throws {
         let graph = Input()
         let saved = graph.shortestPaths(from: 0, using: .bfs().withinHops(1).recordingAllPredecessors())
-        let view = try #require(saved.predecessorSubgraph(to: 2, in: graph))
+        let view = try #require(saved.predecessorSubgraph(to: 2))
         #expect(Array(view.vertices()) == [2, 0])
         #expect(Array(view.outgoingEdges(of: 0)) == [0, 2])
         #expect(Array(view.outgoingEdges(of: 2)).isEmpty)

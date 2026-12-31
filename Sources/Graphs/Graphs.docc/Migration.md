@@ -4,6 +4,24 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Read paths directly from a saved search
+
+Keep `let routes = graph.shortestPaths(from: start)`. Remove `.bound(to: graph)`
+and change `routes.path(to: end, in: graph)` to `routes.path(to: end)`.
+Use `routes.tree()` directly. With `recordingAllPredecessors()`, drop `in: graph`
+from `paths`, `allPaths`, `pathCount` and `predecessorSubgraph` too.
+
+Single-source queries now return `BoundPaths<G, Weight>` or
+`BoundPathsWithAllPredecessors<G, Weight>`. Rows from `shortestPathRows(using:)`
+and `graph.lazy.shortestPathsForAllPairs(repeating:)` also retain their graph. Keep shared storage and weights stable while using them.
+For a stored `SingleSourceShortestPaths` or `ShortestPathsWithAllPredecessors`,
+append `.unbound` to the query. This also lets you send the saved data across
+tasks independently of the graph. Strategy requirements still return these data
+types. On a cancellable graph, a cancelled lookup now returns no route or
+distance. Use `routes.unbound.distance(to: end)` to inspect previously recorded
+labels even after cancellation. For a manually created row, replace `row.bound(to: graph)` with
+`BoundPaths(graph: graph, paths: row)` or `BoundPathsWithAllPredecessors(graph: graph, saved: row)`.
+
 ### Report the outcome of a saved search
 
 When writing a strategy, pass `status: .complete`, `status: .incomplete` or `status: .negativeCycle` to `SingleSourceShortestPaths`. The initializers with separate flags still accept earlier calls. Use `row.status == .complete` to require a valid finished result. Keep `row.isComplete` only when asking whether the search finished, including when it detected a negative cycle.
@@ -131,7 +149,7 @@ If you saved `Prim<Network, Int>.Component.prim` as a function, bind the cost on
 
 ### Choose a result for a custom single-source strategy
 
-If your strategy conforms to both ``SingleSourceShortestPathAlgorithm`` and ``SingleSourceAllShortestPathsAlgorithm``, Swift can now infer ``ShortestPathsWithAllPredecessors`` for a previously ambiguous call to `shortestPaths(from:using:)`. Keep an explicit ``SingleSourceShortestPaths`` result type to save just one predecessor.
+If your strategy conforms to both ``SingleSourceShortestPathAlgorithm`` and ``SingleSourceAllShortestPathsAlgorithm``, Swift can now infer ``BoundPathsWithAllPredecessors`` for a previously ambiguous call to `shortestPaths(from:using:)`. Keep an explicit ``BoundPaths`` result type to save just one predecessor.
 
 Built-in searches still save one predecessor by default. Append `recordingAllPredecessors()` to BFS or Dijkstra to keep ties.
 

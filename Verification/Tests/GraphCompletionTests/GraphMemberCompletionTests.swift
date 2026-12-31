@@ -62,7 +62,6 @@ struct GraphMemberCompletionTests {
             bipartiteView(using: BipartitionAlgorithm) → BipartiteGraphView<WeightedGraph<Int, UInt>>?
             bipartition() → (left: [Int], right: [Int])?
             bipartition(using: BipartitionAlgorithm) → (left: [Hashable], right: [Hashable])?
-            bound → BoundGraphQueries<WeightedGraph<Int, UInt>>
             canReachAll(from: Int) → Bool
             canReachAll(from: Int, using: TraversalAlgorithm) → Bool
             cartesianProduct(with: IncidenceGraph) → CartesianProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
@@ -295,14 +294,14 @@ struct GraphMemberCompletionTests {
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: Int, to: Int) → Numeric?
             shortestPathCount(from: Int, to: Int, as: Numeric.Type) → Numeric?
-            shortestPathRows(using: SingleSourceShortestPathAlgorithm) → Sequence<SingleSourceShortestPaths<WeightedGraph<Int, UInt>.VertexDescriptor, WeightedGraph<Int, UInt>.EdgeDescriptor, AdditiveArithmetic & Comparable>>
+            shortestPathRows(using: SingleSourceShortestPathAlgorithm) → Sequence<BoundPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>>
             shortestPathSequence(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathSequenceAlgorithm) → AlgorithmResults<GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>, ShortestPathSequenceAlgorithm.Event>
             shortestPathSequence(from: Int, to: Int) → AlgorithmResults<GraphPath<Int, KeyedEdge<Int>>, BreadthFirstSearch<WeightedGraph<Int, UInt>>.Event>
             shortestPathSequence(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → AlgorithmResults<GraphPath<Int, KeyedEdge<Int>>, BacktrackingDijkstra<WeightedGraph<Int, UInt>, NonnegativeWeight>.Event>
-            shortestPaths(from: Hashable, using: SingleSourceAllShortestPathsAlgorithm) → ShortestPathsWithAllPredecessors<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
-            shortestPaths(from: Hashable, using: SingleSourceShortestPathAlgorithm) → SingleSourceShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
-            shortestPaths(from: Int) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, Int>
-            shortestPaths(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            shortestPaths(from: Hashable, using: SingleSourceAllShortestPathsAlgorithm) → BoundPathsWithAllPredecessors<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
+            shortestPaths(from: Hashable, using: SingleSourceShortestPathAlgorithm) → BoundPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
+            shortestPaths(from: Int) → BoundPaths<WeightedGraph<Int, UInt>, Int>
+            shortestPaths(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → BoundPaths<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(repeating: SingleSourceShortestPathAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(using: ShortestPathsForAllPairsAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → AllPairsShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
@@ -560,23 +559,24 @@ struct GraphMemberCompletionTests {
             client("graph.shortestPaths(from: 0, using: .dijkstra(weight: .value)).1️⃣")
         } matches: {
             """
-            bound(to: IncidenceGraph) → BoundPaths<IncidenceGraph, Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>
-            closestVertex(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor?
+            closestVertex(where: (Int) -> Bool) → Int?
             description → String
-            distance(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>?
-            distanceMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>
-            distances → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>]
+            distance(to: Int) → Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>?
+            distanceMap → SavedPathMap<Int, Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>
+            distances → [Int : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>]
             hasNegativeCycle → Bool
-            hasPath(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Bool
+            hasPath(to: Int) → Bool
             isComplete → Bool
-            path(from: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
-            path(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
-            predecessorMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>
-            predecessors → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor?]
-            shortestDistance(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight?
-            shortestPath(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
-            source → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor?
+            makePredecessorGraph() → KeyedGraph<Int, Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight, KeyedEdge<Int>>?
+            path(to: Int) → GraphPath<Int, KeyedEdge<Int>>?
+            predecessorMap → SavedPathMap<Int, KeyedEdge<Int>>
+            predecessors → [Int : KeyedEdge<Int>?]
+            shortestDistance(where: (Int) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight?
+            shortestPath(where: (Int) -> Bool) → GraphPath<Int, KeyedEdge<Int>>?
+            source → Int?
             status → ShortestPathStatus
+            tree() → IndexedRootedTree<WeightedGraph<Int, UInt>>?
+            unbound → SingleSourceShortestPaths<Int, KeyedEdge<Int>, Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>
             """
         }
     }

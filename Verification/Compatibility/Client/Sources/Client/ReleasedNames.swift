@@ -298,3 +298,13 @@ import Graphs
         }
     }
 #endif
+
+#if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+    // The released graph queries returned the saved data directly.
+    extension SingleSourceShortestPaths {
+        var unbound: Self { self }
+    }
+    extension ShortestPathsWithAllPredecessors {
+        var unbound: Self { self }
+    }
+#endif

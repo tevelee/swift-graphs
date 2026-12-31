@@ -19,7 +19,7 @@ struct SharedGraphReadTests {
     @Test func workersShareResultsAndKeepTheirOwnScratchMaps() async {
         let line = Line()
         let topology = line.snapshot()
-        let distances = line.shortestPaths(from: 0).bound(to: line).distanceMap
+        let distances = line.shortestPaths(from: 0).distanceMap
         let index = line.vertexIndex()
         let before = line.reads
 

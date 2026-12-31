@@ -479,7 +479,7 @@ struct ExhaustiveRepresentationChecks {
                     let saved = graph.shortestPaths(from: source, using: .dijkstra(weight: cost).recordingAllPredecessors())
                     for target in spec.vertices {
                         let query = "from \(source) to \(target)"
-                        let result = saved.predecessorSubgraph(to: target, in: graph)
+                        let result = saved.predecessorSubgraph(to: target)
                         guard distance[target] != nil else {
                             if result != nil { return "unreachable view \(query)" }
                             continue
@@ -537,7 +537,7 @@ struct ExhaustiveRepresentationChecks {
                     for t in spec.vertices {
                         let target = built.vertices[t]
                         let paths = [
-                            ("Single-source Dijkstra", saved.path(to: target, in: built.graph)),
+                            ("Single-source Dijkstra", saved.path(to: target)),
                             ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))),
                             (
                                 "A*",

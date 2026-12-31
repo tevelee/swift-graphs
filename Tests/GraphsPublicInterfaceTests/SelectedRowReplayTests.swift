@@ -142,7 +142,7 @@ struct SelectedRowReplayTests {
         let input = Input()
         let graph = input.induced(by: [2, 0, 1, 3, 4]).retainingEdges([0, 2, 3, 4])
         let paths = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let result = try #require(paths.predecessorSubgraph(to: 3, in: graph))
+        let result = try #require(paths.predecessorSubgraph(to: 3))
         #expect(Array(result.edges()) == [4, 0, 2, 3])
         #expect(Array(result.outgoingEdges(of: 0)) == [0, 2])
         #expect(result.edgeCount == 4)

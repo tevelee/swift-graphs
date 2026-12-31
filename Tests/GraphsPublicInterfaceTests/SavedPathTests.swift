@@ -95,11 +95,11 @@ struct SavedPathTests {
     @Test func graphBindsAnOriginForAThirdPartyStrategyUsingTheOldInitializer() {
         let line = Line(edges: [("A", "B")])
         let saved = line.shortestPaths(from: "A", using: LegacyStrategy())
-        #expect(saved.path(to: "A", in: line)?.vertices == ["A"])
+        #expect(saved.path(to: "A")?.vertices == ["A"])
         let manual = SingleSourceShortestPaths<String, SimpleEdge<String>, Int>(distances: ["A": .finite(0)], predecessors: [:], hasNegativeCycle: false)
         #expect(saved.source == "A" && manual.source == nil)
-        #expect(saved.bound(to: line).source == "A")
-        #expect(manual.bound(to: line).source == nil)
+        #expect(saved.unbound.source == "A")
+        #expect(BoundPaths(graph: line, paths: manual).source == nil)
         #expect(manual.path(to: "A", in: line) == nil)
         #expect(manual.path(from: "A", to: "A", in: line)?.edges.isEmpty == true)
     }
@@ -154,7 +154,9 @@ struct SavedPathTests {
             let line = Line(edges: [("A", "B"), ("B", "C")])
             let bellman = BellmanFord<Line, Int>(weight: .uniform(0))
             let spfa = SPFA<Line, Int>(weight: .uniform(0))
-            for saved in [bellman.shortestPaths(from: "A", in: line), line.shortestPaths(from: "A", using: spfa), spfa.shortestPaths(from: "A", in: line)] {
+            for saved in [
+                bellman.shortestPaths(from: "A", in: line), line.shortestPaths(from: "A", using: spfa).unbound, spfa.shortestPaths(from: "A", in: line),
+            ] {
                 #expect(saved.path(to: "C", in: line)?.vertices == ["A", "B", "C"])
                 #expect(saved.path(to: "B", in: line)?.edges.count == 1)
                 #expect(saved.path(to: "A", in: line)?.vertices == ["A"])
@@ -165,7 +167,7 @@ struct SavedPathTests {
             let cycle = Line(edges: [("A", "B"), ("B", "A")])
             let invalid = cycle.shortestPaths(from: "A", using: .bellmanFord(weight: .uniform(-1)))
             #expect(invalid.hasNegativeCycle)
-            #expect(invalid.path(to: "A", in: cycle) == nil)
+            #expect(invalid.path(to: "A") == nil)
         }
     #endif
 }

@@ -64,7 +64,7 @@
     // Reuse a search or preprocess the network
     let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra())
     let distances = roads.shortestDistances(from: "SF", using: .dijkstra())
-    if let trip = fromSF.path(to: "Phoenix", in: roads) {
+    if let trip = fromSF.path(to: "Phoenix") {
         print(trip.vertices)  // ["SF", "LA", "San Diego", "Phoenix"]
     }
 
@@ -156,7 +156,7 @@
     precondition(fewestStops?.vertices == ["SF", "Vegas", "Phoenix", "Denver"])
     precondition(distance == 1455 && shortest?.vertices == bidirectional?.vertices)
     precondition(options.map { path in path.edges.reduce(0) { $0 + roads[$1] } } == [1455, 1470, 1550])
-    precondition(fromSF.path(to: "Phoenix", in: roads)?.vertices == ["SF", "LA", "San Diego", "Phoenix"])
+    precondition(fromSF.path(to: "Phoenix")?.vertices == ["SF", "LA", "San Diego", "Phoenix"])
     precondition(toDenver?.vertices == shortest?.vertices && toPhoenix?.vertices == ["LA", "San Diego", "Phoenix"])
     precondition(sparse.distance(from: "SF", to: "Denver") == .finite(855))
     precondition(sparse.distances == dense.distances && !sparse.hasPath(from: "Denver", to: "SF"))

@@ -5,8 +5,8 @@ struct PredecessorTreeTests {
     @Test func savedRoutesKeepOriginalEdges() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
         let paths = graph.shortestPaths(from: 0, using: .bfs())
-        let tree: IndexedRootedTree<InlineGraph<Int, SimpleEdge<Int>>> = try #require(paths.bound(to: graph).tree())
-        #expect(Array(tree.edges()) == paths.path(to: 2, in: graph)?.edges)
+        let tree: IndexedRootedTree<InlineGraph<Int, SimpleEdge<Int>>> = try #require(paths.tree())
+        #expect(Array(tree.edges()) == paths.path(to: 2)?.edges)
     }
 
     @Test func bothPredecessorProjectionsRequireARootedRelation() {
@@ -33,12 +33,15 @@ struct PredecessorTreeTests {
                 let edge = parents[vertex].map { SimpleEdge(source: $0, destination: vertex) }
                 predecessors.updateValue(edge, forKey: vertex)
             }
-            let row = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(
-                source: 0,
-                distances: [0: .finite(0), 1: .finite(0), 2: .finite(0)],
-                predecessors: predecessors,
-                hasNegativeCycle: false
-            ).bound(to: graph)
+            let row = BoundPaths(
+                graph: graph,
+                paths: SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(
+                    source: 0,
+                    distances: [0: .finite(0), 1: .finite(0), 2: .finite(0)],
+                    predecessors: predecessors,
+                    hasNegativeCycle: false
+                )
+            )
             #expect((row.tree() != nil) == valid, "parents: \(parents)")
             #expect((row.makePredecessorGraph() != nil) == valid, "parents: \(parents)")
         }
@@ -50,7 +53,7 @@ struct PredecessorTreeTests {
             let saved = InlineGraph(edges: edges).shortestPaths(from: 0, using: .bfs())
             let graph = SelfCancellingGraph(vertexCount: 3, edges: edges, limit: 2)
             _ = try? graph.withTaskCancellation { view in
-                let copy = saved.bound(to: view).makePredecessorGraph()
+                let copy = BoundPaths(graph: view, paths: saved.unbound).makePredecessorGraph()
                 #expect(Task.isCancelled)
                 #expect(copy == nil)
             }
@@ -61,21 +64,21 @@ struct PredecessorTreeTests {
     @Test func incompleteOrInvalidRowsDoNotProduceTrees() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 1)])
         let capped = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterExpanding(1))
-        #expect(capped.bound(to: graph).tree() == nil)
+        #expect(capped.tree() == nil)
         let cycle = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(
             source: 0,
             distances: [0: .finite(0), 1: .finite(1), 2: .finite(2)],
             predecessors: [1: SimpleEdge(source: 2, destination: 1), 2: SimpleEdge(source: 1, destination: 2)],
             hasNegativeCycle: false
         )
-        #expect(cycle.bound(to: graph).tree() == nil)
+        #expect(BoundPaths(graph: graph, paths: cycle).tree() == nil)
         let negative = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(
             source: 0,
             distances: [0: .finite(0)],
             predecessors: [:],
             hasNegativeCycle: true
         )
-        #expect(negative.bound(to: graph).tree() == nil)
+        #expect(BoundPaths(graph: graph, paths: negative).tree() == nil)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -86,7 +89,7 @@ struct PredecessorTreeTests {
                 ("A", "T", 7)
                 ("A", "T", 1)
             }
-            let saved = graph.shortestPaths(from: "S", using: .dijkstra(weight: .value)).bound(to: graph)
+            let saved = graph.shortestPaths(from: "S", using: .dijkstra(weight: .value))
             let tree = try #require(saved.tree())
             #expect(tree.parent(of: "T") == "A")
             #expect(tree.depth(of: "T") == 2)
@@ -105,7 +108,7 @@ struct PredecessorTreeTests {
             reads += 1
             return v < 4 ? [v + 1] : []
         }.withVertices(0 ... 5)
-        let saved = graph.shortestPaths(from: 0, using: .bfs()).bound(to: graph)
+        let saved = graph.shortestPaths(from: 0, using: .bfs())
         let before = reads
         let tree = try #require(saved.tree())
         #expect(tree.vertexCount == 5)
@@ -134,7 +137,7 @@ extension PredecessorTreeTests {
         var listings: [[Int]] = [[]]
         for _ in 0 ... 4 {
             for vertices in listings {
-                let bound = paths.bound(to: graph.withVertices(vertices + [3]))
+                let bound = BoundPaths(graph: graph.withVertices(vertices + [3]), paths: paths)
                 let tree = bound.tree()
                 let copy = bound.makePredecessorGraph()
                 let valid = vertices.sorted() == [0, 1, 2]

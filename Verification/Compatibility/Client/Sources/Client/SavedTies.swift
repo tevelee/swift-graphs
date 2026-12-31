@@ -19,8 +19,7 @@ func savedTies() {
         routes: Int
     ) where Strategy.Graph == Network {
         var events = 0
-        let saved: ShortestPathsWithAllPredecessors<Int, Edge, Strategy.Weight> =
-            graph.shortestPaths(from: 0, using: strategy.observing { _ in events += 1 })
+        let saved = graph.shortestPaths(from: 0, using: strategy.observing { _ in events += 1 })
         let afterSearch = events
         precondition(saved.isComplete && afterSearch > 0)
         precondition(saved.distance(to: 3) == .finite(distance))
@@ -28,7 +27,11 @@ func savedTies() {
         precondition(saved.distance(to: 5) == nil)
 
         // Start a second reader while the first still has routes to enumerate.
-        let paths: AnySequence<GraphPath<Int, Edge>> = saved.paths(to: 3, in: graph)
+        #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+            let paths: AnySequence<GraphPath<Int, Edge>> = saved.paths(to: 3, in: graph)
+        #else
+            let paths: AnySequence<GraphPath<Int, Edge>> = saved.paths(to: 3)
+        #endif
         let first = paths.makeIterator()
         guard let route = first.next() else { preconditionFailure("Missing route") }
         let replay = Array(paths)
@@ -44,15 +47,15 @@ func savedTies() {
     // mask a change in which overload Swift selects.
     let hops = graph.shortestPaths(from: 0, using: .bfs())
     let hopTies = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-    let _: SingleSourceShortestPaths<Int, Edge, Int> = hops
-    let _: ShortestPathsWithAllPredecessors<Int, Edge, Int> = hopTies
+    let _: SingleSourceShortestPaths<Int, Edge, Int> = hops.unbound
+    let _: ShortestPathsWithAllPredecessors<Int, Edge, Int> = hopTies.unbound
     precondition(hops.distance(to: 3) == .finite(2))
     precondition(hopTies.predecessors[1]?.count == 2)
     #if !CORE
         let priced = graph.shortestPaths(from: 0, using: .dijkstra())
         let alternatives = graph.shortestPaths(from: 0, using: .dijkstra().recordingAllPredecessors())
-        let _: SingleSourceShortestPaths<Int, Edge, UInt> = priced
-        let _: ShortestPathsWithAllPredecessors<Int, Edge, UInt> = alternatives
+        let _: SingleSourceShortestPaths<Int, Edge, UInt> = priced.unbound
+        let _: ShortestPathsWithAllPredecessors<Int, Edge, UInt> = alternatives.unbound
         precondition(priced.distance(to: 3) == .finite(2))
         precondition(alternatives.predecessors[1]?.count == 3)
     #endif

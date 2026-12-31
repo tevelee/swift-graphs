@@ -72,7 +72,7 @@ struct SearchRowReplayTests {
         #expect(paths.last?.distances == [0: .infinite, 1: .infinite, 2: .infinite, 3: .infinite, 4: .finite(0)])
         #expect(paths.first?.distance(to: 4) == .infinite)
         #expect(paths.last?.distance(to: 1) == .infinite)
-        #expect(paths.dropFirst().first?.path(to: 0, in: saved)?.edges == [1, 4])
+        #expect(paths.dropFirst().first?.path(to: 0)?.edges == [1, 4])
 
         let all = Input()
         let table = all.shortestPathsForAllPairs(using: strategy.allPairs())
@@ -135,8 +135,8 @@ struct SearchRowReplayTests {
         let input = Input()
         let filtered = input.filterEdges { $0 != 1 }
         let paths = Array(filtered.shortestPathRows(using: .bfs()))
-        #expect(paths.first?.path(to: 2, in: filtered)?.edges == [0, 2])
-        #expect(paths.dropFirst().first?.path(to: 2, in: filtered)?.edges == [2])
+        #expect(paths.first?.path(to: 2)?.edges == [0, 2])
+        #expect(paths.dropFirst().first?.path(to: 2)?.edges == [2])
         #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
         #expect(input.pulled.sorted() == Array(input.edges.indices))
     }
@@ -295,9 +295,9 @@ struct SearchRowReplayTests {
             let costs = CostDefinition<Input, Int>.edge { $0 == free ? 0 : 1 }
             let strategy: Dial<Input> = deque ? .zeroOneBFS(weight: costs) : .dial(maximumEdgeWeight: 1, weight: costs)
             var rows = graph.shortestPathRows(using: strategy).makeIterator()
-            #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
+            #expect(rows.next()?.path(to: 2)?.edges == [0, 2])
             free = 1
-            #expect(rows.next()?.path(to: 2, in: graph)?.edges == [1])
+            #expect(rows.next()?.path(to: 2)?.edges == [1])
             #expect(graph.pulled == [0, 1, 2, 3, 4])
         }
 
@@ -342,9 +342,9 @@ struct SearchRowReplayTests {
             let strategy = Dijkstra<Input, Nonnegative<Int>>(weight: .edge { Nonnegative(weights[$0]) })
                 .observing(.edgeExamined) { events.append($0) }
             var rows = graph.shortestPathRows(using: strategy).makeIterator()
-            #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
+            #expect(rows.next()?.path(to: 2)?.edges == [0, 2])
             weights[1] = 1
-            #expect(rows.next()?.path(to: 2, in: graph)?.edges == [1])
+            #expect(rows.next()?.path(to: 2)?.edges == [1])
             #expect(events == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0])
             #expect(graph.pulled == [0, 1, 2, 3, 4])
         }

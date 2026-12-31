@@ -144,6 +144,11 @@ extension CentralityResult: CustomStringConvertible {
 
 // MARK: - Distances
 
+extension BoundPaths: CustomStringConvertible {
+    /// A summary of the saved row without reading the graph.
+    public var description: String { unbound.description }
+}
+
 extension SingleSourceShortestPaths: CustomStringConvertible {
     /// One line per vertex, nearest first, such as `A (4)`. A vertex without a recorded distance shows `∞`.
     public var description: String {

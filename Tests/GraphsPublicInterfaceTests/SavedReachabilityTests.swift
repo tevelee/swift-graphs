@@ -8,7 +8,7 @@ struct SavedReachabilityTests {
         let tied = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
         let candidates = [3, 5, 0, 4, 1]
         #expect(candidates.filter(row.hasPath(to:)) == [3, 0, 1])
-        #expect(candidates.filter(row.bound(to: graph).hasPath(to:)) == [3, 0, 1])
+        #expect(candidates.filter(row.unbound.hasPath(to:)) == [3, 0, 1])
         #expect(candidates.filter(tied.hasPath(to:)) == [3, 0, 1])
     }
 
@@ -19,7 +19,7 @@ struct SavedReachabilityTests {
         let tied = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
         #expect(!row.isComplete && !tied.isComplete)
         #expect(row.hasPath(to: 0))
-        #expect(!row.bound(to: graph).hasPath(to: 2))
+        #expect(!row.unbound.hasPath(to: 2))
         #expect(!tied.hasPath(to: 0))
     }
 
@@ -32,7 +32,7 @@ struct SavedReachabilityTests {
                 hasNegativeCycle: invalid
             )
             #expect(row.hasPath(to: 1) == !invalid)
-            #expect(row.bound(to: graph).hasPath(to: 1) == !invalid)
+            #expect(BoundPaths(graph: graph, paths: row).hasPath(to: 1) == !invalid)
         }
     }
 }

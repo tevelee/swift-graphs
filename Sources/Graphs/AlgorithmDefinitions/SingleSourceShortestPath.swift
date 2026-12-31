@@ -181,11 +181,13 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Check `isComplete` before treating an infinite distance as evidence of disconnection.
     ///
     /// If a custom strategy can also save every optimal predecessor, specify
-    /// ``SingleSourceShortestPaths`` to keep one edge per reached vertex.
-    /// Without a result type, Swift selects ``ShortestPathsWithAllPredecessors``.
+    /// ``BoundPaths`` to keep one edge per reached vertex.
+    /// Without a result type, Swift selects ``BoundPathsWithAllPredecessors``.
     ///
-    /// Built-in strategies can keep O(V) vertex descriptors for `bound(to:).tree()`
-    /// and `bound(to:).makePredecessorGraph()` when the listing may be single-pass.
+    /// The result retains this graph for route and tree queries. Keep shared storage and
+    /// weights stable. Read `unbound` to keep just the saved data.
+    /// Built-in strategies can keep O(V) vertex descriptors for `tree()`
+    /// and `makePredecessorGraph()` when the listing may be single-pass.
     ///
     /// Use `shortestDistances(from:using:)` for costs alone. If only a few destinations
     /// are requested, `search(from:using:).settledPaths()` advances BFS, Dijkstra or uniform-cost on demand.
@@ -203,8 +205,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         using algorithm: some SingleSourceShortestPathAlgorithm<Self, Weight>
-    ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
-        algorithm.shortestPaths(from: source, in: self)
+    ) -> BoundPaths<Self, Weight> {
+        .init(graph: self, paths: algorithm.shortestPaths(from: source, in: self))
     }
 
     /// Saves the routes with the fewest edges from one source, for repeated queries.
@@ -216,7 +218,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     #else
         @inlinable
     #endif
-    public func shortestPaths(from source: VertexDescriptor) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Int> {
+    public func shortestPaths(from source: VertexDescriptor) -> BoundPaths<Self, Int> {
         shortestPaths(from: source, using: .bfs())
     }
 
@@ -233,7 +235,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         public func shortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight.Distance> {
+        ) -> BoundPaths<Self, Weight.Distance> {
             shortestPaths(from: source, using: .dijkstra(weight: weight))
         }
     #endif

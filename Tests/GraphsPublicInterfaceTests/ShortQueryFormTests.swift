@@ -22,9 +22,9 @@ struct ShortQueryFormTests {
     @Test func oneSourceKeepsTheFewestEdgesToEveryVertex() throws {
         let saved = roads.shortestPaths(from: "West")
         #expect(saved.source == "West")
-        #expect(saved.path(to: "Goal", in: roads)?.vertices == ["West", "Goal"])
+        #expect(saved.path(to: "Goal")?.vertices == ["West", "Goal"])
         #expect(saved.distance(to: "Goal") == .finite(1))
-        #expect(saved.path(to: "Island", in: roads) == nil)
+        #expect(saved.path(to: "Island") == nil)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -65,7 +65,7 @@ struct ShortQueryFormTests {
 
         @Test func oneSourceKeepsTheLowestCostToEveryVertex() {
             let saved = roads.shortestPaths(from: "West", weight: .value)
-            #expect(saved.path(to: "Goal", in: roads)?.vertices == ["West", "Middle", "Goal"])
+            #expect(saved.path(to: "Goal")?.vertices == ["West", "Middle", "Goal"])
             #expect(saved.distance(to: "Goal") == .finite(30))
         }
 

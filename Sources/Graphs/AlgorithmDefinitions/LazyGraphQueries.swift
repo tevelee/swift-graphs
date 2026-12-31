@@ -95,7 +95,7 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
     /// cancellation ends iteration and discards the row in progress. See <doc:LazyQueries>.
     @inlinable public func shortestPathsForAllPairs<W: AdditiveArithmetic & Comparable>(
         repeating strategy: some SingleSourceShortestPathAlgorithm<Base, W>
-    ) -> some LazySequenceProtocol & Sequence<SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, W>> {
+    ) -> some LazySequenceProtocol & Sequence<BoundPaths<Base, W>> {
         graph.shortestPathRows(using: strategy).lazy
     }
 

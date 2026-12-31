@@ -24,7 +24,7 @@
             #expect(!result.hasNegativeCycle)
             #expect(result.distance(to: 0) == .finite(-1))
             #expect(result.distance(to: 3) == .infinite)
-            #expect(result.path(to: 0, in: graph)?.edges == [3, 1])
+            #expect(result.path(to: 0)?.edges == [3, 1])
             #expect(graph.listing.consumedOnce)
             for row in graph.rows { #expect(row.consumedOnce) }
         }
@@ -55,7 +55,7 @@
                 using: .bellmanFord(weight: weight).observing { if case .relaxationIterationCompleted = $0 { passes += 1 } }
             )
             #expect(result.distance(to: 9) == .finite(9))
-            #expect(result.path(to: 9, in: graph)?.vertices == Array(0 ... 9))
+            #expect(result.path(to: 9)?.vertices == Array(0 ... 9))
             #expect(passes == 9)
             #expect(reads == 9)
         }

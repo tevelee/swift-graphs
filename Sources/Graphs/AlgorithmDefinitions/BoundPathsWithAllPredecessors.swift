@@ -1,4 +1,4 @@
-/// Saved tied routes paired with the original graph. Binding retains the graph
+/// Saved tied routes paired with the original graph. The result retains the graph
 /// without copying its rows or running another search. Keep the graph and costs
 /// unchanged while using the result, including during lazy enumeration.
 public struct BoundPathsWithAllPredecessors<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>
@@ -6,11 +6,22 @@ where Base.VertexDescriptor: Hashable {
     @usableFromInline let graph: Base
     @usableFromInline let saved: ShortestPathsWithAllPredecessors<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>
 
+    /// Creates a result from a manually constructed row and its original graph.
+    /// Graph queries already return this type. Keep shared topology and costs stable.
     @inlinable
-    init(graph: Base, saved: ShortestPathsWithAllPredecessors<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>) {
+    public init(graph: Base, saved: ShortestPathsWithAllPredecessors<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>) {
         self.graph = graph
         self.saved = saved
     }
+
+    /// The saved data without the graph. Use this to retain just the labels and predecessors.
+    @inlinable public var unbound: ShortestPathsWithAllPredecessors<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> { saved }
+
+    /// The recorded costs, including infinite labels for listed unreachable vertices.
+    @inlinable public var distances: [Base.VertexDescriptor: Cost<Weight>] { saved.distances }
+
+    /// The original predecessor edges, sharing storage with the saved row.
+    @inlinable public var predecessors: [Base.VertexDescriptor: [Base.EdgeDescriptor]] { saved.predecessors }
 
     /// The starting vertex shared by all routes.
     @inlinable public var source: Base.VertexDescriptor { saved.source }
@@ -95,13 +106,3 @@ extension BoundPathsWithAllPredecessors where Base.EdgeDescriptor: Hashable {
 
 extension BoundPathsWithAllPredecessors: Sendable
 where Base: Sendable, Base.VertexDescriptor: Sendable, Base.EdgeDescriptor: Sendable, Weight: Sendable {}
-
-extension ShortestPathsWithAllPredecessors {
-    /// Pairs these routes with the original, unchanged graph for repeated lookups.
-    /// Binding does not validate the saved edges or snapshot a reference-backed graph.
-    /// - Complexity: O(1). No vertices or edges are read.
-    @inlinable
-    public func bound<G: IncidenceGraph<Vertex, Edge>>(to graph: G) -> BoundPathsWithAllPredecessors<G, Weight> {
-        .init(graph: graph, saved: self)
-    }
-}

@@ -54,7 +54,7 @@ struct ShortestPathStrategyTests {
             )
             #expect(examined == [0, 1, 2])
             #expect(paths.predecessors.keys.contains(0))
-            #expect(paths.path(to: 2, in: graph)?.edges.count == 2)
+            #expect(paths.path(to: 2)?.edges.count == 2)
             #expect(paths.distance(to: 2) == .finite(1))
             #expect(paths.distance(to: 3) == .infinite)
         }
@@ -71,12 +71,12 @@ struct ShortestPathStrategyTests {
                 using: .dijkstra(weight: .value { $0 }).observing(.vertexExamined) { settled.append($0) }
             )
             #expect(settled == ["A", "B", "C"])
-            #expect(saved.path(to: "C", in: graph)?.edges == [cheap, last])
-            #expect(saved.path(to: "A", in: graph)?.edges.isEmpty == true)
+            #expect(saved.path(to: "C")?.edges == [cheap, last])
+            #expect(saved.path(to: "A")?.edges.isEmpty == true)
             #expect(saved.distance(to: "C") == .finite(3))
             #expect(saved.distance(to: "D") == .infinite)
             #expect(saved.distance(to: "E") == nil)
-            #expect(saved.path(to: "D", in: graph) == nil)
+            #expect(saved.path(to: "D") == nil)
             let signed = graph.shortestPaths(from: "A", using: .dijkstra(weight: .nonnegative(.uniform(1))))
             #expect(signed.distance(to: "C") == .finite(2))
         }

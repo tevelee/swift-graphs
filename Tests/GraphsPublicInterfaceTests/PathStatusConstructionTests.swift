@@ -8,7 +8,7 @@ struct PathStatusConstructionTests {
     func statusControlsSavedAndBoundLookups(status: ShortestPathStatus) {
         let graph = InlineGraph(edges: [(0, 1)])
         let row = Row(source: 0, distances: [0: .finite(0), 1: .finite(1)], predecessors: [1: graph.edges()[0]], status: status)
-        let bound = row.bound(to: graph)
+        let bound = BoundPaths(graph: graph, paths: row)
         #expect(row.status == status)
         #expect(bound.status == status)
         #expect(row.isComplete == (status != .incomplete))

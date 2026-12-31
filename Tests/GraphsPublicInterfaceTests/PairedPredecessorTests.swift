@@ -90,11 +90,11 @@ struct PairedPredecessorTests {
         func check<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ graph: G) throws
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
             let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+            let paths = try #require(saved.predecessorSubgraph(to: 3))
             let reverse = paths.reversed()
             let back = reverse.shortestPaths(from: 3, using: .bfs().recordingAllPredecessors())
             #expect(input.opened.count == 8)
-            let result = try #require(back.predecessorSubgraph(to: 0, in: reverse))
+            let result = try #require(back.predecessorSubgraph(to: 0))
             #expect(result.outgoingEdges(of: 3).map(\.base) == [5, 4])
             #expect(result.incomingEdges(of: 0).map(\.base) == (mode == "sorted" ? [3, 1, 0] : [0, 1, 3]))
             #expect(result.edges().map(\.base).sorted() == [0, 1, 3, 4, 5])
@@ -118,7 +118,7 @@ struct PairedPredecessorTests {
         #expect(graph.outgoingEdges(of: 1).first(where: { _ in true })?.base == 4)
         let reverse = graph.reversed()
         let saved = reverse.shortestPaths(from: 3, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 0, in: reverse))
+        let paths = try #require(saved.predecessorSubgraph(to: 0))
         #expect(paths.outgoingEdges(of: 1).map(\.base) == [1, 0])
         #expect(paths.incomingEdges(of: 0).map(\.base) == [0, 1])
         #expect(input.opened.filter { $0 == "out 1" }.count == 1)
@@ -152,7 +152,7 @@ struct PairedPredecessorTests {
             return a.base < b.base
         }.reversed()
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 3))
         #expect(paths.incomingEdges(of: 3).map(\.base) == [4, 5])
         #expect(compared == [0, 1, 4, 5])
         #expect(input.opened.count == 8)
@@ -162,7 +162,7 @@ struct PairedPredecessorTests {
         let input = Input()
         let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base < $1.base }.reversed()
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 3))
         #expect(paths.incomingEdges(of: 3).map(\.base) == [4, 5])
         #expect(paths.edges().map(\.base) == [4, 5, 0, 1, 3])
         #expect(paths.edgeCount == 5)
@@ -186,7 +186,7 @@ struct PairedPredecessorTests {
         let graph = input.undirected().filterEdges { !$0.flipped }
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
         for destination in [0, 2, 3] {
-            let paths = try #require(saved.predecessorSubgraph(to: destination, in: graph))
+            let paths = try #require(saved.predecessorSubgraph(to: destination))
             var checks = 0
             let narrowed = paths.filterVertices { _ in
                 checks += 1
@@ -208,7 +208,7 @@ struct PairedPredecessorTests {
         let input = Input()
         let graph = input.undirected().filterEdges { !$0.flipped }
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 3))
         #expect(paths.incomingEdges(of: 3).map(\.base) == [4])
         #expect(paths.reversed().reachableVertices(from: 3) == [0, 1, 3])
         #expect(paths.edges().map(\.base) == [0, 1, 4])
@@ -219,7 +219,7 @@ struct PairedPredecessorTests {
         let input = Input()
         let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4])
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 3))
         let opened = input.opened
         let narrowed = paths.filterEdges { $0.base != 1 }
         #expect(!narrowed.exposesBothIncidences)
@@ -234,11 +234,11 @@ struct PairedPredecessorTests {
         let input = Input()
         let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base > $1.base }
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: 3))
         func check<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ view: G) throws
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
             let again = view.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            let other = try #require(again.predecessorSubgraph(to: 1, in: view))
+            let other = try #require(again.predecessorSubgraph(to: 1))
             #expect(other.outgoingEdges(of: 0).map(\.base) == [1, 0])
             #expect(other.incomingEdges(of: 1).map(\.base) == [1, 0])
             #expect(other.edges().map(\.base) == [0, 1])
@@ -254,12 +254,12 @@ struct PairedPredecessorTests {
         func check<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ graph: G) throws
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
             let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+            let paths = try #require(saved.predecessorSubgraph(to: 3))
             #expect(paths.incomingEdges(of: 3).map(\.base) == [5, 4])
             #expect(paths.inDegree(of: 3) == 2)
             #expect(paths.reversed().reachableVertices(from: 3) == [0, 1, 2, 3])
             #expect(paths.filterVertices { $0 != 2 }.reversed().reachableVertices(from: 3) == [0, 1, 3])
-            let other = try #require(saved.predecessorSubgraph(to: 1, in: graph))
+            let other = try #require(saved.predecessorSubgraph(to: 1))
             #expect(other.reversed().outgoingEdges(of: 1).map(\.base) == [1, 0])
             #expect(other.outgoingEdges(of: 0).map(\.base) == (["sorted", "sortedFiltered", "ordered"].contains(mode) ? [1, 0] : [0, 1]))
             if ["selected", "selectedReversed", "sorted", "sortedFiltered"].contains(mode) {

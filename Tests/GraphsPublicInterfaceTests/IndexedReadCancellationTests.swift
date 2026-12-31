@@ -49,9 +49,9 @@ struct IndexedReadCancellationTests {
         let b = Vertex()
         let graph = WeightedGraph<Vertex, Int> { (a, b, 1) }
         let row = graph.shortestPaths(from: a, using: .bfs())
-        let checked = try graph.withTaskCancellation { row.bound(to: $0) }
-        let plain = row.bound(to: graph)
-        let ties = try graph.withTaskCancellation { $0.bound.shortestPaths(from: a, using: .bfs().recordingAllPredecessors()) }
+        let checked = try graph.withTaskCancellation { $0.shortestPaths(from: a) }
+        let plain = row.unbound
+        let ties = try graph.withTaskCancellation { $0.shortestPaths(from: a, using: .bfs().recordingAllPredecessors()) }
         let distances = checked.distanceMap
         let predecessors = checked.predecessorMap
         await check(
@@ -86,8 +86,8 @@ struct IndexedReadCancellationTests {
         let b = Vertex()
         let graph = InlineGraph(edges: [(a, b)])
         let row = graph.shortestPaths(from: a)
-        let checked = try graph.withTaskCancellation { row.bound(to: $0) }
-        let plain = row.bound(to: graph)
+        let checked = try graph.withTaskCancellation { $0.shortestPaths(from: a) }
+        let plain = row.unbound
         await check(
             [("bound reachability", { checked.hasPath(to: b) ? 1 : 0 })],
             vertices: [a, b],
