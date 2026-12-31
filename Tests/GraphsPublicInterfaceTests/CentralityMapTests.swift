@@ -15,6 +15,14 @@ struct CentralityMapTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func degreeScoresAndMinMaxScalingUseDifferentBaselines() {
+            let graph = InlineGraph(edges: [(0, 1), (0, 1), (1, 2), (2, 3), (3, 0)])
+            let result = graph.centrality()
+            #expect(graph.centrality(using: .degree().unnormalized()).values == [0: 2, 1: 1, 2: 1, 3: 1])
+            #expect(result.values == [0: 1, 1: 0.5, 2: 0.5, 3: 0.5])
+            #expect(result.normalizedValues == [0: 1, 1: 0, 2: 0, 3: 0])
+        }
+
         @Test func savedDegreeScoresPersonalizePageRank() throws {
             let links = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")])
             let degree = links.centrality(using: .degree().unnormalized())

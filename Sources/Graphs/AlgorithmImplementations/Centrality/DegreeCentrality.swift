@@ -1,19 +1,15 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    /// Degree centrality algorithm implementation.
+    /// Scores vertices by out-degree. Parallel edges count separately.
     ///
-    /// Degree centrality measures the number of connections a vertex has.
-    /// It's the simplest centrality measure, counting the out-degree of each vertex.
-    ///
-    /// For undirected graphs represented as directed graphs (with edges in both directions),
-    /// degree centrality counts outgoing edges. For proper normalization, consider using
-    /// total degree (in-degree + out-degree) with a `BidirectionalGraph`.
+    /// By default the largest out-degree in this graph sets the scale.
+    /// For example, out-degrees of 2, 1, 1 and 1 give scores of 1, 0.5, 0.5 and 0.5
+    /// in `result.values`. The separate min-max scaling in `result.normalizedValues`
+    /// gives 1, 0, 0 and 0. Call `unnormalized()` to keep the counts in `result.values`.
     ///
     /// - Complexity: O(V + E)
     public struct DegreeCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
-        /// Whether to normalize by maximum possible degree.
-        ///
-        /// When normalized, values are divided by the maximum degree in the graph,
-        /// making them comparable across graphs of different sizes.
+        /// Whether to divide each out-degree by the largest observed out-degree.
+        /// When the maximum is zero, all scores stay zero.
         public let normalized: Bool
 
         /// Counts outgoing edges without scaling the scores.
