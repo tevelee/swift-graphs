@@ -152,8 +152,15 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
 extension SingleSourceShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    // A stored-weight factory can start either strategy chain. Give completion one
+    // context for the next modifier, keeping both choices of result type available.
     /// Saves distances and predecessor edges for repeated route queries from one source.
     /// Check `isComplete` before treating an infinite distance as evidence of disconnection.
+    ///
+    /// If a custom strategy can also save every optimal predecessor, specify
+    /// ``SingleSourceShortestPaths`` to keep one edge per reached vertex.
+    /// Without a result type, Swift selects ``ShortestPathsWithAllPredecessors``.
+    ///
     /// Built-in strategies can keep O(V) vertex descriptors for `bound(to:).tree()`
     /// and `bound(to:).makePredecessorGraph()` when the listing may be single-pass.
     ///
@@ -169,6 +176,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     #else
         @inlinable
     #endif
+    @_disfavoredOverload
     public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         using algorithm: some SingleSourceShortestPathAlgorithm<Self, Weight>

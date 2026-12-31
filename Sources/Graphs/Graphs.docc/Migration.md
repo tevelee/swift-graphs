@@ -8,15 +8,30 @@ Start with the version you use now and apply the updates for each later version.
 
 Keep `graph.isConnected()` for weak connectivity. Write `graph.canReachAll(from: root)` for `graph.isConnected(using: .bfs().startingAt(root))`. For `.traversing(using: traversal, startingVertex: root)`, pass the traversal directly to `graph.canReachAll(from: root, using: traversal)`. Both earlier forms still work.
 
+### Check a tree from outgoing rows
+
+Keep existing calls to `isTree()` and `isTree(using:)`. The built-in checks need all vertices and outgoing rows. With a custom strategy, the graph only needs to supply outgoing edges and hashable vertices. If a generic helper reads `edges()` or `edgeCount` through a `TreePropertyAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to that helper.
+
+### Draw a graph from outgoing rows
+
+Keep existing calls to `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. The direct decision uses an edge list. Embedding and drawing need a vertex list and outgoing edges. When a generic helper reads `edges()` or `edgeCount` through a `PlanarEmbeddingAlgorithm` or `PlanarDrawingAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to the helper.
+
+### Compare graphs from outgoing rows
+
+Keep existing calls to `isIsomorphic(to:)` and `findIsomorphism(to:)`. Each graph needs a list of its vertices and their outgoing edges. A helper that uses the separate edge list through an `IsomorphismAlgorithm` now needs to state that requirement.
+
+```swift
+func edgeCount<A: IsomorphismAlgorithm>(for _: A.Type, in graph: A.Graph) -> Int
+where A.Graph: EdgeListGraph {
+    graph.edgeCount
+}
+```
+
 ### Solve a bipartite matching
 
 Keep existing calls to `maximumMatching()` and `maximumMatching(using:)`. With Optimization enabled, both work on `G: BipartiteGraph & IncidenceGraph`. If a helper takes `A: MatchingAlgorithm` and also calls `vertices()` or reads `vertexCount`, add `where A.Graph: VertexListGraph`. For a single pass in partition order, `allVertices()` is available on every bipartite graph.
 
 Hopcroft–Karp and Hungarian now read outgoing edges in left then right partition order. When that differs from the old vertex listing, event order and the chosen edges among equally good matchings can change. If you need a specific preference, supply costs or scores to Hungarian.
-
-### Check a saved bipartite matching
-
-Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
 
 ### Check a bipartition or an odd cycle
 
@@ -54,6 +69,16 @@ A switch with a `default` branch needs no change. Compilers that support `@nonex
 
 Existing calls to `tree()` and `makePredecessorGraph()` on bound paths keep working. If a row carries its own vertex order, a generic helper can drop the `VertexListGraph` constraint. The tree still needs equatable edge descriptors to distinguish parallel edges. Both projections return `nil` when neither the result nor the graph supplies an order.
 
+### Pass an empty map to a distance strategy
+
+A direct strategy call such as `bfs.shortestDistances(from: start, in: graph, storingIn: seed)`
+now takes ownership of the empty map. Ordinary calls and saved method references keep their spelling.
+If your helper declares `seed` as `borrowing`, pass `storingIn: copy seed`. Copying a class reference
+still shares its storage.
+
+To inspect whether a search finished, pass `storingIn: &distances` and check the returned Boolean.
+Custom strategies only need to implement that in-place operation with its observation parameter.
+
 ### Tabulate a borrowed seed
 
 `tabulating(_:_:)` now consumes its starting map so a fresh dense table can
@@ -71,20 +96,9 @@ func extend(_ seed: borrowing DictionaryPropertyMap<Int, Int>) -> DictionaryProp
 A copy follows the map's usual sharing rules. For a class, it still refers
 to the same instance. Use `tabulate(_:_:)` to update an `inout` map directly.
 
-### Compare graphs from outgoing rows
+### Check a saved bipartite matching
 
-Keep existing calls to `isIsomorphic(to:)` and `findIsomorphism(to:)`. Each graph needs a list of its vertices and their outgoing edges. A helper that uses the separate edge list through an `IsomorphismAlgorithm` now needs to state that requirement.
-
-```swift
-func edgeCount<A: IsomorphismAlgorithm>(for _: A.Type, in graph: A.Graph) -> Int
-where A.Graph: EdgeListGraph {
-    graph.edgeCount
-}
-```
-
-### Draw a graph from outgoing rows
-
-Keep existing calls to `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. The direct decision uses an edge list. Embedding and drawing need a vertex list and outgoing edges. When a generic helper reads `edges()` or `edgeCount` through a `PlanarEmbeddingAlgorithm` or `PlanarDrawingAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to the helper.
+Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
 
 ### Prepare a contraction hierarchy from outgoing edges
 
@@ -111,19 +125,15 @@ Both forms work with `minimumSpanningTree(using:)` and `spanningTreeEdges(using:
 
 If you saved `Prim<Network, Int>.Component.prim` as a function, bind the cost once with `let from = Prim<Network, Int>(weight: .value).startingAt`. To keep both arguments, use `{ cost, start in Prim(weight: cost).startingAt(start) }` with the original function type.
 
+### Choose a result for a custom single-source strategy
+
+If your strategy conforms to both ``SingleSourceShortestPathAlgorithm`` and ``SingleSourceAllShortestPathsAlgorithm``, Swift can now infer ``ShortestPathsWithAllPredecessors`` for a previously ambiguous call to `shortestPaths(from:using:)`. Keep an explicit ``SingleSourceShortestPaths`` result type to save just one predecessor.
+
+Built-in searches still save one predecessor by default. Append `recordingAllPredecessors()` to BFS or Dijkstra to keep ties.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
-
-### Restore a matching from a sequence
-
-`MatchingResult(matchingEdges:in:)` now accepts any sequence of edge descriptors. Keep array literals and typed references to the initializer. If the selection relied on Swift inferring an array type for `.init()`, use `[]`. For `.init(repeating: edge, count: n)`, write `Array(repeating: edge, count: n)`.
-
-You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
-
-### Check a tree from outgoing rows
-
-Keep existing calls to `isTree()` and `isTree(using:)`. The built-in checks need all vertices and outgoing rows. With a custom strategy, the graph only needs to supply outgoing edges and hashable vertices. If a generic helper reads `edges()` or `edgeCount` through a `TreePropertyAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to that helper.
 
 ### Select several starting vertices
 
@@ -258,6 +268,12 @@ Use the same short factory across searches, traversals, graph properties and pat
 | `.depthFirst(order: .postorder)` | `.dfs(order: .postorder)` |
 | `.depthFirst(maxLength: 3)` | `.dfs(maxLength: 3)` |
 
+### Restore a matching from a sequence
+
+`MatchingResult(matchingEdges:in:)` now accepts any sequence of edge descriptors. Keep array literals and typed references to the initializer. If the selection relied on Swift inferring an array type for `.init()`, use `[]`. For `.init(repeating: edge, count: n)`, write `Array(repeating: edge, count: n)`.
+
+You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
+
 ### Choose how many neighbors to read
 
 An `AdjacencyGraph` now offers one result type for `adjacentVertices(of:)`.
@@ -302,16 +318,6 @@ vertex 0 in Swift 6. Choose the rule you intended.
 Calls that supply both arguments and saved references to the two-argument
 method keep working. Passing `nil` for the edge rule keeps both directions
 of a symmetric edge whenever both endpoints pass.
-
-### Pass an empty map to a distance strategy
-
-A direct strategy call such as `bfs.shortestDistances(from: start, in: graph, storingIn: seed)`
-now takes ownership of the empty map. Ordinary calls and saved method references keep their spelling.
-If your helper declares `seed` as `borrowing`, pass `storingIn: copy seed`. Copying a class reference
-still shares its storage.
-
-To inspect whether a search finished, pass `storingIn: &distances` and check the returned Boolean.
-Custom strategies only need to implement that in-place operation with its observation parameter.
 
 ## Update from 0.13
 

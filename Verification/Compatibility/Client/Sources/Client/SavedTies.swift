@@ -40,6 +40,23 @@ func savedTies() {
         precondition(events == afterSearch)
     }
 
+    // Infer the row before using it. A result annotation at the call site can
+    // mask a change in which overload Swift selects.
+    let hops = graph.shortestPaths(from: 0, using: .bfs())
+    let hopTies = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+    let _: SingleSourceShortestPaths<Int, Edge, Int> = hops
+    let _: ShortestPathsWithAllPredecessors<Int, Edge, Int> = hopTies
+    precondition(hops.distance(to: 3) == .finite(2))
+    precondition(hopTies.predecessors[1]?.count == 2)
+    #if !CORE
+        let priced = graph.shortestPaths(from: 0, using: .dijkstra())
+        let alternatives = graph.shortestPaths(from: 0, using: .dijkstra().recordingAllPredecessors())
+        let _: SingleSourceShortestPaths<Int, Edge, UInt> = priced
+        let _: ShortestPathsWithAllPredecessors<Int, Edge, UInt> = alternatives
+        precondition(priced.distance(to: 3) == .finite(2))
+        precondition(alternatives.predecessors[1]?.count == 3)
+    #endif
+
     // BFS ignores the two cross edges. At zero cost each adds a simple alternative.
     check(BreadthFirstSearch<Network>().recordingAllPredecessors(), distance: 2, routes: 3)
     #if !CORE
