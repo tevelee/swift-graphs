@@ -92,11 +92,42 @@ def check(trait, edits, warnings, reviews, clients):
     return problems
 
 
+def manifest(package):
+    return json.loads(subprocess.check_output(["swift", "package", "dump-package"], cwd=package))
+
+
+def trait_changes(published, candidate):
+    """Clients can request any named trait, including combinations never built by the declaration jobs."""
+    def dependencies(package):
+        traits = {trait["name"]: set(trait["enabledTraits"]) for trait in package["traits"]}
+        traits.setdefault("default", set())
+        return traits
+
+    def enabled(traits, name):
+        seen = set()
+        pending = [name]
+        while pending:
+            current = pending.pop()
+            if current not in seen:
+                seen.add(current)
+                pending.extend(traits[current])
+        return seen
+
+    before, after = dependencies(published), dependencies(candidate)
+    warnings = [f"SwiftPM trait {name} was removed" for name in sorted(before.keys() - after.keys())]
+    for name in sorted(before.keys() & after.keys()):
+        # A removed name already has its own diagnostic. Check the surviving
+        # names even when a different chain of traits now enables them.
+        lost = enabled(before, name) - enabled(after, name)
+        for dependency in sorted(lost & after.keys()):
+            warnings.append(f"SwiftPM trait {name} no longer enables {dependency}")
+    return warnings
+
+
 def deployment_changes(published, candidate):
     """SwiftPM checks deployment targets after resolving dependency versions."""
     def minimums(package):
-        manifest = subprocess.check_output(["swift", "package", "dump-package"], cwd=package)
-        return {p["platformName"]: p["version"] for p in json.loads(manifest)["platforms"]}
+        return {p["platformName"]: p["version"] for p in package["platforms"]}
 
     def version(value):
         parts = tuple(map(int, value.split(".")))
@@ -127,7 +158,9 @@ def compare(published, baselines, key, renames=None):
 
     # Check the published tree only. Losing the target on the candidate must fail the build.
     diagrams = sys.platform == "darwin" and (published / "Sources/GraphsSwiftUI").is_dir()
-    targets = deployment_changes(published, Path.cwd())
+    before, after = manifest(published), manifest(Path.cwd())
+    targets = deployment_changes(before, after)
+    traits = trait_changes(before, after)
     results = {}
     for trait, (name, flags) in CONFIGURATIONS.items():
         edits, warnings, summary = compare_module("Graphs", baselines / trait, flags, (renames or {}).get(trait))
@@ -138,7 +171,8 @@ def compare(published, baselines, key, renames=None):
                 qualified = owner if owner == "GraphsSwiftUI" else f"GraphsSwiftUI.{owner}"
                 edits.append((qualified, old, new))
             warnings.extend(f"GraphsSwiftUI: {message}" for message in diagnostics)
-        results[name] = edits, warnings + targets, summary
+        # Report package-wide trait changes once, alongside the Full client.
+        results[name] = edits, warnings + targets + (traits if trait == "full" else []), summary
     return results
 
 
