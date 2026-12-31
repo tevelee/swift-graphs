@@ -187,6 +187,8 @@ vertex after the second must add two edges on both releases.
 [Assignment objectives](Client/Sources/Client/AssignmentObjectives.swift) runs both
 labeled Hungarian factories in Full. The least-cost and highest-scoring assignments
 choose opposite shifts. The maximizing call also observes vertex examinations.
+The client saves a reference to `MatchingResult.verify(in:)` under the original
+`Hashable` constraint and checks the cover for the least-cost assignment.
 
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks
@@ -285,6 +287,8 @@ The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
 `graphInputs()` builds inline and weighted graphs from array literals and saves
 references to their initializers as the inputs broaden to sequences.
+It also restores a bipartite matching through the original array-typed initializer
+reference and checks populated and empty array literals on both releases.
 Only a graph creates its vertex and edge sequences, and only an algorithm its events.
 `graphSequences()` reads them through the graph, as clients of both releases can.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,

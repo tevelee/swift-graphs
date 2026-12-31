@@ -159,7 +159,9 @@ Internal helpers already marked `@inline(__always)` can also avoid an unused out
 Keep the inlining decision separate and test the hot path, including reversed views and cache hits.
 Measure both the [client build and the resulting executable](Benchmarks/README.md#client-compilation) before changing this boundary.
 After a build with all traits, `Verification/check-specialization` names new functions that hide their bodies.
-[Unspecialized.txt](Verification/Unspecialized.txt) lists those that stay out of line: the text formats and `Codable` conformances, where building and parsing text takes most of the time.
+[Unspecialized.txt](Verification/Unspecialized.txt) lists the exceptions. For text formats and `Codable` conformances, building and parsing text takes most of the time.
+Keep `BipartiteGraph.allVertices()` out of line so that the library owns the concrete type of its opaque sequence.
+With `@inlinable`, an incremental build reused callers compiled for the previous iterator layout and crashed when they read a vertex.
 
 An `@inlinable` function can only use declarations that are public or `@usableFromInline`. Expose as few as you can.
 If a step runs once per call or works on plain integers, move it into a function that is `@usableFromInline` but not `@inlinable`.

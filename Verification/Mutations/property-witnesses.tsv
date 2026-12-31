@@ -72,3 +72,5 @@ resume-cancelled-dfs	cancellationEndsOnlyTheInterruptedIterator	-
 resume-cancelled-dijkstra	cancellationEndsOnlyTheInterruptedIterator	-
 resume-cancelled-rows	cancellationEndsOnlyTheInterruptedIterator	-
 resume-cancelled-filter	cancellationEndsOnlyTheInterruptedIterator	-
+trust-saturated-matching	savedMatchingsAgreeWithAllDisjointSelections	-
+accept-unsaturated-cut	savedFlowsAgreeWithTwoIndependentRoutes	-

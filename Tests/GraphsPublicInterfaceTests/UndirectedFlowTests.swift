@@ -42,6 +42,8 @@
                 #expect(flow.flow(through: along) == 2 && flow.flow(through: against) == 0)
                 #expect(flow.residualCapacity(of: along) == 0 && flow.residualCapacity(of: against) == 2)
                 #expect(flow.cutEdges == [along])
+                #expect(flow.isCutEdge(along) && flow.isCutEdge(against))
+                #expect(flow.minimumCut.isCutEdge(against))
                 #expect(flow.saturatedEdges(in: road) == [along])
                 func saturated<G: EdgeListGraph<String, Road>>(_ graph: G) -> [Road] {
                     flow.saturatedEdges(in: graph)
@@ -56,7 +58,18 @@
                     sinkSideVertices: flow.sinkSideVertices
                 )
                 #expect(copy.saturatedEdges(in: road) == [along])
+                #expect(copy.isCutEdge(along) && !copy.isCutEdge(against))
             }
+        }
+
+        @Test func oppositeDirectedEdgesRemainSeparate() {
+            let input = InlineGraph(edges: [(0, 1), (1, 0)])
+            let flow = input.maximumFlow(from: 0, to: 1, capacity: .uniform(1))
+            let forward = SimpleEdge(source: 0, destination: 1)
+            let backward = SimpleEdge(source: 1, destination: 0)
+            #expect(flow.cutEdges == [forward])
+            #expect(flow.isCutEdge(forward) && !flow.isCutEdge(backward))
+            #expect(!flow.minimumCut.isCutEdge(backward))
         }
 
         @Test func everyStrategyFindsTheWholeFlow() throws {
@@ -71,6 +84,14 @@
                 let flow = Self.roads.maximumFlow(from: start, to: end, using: strategy)
                 #expect(flow.flowValue == 6, "\(name) from \(start) to \(end)")
                 try flow.verify(in: Self.roads, from: start, to: end, capacity: capacity)
+                let rebuilt = MinimumCutResult(
+                    in: Self.roads,
+                    cutWeight: flow.flowValue,
+                    partitionA: flow.sourceSideVertices,
+                    partitionB: flow.sinkSideVertices,
+                    cutEdges: flow.cutEdges
+                )
+                #expect(flow.minimumCut == rebuilt)
                 for edge in Self.roads.edges() {
                     let from = try #require(Self.roads.source(of: edge))
                     let to = try #require(Self.roads.destination(of: edge))
@@ -107,7 +128,11 @@
             // Closing one direction of each road leaves a directed graph.
             let oneWay = Self.roads.filterEdges { !$0.flipped }
             #expect(oneWay.maximumFlow(from: "A", to: "D", capacity: capacity).flowValue == 0)
-            #expect(oneWay.maximumFlow(from: "D", to: "C", capacity: capacity).flowValue == 8)
+            let flow = oneWay.maximumFlow(from: "D", to: "C", capacity: capacity)
+            #expect(flow.flowValue == 8)
+            let along = try road("D", "C")
+            let against = try road("C", "D")
+            #expect(flow.isCutEdge(along) && !flow.isCutEdge(against))
         }
 
         /// Each road has one incidence at either end. Equal roads share an identity.
@@ -130,6 +155,14 @@
                         let flow = roads.maximumFlow(from: start, to: !start, capacity: .uniform(1))
                         #expect(flow.flowValue == count)
                         #expect(flow.cutEdges == Array(repeating: start, count: count))
+                        let cut = MinimumCutResult(
+                            in: roads,
+                            cutWeight: count,
+                            partitionA: [start],
+                            partitionB: [!start],
+                            cutEdges: roads.listed
+                        )
+                        #expect(flow.minimumCut == cut)
                         #expect(flow.residualCapacity(of: !start) == count)
                         try flow.verify(in: roads, from: start, to: !start, capacity: .uniform(1))
 
@@ -204,6 +237,9 @@
                 #expect(flow.flowValue == 5)
                 try flow.verify(in: tunnels, from: start, to: end, capacity: capacity)
                 #expect(Set(flow.cutEdges.map(\.id)) == [0, 3])
+                for tunnel in tunnels.edges() {
+                    #expect(flow.isCutEdge(tunnel) == [0, 3].contains(tunnel.id))
+                }
             }
         }
 

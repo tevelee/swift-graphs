@@ -94,6 +94,15 @@ The working tree and the distributed library never contain the switches.
 | Resume a cancelled BFS, DFS or Dijkstra search (three faults) | A new task cannot take another visit from the same iterator. |
 | Resume a cancelled distance or path row iterator | Later calls cannot open another source or emit search events. |
 | Retain the vertex cursor after a filter stops | The interrupted iterator stays empty and makes no further predicate calls. |
+| Trust every matching that covers the left partition | Removing a selected edge invalidates the saved answer even if the same endpoints still have another offer. |
+| Accept a cut with capacity above the saved flow value | A feasible flow needs a separating cut with equal capacity to prove optimality. |
+
+The [saved result checks](../../Tests/GraphsPropertyTests/SavedResultProperties.swift)
+construct answers without running the solvers. For two vertices per side, they compare
+every disjoint selection against every subset of the eight directed offers and check
+the returned vertex cover. For a direct route and a two-edge detour, they vary each
+capacity and each sent amount from zero through two, the claimed total from zero
+through four, and the side of the cut containing the intermediate vertex.
 
 The [iterator check](../../Tests/GraphsPropertyTests/IteratorExhaustionProperties.swift)
 interrupts each possible prefix, including the empty and complete prefixes.

@@ -23,6 +23,21 @@ func minimumCuts() {
     }
     let first = FirstVertexCut().minimumCut(in: links, observation: nil)!
     precondition(first.cutWeight == 1 && first.cutEdges.allSatisfy(first.isCutEdge))
+
+    let pipes = InlineGraph(edges: [(0, 1), (1, 0)])
+    let a = SimpleEdge(source: 0, destination: 1)
+    let b = SimpleEdge(source: 1, destination: 0)
+    let saved = MaximumFlowResult(
+        flowValue: 3,
+        edgeFlows: [a: 3, b: 0],
+        residualCapacities: [a: 0, b: 2],
+        cutEdges: [a],
+        sourceSideVertices: [0],
+        sinkSideVertices: [1]
+    )
+    let residual = saved.residualGraph(in: pipes)
+    precondition(residual.edges(from: 1, to: 0).map { residual[$0].capacity } == [3, 2])
+    precondition(saved.saturatedEdges(in: pipes) == [a])
     #if FULL
         let cut = links.undirected().minimumCut(weight: .uniform(1))!
         precondition(cut.cutWeight == 1)

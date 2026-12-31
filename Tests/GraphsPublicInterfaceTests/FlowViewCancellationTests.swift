@@ -155,3 +155,39 @@ struct FlowViewCancellationTests {
         }.value
     }
 }
+
+@Test func cancelledSavedFlowStopsBeforeReadingAnotherEndpoint() async {
+    final class Pipes: IncidenceGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var reads = 0
+        func source(of edge: Int) -> Int? {
+            reads += 1
+            withUnsafeCurrentTask { $0?.cancel() }
+            return edge
+        }
+        func destination(of edge: Int) -> Int? {
+            reads += 1
+            return edge + 1
+        }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex < 2 ? [vertex] : [] }
+    }
+    await Task {
+        let input = Pipes()
+        let flow = MaximumFlowResult(
+            flowValue: 1,
+            edgeFlows: [0: 1, 1: 1],
+            residualCapacities: [0: 0, 1: 0],
+            cutEdges: [0],
+            sourceSideVertices: [0],
+            sinkSideVertices: [1, 2]
+        )
+        let count = try? input.withTaskCancellation { graph in
+            let residual = flow.residualGraph(in: graph)
+            #expect(residual.vertexCount == 0 && residual.edgeCount == 0)
+            return residual.edgeCount
+        }
+        #expect(count == nil)
+        #expect(input.reads == 1)
+    }.value
+}

@@ -102,7 +102,7 @@
                     arcs[offsets[vertex]] = arc
                 }
             }
-            if undirected == nil {
+            if !isUndirected {
                 fill(arcs.indices.reversed())
             } else {
                 // Backward arcs lead each row of an undirected graph. A search then takes flow back
@@ -330,13 +330,19 @@
             var flows = [Edge: Flow](minimumCapacity: originals.count)
             var residuals = [Edge: Flow](minimumCapacity: originals.count)
             var crossing: [Edge] = []
+            var undirectedMembers: [Edge] = []
             for (index, edge) in originals.enumerated() {
                 guard !cancellation.hasRunOut else { return interrupted() }
                 let forward = 2 * index
                 flows[edge, default: .zero] += capacity[forward + 1]
                 guard !cancellation.hasRunOut else { return interrupted() }
                 residuals[edge, default: .zero] += capacity[forward]
-                if reachable[destination[forward + 1]] && !reachable[destination[forward]] { crossing.append(edge) }
+                // List each crossing toward the sink. Both incidences of an undirected
+                // edge identify that crossing, and the original rows may be exhausted.
+                let fromSourceSide = reachable[destination[forward + 1]]
+                guard fromSourceSide != reachable[destination[forward]] else { continue }
+                if fromSourceSide { crossing.append(edge) }
+                if isUndirected { undirectedMembers.append(edge) }
             }
             // The input sequence may be exhausted. Only listed vertices belong on the sink side.
             var sourceSide = Set<Vertex>(minimumCapacity: queue.count)
@@ -350,11 +356,13 @@
                 }
             }
             guard !cancellation.hasRunOut else { return interrupted() }
-            let counts = cancellation.cutEdgeCounts(for: crossing)
+            let counts = cancellation.cutEdgeCounts(for: isUndirected ? undirectedMembers : crossing)
             guard !cancellation.hasRunOut else { return interrupted() }
             let cut = MinimumCutResult(cutWeight: total, partitionA: sourceSide, partitionB: sinkSide, cutEdges: crossing, counts: counts)
             var result = MaximumFlowResult(edgeFlows: flows, residualCapacities: residuals, cut: cut)
-            if isUndirected { result.orientedEdges = originals }
+            // Share the two buffers used by the solve. Terminals supplied only
+            // by the caller do not belong to the graph's vertex listing.
+            result.inputOrder = (vertices.prefix(listedVertexCount), originals)
             return result
         }
     }

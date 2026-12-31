@@ -4,9 +4,19 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Check a saved bipartite matching
+
+Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
+
+### Restore a matching from a sequence
+
+`MatchingResult(matchingEdges:in:)` now accepts any sequence of edge descriptors. Keep array literals and typed references to the initializer. If the selection relied on Swift inferring an array type for `.init()`, use `[]`. For `.init(repeating: edge, count: n)`, write `Array(repeating: edge, count: n)`.
+
+You can pass a lazy selection directly. The initializer stops at the first invalid pair. If you need to process every element even when a pair is invalid, materialize the selection first.
 
 ## Update from 0.13
 

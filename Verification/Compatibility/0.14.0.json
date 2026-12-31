@@ -105,5 +105,87 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "assignmentObjectives",
+    "traits": [
+      "full"
+    ],
+    "reason": "A matched pair already identifies the one selected edge to compare. Verifying a saved bipartite matching only requires edge equality. Its two partitions already enumerate the vertices.",
+    "migration": "Keep existing calls and references to verify(in:). Helpers that only check a matching can relax the edge constraint from Hashable to Equatable and drop VertexListGraph.",
+    "edits": [
+      [
+        "MatchingResult",
+        "@discardableResult func verify<G>(in graph: G) throws -> Set<Vertex> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : BipartiteGraph, G : IncidenceGraph, G : VertexListGraph, Edge : Hashable",
+        "@discardableResult func verify<G>(in graph: G) throws -> Set<Vertex> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : BipartiteGraph, G : IncidenceGraph, Edge : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func MatchingResult.verify(in:) has generic signature change from <Vertex, Edge, G where Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, G : Graphs.BipartiteGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, G where Vertex == G.VertexDescriptor, Edge : Swift.Equatable, Edge == G.EdgeDescriptor, G : Graphs.BipartiteGraph, G : Graphs.IncidenceGraph>"
+    ]
+  },
+  {
+    "client": "graphInputs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "MatchingResult can validate selected edges as they arrive and stop at the first invalid pair without requiring an intermediate array.",
+    "migration": "Keep array literals and typed array initializer references. Replace matchingEdges: .init() with matchingEdges: [] and spell out Array(repeating:count:) when needed.",
+    "edits": [
+      [
+        "MatchingResult",
+        "init?<Graph>(matchingEdges: [Edge], in graph: Graph) where Vertex == Graph.VertexDescriptor, Edge == Graph.EdgeDescriptor, Graph : BipartiteGraph, Graph : IncidenceGraph",
+        "init?<Graph>(matchingEdges: some Sequence<Edge>, in graph: Graph) where Vertex == Graph.VertexDescriptor, Edge == Graph.EdgeDescriptor, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ]
+    ],
+    "warnings": [
+      "constructor MatchingResult.init(matchingEdges:in:) has parameter 0 type change from [Edge] to some Swift.Sequence<Edge>"
+    ]
+  },
+  {
+    "client": "observedFlows",
+    "traits": [
+      "full"
+    ],
+    "reason": "A vertex list and outgoing rows enumerate every pipe, including parallel occurrences.",
+    "migration": "Keep existing calls and references to verify(in:from:to:capacity:). Generic helpers that only check a flow can drop EdgeListGraph.",
+    "edits": [
+      [
+        "MaximumFlowResult",
+        "func verify<G>(in graph: G, from source: Vertex, to sink: Vertex, capacity: CostDefinition<G, Flow>) throws where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, Flow : FixedWidthInteger",
+        "func verify<G>(in graph: G, from source: Vertex, to sink: Vertex, capacity: CostDefinition<G, Flow>) throws where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : IncidenceGraph, G : VertexListGraph, Flow : FixedWidthInteger"
+      ]
+    ],
+    "warnings": [
+      "func MaximumFlowResult.verify(in:from:to:capacity:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.FixedWidthInteger, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.FixedWidthInteger, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph>"
+    ]
+  },
+  {
+    "client": "minimumCuts",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A saved flow already carries the cut partitions and edge assignments. Rebuilding the residual graph needs only endpoint access. The saved residual capacities also identify saturated descriptors without requiring a separate edge list.",
+    "migration": "Keep passing the original graph to residualGraph(in:) and saturatedEdges(in:). Rebuild binary clients for the relaxed generic signatures. A supplied edge list still determines order and multiplicity.",
+    "edits": [
+      [
+        "MaximumFlowResult",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, NoValue, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, NoValue, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : IncidenceGraph"
+      ],
+      [
+        "MaximumFlowResult",
+        "func saturatedEdges<G>(in graph: G) -> [Edge] where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph",
+        "func saturatedEdges<G>(in graph: G) -> [Edge] where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : Graph"
+      ]
+    ],
+    "warnings": [
+      "func MaximumFlowResult.residualGraph(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.IncidenceGraph>",
+      "func MaximumFlowResult.saturatedEdges(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.Graph>"
+    ]
   }
 ]

@@ -53,9 +53,9 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     /// The total residual capacity for each distinct descriptor, summed across occurrences.
     public let residualCapacities: [Edge: Flow]
 
-    // A generic EdgeListGraph caller can only see the stored orientation. Retain the
-    // oriented descriptors from the residual network for undirected inputs.
-    @usableFromInline var orientedEdges: [Edge]?
+    // A listing may be single-pass. The maps cannot reconstruct repeated
+    // occurrences or the position of an isolated vertex.
+    @usableFromInline var inputOrder: (vertices: ArraySlice<Vertex>, edges: [Edge])?
 
     /// Edges crossing from the source side to the sink side, including repeated occurrences.
     public let cutEdges: [Edge]
@@ -68,7 +68,7 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     /// The sink side vertices of the minimum cut.
     public let sinkSideVertices: Set<Vertex>
 
-    /// Creates a new maximum flow result.
+    /// Creates a maximum flow result using the supplied crossing descriptors for membership checks.
     ///
     /// Indexing the cut takes expected O(c) time for c crossings and O(d) space
     /// for d distinct crossing descriptors.
@@ -96,8 +96,19 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
         )
     }
 
-    @usableFromInline
-    init(edgeFlows: [Edge: Flow], residualCapacities: [Edge: Flow], cut: MinimumCutResult<Vertex, Edge, Flow>) {
+    /// Combines the edge assignments and residual capacities with a source-to-sink minimum cut.
+    ///
+    /// The cut weight supplies the flow value. Partition A contains the source and partition B
+    /// contains the sink. List crossings from A to B, including repeated occurrences.
+    /// The result preserves the cut's membership lookups, including opposite incidences
+    /// recognized by a cut built with an undirected graph.
+    ///
+    /// Construction does not check the supplied certificate. For fixed-width integer flows,
+    /// call ``verify(in:from:to:capacity:)`` to check the result against the network.
+    /// - Complexity: O(1). The result shares the cut's membership index.
+    @_disfavoredOverload
+    @inlinable
+    public init(edgeFlows: [Edge: Flow], residualCapacities: [Edge: Flow], cut: MinimumCutResult<Vertex, Edge, Flow>) {
         self.flowValue = cut.cutWeight
         self.edgeFlows = edgeFlows
         self.residualCapacities = residualCapacities
@@ -125,7 +136,11 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
         residualCapacities[edge] ?? .zero
     }
 
-    /// Checks the supplied orientation against the saved cut in expected O(1) time.
+    /// Checks membership using the saved cut’s index in expected O(1) time.
+    ///
+    /// Built-in strategies recognize both incidences of an undirected crossing.
+    /// On directed graphs, only edges from the source side to the sink side qualify.
+    /// To inspect the direction of each crossing, use ``cutEdges``.
     ///
     /// - Parameter edge: The edge to check.
     /// - Returns: True if the edge is part of the minimum cut.

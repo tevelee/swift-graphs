@@ -1312,7 +1312,31 @@ let full = flow.saturatedEdges(in: graph)
 let residual = flow.residualGraph(in: graph)
 ```
 
+The built-in maximum-flow strategies share their ordered vertex and edge buffers with the result. This retains O(V + E) descriptors, including repeated pipe occurrences and isolated vertices. You can inspect the result more than once even if the input listings were single-pass. Keep endpoint lookups available to build the residual graph.
+
 `minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
+
+You can rebuild the residual graph in Core even when the network loads each outgoing row on demand. Here the saved cut includes an isolated pump at vertex 2. Sending three units back from 1 to 0 would undo all the flow in the pipe.
+
+```swift
+import Graphs
+
+let pipes = LazyIncidenceGraph(neighbors: { (pump: Int) in pump == 0 ? [1] : [] })
+let pipe = SimpleEdge(source: 0, destination: 1)
+let saved = MaximumFlowResult(
+    flowValue: 3, edgeFlows: [pipe: 3], residualCapacities: [pipe: 0],
+    cutEdges: [pipe], sourceSideVertices: [0], sinkSideVertices: [1, 2]
+)
+let network = pipes.withVertices([0, 1, 2])
+precondition(saved.saturatedEdges(in: network) == [pipe])
+let residual = saved.residualGraph(in: pipes)
+precondition(residual.vertexCount == 3)
+precondition(residual.edges(from: 1, to: 0).map { residual[$0].capacity } == [3])
+```
+
+For a saved flow, `saturatedEdges(in:)` uses the edge list when available. With a vertex list and outgoing rows, it visits each distinct vertex once and preserves repeated pipes. Without either listing, it reports each saturated descriptor once in unspecified order. Built-in solvers retain the order of every occurrence, even if the input can be read only once.
+
+When rebuilding the residual graph, the cut partitions supply the vertices if there is no vertex list. Without an edge list, the two saved maps supply the edge descriptors. The lazy graph reads the endpoints directly from each descriptor without loading any rows. If the graph provides a list, its order is preserved. Otherwise that order is unspecified. Checking whether the flow is maximum still needs the full network, including pipes the saved result might have missed.
 
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
@@ -1329,6 +1353,8 @@ print(shipment.flowValue)
 ```
 
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut. Both lookups take expected O(1) time. Reading `flow.minimumCut` shares the same index, even when several crossing edges have equal descriptors.
+
+On an undirected network, `roads.edges().filter(flow.isCutEdge)` finds each crossing road even if the map stores it in the opposite direction. Use `flow.cutEdges` to get the same crossings oriented from the source side to the sink side. Parallel roads still count separately. On a directed network a return edge is a separate connection and does not belong to that cut.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
 flow through the original edge descriptor. If two occurrences share a descriptor
@@ -1608,7 +1634,9 @@ vertex has no neighbors in the matching, even if it had eligible partners in
 the original graph.
 
 Two matchings can pair the same vertices through different parallel edges.
-Endpoint queries check the selected input edge when its descriptor is equatable.
+Use `matching.contains(edge: incidence)` to check either direction of a selected pair.
+Pass a ``MatchingEdge`` from the matching, such as a step from `outgoingEdges(of:)`.
+The lookup checks the pair's position and endpoints and compares the selected input edge when its descriptor is equatable.
 For descriptors without equality, use incidences from that matching or a copy of it.
 
 On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing.
@@ -1617,7 +1645,7 @@ Use `maximumMatching(storingPartnersIn:)` to write both sides of each pair to a 
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 
-Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
+Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matching.contains(vertex: person)` to include everyone on the roster, paired or unpaired. On either concrete result, vertex and edge membership take expected O(1) time. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
 
 A ``MatchingResult`` is itself a ``BipartiteGraph``. An unfilled shift stays on its original side even when it has no incident edges in the matching. Use `partition(of:)` to check one vertex or `leftPartition()` and `rightPartition()` to list both sides. Calling `maximumMatching()` on the selected forest uses Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 

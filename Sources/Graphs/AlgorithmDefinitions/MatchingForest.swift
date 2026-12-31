@@ -86,8 +86,18 @@ extension GeneralMatchingResult: Forest, UndirectedIncidenceGraph, Bidirectional
     @inlinable
     public func inDegree(of vertex: Vertex) -> Int { outDegree(of: vertex) }
 
+    /// Whether this vertex is present, including vertices without a partner.
+    /// - Complexity: Expected O(1).
     @inlinable
-    func contains(_ edge: EdgeDescriptor) -> Bool {
+    public func contains(vertex: Vertex) -> Bool { isMatched(vertex) || isUnmatched(vertex) }
+
+    /// Whether this incidence represents a selected pair in either direction.
+    /// Checks the pair's position, endpoints and original edge. For edges without
+    /// equality, use an incidence from this matching or a copy of it.
+    /// - Complexity: Expected O(1).
+    @_disfavoredOverload
+    @inlinable
+    public func contains(edge: EdgeDescriptor) -> Bool {
         guard positions[edge.source] == edge.index, positions[edge.destination] == edge.index else { return false }
         if let matches { return matches(matchingEdges[edge.index], edge.base) }
         return scope === edge.scope
@@ -95,11 +105,11 @@ extension GeneralMatchingResult: Forest, UndirectedIncidenceGraph, Bidirectional
 
     /// The start of this incidence, or nil if it belongs to a different selection.
     @inlinable
-    public func source(of edge: EdgeDescriptor) -> Vertex? { contains(edge) ? edge.source : nil }
+    public func source(of edge: EdgeDescriptor) -> Vertex? { contains(edge: edge) ? edge.source : nil }
 
     /// The end of this incidence, or nil if it belongs to a different selection.
     @inlinable
-    public func destination(of edge: EdgeDescriptor) -> Vertex? { contains(edge) ? edge.destination : nil }
+    public func destination(of edge: EdgeDescriptor) -> Vertex? { contains(edge: edge) ? edge.destination : nil }
 }
 
 extension MatchingResult: Forest, UndirectedIncidenceGraph, BidirectionalGraph, VertexListGraph, EdgeListGraph, EdgeLookupGraph {
@@ -131,6 +141,18 @@ extension MatchingResult: Forest, UndirectedIncidenceGraph, BidirectionalGraph, 
     /// One for a paired vertex, zero otherwise.
     @inlinable
     public func inDegree(of vertex: Vertex) -> Int { matching.inDegree(of: vertex) }
+    /// Whether this vertex belongs to either partition, including unmatched vertices.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func contains(vertex: Vertex) -> Bool { matching.contains(vertex: vertex) }
+
+    /// Whether this incidence represents a selected pair in either direction.
+    /// For edges without equality, use an incidence from this matching or a copy of it.
+    /// - Complexity: Expected O(1).
+    @_disfavoredOverload
+    @inlinable
+    public func contains(edge: EdgeDescriptor) -> Bool { matching.contains(edge: edge) }
+
     /// The start of this incidence.
     @inlinable
     public func source(of edge: EdgeDescriptor) -> Vertex? { matching.source(of: edge) }

@@ -26,10 +26,19 @@ public func reachableVertices<Vertex: Hashable>(
     fromAnyOf sources: some Sequence<Vertex>,
     forEachSuccessor: (Vertex, (Vertex) -> Void) -> Void
 ) -> Set<Vertex> {
-    var reached = Set(sources)
+    reachableVertices(startingWith: Set(sources), forEachSuccessor: forEachSuccessor)
+}
+
+// A verifier can stop the shared search by throwing from the successor provider.
+@inlinable
+func reachableVertices<Vertex: Hashable>(
+    startingWith sources: Set<Vertex>,
+    forEachSuccessor: (Vertex, (Vertex) -> Void) throws -> Void
+) rethrows -> Set<Vertex> {
+    var reached = sources
     var pending = Array(reached)
     while let vertex = pending.popLast() {
-        forEachSuccessor(vertex) { next in
+        try forEachSuccessor(vertex) { next in
             if reached.insert(next).inserted { pending.append(next) }
         }
     }

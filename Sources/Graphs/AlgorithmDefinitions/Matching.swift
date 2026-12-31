@@ -51,47 +51,112 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
+    /// Reads the selected edges once in order, stopping at the first invalid pair.
+    /// A missing, unlisted or already matched source stops the read before the destination.
     /// The edges may point in either direction. Each vertex must occur exactly once across
     /// the two partitions. Returns nil for repeated vertices, unresolved endpoints, edges
     /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
+    /// Reading the partitions stops at the first repeated vertex, including one listed on both sides.
     /// This checks the matching's structure using the partitions and endpoints alone.
-    /// For hashable edge descriptors, use `verify(in:)` to check edge membership and maximum cardinality.
+    /// For equatable edge descriptors, use `verify(in:)` to check edge membership and maximum cardinality.
     @inlinable
-    public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
+    public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: some Sequence<Edge>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(Graph.self)
         guard let left = try? Self.distinctVertices(graph.leftPartition(), cancellation: cancellation),
-            let right = try? Self.distinctVertices(graph.rightPartition(), cancellation: cancellation),
-            left.isDisjoint(with: right)
+            let right = try? Self.distinctVertices(graph.rightPartition(), excluding: left, cancellation: cancellation)
         else { return nil }
 
         var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
         var used = Set<Vertex>()
-        for edge in matchingEdges {
-            guard !cancellation.hasRunOut, let source = graph.source(of: edge),
-                !cancellation.hasRunOut, let destination = graph.destination(of: edge),
-                !cancellation.hasRunOut, used.insert(source).inserted, used.insert(destination).inserted
+        for edge in cancellation.elements(matchingEdges) {
+            guard let source = graph.source(of: edge),
+                cancellation.checkedRead(used.insert(source).inserted) == true,
+                let onLeft = cancellation.checkedRead(left.contains(source)),
+                onLeft || cancellation.checkedRead(right.contains(source)) == true
             else { return nil }
-            if left.contains(source), right.contains(destination) {
-                pairs.append((source, destination, edge))
-            } else if left.contains(destination), right.contains(source) {
-                pairs.append((destination, source, edge))
-            } else {
-                return nil
-            }
+
+            guard let destination = graph.destination(of: edge),
+                cancellation.checkedRead((onLeft ? right : left).contains(destination)) == true,
+                cancellation.checkedRead(used.insert(destination).inserted) == true
+            else { return nil }
+            let (a, b) = onLeft ? (source, destination) : (destination, source)
+            pairs.append((a, b, edge))
         }
         guard !cancellation.hasRunOut else { return nil }
-        self.init(pairs: pairs, left: left, right: right)
-        guard !cancellation.hasRunOut else { return nil }
+
+        guard cancellation.enabled else {
+            self.init(pairs: pairs, left: left, right: right)
+            return
+        }
+        self.init(validated: pairs, matched: used, left: left, right: right, cancellation: cancellation)
+    }
+
+    // Bulk set operations could keep hashing the rest of the graph after a vertex cancels the task.
+    @inlinable
+    init?(
+        validated pairs: [(left: Vertex, right: Vertex, edge: Edge)],
+        matched: Set<Vertex>,
+        left: Set<Vertex>,
+        right: Set<Vertex>,
+        cancellation: GraphCancellation
+    ) {
+        var positions = [Vertex: Int](minimumCapacity: matched.count)
+        var links: [SimpleEdge<Vertex>] = []
+        var edges: [Edge] = []
+        edges.reserveCapacity(pairs.count)
+        links.reserveCapacity(pairs.count)
+        for (index, pair) in pairs.enumerated() {
+            positions[pair.left] = index
+            guard !cancellation.hasRunOut else { return nil }
+            positions[pair.right] = index
+            guard !cancellation.hasRunOut else { return nil }
+            edges.append(pair.edge)
+            links.append(SimpleEdge(source: pair.left, destination: pair.right))
+        }
+
+        var unmatched = Set<Vertex>(minimumCapacity: left.count + right.count - matched.count)
+        func split(_ side: Set<Vertex>) -> (matched: Set<Vertex>, free: Set<Vertex>)? {
+            var selected = Set<Vertex>(minimumCapacity: pairs.count)
+            var free = Set<Vertex>(minimumCapacity: side.count - pairs.count)
+            for vertex in side {
+                guard let paired = cancellation.checkedRead(matched.contains(vertex)) else { return nil }
+                if paired {
+                    selected.insert(vertex)
+                } else {
+                    free.insert(vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    unmatched.insert(vertex)
+                }
+                guard !cancellation.hasRunOut else { return nil }
+            }
+            return (selected, free)
+        }
+        guard let left = split(left), let right = split(right) else { return nil }
+        matchedLeftVertices = left.matched
+        matchedRightVertices = right.matched
+        unmatchedLeftVertices = left.free
+        unmatchedRightVertices = right.free
+        matchedVertices = matched
+        matching = GeneralMatchingResult(matchingEdges: edges, unmatchedVertices: unmatched, positions: positions, links: links)
     }
 
     // A set initializer would silently accept a repeated vertex. Each listing may be single-pass.
     @inlinable
-    static func distinctVertices(_ input: @autoclosure () -> some Sequence<Vertex>, cancellation: GraphCancellation) throws -> Set<Vertex> {
+    static func distinctVertices(
+        _ input: @autoclosure () -> some Sequence<Vertex>,
+        excluding other: Set<Vertex>? = nil,
+        cancellation: GraphCancellation
+    ) throws -> Set<Vertex> {
         try cancellation.check()
         let listing = input()
         var vertices = Set<Vertex>(minimumCapacity: listing.underestimatedCount)
         for vertex in listing {
+            if let other {
+                let overlaps = other.contains(vertex)
+                try cancellation.check()
+                guard !overlaps else { throw VerificationError.invalidPartition }
+            }
             let inserted = vertices.insert(vertex).inserted
             try cancellation.check()
             guard inserted else { throw VerificationError.invalidPartition }
@@ -151,7 +216,9 @@ extension MatchingResult {
 
     @inlinable
     init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
-        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: pairs.map { ($0.left, $0.right, $0.edge) })
+        // Start with the larger partition so only the smaller one needs inserting.
+        let vertices = left.count >= right.count ? left.union(right) : right.union(left)
+        let matching = GeneralMatchingResult(vertices: vertices, pairs: pairs.map { ($0.left, $0.right, $0.edge) })
         let matched = matching.matchedVertices
         self.matching = matching
         matchedVertices = matched

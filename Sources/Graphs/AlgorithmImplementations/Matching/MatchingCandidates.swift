@@ -34,7 +34,9 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
             }
         }
     #endif
+}
 
+extension BipartiteGraph where Self: IncidenceGraph {
     /// A bipartite list keeps its edges without rows by default. Asking for each row would read all edges once per vertex.
     @inlinable
     func scannedRows() -> [VertexDescriptor: [EdgeDescriptor]]? {

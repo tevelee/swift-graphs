@@ -6,12 +6,43 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Inspect saturated edges and residual graphs after a maximum-flow strategy consumes single-pass vertex and edge lists. Built-in results keep the original order, including repeated edges and isolated vertices.
+- When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup, including on listed undirected edges.
+- `BipartiteGraph.allVertices()` requests each partition as iteration reaches it. Reading a left-side prefix leaves a single-pass right partition untouched.
+- When a vertex appears on both sides, `matching.verify(in:)` now stops at the overlap and throws `VerificationError.invalidPartition` instead of `invalidMatching`.
+- `MatchingResult(matchingEdges:in:)` stops reading the right partition as soon as a vertex also appears on the left. The initializer still returns `nil` for overlapping partitions.
+- When restoring a bipartite matching, a missing, unlisted or already matched source now skips the destination lookup.
+- Pass a lazy or single-pass sequence to `MatchingResult(matchingEdges:in:)`. Use `[]` for an empty selection previously written as `.init()`.
+- Check a saved bipartite matching with `matching.verify(in:)` when edge descriptors conform to `Equatable`. Only the vertices need to be hashable. The two partitions and outgoing edges suffice, even without a separate vertex list.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added
 
+- Build a maximum flow from a saved source-to-sink cut with `MaximumFlowResult(edgeFlows:residualCapacities:cut:)`. It reuses the cut’s membership index.
+- Inspect saturated pipes with `flow.saturatedEdges(in:)` on graphs without an edge list. A vertex list and outgoing rows preserve repeated pipes in a saved flow.
+- Rebuild a saved flow’s residual graph with `flow.residualGraph(in:)` on any incidence graph, including lazy graphs without vertex or edge lists.
+- Verify a saved maximum flow on a network that lists vertices and supplies outgoing edges, even without a separate edge list. Filters that split an undirected pair preserve both directed loop incidences.
+- Check either direction of a selected pair with `matching.contains(edge: incidence)` even when the input edge has no equality test. On both matching results, this and `contains(vertex:)` use the saved indexes.
+- Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
+- Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
-- Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
+
+### Fixed
+
+- Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
+- When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
+- On an undirected network, `flow.isCutEdge(_:)` and `flow.minimumCut.isCutEdge(_:)` now recognize a crossing road from either end. Built-in maximum-flow strategies still list each crossing once toward the sink in `flow.cutEdges`.
+- Stop checking a saved maximum flow when a balance or cut-edge lookup cancels the task inside `withTaskCancellation`.
+- Inside `withTaskCancellation`, checking a saved undirected flow stops before asking the graph for an edge identity if reading the saved amount cancels the task.
+- Checking a saved maximum flow now throws `VerificationError.invalidFlow` if one undirected edge carries positive flow in both directions. Distinct parallel edges can still carry flow in opposite directions.
+- When checking a saved matching, stop the cover search on task cancellation inside `withTaskCancellation` or as soon as an augmenting path proves the matching can grow.
+- When a saved endpoint lookup cancels a task inside `withTaskCancellation`, `matching.verify(in:)` stops before comparing the offer.
+
+### Performance
+
+- Checking a saved maximum flow now rejects identical terminals before reading the graph and stops checking cut membership when a lookup cancels the task inside `withTaskCancellation`.
+- When some left vertices are unmatched, the cover search stores one neighbor per distinct pair. Verification still checks the exact selected edge among parallel offers.
+- Verify a saved matching that covers every left vertex using extra space proportional to the vertex count, even with many parallel offers.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 

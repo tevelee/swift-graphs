@@ -413,8 +413,13 @@ extension Graph {
                 let accept: (View.EdgeDescriptor) -> Bool = { used.insert(view.edgeIdentity(of: $0)).inserted }
                 return accept as? (EdgeDescriptor) -> Bool
             }
+            let cancellation = GraphCancellation(View.self)
             var pairs = IncidencePairs<View.EdgeDescriptor, View.EdgeIdentity>()
-            let accept: (View.EdgeDescriptor) -> Bool = { pairs.insert($0, identity: view.edgeIdentity(of: $0)) }
+            let accept: (View.EdgeDescriptor) -> Bool = { edge in
+                // Endpoint comparison or the identity getter itself can cancel the task.
+                guard let identity = cancellation.checkedRead(view.edgeIdentity(of: edge)) else { return false }
+                return pairs.insert(edge, identity: identity)
+            }
             return accept as? (EdgeDescriptor) -> Bool
         }
         return isUndirected ? (self as? any UndirectedIncidenceGraph).flatMap { filter($0) } : nil

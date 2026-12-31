@@ -19,7 +19,7 @@ struct MatchingResultTests {
         #expect(!pairs.isMatched(3) && !pairs.isUnmatched(3))
     }
 
-    @Test func checkingOneVertexDoesNotMaterializeTheMatchedSet() {
+    @Test func checkingOneVertexDoesNotMaterializeTheMatchedSet() throws {
         final class Key: Hashable {
             var hashes = 0
 
@@ -30,35 +30,53 @@ struct MatchingResultTests {
             }
         }
         let vertices = (0 ..< 128).map { _ in Key() }
-        let links = stride(from: 0, to: vertices.count, by: 2).map { (vertices[$0], vertices[$0 + 1], $0) }
+        let links = stride(from: 0, to: vertices.count / 2, by: 2).map { (vertices[$0], vertices[$0 + 1], $0) }
         let pairs = GeneralMatchingResult(vertices: vertices, pairs: links)
-        for vertex in vertices { vertex.hashes = 0 }
-        #expect(pairs.isMatched(vertices[0]))
-        #expect(vertices.dropFirst().allSatisfy { $0.hashes == 0 })
+        let input = InlineGraph(vertices: vertices, edges: links.map { ($0.0, $0.1) })
+        let left = Set(links.map(\.0))
+        let jobs = try #require(input.bipartiteView { left.contains($0) ? .left : .right })
+        let saved = try #require(MatchingResult(matchingEdges: Array(input.edges()), in: jobs))
+        // An unqualified reference still tests a vertex.
+        let general = pairs.contains
+        let bipartite = saved.contains
+        for candidate in [vertices[0], vertices[127], Key()] {
+            for vertex in vertices { vertex.hashes = 0 }
+            let listed = candidate === vertices[0] || candidate === vertices[127]
+            #expect(pairs.isMatched(candidate) == (candidate === vertices[0]))
+            #expect(general(candidate) == listed)
+            #expect(bipartite(candidate) == listed)
+            #expect(vertices.allSatisfy { $0 === candidate || $0.hashes == 0 })
+        }
     }
 
     private struct Pair: BipartiteGraph, IncidenceGraph {
+        let interruptAtSource: Bool
         let left = Vertex()
         let right = Vertex()
         func leftPartition() -> [Vertex] { [left] }
         func rightPartition() -> [Vertex] { [right] }
         func partition(of vertex: Vertex) -> BipartitePartition? { vertex == left ? .left : .right }
         func outgoingEdges(of vertex: Vertex) -> [Int] { vertex == left ? [0] : [] }
-        func source(of edge: Int) -> Vertex? { left }
+        func source(of edge: Int) -> Vertex? {
+            left.interrupt = interruptAtSource
+            return left
+        }
         func destination(of edge: Int) -> Vertex? {
-            // The final endpoint resolves normally. Recording the pair interrupts the task.
+            // A read arms cancellation on the next hash of this endpoint.
             right.interrupt = true
             return right
         }
     }
 
-    @Test func interruptedPartnerStorageDiscardsTheMatching() async {
+    @Test(arguments: [true, false])
+    func interruptedPartnerStorageDiscardsTheMatching(interruptAtSource: Bool) async {
         await Task {
-            let pair = Pair()
+            let pair = Pair(interruptAtSource: interruptAtSource)
             _ = try? pair.withTaskCancellation { graph in
                 #expect(MatchingResult(matchingEdges: [0], in: graph) == nil)
             }
             #expect(Task.isCancelled)
+            #expect(pair.right.interrupt == !interruptAtSource)
             #expect(MatchingResult(matchingEdges: [0], in: pair)?.partner(of: pair.left) == pair.right)
         }.value
     }
@@ -83,6 +101,8 @@ struct MatchingResultTests {
             let selected = try #require(first.outgoingEdges(of: vertex).first)
             let other = try #require(second.outgoingEdges(of: vertex).first)
             #expect(selected.base != other.base)
+            #expect(first.contains(edge: selected) && !first.contains(edge: other))
+            #expect(general.contains(edge: selected) && !general.contains(edge: other))
             #expect(first.source(of: selected) == vertex)
             #expect(first.destination(of: selected) == 1 - vertex)
             #expect(general.source(of: selected) == vertex)
@@ -104,6 +124,8 @@ struct MatchingResultTests {
         let copy = first
         for vertex in 0 ... 1 {
             let edge = try #require(first.outgoingEdges(of: vertex).first)
+            #expect(copy.contains(edge: edge))
+            #expect(!second.contains(edge: edge))
             #expect(copy.source(of: edge) == vertex)
             #expect(copy.destination(of: edge) == 1 - vertex)
             #expect(copy.induced(byEdges: [edge]).edgeCount == 1)
@@ -124,6 +146,9 @@ struct MatchingResultTests {
         let other = GeneralMatchingResult<Int?, Link>(vertices: [1, 2], pairs: [(1, 2, Link())])
         let foreign = try #require(other.outgoingEdges(of: 1).first)
         let valid = try #require(matching.outgoingEdges(of: nil).first)
+        #expect(matching.contains(vertex: nil))
+        #expect(matching.contains(edge: valid))
+        #expect(!matching.contains(edge: foreign))
         let retained = matching.retainingEdges([foreign, valid])
         #expect(retained.edgeCount == 1)
         #expect(retained.outDegree(of: 1) == 0)

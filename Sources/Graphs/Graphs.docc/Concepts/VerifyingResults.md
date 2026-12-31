@@ -35,18 +35,39 @@ Cycle verification checks that every vertex is listed before opening any outgoin
 
 On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
 
+## Restore pairs without a bipartition
+
+Any two of three players can play each other. Their triangle has no bipartition. Given the selected games, you can still look up each player’s opponent and see who sits out.
+
+```swift
+import Graphs
+
+let players = InlineGraph(edges: [("Ada", "Bea"), ("Bea", "Cy"), ("Cy", "Ada")])
+let selected = players.outgoingEdges(of: "Cy")
+if let round = GeneralMatchingResult(matchingEdges: selected, in: players) {
+    print(round["Ada"] == "Cy")         // true
+    print(round.isUnmatched("Bea"))     // true
+}
+```
+
+Supply live edge descriptors. The initializer reads the vertices once and looks up the selected endpoints. It returns `nil` for a loop, a missing or unlisted endpoint, or a player scheduled twice. An empty selection leaves every player unmatched.
+
+This checks the structure of the pairs. A graph that reads endpoints directly from a descriptor can resolve an edge even after its removal. The initializer does not check edge membership or prove that the round includes as many games as possible.
+
 ## Explain a shortage
 
 You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.maximumFlow(from:to:capacity:)`.
 
-Verifying a bipartite matching with hashable edge descriptors returns a minimum vertex cover. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
+A job board can supply workers, jobs and outgoing offers without building a third list of all participants. The verifier reads each partition once. If the board also provides a vertex list, the verifier checks that it includes exactly the same people and jobs, including those with no offers.
+
+Verifying a bipartite matching returns a minimum vertex cover. Edge descriptors need only conform to `Equatable` so the verifier can distinguish parallel offers for the same pair. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
 
 ```swift
 import Graphs
 
 let shifts = InlineGraph(edges: [("Ada", "Mon"), ("Bea", "Mon"), ("Cy", "Tue")])
 let slots: Set<String> = ["Mon", "Tue"]
-let selected = shifts.edges().filter { $0.source == "Ada" || $0.source == "Cy" }
+let selected = shifts.edges().lazy.filter { $0.source == "Ada" || $0.source == "Cy" }
 if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .left }),
     let matching = MatchingResult(matchingEdges: selected, in: jobs)
 {
@@ -59,6 +80,27 @@ if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .l
 
 Ada and Bea share one slot. Either person could fill it, but one must go without. The same calculation works with the sides exchanged. Verification checks the maximum number of pairs. A weighted assignment has a separate cost objective.
 
+If every worker has a job, the workers themselves form a minimum cover.
+The verifier checks every offer and confirms each selected edge still
+connects the same pair. It can then return the left partition without
+saving a second copy of the offers to look for an augmenting path.
+
+An offer can point from a worker to a job or from a job to a worker.
+In either direction, its source must match the outgoing row that supplied it.
+If the source is missing or disagrees with the row, verification throws
+``VerificationError/invalidPartition`` before looking up the destination.
+
+When a worker is still looking for a job, the search needs to know which
+jobs each worker can take. Ten shifts for the same worker and job give
+the search one choice. The verifier still checks that the exact shift
+in the saved matching remains available. A different shift for the same
+pair cannot replace it.
+
+Some stores reuse edge descriptors after removal. If a replacement connects
+the same pair and has the same descriptor, verification cannot distinguish
+it from the original offer. Use a stable shift identifier when that distinction
+matters. See <doc:ChoosingStorageBackend>.
+
 ## Check a flow against its cut
 
 A feasible flow and a separating cut with the same capacity prove optimality. Supply the original capacities so the verifier can sum the crossing edges independently.
@@ -68,21 +110,30 @@ Here two parallel edges can carry a total of six units to vertex 1. Only three u
 ```swift
 import Graphs
 
-let network = InlineGraph(edges: [(0, 1), (0, 1), (1, 2)])
-let first = network.edges()[0]
-let last = network.edges()[2]
+let connections = [[1, 1], [2], []]
+let network = LazyIncidenceGraph(neighbors: { connections[$0] }).withVertices(connections.indices)
+let first = SimpleEdge(source: 0, destination: 1)
+let last = SimpleEdge(source: 1, destination: 2)
+let cut = MinimumCutResult(cutWeight: 3, partitionA: [0, 1], partitionB: [2], cutEdges: [last])
 let flow = MaximumFlowResult(
-    flowValue: 3,
     edgeFlows: [first: 3, last: 3],
     residualCapacities: [first: 3, last: 0],
-    cutEdges: [last],
-    sourceSideVertices: [0, 1],
-    sinkSideVertices: [2]
+    cut: cut
 )
 try flow.verify(in: network, from: 0, to: 2, capacity: .uniform(3))
 print(flow.flowValue)  // 3
 ```
 
-Each occurrence in the edge list contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
+The cut supplies the flow value and both sides of the network. Put the source in partition A and the sink in partition B. List each crossing from A to B. The flow shares the cut's membership index, so a cut built with an undirected graph keeps both directions available to `flow.isCutEdge(_:)`.
+
+The verifier uses the edge list when the network provides one. Otherwise, it reads each distinct vertex's outgoing edges once. List every vertex, including isolated pumps, and supply all the pipes so the verifier can detect changes since the flow was saved.
+
+If a pipe starts at an unlisted pump or appears in the wrong outgoing row, verification throws ``VerificationError/invalidFlow`` before asking for its destination or capacity.
+
+Each occurrence contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
+
+An undirected road can carry flow in either direction. A saved result that sends positive flow both ways on the same road throws ``VerificationError/invalidFlow``, even if the two amounts cancel at each vertex. Two distinct parallel roads can carry flow in opposite directions.
+
+An undirected loop has two incidences in the same row and contributes capacity once. Without an edge list, use the first incidence of each loop pair as its descriptor when saving the flow.
 
 All these checks run only when requested. Keep the graph, its descriptors and the supplied costs stable while checking. A failed check throws a ``VerificationError``. When using `withTaskCancellation`, cancellation throws `CancellationError`.

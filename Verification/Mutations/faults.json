@@ -590,5 +590,21 @@
     "before": "guard let vertex = advance() else {",
     "after": "guard let vertex = advance() else { if FAULT { return nil }",
     "tests": ["GraphsPublicInterfaceTests.FilterExhaustionTests/interruptedFilterStaysFinished(_:duringPredicate:)"]
+  },
+  {
+    "id": "trust-saturated-matching",
+    "family": "Matching",
+    "file": "AlgorithmDefinitions/Verification/MatchingVerification.swift",
+    "before": "return try cancellation.checking { try verifyMatching(in: graph, cancellation: cancellation) }",
+    "after": "if FAULT && unmatchedLeftVertices.isEmpty { return matchedLeftVertices }\n        return try cancellation.checking { try verifyMatching(in: graph, cancellation: cancellation) }",
+    "tests": ["GraphsPublicInterfaceTests.MatchingVerificationTests/aSurvivingParallelEdgeCannotCertifyARemovedEdge()"]
+  },
+  {
+    "id": "accept-unsaturated-cut",
+    "family": "Maximum flow",
+    "file": "AlgorithmDefinitions/Verification/FlowVerification.swift",
+    "before": "guard cutCapacity == flowValue, crossingCount == cutEdges.count",
+    "after": "guard FAULT || cutCapacity == flowValue, crossingCount == cutEdges.count",
+    "tests": ["GraphsPublicInterfaceTests.FlowVerificationTests/forgedFlowAndCut()"]
   }
 ]

@@ -64,16 +64,85 @@ struct CancellableSequenceTests {
         }.value
     }
 
-    @Test func restoringEdgesRejectsOverlappingPartitions() {
+    @Test(arguments: 0 ... 2)
+    func restoringEdgesStopsAtTheFirstOverlap(index: Int) {
         let input = Input()
-        input.rightVertices.append(0)
-        #expect(MatchingResult(matchingEdges: [], in: input) == nil)
+        input.rightVertices.insert(0, at: index)
+        #expect(MatchingResult(matchingEdges: [0], in: input) == nil)
+        #expect(input.trace.filter { $0 == "right.next" }.count == index + 1)
+        #expect(!input.trace.contains("source"))
+    }
+
+    @Test(arguments: 0 ... 2)
+    func verifyingStopsAtTheFirstOverlap(index: Int) throws {
+        let saved = try #require(MatchingResult(matchingEdges: [0, 3], in: Input()))
+        let input = Input()
+        input.rightVertices.insert(0, at: index)
+        #expect(throws: VerificationError.invalidPartition) { try saved.verify(in: input) }
+        #expect(input.trace.filter { $0 == "right.next" }.count == index + 1)
+        #expect(!input.trace.contains("vertices"))
+    }
+
+    @Test func aChangedPartitionCanStillBeDisjoint() throws {
+        let saved = try #require(MatchingResult(matchingEdges: [0, 3], in: Input()))
+        let edited = Input()
+        edited.rightVertices = [2, 4]
+        edited.allVertices = [0, 1, 2, 4]
+        #expect(throws: VerificationError.invalidMatching) { try saved.verify(in: edited) }
     }
 
     @Test func aRepeatedPartitionMemberCannotBeRestored() {
         let input = Input()
         input.rightVertices.append(2)
         #expect(MatchingResult(matchingEdges: [0, 3], in: input) == nil)
+    }
+
+    @Test func restoringASinglePassSelection() throws {
+        let input = Input()
+        let edges = AnyIterator([3, 0].makeIterator())
+        let restored = try #require(MatchingResult(matchingEdges: edges, in: input))
+        #expect(restored.matchingEdges == [3, 0])
+        #expect(restored.partner(of: 3) == 1 && restored.partner(of: 0) == 2)
+        #expect(input.trace.filter { $0 == "source" || $0 == "destination" } == ["source", "destination", "source", "destination"])
+
+        var visited: [Int] = []
+        let overlapping = [0, 0, 3].lazy.map { edge in
+            visited.append(edge)
+            return edge
+        }
+        #expect(MatchingResult(matchingEdges: overlapping, in: input) == nil)
+        #expect(visited == [0, 0])
+    }
+
+    // The first edge uses 0 and 2. Either endpoint is unavailable as a later
+    // source, and 4 is outside both partitions.
+    @Test(arguments: [0, 2, 4])
+    func invalidSourceSkipsItsDestination(_ source: Int) {
+        let input = Input()
+        let edges = AnyIterator([0, source, 3].makeIterator())
+        #expect(MatchingResult(matchingEdges: edges, in: input) == nil)
+        #expect(input.trace.filter { $0 == "source" || $0 == "destination" } == ["source", "destination", "source"])
+        #expect(edges.next() == 3)
+    }
+
+    @Test func cancellationWhileReadingSelectedEdges() async {
+        for stop in 1 ... 3 {
+            await Task {
+                let input = Input()
+                var reads = 0
+                var iterator = [0, 3].makeIterator()
+                let edges = AnyIterator<Int> {
+                    reads += 1
+                    if reads == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                    return iterator.next()
+                }
+                _ = try? input.withTaskCancellation { graph in
+                    #expect(MatchingResult(matchingEdges: edges, in: graph) == nil)
+                }
+                #expect(Task.isCancelled && reads == stop)
+                #expect(input.trace.filter { $0 == "source" }.count == stop - 1)
+            }.value
+        }
     }
 
     @Test func restoringEdgesStopsAtEachRead() async throws {
@@ -102,17 +171,17 @@ struct CancellableSequenceTests {
         }
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-        @Test func repeatedVerticesCannotCertifyAMatching() throws {
-            let input = Input()
-            let result = try #require(MatchingResult(matchingEdges: [0, 3], in: input))
-            input.rightVertices.append(2)
-            #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
-            input.rightVertices.removeLast()
-            input.allVertices.append(1)
-            #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
-        }
+    @Test func repeatedVerticesCannotCertifyAMatching() throws {
+        let input = Input()
+        let result = try #require(MatchingResult(matchingEdges: [0, 3], in: input))
+        input.rightVertices.append(2)
+        #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
+        input.rightVertices.removeLast()
+        input.allVertices.append(1)
+        #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
+    }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         enum Method: CaseIterable, Sendable {
             case hopcroftKarp, hungarian, blossom
         }

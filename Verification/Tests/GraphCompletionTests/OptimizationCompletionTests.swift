@@ -3,6 +3,12 @@ import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct OptimizationCompletionTests {
+    @Test func inspectSavedFlow() throws {
+        let code = "func inspect(_ result: MaximumFlowResult<Int, Int, UInt>) { _ = result.1️⃣ }"
+        let choices = try completions(in: code).filter { $0.module == "Graphs" }
+        #expect(choices.filter { $0.baseName == "saturatedEdges" }.map(\.name) == ["saturatedEdges(in:)"])
+    }
+
     private func operations(_ graph: String, requiring constraints: String = "") throws -> Set<String> {
         let clause = constraints.isEmpty ? "" : " where \(constraints)"
         let source = "func test<G: \(graph)>(_ graph: G)\(clause) { _ = graph.1️⃣ }"
@@ -14,6 +20,19 @@ struct OptimizationCompletionTests {
     private let hashable = "G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable"
     private let network = "IncidenceGraph & VertexListGraph & EdgeListGraph"
 
+    @Test func matchingMembership() throws {
+        for kind in ["MatchingResult", "GeneralMatchingResult"] {
+            for edge in ["Int", "OpaqueEdge"] {
+                let code = """
+                    struct OpaqueEdge {}
+                    func check(_ result: \(kind)<Int, \(edge)>) { _ = result.1️⃣ }
+                    """
+                let choices = try completions(in: code).filter { $0.module == "Graphs" && $0.baseName == "contains" }
+                #expect(choices.map(\.name).sorted() == ["contains(edge:)", "contains(vertex:)"], "\(kind) with \(edge)")
+            }
+        }
+    }
+
     @Test func incidenceOnly() throws {
         #expect(try operations("IncidenceGraph").isEmpty)
         #expect(try operations(network, requiring: "G.EdgeDescriptor: Hashable").isEmpty)
@@ -22,11 +41,13 @@ struct OptimizationCompletionTests {
     @Test func verifySavedResults() throws {
         for (result, expected) in [
             ("MatchingResult<Int, Int>", ["verify(in:)"]),
+            ("MatchingResult<Int, Offer>", ["verify(in:)"]),
             ("MatchingResult<Int, OpaqueEdge>", []),
             ("MaximumFlowResult<Int, Int, UInt>", ["verify(in:from:to:capacity:)"]),
             ("MaximumFlowResult<Int, Int, Double>", []),
         ] {
             let code = """
+                struct Offer: Equatable { let shift: Int }
                 struct OpaqueEdge {}
                 func check(_ result: \(result)) { _ = result.1️⃣ }
                 """
