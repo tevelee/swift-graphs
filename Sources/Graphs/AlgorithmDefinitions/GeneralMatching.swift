@@ -170,7 +170,7 @@ extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchin
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Finds disjoint pairs in a general graph with a strategy such as `.blossom()`.
     ///
     /// An edge allows a pair in either direction. The search ignores loops.
