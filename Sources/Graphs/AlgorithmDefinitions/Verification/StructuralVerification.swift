@@ -65,7 +65,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             guard listing.record(start) else { continue }
             for edge in outgoingEdges(of: vertex) {
                 try cancellation.check()
-                let next = destination(of: edge)
+                let next = verifiedDestination(of: edge, from: vertex, cancellation: cancellation)
                 try cancellation.check()
                 guard let next else { throw VerificationError.invalidPartition }
                 let end = positions[next]
@@ -93,6 +93,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         try verifyCycle(vertices, ignoringDirection: true)
     }
 
+    // A row alone cannot establish the source of a live edge. Each lookup and
+    // the equality check can cancel before we ask for the other endpoint.
+    @inlinable
+    func verifiedDestination(of edge: EdgeDescriptor, from vertex: VertexDescriptor, cancellation: GraphCancellation) -> VertexDescriptor? {
+        guard let start = source(of: edge), !cancellation.hasRunOut, start == vertex, !cancellation.hasRunOut else { return nil }
+        return destination(of: edge)
+    }
+
     @inlinable
     func respectsTopologicalOrder(_ order: [VertexDescriptor], expectedIncidences: Int? = nil) -> Bool {
         let cancellation = GraphCancellation(Self.self)
@@ -109,7 +117,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             // The order must be unique. A repeated listing refers to the same outgoing row.
             guard listing.record(start) else { continue }
             for edge in outgoingEdges(of: vertex) {
-                guard !cancellation.hasRunOut, let next = destination(of: edge),
+                guard !cancellation.hasRunOut, let next = verifiedDestination(of: edge, from: vertex, cancellation: cancellation),
                     !cancellation.hasRunOut, let end = rank[next], start < end
                 else { return false }
                 scanned += 1
@@ -194,7 +202,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             try cancellation.check()
             for edge in outgoingEdges(of: cycle[index]) {
                 try cancellation.check()
-                let endpoint = destination(of: edge)
+                let endpoint = verifiedDestination(of: edge, from: cycle[index], cancellation: cancellation)
                 try cancellation.check()
                 guard let endpoint else { throw VerificationError.invalidCycle }
                 if !found[index] {

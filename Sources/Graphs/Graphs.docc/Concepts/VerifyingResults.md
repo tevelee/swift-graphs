@@ -63,6 +63,8 @@ List each cycle vertex once. A single vertex proves an odd cycle only when it ha
 
 Cycle verification checks that every vertex is listed before opening any outgoing rows. A directed cycle needs an edge to the next vertex in each row. An odd cycle accepts either direction. In the triangle above, the rows for 0 and 1 already prove all three steps, so the verifier skips the row for 2. Each row is opened at most once.
 
+When checking a bipartition, order or cycle, the verifier checks the source of each edge it reads from an outgoing row. If the source is missing or belongs to a different row, verification stops before reading the destination. For example, an edge from 1 to 0 in the outgoing row of 0 cannot prove a self-loop at 0.
+
 On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, coloring, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
 
 ## Recheck an exam schedule

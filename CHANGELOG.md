@@ -36,6 +36,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
