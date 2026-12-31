@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Read a custom shortest-path visit with `recordedPath(to:in:)` when the vertices conform to `Equatable`. Checking for cycles no longer needs a set of visited vertices.
 - Build a predecessor tree or mutable graph from a saved shortest-path row even when the bound graph cannot list vertices. Supply `vertexOrder:` when saving the row.
 - Add a fallback to switches over `VerificationError`. Compilers that support `@nonexhaustive` require one so new checks can report additional failures.
 - Pass the pair from `bipartition()` directly to `graph.verify(bipartition:)`. Replace `verifyBipartition(left:right:)` and `verifyOddCycle(_:)` with `verify(bipartition:)` and `verify(oddCycle:)`.

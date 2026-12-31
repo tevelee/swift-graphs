@@ -290,5 +290,25 @@
       "func BoundPaths.makePredecessorGraph() has generic signature change from <Base, Weight where Base : Graphs.IncidenceGraph, Base : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.VertexDescriptor : Swift.Hashable> to <Base, Weight where Base : Graphs.IncidenceGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.VertexDescriptor : Swift.Hashable>",
       "func BoundPaths.tree() has generic signature change from <Base, Weight where Base : Graphs.IncidenceGraph, Base : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.EdgeDescriptor : Swift.Equatable, Base.VertexDescriptor : Swift.Hashable> to <Base, Weight where Base : Graphs.IncidenceGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Base.EdgeDescriptor : Swift.Equatable, Base.VertexDescriptor : Swift.Hashable>"
     ]
+  },
+  {
+    "client": "searchRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A recorded path can detect cycles by comparing vertices at checkpoints. No hash table is needed.",
+    "migration": "Keep existing calls and function references. Custom visits can relax the vertex constraint from Hashable to Equatable.",
+    "edits": [
+      [
+        "ShortestPathResult",
+        "func recordedPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Hashable",
+        "func recordedPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func ShortestPathResult.recordedPath(to:in:) has generic signature change from <Self where Self : Graphs.ShortestPathResult, Self.Vertex : Swift.Hashable> to <Self where Self : Graphs.ShortestPathResult, Self.Vertex : Swift.Equatable>"
+    ]
   }
 ]
