@@ -500,6 +500,39 @@
             }
         }
 
+        @Test func aLongGapRetainsTheProbabilityOfASinglePair() {
+            struct Half: RandomNumberGenerator {
+                func next() -> UInt64 { 1 << 63 }
+            }
+
+            // floor(log(0.5) / log1p(-1e-10)), calculated with 60 decimal digits.
+            var half = Half()
+            let gaps = EdgeGaps(edgeProbability: 1e-10, pairCount: 10_000_000_000)
+            #expect(gaps.next(using: &half) == 6_931_471_805)
+        }
+
+        @Test func tinyProbabilitiesCanReachEveryPair() {
+            struct FirstDraw: RandomNumberGenerator {
+                var value: UInt64
+                mutating func next() -> UInt64 {
+                    defer { value = .max }
+                    return value
+                }
+            }
+
+            // 1 - p rounds to 1. Each pair still spans nearly 512 of the 2^64 possible draws.
+            let probability = 0x1p-55
+            let pairs = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+            for (position, pair) in pairs.enumerated() {
+                var generator = FirstDraw(value: UInt64(position * 512 + 256))
+                var graph = AdjacencyList()
+                ErdosRenyi<AdjacencyList>(edgeProbability: probability).appendRandomGraph(into: &graph, vertexCount: 4, using: &generator)
+                let index = graph.vertexIndex()
+                let edges = graph.edges().map { [index[graph.source(of: $0)!]!, index[graph.destination(of: $0)!]!] }
+                #expect(edges == [pair])
+            }
+        }
+
         @Test func erdosRenyiJoinsEachPairWithTheSameChance() {
             var generator = SeededRandomNumberGenerator(seed: 11)
             var counts = Array(repeating: 0, count: 25)
