@@ -87,6 +87,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - On a one-vertex graph, `canReachAll(from:using:)` now honors traversal budgets and observers. A traversal that stops before visiting the root returns `false`.
+- Weighted Louvain preserves the combined strength of weak parallel links and accounts for their penalty at high resolution. Rounding could previously keep groups apart or join them even when doing so lowered modularity.
 - Weak connectivity now checks the graph’s links even when the initial traversal visits no vertices.
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
 - Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
