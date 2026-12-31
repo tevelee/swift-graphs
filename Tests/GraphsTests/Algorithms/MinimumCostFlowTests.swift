@@ -483,7 +483,7 @@
             var unitCosts: [Int] = []
             while let path = search.cheapestAugmentingPath(in: network) {
                 unitCosts.append(path.unitCost.value)
-                network.augment(path.arcs, by: path.bottleneck) { _, _, _ in }
+                network.augment(path.arcs, by: path.bottleneck)
                 for arc in network.destination.indices where network.capacity[arc] > 0 {
                     let (from, to) = (network.destination[arc ^ 1], network.destination[arc])
                     guard distances[from] != nil else { continue }

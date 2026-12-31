@@ -50,6 +50,80 @@
             }
         }
 
+        @Test(arguments: [true, false])
+        func reroutingALargeFlowLeavesTheSmallParallelShipment(shared: Bool) {
+            struct Pipe: EdgeProtocol, Hashable {
+                let source: Int
+                let destination: Int
+                let limit: Double
+
+                init(_ source: Int, _ destination: Int, _ limit: Double) {
+                    self.source = source
+                    self.destination = destination
+                    self.limit = limit
+                }
+            }
+
+            // The first two paths send large and 1 through two parallel pipes.
+            // Reroute the first through 1 → 4 → 6 → 5. The second still carries one unit.
+            let large = 0x1p54
+            let pipe = Pipe(1, 2, large)
+            let second = shared ? pipe : Pipe(1, 2, 2 * large)
+            let expected = shared ? [large, large, 1] : [large, 0]
+            let pipes = InlineGraph(edges: [
+                Pipe(0, 1, large), Pipe(0, 1, 1), pipe, second, Pipe(2, 5, large), Pipe(2, 5, 1),
+                Pipe(0, 3, large), Pipe(3, 7, large), Pipe(7, 2, large), Pipe(1, 4, large), Pipe(4, 6, large), Pipe(6, 5, large),
+            ])
+            let capacity = CostDefinition<InlineGraph<Int, Pipe>, Double>.edge { $0.limit }
+            var totals: [Double] = []
+            let cheapest = pipes.minimumCostFlow(
+                from: 0,
+                to: 5,
+                using: .successiveShortestPaths(capacity: capacity, unitCost: .uniform(1))
+                    .observing(.cases().flowUpdated) { if $0.edge == pipe { totals.append($0.flow) } }
+            )
+            #expect(cheapest.flow(through: second) == 1)
+            #expect(totals == expected)
+
+            func check(_ strategy: some MaximumFlowAlgorithm<InlineGraph<Int, Pipe>, Double>) {
+                totals.removeAll()
+                let result = pipes.maximumFlow(from: 0, to: 5, using: strategy)
+                #expect(result.flow(through: second) == 1)
+                #expect(totals == expected)
+            }
+            check(.edmondsKarp(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == pipe { totals.append($0.flow) } })
+            check(.fordFulkerson(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == pipe { totals.append($0.flow) } })
+        }
+
+        @Test func smallForwardPushesAccumulateOnTheSecondOccurrence() {
+            let large = 0x1p54
+            let pipes = InlineGraph(edges: [(0, 1), (1, 2), (1, 2), (3, 1)] + Array(repeating: (0, 3), count: 8))
+            let capacity = CostDefinition<Network, Double>.edge { $0.destination == 3 ? 1 : large }
+            // The first occurrence is full. The second receives eight individual units.
+            // Adding each unit directly to the rounded total would lose all eight.
+            let expected = (0 ... 8).map { large + Double($0) }
+            var totals: [Double] = []
+            let plain = pipes.minimumCostFlow(from: 0, to: 2, capacity: capacity, unitCost: .uniform(1))
+            let observed = pipes.minimumCostFlow(
+                from: 0,
+                to: 2,
+                using: .successiveShortestPaths(capacity: capacity, unitCost: .uniform(1))
+                    .observing(.cases().flowUpdated) { if $0.edge == middle { totals.append($0.flow) } }
+            )
+            #expect(plain.flow(through: middle) == large + 8)
+            #expect(observed.edgeFlows == plain.edgeFlows)
+            #expect(totals == expected)
+
+            func check(_ strategy: some MaximumFlowAlgorithm<Network, Double>) {
+                totals.removeAll()
+                let result = pipes.maximumFlow(from: 0, to: 2, using: strategy)
+                #expect(result.flow(through: middle) == large + 8)
+                #expect(totals == expected)
+            }
+            check(.edmondsKarp(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == middle { totals.append($0.flow) } })
+            check(.fordFulkerson(capacity: capacity).observing(.cases().flowUpdated) { if $0.edge == middle { totals.append($0.flow) } })
+        }
+
         @Test func onlyEqualDescriptorsShareAnUpdateTotal() {
             struct Pipe: EdgeProtocol, Hashable {
                 let source: Int
