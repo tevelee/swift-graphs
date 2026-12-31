@@ -41,7 +41,8 @@
             let index = classes[source]
             let members = order[ranges[index]]
             // Rules can reject every member, so reading a large class again for each candidate would take cubic time.
-            if members.count > 2, members.count * members.count > half {
+            // Compare the square to half by division. A class spans both graphs and its square may overflow.
+            if members.count > 2, members.count > half / members.count {
                 return (previous + 1 ..< half).first { classes[$0 + half] == index }
             }
             return members.lazy.map { $0 - half }.filter { $0 > previous && $0 >= 0 }.min()
