@@ -134,7 +134,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns every minimum-hop path. Parallel edges count as distinct choices.
     ///
     /// The output can be exponential. Use `shortestPathCount` to count ties
-    /// or `shortestPathSequence` to consume paths incrementally.
+    /// or `lazy.allShortestPaths` to consume paths incrementally.
     @inlinable
     public func allShortestPaths(
         from source: VertexDescriptor,
