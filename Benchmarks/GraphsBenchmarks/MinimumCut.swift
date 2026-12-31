@@ -83,4 +83,24 @@ func registerMinimumCutBenchmarks() {
             shape.fixture()
         }
     }
+
+    // A directed cycle exercises edge listing before contraction. The
+    // undirected views above start from symmetric outgoing rows instead.
+    for count in [12, 90] {
+        Benchmark("MinimumCut/StoerWagner/directedCycle-\(count)", configuration: configuration) { benchmark, graph in
+            benchmark.startMeasurement()
+            let cut = graph.minimumCut(weight: .uniform(1))
+            benchmark.stopMeasurement()
+
+            guard let cut else { preconditionFailure("Missing minimum cut") }
+            precondition(cut.cutWeight == 2)
+            let crossing = graph.edges().filter { cut.partitionA.contains($0.source) != cut.partitionA.contains($0.destination) }
+            precondition(crossing.count == 2 && crossing == cut.cutEdges)
+        } setup: { () -> InlineGraph<Int, SimpleEdge<Int>> in
+            var graph = InlineGraph<Int, SimpleEdge<Int>>()
+            for vertex in 0 ..< count { _ = graph.addVertex(vertex) }
+            for vertex in 0 ..< count { _ = graph.addEdge(from: vertex, to: (vertex + 1) % count) }
+            return graph
+        }
+    }
 }
