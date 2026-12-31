@@ -80,7 +80,7 @@ def compare_snapshots(base, pr, locations=None, renames=None, module="Graphs"):
             source = (new if after else old).get((owner, after or before))
             if source:
                 locations[edit] = source
-    return edits, breaks, additions(previous, current)
+    return edits, breaks, surface_changes(previous, current)
 
 
 def path(owner, name):
@@ -281,23 +281,27 @@ def symbols(directory, locations, module="Graphs"):
 
     graphs, strategies = refinements("Graph"), refinements("AlgorithmObserving")
     methods = {item for item in visible if item[0] in graphs and item[1] == "swift.method"}
+    properties = {name for owner, kind, name, _ in visible if owner in graphs and kind == "swift.property"}
     factories = {item for item in visible if item[0] in strategies and item[1] == "swift.type.method"}
     # Count overloads by receiver and selector. A changed return type or
     # constraint alone should not be presented as a new entry point.
     def selectors(items):
         return Counter((owner, kind, name) for owner, kind, name, _ in items)
 
-    return declarations, (selectors(methods), selectors(factories), selectors(foreign))
+    return declarations, (selectors(methods), properties, selectors(factories), selectors(foreign))
 
 
-def additions(previous, current):
-    """Count distinct new names separately from new overloads of existing operations."""
-    old_methods, old_factories, old_foreign = previous
-    methods, factories, foreign = current
+def surface_changes(previous, current):
+    """A graph name leaves only when no method or property on any refinement still uses it."""
+    old_methods, old_properties, old_factories, old_foreign = previous
+    methods, properties, factories, foreign = current
     existing = {name.split("(")[0] for _, _, name in old_methods}
+    remaining = {name.split("(")[0] for _, _, name in methods}
     added = [name.split("(")[0] for _, _, name in (methods - old_methods).elements()]
     return {
         "New graph methods": sorted(set(added) - existing),
+        "New graph properties": sorted(properties - old_properties),
+        "Graph names no longer exposed": sorted((existing | old_properties) - (remaining | properties)),
         "Overloads on existing names": sorted(name for name in added if name in existing),
         "Strategy factories": sorted(name.split("(")[0] for _, _, name in (factories - old_factories).elements()),
         "Extensions on foreign types": sorted(owner for owner, *_ in (foreign - old_foreign).elements()),
@@ -376,8 +380,10 @@ def render(results, links=None):
 
     for traits, (_, _, summary) in results.items():
         if any(summary.values()):
-            lines.extend([f"### Additions · {traits} traits", ""])
+            lines.extend([f"### API surface · {traits} traits", ""])
             for category, items in summary.items():
+                if not items:
+                    continue
                 examples = sorted(set(items))
                 preview = ", ".join(f"`{name}`" for name in examples[:8])
                 if len(examples) > 8:

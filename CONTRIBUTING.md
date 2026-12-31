@@ -172,6 +172,8 @@ The [source compatibility check](Verification/Compatibility/README.md) compares 
 
 The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its exact base commit, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. Links next to each declaration open the corresponding line in the PR diff. Additions and edits use the new side, removals the old side. When the source location falls outside the diff or the prospective merge changes the file's line numbers, the link opens the pinned source instead. Symbols without a source location still appear in the report.
 
+The API surface summary counts distinct instance method and property names across `Graph` and its refinements. It reports a name as removed only when its last visible method or property disappears. For example, moving `graph.diameter(weight: .value)` to `graph.distanceMetrics.diameter(weight: .value)` adds the property `distanceMetrics` and removes the direct name `diameter`. The [completion tests](Verification/README.md) check which suggestions appear for specific callers.
+
 The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.
 
 CI verifies the checked-out merge commit and its second parent against the workflow SHA and PR head. The [first parent](.github/api-diff/merge-parent) determines which paths changed, which cached baseline to read and which commit to rebuild if the cache misses. This keeps all three decisions consistent when the event records an older base.
@@ -224,13 +226,13 @@ To run these tools before committing, enable the optional hook with `git config 
 
 Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints. After a debug build with all traits, `Verification/check-documentation` names new declarations without one. A member that satisfies a documented protocol requirement inherits its comment. [Undocumented.txt](Verification/Undocumented.txt) lists the declarations that predate the check.
 
-Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API. Run `Verification/check-snippets` with Python 3 and Swift 6.2 or newer to exercise all snippets with the default traits and with Full. The checker runs up to four executables at a time, so keep each example independent. Add any narrower trait combinations advertised in the README or DocC to that script. Run `Verification/test-snippets` to check the runner itself without compiling Swift.
+Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API. Run `Verification/check-snippets` with Python 3 and Swift 6.2 or newer to exercise all snippets with the default traits and with Full. The checker runs up to four executables at a time, so keep each example independent. Add any narrower trait combinations advertised in the README or DocC to that script. The runner also executes the saved matching and maximum flow examples from [Verifying results](Sources/Graphs/Graphs.docc/Concepts/VerifyingResults.md) as a Core client and checks their output. Run `Verification/test-snippets` to check the runner itself without compiling Swift.
 
 Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)).
 
 After [building the DocC archive](.github/workflows/docc.yml), run `Verification/check-rendered-examples docs "$(Verification/modules-path)"`. Each standalone listing starts with `import Graphs`. The checker compiles up to four distinct listings at a time and reports errors at every location where the example appears. Listings that import GraphFields receive a syntax check. Run `Verification/test-rendered-examples` to test the checker without building DocC.
 
-The documentation workflow runs both Getting Started programs as clients of the checkout and of the newest release. Run `Verification/check-getting-started .` to check the current tree or replace `.` with a checkout of the release.
+The documentation workflow runs both Getting Started programs against the checkout and the release in the installation instructions. For a PR targeting another branch, CI runs the same check when the README, either program, the guide, a package manifest or the check itself changes. Run `Verification/check-getting-started .` for the current tree. To test what readers install, replace `.` with the path to a checkout of the documented release. The examples still come from your working tree.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
@@ -247,7 +249,7 @@ Include benchmark results for performance-sensitive changes. The [benchmark guid
 Add an entry under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) when a change affects people who use the library. Leave out tests, CI and refactoring. The release notes list every merged PR anyway. Add the heading above the newest version if a release just renamed it.
 
 - Say what callers can do now, or what they have to change. Choose from **Changed**, **Added**, **Fixed** and **Performance**.
-- Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines.
+- Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines. Keep one heading for each category and group its entries together. The release check catches repeated categories and duplicate entries, including indented lines, within the unreleased and newest sections.
 - Write full URLs, because the release notes repeat the text outside the repository. Use `###` or smaller headings.
 
 If a release comes out while your PR is open, your entry can merge into the released version without a conflict. The changelog check then fails, and you move the entry back under `## Unreleased`.

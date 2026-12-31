@@ -271,6 +271,28 @@
         where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
+    // A caller can supply and verify an order in Core without running a sort.
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension TopologicalSortResult {
+        @_alwaysEmitIntoClient
+        public func generations<G: IncidenceGraph & VertexListGraph>(in graph: G) -> [[Vertex]]?
+        where G.VertexDescriptor == Vertex { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
+        where G.VertexDescriptor == Vertex { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func longestPath<G: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
+            in graph: G,
+            weight: CostDefinition<G, Weight>
+        ) -> GraphPath<Vertex, G.EdgeDescriptor>? where G.VertexDescriptor == Vertex { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func transitiveReduction<G: IncidenceGraph & VertexListGraph>(in graph: G) -> FilteredGraphView<G>?
+        where G.VertexDescriptor == Vertex, G.EdgeDescriptor: Hashable { disabledTrait() }
+    }
+
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient

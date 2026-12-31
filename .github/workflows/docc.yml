@@ -18,6 +18,7 @@ on:
       - "Verification/test-snippets"
       - "Examples/**"
       - "Verification/check-getting-started"
+      - ".github/actions/check-getting-started/**"
       - ".github/workflows/docc.yml"
       - "Package*.swift"
 
@@ -59,29 +60,7 @@ jobs:
       - name: Test the standalone example applications
         run: swift test --package-path Examples -Xswiftc -warnings-as-errors
 
-      - name: Run Getting Started as a client of the checkout
-        run: Verification/check-getting-started .
-
-      # The commit that names a version comes before its tag.
-      - name: Look for the release that Getting Started installs
-        id: release
-        run: |
-          version=$(python3 -B .github/release/changelog.py newest | sed -n 's/^version=//p')
-          [ -n "$version" ]
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          cd / && git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$version" > "$RUNNER_TEMP/tag"
-          if [ -s "$RUNNER_TEMP/tag" ]; then echo "published=true" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Check out that release
-        if: steps.release.outputs.published
-        uses: actions/checkout@v7
-        with:
-          ref: refs/tags/${{ steps.release.outputs.version }}
-          path: .build/quick-start-release
-
-      - name: Run Getting Started as a client of that release
-        if: steps.release.outputs.published
-        run: Verification/check-getting-started .build/quick-start-release
+      - uses: ./.github/actions/check-getting-started
 
   # Build and validate documentation on every PR — catches broken symbol links early.
   build:

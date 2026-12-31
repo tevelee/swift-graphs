@@ -52,6 +52,7 @@ jobs:
     outputs:
       build: ${{ steps.paths.outputs.build }}
       completions: ${{ steps.paths.outputs.completions }}
+      getting_started: ${{ steps.paths.outputs.getting_started }}
       api: ${{ steps.paths.outputs.api }}
       reporter: ${{ steps.paths.outputs.reporter }}
       diagrams: ${{ steps.paths.outputs.diagrams }}
@@ -89,6 +90,25 @@ jobs:
           changed diagrams '^(Sources/GraphsSwiftUI/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
+          changed getting_started '^(README\.md|Snippets/(QuickStart|FastestTrip)\.swift|Sources/Graphs/Graphs\.docc/GettingStarted\.md|Verification/check-getting-started|Package[^/]*\.swift|\.github/actions/check-getting-started/.*)$'
+
+  # Documentation already runs these clients for PRs targeting main.
+  getting-started:
+    name: Check Getting Started
+    needs: scope
+    if: github.event_name == 'pull_request' && github.base_ref != 'main' && needs.scope.outputs.getting_started == 'true'
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Python
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
+      - uses: ./.github/actions/check-getting-started
 
   release-comparison:
     needs: scope

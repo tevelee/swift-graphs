@@ -47,6 +47,18 @@ class APIDiffTests(unittest.TestCase):
                     public protocol Marker { func mark() }
                     private func helper() {}
                 """)
+            with (base / "Sources/Graphs/Graphs.swift").open("a") as source:
+                source.write("""
+                    #if GridGraph
+                    extension Graph {
+                        public func search(depth: Int) {}
+                        public func distanceMetrics(from: Int) {}
+                        public func diameter() {}
+                        public var radius: Int { 1 }
+                        public var order: Int { 0 }
+                    }
+                    #endif
+                """)
             source = pr / "Sources/Graphs/Graphs.swift"
             export = "#if compiler(>=6.3)\n@export(implementation)\n#endif\n"
             source.write_text(source.read_text().replace("-> Int", "-> Double")
@@ -57,11 +69,15 @@ class APIDiffTests(unittest.TestCase):
                               .replace("private func helper", "private func changed") + """
                 #if GridGraph
                 extension Marker { public func mark() {} }
+                extension Graph { public var order: Double { 0 } }
                 extension Grid: Marker where T: Hashable {}
                 extension Grid {
                     public func path() {}
                 }
                 extension IncidenceGraph {
+                    public var distanceMetrics: Int { 0 }
+                    public static var example: Int { 0 }
+                    @available(*, deprecated) public var legacy: Int { 0 }
                     public func search(limit: Int) {}
                     public func schedule() {}
                     public func schedule(limit: Int) {}
@@ -81,13 +97,18 @@ class APIDiffTests(unittest.TestCase):
                 self.assertEqual(any("var distance" in issue for issue in problems), trait == "full")
                 self.assertEqual(any("coreOnly()" in issue for issue in problems), trait == "core")
             report = render({name: results[name] for name, _ in TRAITS.values()})
-            self.assertIn("8 added", report)
+            self.assertEqual(results["All"][2]["New graph properties"], ["distanceMetrics"])
+            self.assertEqual(results["All"][2]["Graph names no longer exposed"], ["diameter", "radius"])
+            self.assertFalse(any(results["Default"][2].values()))
+            self.assertIn("11 added", report)
             self.assertIn("**New graph methods** · 1 — `schedule`", report)
+            self.assertIn("**New graph properties** · 1 — `distanceMetrics`", report)
+            self.assertIn("**Graph names no longer exposed** · 2 — `diameter`, `radius`", report)
             self.assertIn("**Overloads on existing names** · 1 — `search`", report)
             self.assertIn("**Strategy factories** · 1 — `dfs`", report)
             self.assertIn("**Extensions on foreign types** · 1 — `Int`", report)
-            self.assertIn("2 modified", report)
-            self.assertIn("1 removed", report)
+            self.assertIn("3 modified", report)
+            self.assertIn("5 removed", report)
             self.assertIn("- func cost() -> Int", report)
             self.assertIn("+ func cost() -> Double", report)
             self.assertIn("+ func path()\n", report)

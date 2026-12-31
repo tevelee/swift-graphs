@@ -2801,6 +2801,15 @@ Choose which vertices to visit first. For example, schedule the classes with the
 
 If the graph lists only outgoing edges, the built-in degree and bandwidth orderings build incoming rows in vertex-list order. They scan each distinct vertex once and use O(V + E) extra space. The order of neighbors can break ties in Reverse Cuthill–McKee. A graph with incoming edges keeps its own row order. A comparison supplied to `.sorted(by:)` needs only the vertex list.
 
+With a vertex list and hashable vertex descriptors, the same outgoing rows support ordering, coloring and community detection. Enable the **Analysis** trait for these built-in strategies.
+
+```swift
+let links = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+let order = links.vertexOrder()
+let slots = links.coloring(using: .greedy().ordered(using: .largestDegreeFirst()))
+let groups = links.communities(using: .louvain().withResolution(0.5).ordered(using: .sorted(by: <)))
+```
+
 On single-pass inputs, pass the strategy directly to `.greedy().ordered(using:)` to share those rows with coloring. A separate `vertexOrder()` query consumes its own input.
 
 ### Sort by an application priority

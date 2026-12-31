@@ -244,6 +244,16 @@ struct TraitCompletionTests {
         #expect(!choices.contains("prim"))
     }
 
+    @Test func edgeStorageFactories() throws {
+        let members = try completions(in: "let graph = AdjacencyList.with(edges: .1️⃣)").filter(\.isStaticMethod)
+        let choices = Set(members.map(\.name)).intersection(["ordered()", "csr()", "coo()", "binary()"])
+        #if FULL_COMPLETIONS
+            #expect(choices == ["ordered()", "csr()", "coo()", "binary()"])
+        #else
+            #expect(choices == ["ordered()"])
+        #endif
+    }
+
     @Test func edgeListPlanarity() throws {
         let client = "func test<G: IncidenceGraph & EdgeListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
         let members = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
@@ -264,6 +274,18 @@ struct TraitCompletionTests {
                 graph.isPlanar() && graph.isPlanar(using: .leftRight()) && graph.isPlanar(using: .eulerFormula())
             }
             #expect(check(InlineGraph<Int, SimpleEdge<Int>>(edges: [(0, 1)])))
+        #endif
+    }
+
+    @Test func savedTopologicalOrder() throws {
+        let members = Set(try completions(in: "func use(_ order: TopologicalSortResult<Int>) { _ = order.1️⃣ }").map(\.name))
+        #expect(members.contains("verify(in:)"))
+        #expect(members.contains("acyclicView(in:)"))
+        let queries: Set<String> = ["generations(in:)", "generationsResult(in:)", "longestPath(in:weight:)", "transitiveReduction(in:)"]
+        #if CORE_COMPLETIONS
+            #expect(members.isDisjoint(with: queries))
+        #else
+            #expect(queries.isSubset(of: members))
         #endif
     }
 }

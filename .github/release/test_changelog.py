@@ -36,6 +36,44 @@ class ParseTests(unittest.TestCase):
         code = "```bash\n## Build\nswift build\n```\n\n### Added"
         self.assertIn("## Build", parse(CHANGELOG.replace("### Added", code))[0].body)
 
+    def test_rejects_repeated_entries_from_a_merge(self):
+        for marker in ["-", "*"]:
+            with self.subTest(marker=marker):
+                text = CHANGELOG.replace("### Added", f"### Changed\n\n{marker} A search\n  with two lines.\n\n### Added")
+                with self.assertRaisesRegex(ValueError, "Duplicate entry.*Unreleased.*A search"):
+                    name_version(text, "1.0.0", "", "2026-12-29")
+                with self.assertRaisesRegex(ValueError, "Duplicate entry.*1.0.0.*A search"):
+                    notes(text.replace("## Unreleased", "## 1.0.0"), "")
+
+    def test_merge_can_repeat_a_category_with_different_entries(self):
+        for heading in ["Added", "Changed", "Fixed", "Performance"]:
+            with self.subTest(heading=heading):
+                merged = f"### {heading}\n\n- A view.\n\n### {heading}   "
+                text = CHANGELOG.replace("### Added", merged)
+                with self.assertRaisesRegex(ValueError, f"Duplicate category.*Unreleased.*{heading}"):
+                    name_version(text, "1.0.0", "", "2026-12-30")
+                with self.assertRaisesRegex(ValueError, f"Duplicate category.*1.0.0.*{heading}"):
+                    notes(text.replace("## Unreleased", "## 1.0.0"), "")
+
+    def test_categories_are_scoped_to_the_version_and_ignore_examples(self):
+        example = "### Fixed\n\n```markdown\n### Fixed\n```\n\n#### Fixed\n\n### Example\n\n### Example"
+        text = CHANGELOG.replace("### Added", example)
+        named = name_version(text, "1.0.0", "", "2026-12-30")
+        self.assertIn(example, notes(named, ""))
+
+    def test_checks_whole_entries_within_one_version(self):
+        text = CHANGELOG.replace("### Added", "### Added\n\n- A search\n  with a different example.\n- A crash.")
+        named = name_version(text, "1.0.0", "", "2026-12-29")
+        self.assertEqual(parse(named)[1].entries, 3)
+        self.assertIn("with a different example.", notes(named, ""))
+
+    def test_ignores_example_bullets_when_counting_or_checking_entries(self):
+        example = "```markdown\n- A search\n  with two lines.\n- A search\n  with two lines.\n```"
+        text = CHANGELOG.replace("### Added", example + "\n\n### Added")
+        named = name_version(text, "1.0.0", "", "2026-12-29")
+        self.assertEqual(parse(named)[1].entries, 1)
+        self.assertIn(example, notes(named, ""))
+
     def test_rejects_unreadable_headings(self):
         for old, new in [
             ("## Unreleased", "## Next"), ("## 0.11.0", "## v0.11.0"), ("## 0.11.0", "## 0.11"),

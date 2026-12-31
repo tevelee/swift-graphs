@@ -190,7 +190,11 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
         _ = dag.shortestDistances(from: a, using: .dag(weight: .uniform(-1)))
         _ = dag.longestPathSubgraph(from: a, to: b, weight: .uniform(1))
     }
-    _ = graph.topologicalSort()
+    let order = graph.topologicalSort()
+    let _: [[Vertex]]? = order.generations(in: graph)
+    let _: TopologicalGenerationsResult<Vertex> = order.generationsResult(in: graph)
+    let _: GraphPath<Vertex, Network.EdgeDescriptor>? = order.longestPath(in: graph, weight: .property(\.distance))
+    let _: FilteredGraphView<Network>? = order.transitiveReduction(in: graph)
     _ = graph.topologicalSort(using: .dfs())
     _ = graph.topologicalSort(using: .kahn())
     _ = graph.topologicalGenerations()
@@ -270,6 +274,25 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
 }
 
 @available(*, unavailable)
+private func outgoingAnalysis<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+    _ = graph.vertexOrder()
+    _ = graph.communities()
+    _ = graph.communities(using: .louvain().weighted(by: .uniform(1)).withResolution(0.5).ordered(using: .largestDegreeFirst()))
+    _ = graph.coloring(using: .greedy().ordered(using: .smallestLastVertex()))
+    _ = graph.coloring(using: .greedy().ordered { _, _ in false })
+    _ = graph.coloring(using: .dsatur().breakingTies { _, _ in false })
+    let _: GraphColoring<G.VertexDescriptor, NamedColor> = graph.coloring(
+        using: GreedyColoring().observing(.colorAssigned) { pair in
+            let _: G.VertexDescriptor = pair.vertex
+            let _: NamedColor = pair.color
+        }
+    )
+    _ = graph.coloring(using: .dsatur().observing(.vertexExamined) { _ in })
+    _ = graph.coloring(using: .welshPowell().observing(.cases().vertexSkipped) { _ in })
+    _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()).observing(.cases().orderingSelected) {})
+}
+
+@available(*, unavailable)
 private func colorMap<G: BidirectionalGraph & VertexListGraph>(
     graph: G,
     colors: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
@@ -317,11 +340,8 @@ private func analysis(graph: Network) throws {
     _ = graph.coloring(using: .greedy())
     _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))
     _ = graph.coloring(using: .welshPowell())
-    _ = graph.communities()
     _ = graph.communities(using: .louvain())
-    _ = graph.communities(using: .louvain().weighted(by: .uniform(1)).withResolution(0.5).ordered(using: .largestDegreeFirst()))
     _ = graph.vertexOrder(using: .sorted { _, _ in false })
-    _ = graph.vertexOrder()
     _ = graph.vertexOrder(using: .smallestLastVertex())
     _ = graph.vertexOrder(using: .reverseCuthillMcKee())
 }
@@ -446,8 +466,16 @@ private func graphTypes() {
     _ = GridGraph.cells(in: ["..#"]) { $0 != "#" }
     _ = GridGraph(width: 3, height: 3, allowedDirections: .all)
     _ = BipartiteAdjacencyList()
-    _ = CSREdgeStorage<Int>()
-    _ = COOEdgeStorage<Int>()
+    _ = CSREdgeStorage<Int>().indexed()
+    _ = COOEdgeStorage<Int>().indexed()
+    let _: AdjacencyList.CSR.Indexed = AdjacencyList.with(vertices: .ordered(), edges: .csr().indexed())
+    let _: AdjacencyList.COO.Indexed = AdjacencyList.with(edges: .coo().indexed())
+    _ = AdjacencyList.Binary.Indexed(edgeStorage: .binary().indexed())
+    var tree = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
+    let root = tree.addVertex()
+    let child = tree.addVertex()
+    tree.setRightNeighbor(of: root, to: child)
+    _ = tree.leftNeighbor(of: root)
     _ = CompleteGraph(vertexCount: 3)
     _ = CompleteGraph(leftCount: 3, rightCount: 3)
     _ = CompleteGraph(vertices: ["a", "b"])

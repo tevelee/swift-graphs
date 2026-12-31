@@ -1,7 +1,7 @@
 """Name the unreleased changes in CHANGELOG.md, tell readers to install that version and write its release notes."""
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -26,6 +26,8 @@ class Section:
     version: str | None
     title: str | None
     body: str = ""
+    bullets: list[str] = field(default_factory=list)
+    categories: list[str] = field(default_factory=list)
 
     @property
     def name(self):
@@ -33,7 +35,16 @@ class Section:
 
     @property
     def entries(self):
-        return len(re.findall(r"^[-*] ", self.body, re.MULTILINE))
+        return len(self.bullets)
+
+    def check_duplicates(self):
+        """A union merge can silently repeat a whole list item or split one category in two."""
+        for kind, items in (("entry", self.bullets), ("category", self.categories)):
+            seen = set()
+            for item in items:
+                if item in seen:
+                    raise ValueError(f"Duplicate {kind} under {self.version or UNRELEASED}: {item}")
+                seen.add(item)
 
 
 def following(version):
@@ -46,11 +57,20 @@ def parse(text):
     """Split the changelog into its unreleased section and the versions, newest first."""
     sections = []
     code = False
-    for number, line in enumerate(text.splitlines(), start=1):
+    lines = text.splitlines()
+    for number, line in enumerate(lines, start=1):
         code ^= line.startswith("```")
         if code or not line.startswith("## "):
             if sections:
                 sections[-1].body += line + "\n"
+                if not code and (category := re.fullmatch(r"### +(Changed|Added|Fixed|Performance) *", line)):
+                    sections[-1].categories.append(category[1])
+                if not code and line.startswith(("- ", "* ")):
+                    # Include indented continuations and sublists when comparing entries.
+                    end = number
+                    while end < len(lines) and (not lines[end] or lines[end][0].isspace()):
+                        end += 1
+                    sections[-1].bullets.append("\n".join(lines[number - 1:end])[2:].rstrip())
             continue
         if not sections:
             # Renaming the unreleased section leaves none until the next entry adds it again.
@@ -85,6 +105,7 @@ def name_version(text, version, title, date):
         return text
     if version not in following(newest.version):
         raise ValueError(f"{version!r} can't follow {newest.version}. Expected {', '.join(following(newest.version))}")
+    unreleased.check_duplicates()
     if not unreleased.entries:
         raise ValueError(f"{UNRELEASED!r} has no entries to release")
     heading = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - {date}"
@@ -113,6 +134,7 @@ def names_version(text, before):
 def notes(text, pull_requests):
     """Write the notes for the newest version, followed by its pull requests if they fit."""
     _, newest, previous = parse(text)[:3]
+    newest.check_duplicates()
     if not newest.entries:
         raise ValueError(f"{newest.version} has no entries")
     comparison = f"{REPOSITORY}/compare/{previous.version}...{newest.version}"
@@ -162,7 +184,10 @@ def main():
     if args.command == "check":
         if late := late_entries(text, lambda version: changelog_at(f"refs/tags/{version}")):
             raise ValueError(f"New entries under published versions: {', '.join(late)}. Move them to {UNRELEASED!r}")
-        newest = parse(text)[1].version
+        unreleased, latest = parse(text)[:2]
+        unreleased.check_duplicates()
+        latest.check_duplicates()
+        newest = latest.version
         for guide in GUIDES:
             if set(versions := required_versions(guide.read_text())) != {newest}:
                 raise ValueError(f"{newest} is the newest version, but {guide} installs {', '.join(versions) or 'none'}. "
