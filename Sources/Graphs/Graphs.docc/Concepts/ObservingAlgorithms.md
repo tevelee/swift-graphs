@@ -438,9 +438,28 @@ precondition(cost == 3 && trip?.vertices == ["Bridge", "Station"])
 ```
 
 Calling `nearby.until { … }` returns a strategy with a new goal and leaves
-`nearby` unchanged. An explicit `to:` or `until:` argument on the graph
-takes precedence for that call. For example, the same strategy can collect
-every cheapest route to the nearest stop and stream routes to a specific stop.
+`nearby` unchanged. You can also replace a goal after attaching observers.
+The updated strategy keeps the handlers in their original order.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(edges: [("Market", "Bridge"), ("Bridge", "Station")])
+var examined: [String] = []
+var route = BreadthFirstSearch<InlineGraph<String, SimpleEdge<String>>>()
+    .until { $0 == "Bridge" }
+    .observing(.vertexExamined) { examined.append($0) }
+route = route.until { $0 == "Station" }
+let distance = roads.shortestDistance(from: "Market", using: route)
+precondition(distance == 2 && examined == ["Market", "Bridge", "Station"])
+```
+
+In generic code, use ``ReplaceableSearchGoal`` to update a strategy in place
+and ``HasSearchGoal`` when you only need to read the predicate.
+
+An explicit `to:` or `until:` argument on the graph takes precedence for
+that call. For example, the same strategy can collect every cheapest
+route to the nearest stop and stream routes to a specific stop.
 
 ```swift
 import Graphs

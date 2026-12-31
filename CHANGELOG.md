@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Reassign `route = route.until { … }` after attaching observers. The strategy keeps its observers and releases its previous goal when no other copy uses it.
 - When a numeric capacity or cost cannot accept `.nonnegative(…)`, the compiler now suggests passing the inner reader directly. For example, use `.value` for an `Int` capacity stored on the edge.
 - When you pass an inline edge field to `.value(…)`, the compiler now suggests `.edge(…)` to read it from the descriptor.
 - When a named edge cost cannot be read, the compiler now points to `EdgePropertyGraph` and explains when to use `.value` or `.edge` instead.
