@@ -242,6 +242,7 @@ struct GraphMemberCompletionTests {
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
             search(from: Int) → DepthFirstSearchVisits<WeightedGraph<Int, UInt>>
+            search(fromAnyOf: Sequence) → MultiSourceVisits<BreadthFirstSearchVisits<WeightedGraph<Int, UInt>>, Int>
             search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
             searchForest(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → IndexedRootedForest<WeightedGraph<Int, UInt>>?
             searchStrategy(strategy: SearchAlgorithm) → SearchAlgorithm

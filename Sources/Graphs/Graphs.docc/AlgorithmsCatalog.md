@@ -852,7 +852,14 @@ If cancellation interrupts preparation or restoration, the resulting hierarchy r
 
 BFS, DFS and orbit queries are core. Best-first and uniform-cost search use Pathfinding.
 
-Choose `traverse(from:)` to collect vertices and edges or `search(from:)` to consume visits lazily. Both default to DFS. Pass `using: .bfs()` for level order. See <doc:ObservingAlgorithms> to share policies, order outgoing edges and limit hops, depth, cost or work.
+| Call | When the graph is explored |
+| --- | --- |
+| `let nearby = graph.searchStrategy(.bfs().withinHops(2))` | Saving a strategy reads no edges. |
+| `graph.search(from: a, using: nearby)` | Each iterator explores as you request visits. |
+| `graph.traverse(from: a, using: nearby)` | The call collects the visited vertices and edges before returning. |
+| `graph.search(fromAnyOf: starts)` | Each iterator explores from all starting vertices in order of increasing hop count. |
+
+For a single starting vertex, `traverse(from:)` and `search(from:)` default to DFS. Pass `using: .bfs()` for level order. With several starting vertices, the default is BFS so each visit records its nearest source. See <doc:ObservingAlgorithms> to share policies, order outgoing edges and limit hops, depth, cost or work.
 
 Dijkstra, uniform-cost search and A* can also collect a traversal. Append `.traversal()` for every examined edge or `.traversal(edges: .relaxed)` for improvements alone. An improvement can be superseded later, so use `shortestPaths` for the final predecessor tree.
 

@@ -1,12 +1,12 @@
 extension IncidenceGraph {
-    /// Infers the graph type when saving a search strategy for later calls.
+    /// Returns a reusable strategy with the graph type inferred, without starting a search.
     ///
     /// ```swift
     /// let nearby = roads.searchStrategy(.bfs().withinHops(2))
     /// let visits = roads.search(from: home, using: nearby)
     /// ```
     ///
-    /// Returns the strategy unchanged, without starting a search. You can apply it
+    /// The strategy is unchanged. You can apply it
     /// to any graph of this type. To share progress across destinations, use
     /// `settledPaths()` on a search instead.
     #if compiler(>=6.3)
@@ -43,7 +43,7 @@ extension IncidenceGraph {
 // MARK: - Default Implementations
 
 extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
-    /// Performs a depth-first search starting from the specified vertex.
+    /// Yields depth-first visits on demand. Each iterator starts a new search.
     ///
     /// - Parameter source: The starting vertex for the search
     /// - Returns: A depth-first search sequence

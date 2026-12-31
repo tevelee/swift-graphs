@@ -2,6 +2,27 @@ import Graphs
 import Testing
 
 struct SearchStrategyTests {
+    @Test func onlyTraversalCollectsTheWholeResultBeforeReturning() {
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            expanded.append(vertex)
+            return vertex < 2 ? [vertex + 1] : []
+        }
+        let strategy = graph.searchStrategy(.bfs())
+        #expect(expanded.isEmpty)
+        let visits = graph.search(from: 0, using: strategy)
+        let nearest = graph.search(fromAnyOf: [0, 2])
+        #expect(expanded.isEmpty)
+        #expect(visits.first { _ in true }?.currentVertex == 0)
+        #expect(!expanded.contains(2))
+        expanded.removeAll()
+        #expect(nearest.map(\.origin) == [0, 2, 0])
+        expanded.removeAll()
+        let traversal = graph.traverse(from: 0, using: strategy)
+        #expect(expanded == [0, 1, 2])
+        #expect(traversal.vertices == [0, 1, 2])
+    }
+
     @Test func aSavedStrategyUsesTheGraphPassedToEachSearch() {
         let east = InlineGraph(edges: [(0, 1), (1, 2)])
         let west = InlineGraph(edges: [(0, 3), (3, 4)])
