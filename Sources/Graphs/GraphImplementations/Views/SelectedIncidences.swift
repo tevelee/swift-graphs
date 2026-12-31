@@ -217,7 +217,7 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
             traversal = self
             listing = inListingOrder
         } else {
-            guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil,
+            guard inputs?.retainsRows != true,
                 let reader = base.selectedReader(at: vertex), let original = reader.listing
             else { return nil }
             traversal = reading { _, incoming, policy in streamIncidences(reader(incoming, policy)) }
