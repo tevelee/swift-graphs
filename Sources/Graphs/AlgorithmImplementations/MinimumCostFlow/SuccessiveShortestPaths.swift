@@ -123,9 +123,7 @@
                         )
                     )
                 )
-                network.augment(path.arcs, by: amount) { edge, _, forward in
-                    let flow = ResidualNetwork<Vertex, Edge, Value>.record(amount, forward: forward, in: &edgeFlows[edge, default: .zero])
-                    guard !cancellation.hasRunOut else { return }
+                network.augment(path.arcs, by: amount, totals: &edgeFlows) { edge, flow in
                     observation?.receive(.flowUpdated(.init(edge: edge, flow: flow)))
                 }
                 guard !cancellation.hasRunOut else { break }

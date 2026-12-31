@@ -197,20 +197,41 @@
         }
 
         @inlinable
-        mutating func augment(_ path: [Int], by amount: Flow, updated: (_ original: Edge, _ flow: Flow, _ isForward: Bool) -> Void) {
+        mutating func augment(
+            _ path: [Int],
+            by amount: Flow,
+            totals: inout [Edge: Flow],
+            aggregate: Bool = true,
+            updated: (Edge, Flow) -> Void
+        ) {
             for arc in path {
                 guard !cancellation.hasRunOut else { return }
                 push(amount, through: arc)
-                updated(originals[arc / 2], capacity[arc | 1], arc.isMultiple(of: 2))
+                let edge = originals[arc / 2]
+                let flow = aggregate ? record(amount, through: arc, in: &totals[edge, default: .zero]) : capacity[arc | 1]
+                guard !cancellation.hasRunOut else { return }
+                updated(edge, flow)
             }
         }
 
         /// A backward arc undoes flow on one occurrence. Observers see the
         /// total for its descriptor, just like the result and caller-owned map.
         @inlinable
-        static func record(_ amount: Flow, forward: Bool, in total: inout Flow) -> Flow {
-            if forward {
+        func record(_ amount: Flow, through arc: Int, in total: inout Flow) -> Flow {
+            if arc.isMultiple(of: 2) {
                 total += amount
+            } else if Flow.self is any BinaryFloatingPoint.Type {
+                // A rounded total can lose a small parallel flow before a large one is undone.
+                // Sum the remaining occurrences in input order. A simple augmenting path
+                // visits each row at most once, so this takes O(E) across the path.
+                total = .zero
+                for other in outgoingArcs(of: destination[arc]) {
+                    guard !cancellation.hasRunOut else { break }
+                    guard other.isMultiple(of: 2), destination[other] == destination[arc ^ 1],
+                        originals[other / 2] == originals[arc / 2]
+                    else { continue }
+                    total += capacity[other ^ 1]
+                }
             } else {
                 total -= amount
             }
@@ -309,11 +330,8 @@
                 let parent = depthFirst ? depthFirstParents(discovered: discovered) : breadthFirstParents(discovered: discovered)
                 guard let path = augmentingPath(parents: parent) else { return total }
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
-                augment(path.arcs, by: path.bottleneck) { edge, flow, forward in
-                    guard let updated else { return }
-                    let value = aggregate ? Self.record(path.bottleneck, forward: forward, in: &observed[edge, default: .zero]) : flow
-                    guard !cancellation.hasRunOut else { return }
-                    updated(edge, value)
+                augment(path.arcs, by: path.bottleneck, totals: &observed, aggregate: aggregate) { edge, flow in
+                    updated?(edge, flow)
                 }
                 total += path.bottleneck
             }
