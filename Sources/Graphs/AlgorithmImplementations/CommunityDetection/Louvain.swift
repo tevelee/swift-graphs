@@ -420,6 +420,16 @@
             reportMove: (_ unit: Int, _ community: Int) -> Void
         ) -> [Int]? {
             let m = progress.total
+            // A weak link can pay a substantial penalty even when multiplying
+            // its two strengths would underflow. Move a power of two from the
+            // resolution to one factor. The largest volume product is m².
+            let scale: Double
+            if strength != nil, resolution >= 2, m > 0 {
+                scale = min(resolution.binade, Double.greatestFiniteMagnitude.binade / 2 / (m * m).binade)
+            } else {
+                scale = 1
+            }
+            let remainingResolution = resolution / scale
             var membership = Array(level.names.indices)
             var outVolume = level.outStrength
             var inVolume = level.inStrength
@@ -461,11 +471,11 @@
                         return Self.weightedScore(
                             links: weight,
                             total: m,
-                            outgoing: outDegree,
-                            incoming: inDegree,
+                            outgoing: outDegree * scale,
+                            incoming: inDegree * scale,
                             outVolume: outVolume[community],
                             inVolume: inVolume[community],
-                            resolution: resolution
+                            resolution: remainingResolution
                         )
                     }
                     var best = home
@@ -495,7 +505,8 @@
 
                 let previous = progress.modularity
                 let volumes = (outgoing: outVolume, incoming: inVolume)
-                guard let score = modularity(level, membership: membership, volumes: volumes, total: m, cancellation: cancellation) else { return nil }
+                guard let score = modularity(level, membership: membership, volumes: volumes, total: m, scale: scale, cancellation: cancellation)
+                else { return nil }
                 progress.modularity = score
                 // Tiny weighted gains can disappear on rounding. Stop if a full pass stalls.
                 if strength != nil && progress.phase > 0 && score <= previous { improved = false }
@@ -515,6 +526,7 @@
             membership: [Int],
             volumes: (outgoing: [Double], incoming: [Double]),
             total: Double,
+            scale: Double,
             cancellation: GraphCancellation
         ) -> Double? {
             guard total > 0 else { return 0 }
@@ -525,18 +537,24 @@
             for v in membership.indices {
                 guard !cancellation.hasRunOut else { return nil }
                 for (w, value) in level.outgoingEdges(of: v) where membership[w] == membership[v] { internalArcs += value }
-                let product = outVolume[v] * inVolume[v]
+                let outgoing = outVolume[v] * scale
+                let product = outgoing * inVolume[v]
                 let sum = expectedNumerator + product
                 if strength != nil {
                     expectedError +=
-                        (-product).addingProduct(outVolume[v], inVolume[v])
+                        (-product).addingProduct(outgoing, inVolume[v])
                         + Self.sumError(expectedNumerator, product, sum: sum)
                 }
                 expectedNumerator = sum
             }
             expectedNumerator += expectedError
-            // Normalize the expected fraction before scaling it by the resolution.
-            return internalArcs / total - resolution * (expectedNumerator / (total * total))
+            // Normalize large penalties first to avoid overflow. For small
+            // products apply the remaining factor before dividing by m².
+            let remaining = resolution / scale
+            let square = total * total
+            let fraction = expectedNumerator / square
+            let penalty = fraction < Double.leastNormalMagnitude ? remaining * expectedNumerator / square : remaining * fraction
+            return internalArcs / total - penalty
         }
     }
 #endif

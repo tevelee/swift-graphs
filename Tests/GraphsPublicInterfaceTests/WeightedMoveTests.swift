@@ -4,6 +4,49 @@
 
     struct WeightedMoveTests {
         @Test(arguments: [false, true])
+        func weakLinkPaysTheResolutionPenaltyBeforeJoining(reversed: Bool) {
+            let weak = 0x1p-600
+            let link = reversed ? (3, 2, weak) : (2, 3, weak)
+            let graph = WeightedGraph<Int, Double>(vertices: [0, 1, 2, 3], edges: [(0, 1, 1), link])
+
+            // Joining 2 and 3 gains w/m - resolution * (w/m)², where m = 1 + w.
+            // Squaring w first would lose the entire penalty.
+            for resolution in [0x1p599, 0x1p601] {
+                var moves: [Int] = []
+                let result = graph.communities(
+                    using: .louvain(resolution: resolution).weighted(by: .value).observing { event in
+                        if case .vertexMoved(let vertex, _) = event { moves.append(vertex) }
+                    }
+                )
+                let joins = resolution == 0x1p599
+                #expect(moves == (joins ? [2] : []))
+                #expect(result.communities == (joins ? [[0], [1], [2, 3]] : [[0], [1], [2], [3]]))
+                #expect(result.modularity == (joins ? weak / 2 : 0))
+            }
+        }
+
+        @Test func highResolutionPenalizesAWeakLoopAtEveryPhase() {
+            let weak = 0x1p-600
+            let graph = WeightedGraph<Int, Double>(vertices: [0, 1, 2], edges: [(0, 1, 1), (2, 2, weak)])
+            var scores: [Double] = []
+            let result = graph.communities(
+                using: .louvain(resolution: 0x1p601).weighted(by: .value).observing { event in
+                    if case .iterationCompleted(_, let modularity) = event { scores.append(modularity) }
+                }
+            )
+            #expect(scores == [-weak])
+            #expect(result.modularity == -weak)
+        }
+
+        @Test func scalingThePenaltyLeavesRoomForLargeVolumes() {
+            let maximum = Double.greatestFiniteMagnitude
+            let graph = WeightedGraph<Int, Double>(vertices: [0, 1, 2], edges: [(0, 0, maximum), (1, 1, maximum), (2, 2, maximum)])
+            let result = graph.communities(using: .louvain(resolution: maximum).weighted(by: .value))
+            #expect(result.communityCount == 3)
+            #expect(abs(result.modularity / (-maximum / 3) - 1) < 1e-14)
+        }
+
+        @Test(arguments: [false, true])
         func tiedLinksAndRepeatedNeighborsUseOnlyTheCurrentVertex(reversed: Bool) {
             var graph = KeyedGraph<Int, Int, Double>(vertices: 0 ..< 6, key: { $0 })
             var arcs: [(Int, Int, Double)] = [
