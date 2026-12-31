@@ -3,6 +3,64 @@ import Testing
 
 @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
 struct EdgeReaderDiagnosticTests {
+    @Test func missingNamedEdgeProperties() async {
+        await assertCompilation {
+            """
+            import Graphs
+            enum Fee: EdgeProperty { static let defaultValue: UInt = 1 }
+            extension EdgePropertyValues { var fee: UInt { self[Fee.self] } }
+            func read<G: Graph>(_ graph: G, _ fares: WeightedGraph<Int, UInt>) {
+                _ = graph.costs(.property(Fee.self))
+                _ = fares.costs(.property { $0[Fee.self] })
+            }
+            func field<G: EdgePropertyGraph>(_ graph: G) {
+                _ = graph.costs(.property(\\.fee))
+            }
+            """
+        } diagnostics: {
+            """
+            import Graphs
+            enum Fee: EdgeProperty { static let defaultValue: UInt = 1 }
+            extension EdgePropertyValues { var fee: UInt { self[Fee.self] } }
+            func read<G: Graph>(_ graph: G, _ fares: WeightedGraph<Int, UInt>) {
+                _ = graph.costs(.property(Fee.self))
+                                 ˄
+                                 ╰─ error: 'property' is unavailable: '.property' requires an EdgePropertyGraph. Use '.value' for a stored edge value or '.edge(…)' for an edge descriptor.
+                _ = fares.costs(.property { $0[Fee.self] })
+                                 ˄
+                                 ╰─ error: 'property' is unavailable: '.property' requires an EdgePropertyGraph. The closure or key path must read its EdgeProperties type. \
+            Use '.value(…)' for a stored value or '.edge(…)' for a descriptor.
+            }
+            func field<G: EdgePropertyGraph>(_ graph: G) {
+                _ = graph.costs(.property(\\.fee))
+                                 ˄
+                                 ╰─ error: 'property' is unavailable: '.property' requires an EdgePropertyGraph. The closure or key path must read its EdgeProperties type. \
+            Use '.value(…)' for a stored value or '.edge(…)' for a descriptor.
+            }
+            """
+        }
+    }
+
+    @Test func namedPropertyReaders() async {
+        await assertCompilation {
+            """
+            import Graphs
+            enum Fee: EdgeProperty { static let defaultValue: UInt = 1 }
+            extension EdgePropertyValues { var fee: UInt { self[Fee.self] } }
+            func read<G: EdgePropertyGraph>(_ graph: G, _ list: AdjacencyList) {
+                _ = graph.costs(.property(Fee.self))
+                _ = graph.costs(.property { $0[Fee.self] })
+                _ = list.costs(.property { $0.fee })
+                _ = list.costs(.property(\\.fee))
+                let reader: (@escaping (EdgePropertyValues) -> UInt) -> CostDefinition<AdjacencyList, UInt> = CostDefinition.property
+                _ = list.costs(reader { $0[Fee.self] })
+            }
+            """
+        } diagnostics: {
+            ""
+        }
+    }
+
     @Test func missingStoredEdgeValue() async {
         await assertCompilation {
             """

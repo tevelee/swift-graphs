@@ -151,6 +151,8 @@ Choose a reader based on where the cost lives. To use a signed cost with Dijkstr
 | A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegative(.property(\.minutes))` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
+In a generic function, require ``EdgePropertyGraph`` to read `.property(Minutes.self)`. The key works across property containers. A key path such as `.property(\.minutes)` also needs a `minutes` field on the graph’s `EdgeProperties` type. If the record lives in a weighted graph’s stored edge value, read it with `.value(\.minutes)`.
+
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
 When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
 Keep the `weight:` label on graph methods, because `shortestPath(from:to:)` without it counts steps. Field readers also accept closures.
