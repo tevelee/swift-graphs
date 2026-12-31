@@ -66,6 +66,12 @@ The verifier checks every offer and confirms each selected edge still
 connects the same pair. It can then return the left partition without
 saving a second copy of the offers to look for an augmenting path.
 
+When a worker is still looking for a job, the search needs to know which
+jobs each worker can take. Ten shifts for the same worker and job give
+the search one choice. The verifier still checks that the exact shift
+in the saved matching remains available. A different shift for the same
+pair cannot replace it.
+
 Some stores reuse edge descriptors after removal. If a replacement connects
 the same pair and has the same descriptor, verification cannot distinguish
 it from the original offer. Use a stable shift identifier when that distinction

@@ -21,6 +21,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Performance
 
+- When some left vertices are unmatched, the cover search stores one neighbor per distinct pair. Verification still checks the exact selected edge among parallel offers.
 - Verify a saved matching that covers every left vertex using extra space proportional to the vertex count, even with many parallel offers.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms

@@ -55,6 +55,41 @@ struct SaturatedMatchingTests {
         #expect(offers.counter.live == 0)
     }
 
+    // Worker 0 has alternating offers for jobs 3 and 4. Workers 1 and 2 can
+    // only take job 4. The number of shifts does not change that shortage.
+    private struct Shifts: IncidenceGraph, BipartiteGraph {
+        let count: Int
+        let counter = Counter()
+
+        func leftPartition() -> [Vertex] { [Vertex(0), Vertex(1), Vertex(2)] }
+        func rightPartition() -> [Vertex] { [Vertex(3), Vertex(4)] }
+        func partition(of vertex: Vertex) -> BipartitePartition? { vertex.id < 3 ? .left : .right }
+        func outgoingEdges(of vertex: Vertex) -> Range<Int> {
+            switch vertex.id {
+                case 0: 0 ..< count
+                case 1: count ..< count + 1
+                case 2: count + 1 ..< count + 2
+                default: 0 ..< 0
+            }
+        }
+
+        func source(of edge: Int) -> Vertex? { Vertex(edge < count ? 0 : edge - count + 1) }
+        func destination(of edge: Int) -> Vertex? {
+            Vertex(edge < count && edge.isMultiple(of: 2) ? 3 : 4, tracking: counter)
+        }
+    }
+
+    @Test(arguments: [32, 4096])
+    func parallelShiftsKeepOneNeighborPerPair(count: Int) throws {
+        let saved = try #require(MatchingResult(matchingEdges: [count - 2, count], in: Shifts(count: count)))
+        let shifts = Shifts(count: count)
+        let cover = try saved.verify(in: shifts)
+        #expect(cover == [Vertex(0), Vertex(4)])
+        #expect(shifts.counter.reads == count + 2)
+        // Four distinct pairs and the endpoint currently being checked.
+        #expect(shifts.counter.peak <= 5)
+    }
+
     @Test func aFullMatchingStillChecksEveryOfferAndTheSelectedEdge() throws {
         let jobs = Offers(count: 4)
         let first = try #require(MatchingResult(matchingEdges: [0], in: jobs))

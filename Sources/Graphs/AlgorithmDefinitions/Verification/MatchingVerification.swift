@@ -10,7 +10,8 @@ extension MatchingResult where Edge: Equatable {
     /// The verifier still checks every offer, including the identity of parallel edges.
     /// - Complexity: O(V + E) expected time with linear incidence traversal. Unindexed COO
     ///   storage scans all allocated slots. The verifier uses O(V) extra space when every
-    ///   left vertex is matched and O(V + E) otherwise, excluding graph-provided sequences.
+    ///   left vertex is matched and O(V + P) otherwise, excluding graph-provided sequences.
+    ///   P counts distinct pairs of adjacent vertices, regardless of parallel edges or direction.
     @discardableResult
     @inlinable
     public func verify<G: BipartiteGraph & IncidenceGraph>(in graph: G) throws -> Set<Vertex>
@@ -44,18 +45,22 @@ extension MatchingResult where Edge: Equatable {
         // Each endpoint indexes one pair. Compare only the edge selected for that pair.
         var found = Array(repeating: false, count: matchingSize)
         let coversLeft = unmatchedLeftVertices.isEmpty
-        var neighbors = [Vertex: [Vertex]](minimumCapacity: coversLeft ? 0 : matchingSize)
+        // A matched worker uses the same row number as their saved pair.
+        // Unmatched workers start the search together, so they share one row.
+        let unmatchedRow = matchingSize
+        var neighbors = Array(repeating: Set<Vertex>(), count: coversLeft ? 0 : matchingSize + 1)
         func check(_ edge: Edge, from vertex: Vertex, to next: Vertex, onLeft: Bool) throws {
             guard (onLeft ? right : left).contains(next) else { throw VerificationError.invalidPartition }
             try cancellation.check()
             let (a, b) = onLeft ? (vertex, next) : (next, vertex)
+            let position = matching.positions[a]
+            try cancellation.check()
             if !coversLeft {
-                neighbors[a, default: []].append(b)
+                // Reachability depends on pairs, but only the exact saved offer can certify one.
+                neighbors[position ?? unmatchedRow].insert(b)
                 try cancellation.check()
             }
-            // Either endpoint lookup can cancel inside a caller's hash or equality check.
-            guard let index = matching.positions[a], !found[index] else { return }
-            try cancellation.check()
+            guard let index = position, !found[index] else { return }
             guard matching.positions[b] == index else { return }
             try cancellation.check()
             if matchingEdges[index] == edge { found[index] = true }
@@ -93,24 +98,24 @@ extension MatchingResult where Edge: Equatable {
         // Collapse two alternating steps into a single hop between left vertices.
         // A free right endpoint completes an augmenting path immediately.
         var cover: Set<Vertex> = []
-        let reachedLeft = try Graphs.reachableVertices(startingWith: unmatchedLeftVertices) { a, visit in
+        let reached = try Graphs.reachableVertices(startingWith: [unmatchedRow]) { row, visit in
             try cancellation.check()
-            for b in neighbors[a, default: []] {
+            // Once every right vertex is reached, no row can add a new job.
+            guard cover.count < right.count else { return }
+            for b in neighbors[row] {
                 try cancellation.check()
                 guard cover.insert(b).inserted else { continue }
                 try cancellation.check()
-                guard let mate = partner(of: b) else { throw VerificationError.augmentingPath }
+                guard let mate = matching.positions[b] else { throw VerificationError.augmentingPath }
                 try cancellation.check()
                 visit(mate)
             }
         }
 
-        // All unmatched left vertices were seeds. Only unreached matched ones can complete the cover.
-        for a in matchedLeftVertices {
+        // The saved pairs always store the left endpoint first, even for reversed offers.
+        for index in matching.links.indices {
             try cancellation.check()
-            guard !reachedLeft.contains(a) else { continue }
-            try cancellation.check()
-            cover.insert(a)
+            if !reached.contains(index) { cover.insert(matching.links[index].source) }
         }
         try cancellation.check()
         guard cover.count == matchingSize else { throw VerificationError.augmentingPath }
