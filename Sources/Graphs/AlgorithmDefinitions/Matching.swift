@@ -206,14 +206,25 @@ extension MatchingResult {
                 self.init(pairs: pairs, left: Set(left), right: Set(right))
                 return
             }
-            // Hashing a vertex can cancel even when the partition is already buffered.
             guard let left = try? Self.distinctVertices(left, cancellation: cancellation),
-                let right = try? Self.distinctVertices(right, cancellation: cancellation)
+                let right = try? Self.distinctVertices(right, cancellation: cancellation),
+                pairs.count <= left.count, pairs.count <= right.count
             else {
                 self = .empty
                 return
             }
-            self.init(pairs: pairs, left: left, right: right)
+            // Use the same interruptible index as a restored matching. Reserve space
+            // for both partners so inserting a pair never rehashes the preceding pairs.
+            var matched = Set<Vertex>(minimumCapacity: 2 * pairs.count)
+            for pair in pairs {
+                guard matched.insert(pair.left).inserted, !cancellation.hasRunOut,
+                    matched.insert(pair.right).inserted, !cancellation.hasRunOut
+                else {
+                    self = .empty
+                    return
+                }
+            }
+            self = Self(validated: pairs, matched: matched, left: left, right: right, cancellation: cancellation) ?? .empty
         }
 
     #endif
