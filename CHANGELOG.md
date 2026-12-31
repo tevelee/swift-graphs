@@ -11,6 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 

@@ -35,6 +35,48 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
             positions[u] = i
             positions[v] = i
         }
+        self.init(
+            matchingEdges: pairs.map(\.edge),
+            unmatchedVertices: remaining,
+            positions: positions,
+            links: pairs.map { SimpleEdge(source: $0.first, destination: $0.second) }
+        )
+    }
+
+    /// Builds a two-way partner map from selected edges, preserving their order and orientation.
+    ///
+    /// Supply live descriptors. This checks the vertex list and endpoints only. It does not
+    /// search for the edges in the graph or prove that the matching has maximum cardinality.
+    /// Returns nil for missing or unlisted endpoints, loops, shared vertices or cancellation
+    /// through a cancellable graph view. Vertices outside the selection remain unmatched.
+    /// - Complexity: One vertex pass and at most two endpoint lookups per selected edge.
+    ///   Expected O(V + P) time and space for V vertices and P pairs with constant-time lookups.
+    @inlinable
+    public init?<G: IncidenceGraph<Vertex, Edge> & VertexListGraph>(matchingEdges: some Sequence<Edge>, in graph: G) {
+        let cancellation = GraphCancellation(G.self)
+        guard !cancellation.hasRunOut else { return nil }
+        var remaining = Set(cancellation.elements(graph.vertices()))
+        var positions: [Vertex: Int] = [:]
+        var edges: [Edge] = []
+        var links: [SimpleEdge<Vertex>] = []
+        for edge in cancellation.elements(matchingEdges) {
+            guard let source = graph.source(of: edge), !cancellation.hasRunOut,
+                remaining.remove(source) != nil, !cancellation.hasRunOut,
+                let destination = graph.destination(of: edge), !cancellation.hasRunOut,
+                remaining.remove(destination) != nil, !cancellation.hasRunOut
+            else { return nil }
+            positions[source] = edges.count
+            guard !cancellation.hasRunOut else { return nil }
+            positions[destination] = edges.count
+            links.append(SimpleEdge(source: source, destination: destination))
+            edges.append(edge)
+        }
+        guard !cancellation.hasRunOut else { return nil }
+        self.init(matchingEdges: edges, unmatchedVertices: remaining, positions: positions, links: links)
+    }
+
+    @inlinable
+    init(matchingEdges: [Edge], unmatchedVertices: Set<Vertex>, positions: [Vertex: Int], links: [SimpleEdge<Vertex>]) {
         // Open the optional conformance once, keeping the lookup path typed.
         func comparison<E: Equatable>(_: E.Type) -> (@Sendable (Edge, Edge) -> Bool)? {
             let equal: @Sendable (E, E) -> Bool = sameTreeEdge
@@ -48,9 +90,9 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
             scope = MatchingScope()
         }
         self.positions = positions
-        self.links = pairs.map { SimpleEdge(source: $0.first, destination: $0.second) }
-        self.matchingEdges = pairs.map(\.edge)
-        self.unmatchedVertices = remaining
+        self.links = links
+        self.matchingEdges = matchingEdges
+        self.unmatchedVertices = unmatchedVertices
     }
 
     /// The number of pairs.

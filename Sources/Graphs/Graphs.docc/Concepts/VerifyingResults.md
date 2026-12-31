@@ -35,6 +35,25 @@ Cycle verification checks that every vertex is listed before opening any outgoin
 
 On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
 
+## Restore pairs without a bipartition
+
+Any two of three players can play each other. Their triangle has no bipartition. Given the selected games, you can still look up each player’s opponent and see who sits out.
+
+```swift
+import Graphs
+
+let players = InlineGraph(edges: [("Ada", "Bea"), ("Bea", "Cy"), ("Cy", "Ada")])
+let selected = players.outgoingEdges(of: "Cy")
+if let round = GeneralMatchingResult(matchingEdges: selected, in: players) {
+    print(round["Ada"] == "Cy")         // true
+    print(round.isUnmatched("Bea"))     // true
+}
+```
+
+Supply live edge descriptors. The initializer reads the vertices once and looks up the selected endpoints. It returns `nil` for a loop, a missing or unlisted endpoint, or a player scheduled twice. An empty selection leaves every player unmatched.
+
+This checks the structure of the pairs. A graph that reads endpoints directly from a descriptor can resolve an edge even after its removal. The initializer does not check edge membership or prove that the round includes as many games as possible.
+
 ## Explain a shortage
 
 You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.maximumFlow(from:to:capacity:)`.
