@@ -8,7 +8,7 @@
             reportingTo report: ((PlanarEmbeddingResult<Graph.VertexDescriptor>) -> Void)?
         ) -> (vertices: [Graph.VertexDescriptor], neighbors: [[Int]])?
         where
-            Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
+            Graph: IncidenceGraph & VertexListGraph,
             Graph.VertexDescriptor: Hashable
         {
             // The first 3V − 5 distinct simple edges already contain an obstruction.

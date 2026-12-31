@@ -2921,5 +2921,261 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "planarGraphs",
+    "traits": [
+      "core"
+    ],
+    "reason": "Custom embeddings and drawings take outgoing rows and a vertex list. The edge list owns the separate planarity decision.",
+    "migration": "Keep existing calls. Add where A.Graph: EdgeListGraph if a helper reads the edge list through a planar embedding or drawing strategy A.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : PlanarDrawingAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable",
+        "extension DisabledAlgorithm : PlanarDrawingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : PlanarEmbeddingAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable",
+        "extension DisabledAlgorithm : PlanarEmbeddingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func planarDrawing(in graph: Graph, observation: AlgorithmObservation<Never>?) -> PlanarDrawing<Graph.VertexDescriptor>? where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "func planarDrawing(in graph: Graph, observation: AlgorithmObservation<Never>?) -> PlanarDrawing<Graph.VertexDescriptor>? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func planarEmbedding(in graph: Graph, observation: AlgorithmObservation<Never>?) -> PlanarEmbeddingResult<Graph.VertexDescriptor> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "func planarEmbedding(in graph: Graph, observation: AlgorithmObservation<Never>?) -> PlanarEmbeddingResult<Graph.VertexDescriptor> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdgeListGraph",
+        "",
+        "func isPlanar(using algorithm: some PlanarPropertyAlgorithm<Self>) -> Bool where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func isPlanar(using algorithm: some PlanarPropertyAlgorithm<Self>) -> Bool where Self : EdgeListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func planarDrawing(using algorithm: some PlanarDrawingAlgorithm<Self>) -> PlanarDrawing<Self.VertexDescriptor>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func planarEmbedding(using algorithm: some PlanarEmbeddingAlgorithm<Self>) -> PlanarEmbeddingResult<Self.VertexDescriptor> where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "PlanarDrawingAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarEmbeddingAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func planarDrawing(using algorithm: some PlanarDrawingAlgorithm<Self>) -> PlanarDrawing<Self.VertexDescriptor>? where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func planarEmbedding(using algorithm: some PlanarEmbeddingAlgorithm<Self>) -> PlanarEmbeddingResult<Self.VertexDescriptor> where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func DisabledAlgorithm.planarDrawing(in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func DisabledAlgorithm.planarEmbedding(in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol PlanarDrawingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol PlanarEmbeddingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.isPlanar(using:) has been removed",
+      "func IncidenceGraph.planarDrawing(using:) has been removed",
+      "func IncidenceGraph.planarEmbedding(using:) has been removed"
+    ]
+  },
+  {
+    "client": "planarGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Moving the operations to the listings they require keeps strategies out of incomplete graph contexts. Left–Right and Chrobak–Payne can build simple adjacency directly from rows.",
+    "migration": "Keep existing calls. Add where A.Graph: EdgeListGraph if a helper reads the edge list through a planar embedding or drawing strategy A.",
+    "edits": [
+      [
+        "ChrobakPayne.Event",
+        "extension ChrobakPayne.Event : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension ChrobakPayne.Event : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "ChrobakPayne.Event",
+        "extension ChrobakPayne.Event : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension ChrobakPayne.Event : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "EdgeListGraph",
+        "",
+        "func isPlanar() -> Bool where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "EdgeListGraph",
+        "",
+        "func isPlanar(using algorithm: some PlanarPropertyAlgorithm<Self>) -> Bool where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct ChrobakPayne<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct ChrobakPayne<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct LeftRightPlanarEmbedding<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct LeftRightPlanarEmbedding<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func isPlanar() -> Bool where Self : EdgeListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func isPlanar(using algorithm: some PlanarPropertyAlgorithm<Self>) -> Bool where Self : EdgeListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func planarDrawing() -> PlanarDrawing<Self.VertexDescriptor>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func planarDrawing(using algorithm: some PlanarDrawingAlgorithm<Self>) -> PlanarDrawing<Self.VertexDescriptor>? where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func planarEmbedding() -> PlanarEmbeddingResult<Self.VertexDescriptor> where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func planarEmbedding(using algorithm: some PlanarEmbeddingAlgorithm<Self>) -> PlanarEmbeddingResult<Self.VertexDescriptor> where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "LeftRightPlanarEmbedding.Event",
+        "extension LeftRightPlanarEmbedding.Event : Swift.Sendable where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension LeftRightPlanarEmbedding.Event : Swift.Sendable where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "LeftRightPlanarEmbedding.Event",
+        "extension LeftRightPlanarEmbedding.Event : Swift.SendableMetatype where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        "extension LeftRightPlanarEmbedding.Event : Swift.SendableMetatype where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "PlanarDrawingAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarDrawingAlgorithm",
+        "static func chrobakPayne<Graph>() -> Self where Self == ChrobakPayne<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func chrobakPayne<Graph>() -> Self where Self == ChrobakPayne<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarDrawingAlgorithm",
+        "static func straightLine<Graph>() -> Self where Self == ChrobakPayne<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func straightLine<Graph>() -> Self where Self == ChrobakPayne<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarEmbeddingAlgorithm",
+        "associatedtype Graph : EdgeListGraph, IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarEmbeddingAlgorithm",
+        "static func leftRight<Graph>() -> Self where Self == LeftRightPlanarEmbedding<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func leftRight<Graph>() -> Self where Self == LeftRightPlanarEmbedding<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func planarDrawing() -> PlanarDrawing<Self.VertexDescriptor>? where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func planarDrawing(using algorithm: some PlanarDrawingAlgorithm<Self>) -> PlanarDrawing<Self.VertexDescriptor>? where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func planarEmbedding() -> PlanarEmbeddingResult<Self.VertexDescriptor> where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexListGraph",
+        "",
+        "func planarEmbedding(using algorithm: some PlanarEmbeddingAlgorithm<Self>) -> PlanarEmbeddingResult<Self.VertexDescriptor> where Self : IncidenceGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor ChrobakPayne.EventCases.drawingFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ChrobakPayne.EventCases.nonPlanarFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ChrobakPayne.EventCases.started.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarEmbedding.EventCases.nonPlanarFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarEmbedding.EventCases.planarFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarEmbedding.EventCases.started.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor ChrobakPayne.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor LeftRightPlanarEmbedding.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum ChrobakPayne.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum ChrobakPayne.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum LeftRightPlanarEmbedding.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum LeftRightPlanarEmbedding.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func ChrobakPayne.planarDrawing(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarEmbedding.planarEmbedding(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarDrawingAlgorithm.chrobakPayne() has generic signature change from <Self, Graph where Self == Graphs.ChrobakPayne<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.ChrobakPayne<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarDrawingAlgorithm.straightLine() has generic signature change from <Self, Graph where Self == Graphs.ChrobakPayne<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.ChrobakPayne<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarEmbeddingAlgorithm.leftRight() has generic signature change from <Self, Graph where Self == Graphs.LeftRightPlanarEmbedding<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.LeftRightPlanarEmbedding<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol PlanarDrawingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "protocol PlanarEmbeddingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.EdgeListGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "struct ChrobakPayne has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct LeftRightPlanarEmbedding has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ChrobakPayne.Event.Cases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ChrobakPayne.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ChrobakPayne.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarEmbedding.Event.Cases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarEmbedding.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarEmbedding.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.isPlanar() has been removed",
+      "func IncidenceGraph.isPlanar(using:) has been removed",
+      "func IncidenceGraph.planarDrawing() has been removed",
+      "func IncidenceGraph.planarDrawing(using:) has been removed",
+      "func IncidenceGraph.planarEmbedding() has been removed",
+      "func IncidenceGraph.planarEmbedding(using:) has been removed"
+    ]
+  },
+  {
+    "client": "planarGraphs",
+    "traits": [
+      "core"
+    ],
+    "reason": "When the isomorphism and planar strategies both use outgoing rows, the symbol graph stops repeating AlgorithmObserving under the old edge-list constraint. DisabledAlgorithm already conforms unconditionally.",
+    "migration": "Keep existing observer calls and generic constraints.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Value : Copyable, Value : Escapable",
+        ""
+      ]
+    ],
+    "warnings": []
   }
 ]

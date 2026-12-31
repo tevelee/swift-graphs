@@ -82,6 +82,10 @@ where A.Graph: EdgeListGraph {
 }
 ```
 
+### Draw a graph from outgoing rows
+
+Keep existing calls to `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. The direct decision uses an edge list. Embedding and drawing need a vertex list and outgoing edges. When a generic helper reads `edges()` or `edgeCount` through a `PlanarEmbeddingAlgorithm` or `PlanarDrawingAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to the helper.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

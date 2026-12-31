@@ -1,6 +1,6 @@
-extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
+extension EdgeListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Tests whether the graph is planar. The Planarity trait provides
-    /// `.leftRight()` for graphs that list both vertices and edges.
+    /// `.leftRight()` for graphs that list their edges.
     ///
     /// - Parameter algorithm: The planar property algorithm to use
     /// - Returns: `true` if the graph is planar, `false` otherwise
@@ -15,7 +15,7 @@ extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
-    extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
+    extension EdgeListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         /// Decides planarity with the Left–Right test on the simple undirected graph.
         /// Without a vertex list, the test uses edge endpoints. Isolates cannot change the answer.
         /// On graphs that also list vertices, use `planarEmbedding()` for a witness.

@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Draws the graph with straight edges on an integer grid.
     /// The Planarity trait provides `.chrobakPayne()`.
     ///
@@ -16,7 +16,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
-    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         /// Computes a straight-line planar drawing using the Chrobak-Payne algorithm as the default.
         ///
         /// - Returns: A drawing assigning integer grid coordinates to every vertex such that no two
@@ -31,7 +31,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 /// A protocol for algorithms that compute a straight-line planar drawing of a graph.
 public protocol PlanarDrawingAlgorithm<Graph>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
-    associatedtype Graph: IncidenceGraph & VertexListGraph & EdgeListGraph where Graph.VertexDescriptor: Hashable
+    associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.
     associatedtype Event
 

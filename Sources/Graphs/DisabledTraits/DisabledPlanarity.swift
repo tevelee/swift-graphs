@@ -6,7 +6,7 @@
     }
 
     extension DisabledAlgorithm: PlanarEmbeddingAlgorithm, PlanarDrawingAlgorithm
-    where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph, Graph.VertexDescriptor: Hashable {
+    where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
         public func planarEmbedding(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
@@ -41,7 +41,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Planarity\" trait of swift-graphs in Package.swift.")
-    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
         @_alwaysEmitIntoClient
         public func embedding(using strategy: some PlanarEmbeddingAlgorithm<Graph>) -> Self { disabledTrait() }
     }
@@ -49,7 +49,7 @@
     // MARK: - Graphs
 
     @available(*, unavailable, message: "Enable the \"Planarity\" trait of swift-graphs in Package.swift.")
-    extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
+    extension EdgeListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func isPlanar() -> Bool { disabledTrait() }
     }
@@ -58,6 +58,10 @@
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Planarity\" trait of swift-graphs in Package.swift.")
+    extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
         public func planarEmbedding() -> PlanarEmbeddingResult<VertexDescriptor> { disabledTrait() }
         @_alwaysEmitIntoClient

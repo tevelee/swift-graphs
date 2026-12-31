@@ -2648,6 +2648,19 @@ for a rotation system or obstruction, and a layout algorithm for drawing coordin
 
 ### Planar Embedding
 
+A network can list all stations and generate the lines leaving each one on demand. Supply every station, including those with no service. The built-in embedding and drawing strategies use the edge list in its original order when available. Otherwise they read each distinct station’s outgoing row at most once in vertex order.
+
+```swift
+let lines = [[1, 3], [2], [3], [], []]
+let ring = LazyIncidenceGraph(neighbors: { lines[$0] }).withVertices(lines.indices)
+let result = ring.planarEmbedding()
+if let layout = result.embedding?.straightLineDrawing() {
+    print(layout.positions.count) // 5, including the isolated station
+}
+```
+
+With only outgoing rows and a vertex list, use `result.isPlanar` for the decision. On a nonplanar graph the embedding search also builds a certificate. If you have an edge list and only need the decision, `isPlanar()` skips that work.
+
 **Best for:** Computing a combinatorial embedding (rotation system) or a non-planarity certificate
 
 ```swift
