@@ -1,16 +1,15 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     import OrderedCollections
 
-    /// Closeness centrality algorithm implementation.
+    /// Scores each vertex by the reciprocal of its mean hop count to the other vertices.
     ///
-    /// Closeness centrality measures how close a vertex is to all other vertices in the graph.
-    /// It's computed as the inverse of the sum of shortest path distances to all other vertices.
-    /// Vertices with high closeness can reach all other vertices quickly.
+    /// Follow outgoing edges. If a vertex reaches all other vertices, divide their
+    /// count by the sum of the shortest hop counts. For example, on the path
+    /// `0 → 1 → 2`, vertex 0 scores `2 / (1 + 2)`. Vertices 1 and 2 score zero
+    /// because neither can reach vertex 0. A lone vertex also scores zero.
     ///
-    /// For disconnected graphs, vertices that cannot reach all other vertices have
-    /// a closeness of 0.0.
-    ///
-    /// - Complexity: O(V × (V + E)) for unweighted graphs
+    /// - Complexity: O(V × (V + E)) time and O(V + E) auxiliary space.
+    ///   The searches share one copy of the outgoing neighbor lists.
     public struct ClosenessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Creates a new closeness centrality algorithm.
         @inlinable

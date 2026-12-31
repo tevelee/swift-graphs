@@ -2581,17 +2581,19 @@ Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betwe
 
 ### Closeness Centrality
 
-**Best for:** Identifying vertices close to all others
+Closeness measures how quickly a vertex can reach everyone else. Follow outgoing edges and take the reciprocal of the mean hop count to the other vertices.
 
 ```swift
+import Graphs
+
+let graph = InlineGraph(edges: [(0, 1), (1, 2)])
 let centrality = graph.centrality(using: .closeness())
+precondition(centrality.values == [0: 2.0 / 3.0, 1: 0, 2: 0])
 ```
 
-**Characteristics:**
-- **Time Complexity:** O(V × (V + E))
-- **Space Complexity:** O(V)
-- **Measures:** Average distance to all other vertices
-- **Handles:** Disconnected components (returns 0 for unreachable vertices)
+Vertex 0 reaches the other two vertices in one and two hops, so it scores `2 / (1 + 2)`. Neither vertex 1 nor vertex 2 can reach vertex 0. A vertex scores zero if even one destination is unreachable or if it is the only vertex.
+
+The searches share the outgoing neighbor lists. Computing all scores takes O(V × (V + E)) time and O(V + E) auxiliary space.
 
 **Use when:**
 - Information spreading
@@ -2612,6 +2614,8 @@ let roads = WeightedGraph<String, UInt> {
 }
 let closeness = roads.centrality(using: .closeness(using: .dijkstra(weight: .value)))
 let harmonic = roads.centrality(using: .harmonic(using: .bfs()))
+precondition(closeness.values["Depot"] == 1.0 / 3.0)
+precondition(harmonic.values["Depot"] == 2)
 let reach = roads.eccentricities(weight: .value)
 let stops = ["Depot", "Pier", "Park", "Museum"]
 let groups = stops.grouped(by: reach)
@@ -2621,7 +2625,7 @@ precondition(groups[.infinite] == ["Pier", "Park"])
 precondition(groups[nil] == ["Museum"])
 ```
 
-The depot reaches both stops. Neither stop has a route back, so both have infinite eccentricity. The museum is absent from the graph and has no saved value. Grouping by `reach` reads the saved costs without running another search.
+The depot reaches the two stops at costs 4 and 2. Its mean cost is 3, so its closeness is ⅓. The harmonic query counts hops and each stop is one hop away. Neither stop has a route back, so both have infinite eccentricity. The museum is absent from the graph and has no saved value. Grouping by `reach` reads the saved costs without running another search.
 
 Closeness is the reciprocal of the mean distance to the other vertices. A missing destination or a zero total gives zero. Harmonic centrality sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero. Use nonnegative finite distances for both measures.
 

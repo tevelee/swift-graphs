@@ -1,11 +1,9 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension CentralityAlgorithm {
-        /// Creates a closeness centrality algorithm.
+        /// Scores each vertex by the reciprocal of its mean hop count to the other vertices.
         ///
-        /// Closeness centrality measures how close a vertex is to all other vertices.
-        /// Vertices with high closeness can reach all other vertices quickly.
-        ///
-        /// - Returns: A new closeness centrality algorithm
+        /// A vertex scores zero if it cannot reach every other vertex or is alone.
+        /// Use `closeness(using:)` to measure distances with a different search.
         @inlinable
         public static func closeness<Graph: IncidenceGraph & VertexListGraph>() -> Self
         where Self == ClosenessCentrality<Graph>, Graph.VertexDescriptor: Hashable {

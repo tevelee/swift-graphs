@@ -4,7 +4,7 @@
 /// Different centrality measures capture different aspects of importance:
 /// - **Degree centrality**: Number of connections
 /// - **Betweenness centrality**: Position on shortest paths
-/// - **Closeness centrality**: Average distance to all other vertices
+/// - **Closeness centrality**: Reciprocal of the mean outgoing distance to the other vertices
 /// - **Eigenvector centrality**: Importance based on neighbors' importance
 /// - **PageRank**: Importance based on link structure
 public protocol CentralityAlgorithm<Graph>: AlgorithmObserving {
