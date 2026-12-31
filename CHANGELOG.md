@@ -21,6 +21,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Read a saved coloring’s `orderedVertices` to list every vertex in result order, including those left without a color.
 - Check that a saved path still uses live edges with `try path.verify(in: graph)` in Core. A missing step throws `VerificationError.invalidPath`.
 - Check a saved coloring against updated conflicts in Core with `coloring.verify(in:)`. Each vertex needs a color and each edge must join different colors.
 - Build a maximum flow from a saved source-to-sink cut with `MaximumFlowResult(edgeFlows:residualCapacities:cut:)`. It reuses the cut’s membership index.

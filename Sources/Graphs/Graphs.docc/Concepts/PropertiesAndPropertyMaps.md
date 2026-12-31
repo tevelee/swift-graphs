@@ -856,6 +856,25 @@ let bySlot = ["Chemistry", "Math", "Physics"].grouped(by: schedule)
 let physicsSlot = bySlot[schedule["Physics"]]
 ```
 
+To find exams still waiting for a slot, group the vertices saved with the
+coloring. This works even if you have already consumed the graph's vertex list.
+
+```swift
+import Graphs
+
+let schedule = GraphColoring(
+    vertexColors: ["Math": "AM", "Physics": "PM", "History": "AM"],
+    vertices: ["Art", "History", "Math", "Music", "Physics"],
+    isProper: false
+)
+let bySlot = schedule.orderedVertices.grouped(by: schedule)
+let waiting = bySlot[nil] ?? []  // ["Art", "Music"]
+let morning = bySlot["AM"] ?? []  // ["History", "Math"]
+```
+
+Supply the complete order when saving a partial timetable. The assignments
+alone cannot tell you which exams still need a slot.
+
 ### Looking up both partners in a matching
 
 A saved ``MatchingResult`` or ``GeneralMatchingResult`` is a read-only partner map.

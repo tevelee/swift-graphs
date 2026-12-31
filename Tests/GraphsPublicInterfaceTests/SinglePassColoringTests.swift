@@ -51,6 +51,7 @@
                 #expect(!result.isProper)
                 #expect(result.colorCount == 3)
                 #expect(result.color(for: 3) == 0)
+                #expect(Set(result.orderedVertices) == Set(graph.listing))
                 #expect(graph.listings == 1)
                 #expect(graph.rows == [2, 0, 3, 1])
             }
