@@ -243,6 +243,14 @@ let trip = departures.shortestPath(to: "Airport", using: byTime)
 let departure = trip?.source  // Junction
 ```
 
+For a distance alone, omit the cost to count rides. Pass a weight to minimize minutes or choose a strategy explicitly.
+
+```swift
+let rides = trips.shortestDistance(fromAnyOf: stations, to: "Airport")                         // 1
+let minutes = trips.shortestDistance(fromAnyOf: stations, to: "Airport", weight: .edge(\.minutes))  // 15
+let hops = trips.shortestDistances(fromAnyOf: stations, using: .bfs())
+```
+
 For a list of destinations, keep one search. You can read the winning station and travel time without building a path.
 
 ```swift

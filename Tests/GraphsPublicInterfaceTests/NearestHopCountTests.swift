@@ -145,6 +145,9 @@ struct NearestHopCountTests {
         var hops = Hops()
         #expect(graph.fromAnyOf(starts).shortestDistance(to: end, storingIn: &hops) == 1)
         #expect(hops.values == [0, 0, 1])
+        var direct = Hops()
+        #expect(graph.shortestDistance(fromAnyOf: starts, to: end, storingIn: &direct) == 1)
+        #expect(direct.values == hops.values)
     }
 
     @Test(arguments: [0, 2])
