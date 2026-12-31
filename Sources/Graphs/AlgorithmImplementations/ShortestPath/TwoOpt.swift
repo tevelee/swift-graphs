@@ -192,19 +192,27 @@
         ) -> [Int]? {
             // Without a limit, reaching a stop also reaches everything beyond it. If any order works then, sorting by the number of
             // stops within reach does. A limit on each leg can leave legs missing here, and the moves below remove those first.
-            let reach = (0 ..< stopCount).map { row in (0 ..< stopCount).reduce(0) { self[row, $1] == nil ? $0 : $0 + 1 } }
-            let possible = [stopCount] + (0 ..< stopCount).sorted { (reach[$1], $0) < (reach[$0], $1) } + [stopCount]
+            var reach: [Int] = []
+            for row in 0 ..< stopCount {
+                guard !cancellation.hasRunOut else { return nil }
+                reach.append((0 ..< stopCount).reduce(0) { self[row, $1] == nil ? $0 : $0 + 1 })
+            }
+            let possible = [stopCount] + cancellation.sorted(0 ..< stopCount) { (reach[$1], $0) < (reach[$0], $1) } + [stopCount]
+            guard !cancellation.hasRunOut else { return nil }
             let first = improved(possible, relocatingUpTo: maximumRelocation, cancellation: cancellation, report: report)
-            let second = improved(nearestFirst(), relocatingUpTo: maximumRelocation, cancellation: cancellation, report: report)
+            guard !cancellation.hasRunOut, let nearest = nearestFirst(cancellation) else { return nil }
+            let second = improved(nearest, relocatingUpTo: maximumRelocation, cancellation: cancellation, report: report)
+            guard !cancellation.hasRunOut else { return nil }
             let best = score(second) < score(first) ? second : first
             return cancellation.hasRunOut || score(best).missing > 0 ? nil : Array(best[1 ..< stopCount + 1])
         }
 
         @inlinable
-        func nearestFirst() -> [Int] {
+        func nearestFirst(_ cancellation: GraphCancellation) -> [Int]? {
             var route = [stopCount]
             var waiting = Array(0 ..< stopCount)
             while !waiting.isEmpty {
+                guard !cancellation.hasRunOut else { return nil }
                 var nearest = 0
                 for index in waiting.indices.dropFirst() {
                     guard let leg = self[route[route.count - 1], waiting[index]] else { continue }
@@ -213,7 +221,7 @@
                 }
                 route.append(waiting.remove(at: nearest))
             }
-            return route + [stopCount]
+            return cancellation.hasRunOut ? nil : route + [stopCount]
         }
 
         /// Applies moves until none makes the route cheaper.
@@ -226,11 +234,12 @@
         ) -> [Int] {
             var route = start
             var best = score(route)
+            guard !cancellation.hasRunOut else { return route }
             report?(.start, route[1 ..< stopCount + 1])
             // Rounding can make a move look cheaper than it is. Comparing whole routes makes sure that the search ends.
             func accept(_ candidate: [Int], _ change: StopOrderChange) -> Bool {
                 let score = score(candidate)
-                guard score < best else { return false }
+                guard score < best, !cancellation.hasRunOut else { return false }
                 route = candidate
                 best = score
                 report?(change, route[1 ..< stopCount + 1])
