@@ -356,8 +356,7 @@
             func names(_ graph: KeyedGraph<String, String, Double>) -> [[String]] {
                 graph.vertices().map { [$0, graph[$0] ?? "missing"] } + graph.edges().map { [$0.source, $0.destination] }
             }
-            // Compare numbers rather than text, because JSON reads -0.0 as 0.
-            func weights(_ graph: KeyedGraph<String, String, Double>) -> [Double] { graph.edges().map { graph[$0] } }
+            func weights(_ graph: KeyedGraph<String, String, Double>) -> [UInt64] { graph.edges().map { graph[$0].bitPattern } }
             do {
                 let text = try GraphFormatter().string(from: graph, using: format)
                 var restored = KeyedGraph<String, String, Double>()
