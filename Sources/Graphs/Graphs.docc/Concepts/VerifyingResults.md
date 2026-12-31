@@ -122,4 +122,6 @@ print(flow.flowValue)  // 3
 
 Each occurrence in the edge list contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
 
+An undirected road can carry flow in either direction. A saved result that sends positive flow both ways on the same road throws ``VerificationError/invalidFlow``, even if the two amounts cancel at each vertex. Two distinct parallel roads can carry flow in opposite directions.
+
 All these checks run only when requested. Keep the graph, its descriptors and the supplied costs stable while checking. A failed check throws a ``VerificationError``. When using `withTaskCancellation`, cancellation throws `CancellationError`.
