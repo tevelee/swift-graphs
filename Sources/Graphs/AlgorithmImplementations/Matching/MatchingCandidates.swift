@@ -34,11 +34,9 @@
             let leftIndex = partitions.leftIndex
             guard !cancellation.hasRunOut else { return }
             let rows = scannedRows()
-            for vertex in JoinedSequences(partitions.left, partitions.right) {
-                guard !cancellation.hasRunOut else { return }
+
+            func scan(_ vertex: VertexDescriptor, left: Int?) {
                 visit(vertex)
-                guard !cancellation.hasRunOut else { return }
-                let left = leftIndex[vertex]
                 guard !cancellation.hasRunOut else { return }
                 func read(_ edges: some Sequence<EdgeDescriptor>) {
                     for edge in edges {
@@ -57,6 +55,16 @@
                 } else {
                     read(outgoingEdges(of: vertex))
                 }
+            }
+
+            // Only a right-to-left edge needs to look up its left endpoint.
+            for (index, vertex) in partitions.left.enumerated() {
+                guard !cancellation.hasRunOut else { return }
+                scan(vertex, left: index)
+            }
+            for vertex in partitions.right {
+                guard !cancellation.hasRunOut else { return }
+                scan(vertex, left: nil)
             }
         }
     }
