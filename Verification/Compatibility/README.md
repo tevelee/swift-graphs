@@ -214,6 +214,14 @@ Each reviewed function ends with `print("Verified \(#function)")` after its asse
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. For each overload present in both symbol graphs, the comparison also reports a higher minimum platform version, an earlier obsoletion or a platform that loses the overload entirely. Deprecating a call or making it available on more versions does not narrow its availability. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
+For types defined in another module, the comparison reads extension blocks
+to identify the type, the conditions on each conformance and its platform
+availability. For example, raising the minimum macOS version for
+`UInt16: NonnegativeWeight` can break a generic distance query even if the
+query itself stays unchanged. Swift can omit platform and actor restrictions
+on conformances of types defined in the same module. Keep a client call that
+uses the conformance from a nonisolated context on the supported platforms.
+
 Swift can omit an availability restriction from its symbol graph. For example,
 adding `@available(*, noasync)` stops an async caller from using a synchronous
 method in Swift 6. The API digester records the attribute without naming the

@@ -48,7 +48,7 @@ def snapshot(package, output, traits=None, module="Graphs"):
     output.mkdir()
     subprocess.run([*tool("swift-symbolgraph-extract"), "-module-name", module, *flags,
                     "-minimum-access-level", "public", "-skip-synthesized-members",
-                    "-omit-extension-block-symbols", "-output-dir", output], check=True)
+                    "-emit-extension-block-symbols", "-output-dir", output], check=True)
     diagnose(flags, "-module", module, "-dump-sdk", "-o", output / "baseline.json")
 
 
@@ -215,6 +215,7 @@ def symbols(directory, locations, module="Graphs"):
     names = {}
     sources = {}
     availability = {}
+    extensions = {}
     relationships = []
     for path in paths:
         graph = json.loads(path.read_text())
@@ -227,6 +228,11 @@ def symbols(directory, locations, module="Graphs"):
         for symbol in graph["symbols"]:
             *parents, name = symbol["pathComponents"]
             identifier = symbol["identifier"]["precise"]
+            # For an external type the conformance originates on its extension.
+            # Compare the conformance, not how its members are grouped into blocks.
+            if symbol["kind"]["identifier"] == "swift.extension":
+                extensions[identifier] = symbol
+                continue
             names[identifier] = ".".join(symbol["pathComponents"])
             key = ".".join(parents) or module, symbol["kind"]["identifier"], name
             declaration = source_declaration(symbol["declarationFragments"])
@@ -263,6 +269,8 @@ def symbols(directory, locations, module="Graphs"):
     for relation in relationships:
         if "targetFallback" in relation:
             names[relation["target"]] = relation["targetFallback"]
+            if relation["kind"] == "extensionTo":
+                names[relation["source"]] = relation["targetFallback"]
     for relation in relationships:
         if relation["kind"] != "conformsTo":
             continue
@@ -273,9 +281,15 @@ def symbols(directory, locations, module="Graphs"):
         declaration = f"extension {source} : {target}"
         declaration = constrained(declaration, relation.get("swiftConstraints"))
         declarations[source, "conformance", target].add(declaration)
-        # A relationship has no source range. Prefer its type over guessing an extension line.
-        if relation["source"] in sources:
-            locations[source, declaration] = sources[relation["source"]]
+        identifier = relation["source"]
+        if identifier in extensions:
+            block = extensions[identifier]
+            domains = {item["domain"]: item for item in block.get("availability", [])}
+            availability[declaration] = source, declaration, domains, 0
+            if position := location(block):
+                locations[source, declaration] = position
+        elif identifier in sources:
+            locations[source, declaration] = sources[identifier]
     # Follow protocol refinements so new graph capabilities are included automatically.
     def refinements(root):
         owners = {root}
