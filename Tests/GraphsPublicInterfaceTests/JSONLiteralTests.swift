@@ -9,6 +9,29 @@
     }
 
     struct JSONLiteralTests {
+        @Test func signedZerosSurviveStoredValues() throws {
+            let formatter = GraphFormatter()
+            let weights: [Double] = [-0.0, 0.0, -0.25]
+            var graph = KeyedGraph<String, [Double], Float>()
+            graph["-0"] = weights
+            graph.addEdge(from: "-0", to: "-0", value: -0.0)
+            let data = try formatter.format(graph, using: .json())
+            var copy = KeyedGraph<String, [Double], Float>()
+            try formatter.read(data, using: .json(), into: &copy)
+            #expect(copy["-0"]?.map(\.bitPattern) == weights.map(\.bitPattern))
+            #expect(copy[from: "-0", to: "-0"]?.sign == .minus)
+        }
+
+        @Test func onlyStandaloneNegativeZerosNeedADecimalPoint() throws {
+            let id = "\u{FEFF}\"[-0,-0]\\"
+            let document = #"{"vertices":[{"id":"\ufeff\"[-0,-0]\\","value":[-0,1e-0,2E-00,-0.5,-0e2,-0.0, -0 ]}]}"#
+            let data = (Data([0]) + Data(document.utf8)).dropFirst()
+            var graph = KeyedGraph<String, [Double], NoValue>()
+            try GraphFormatter().read(data, using: .json(), into: &graph)
+            let expected: [Double] = [-0.0, 1, 2, -0.5, -0.0, -0.0, -0.0]
+            #expect(graph[id]?.map(\.bitPattern) == expected.map(\.bitPattern))
+        }
+
         @Test func integersKeepTheirExactDecimalDigits() throws {
             func check<T: FixedWidthInteger & Codable & Sendable>(_ type: T.Type) throws {
                 let key = Number<T>.self

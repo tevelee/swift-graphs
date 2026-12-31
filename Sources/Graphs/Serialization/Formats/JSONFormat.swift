@@ -345,23 +345,11 @@
         return Data(text.utf8)
     }
 
-    /// Parses JSON text without losing the byte order marks in its strings.
-    ///
-    /// `JSONSerialization` drops a mark at the start of a string. On Linux it also drops one after an escape. The parser never
-    /// sees the marks here: a stand-in takes their place until it is done.
+    /// Keep byte order marks in strings and the sign of floating-point zeros when parsing JSON.
     private func jsonObject(with data: Data) throws -> Any {
-        let marks = byteOrderMarks(in: data)
-        guard !marks.isEmpty else { return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) }
-        // The bracket ends an escape that is cut off before a mark, so that the parser still finds the error.
-        let standIn = "<\(UUID().uuidString)>"
-        var text = Data()
-        var start = data.startIndex
-        for mark in marks {
-            text += data[start ..< mark.lowerBound]
-            text += Data(standIn.utf8)
-            start = mark.upperBound
-        }
-        text += data[start...]
+        let (text, token) = protectedJSON(data)
+        let object = try JSONSerialization.jsonObject(with: text, options: .fragmentsAllowed)
+        guard let standIn = token else { return object }
 
         func restore(_ text: String) -> String {
             text.replacingOccurrences(of: standIn, with: "\u{FEFF}", options: .literal)
@@ -375,31 +363,66 @@
                 default: object
             }
         }
-        return restore(try JSONSerialization.jsonObject(with: text, options: .fragmentsAllowed))
+        return restore(object)
     }
 
-    /// Where UTF-8 text holds a byte order mark, either as it is or as the escape `\ufeff`.
-    private func byteOrderMarks(in data: Data) -> [Range<Data.Index>] {
-        return data.withUnsafeBytes { bytes in
+    /// JSONSerialization drops a leading byte order mark in a string, and on Linux also one after an escape.
+    /// It reads the spelling `-0` emitted by JSONEncoder as an integer, losing its sign. Give that number
+    /// a decimal point in the same pass that protects marks. Leave ordinary documents in their original buffer.
+    private func protectedJSON(_ data: Data) -> (Data, String?) {
+        data.withUnsafeBytes { bytes in
             let mark: [UInt8] = [0xEF, 0xBB, 0xBF]
-            var marks: [Range<Data.Index>] = []
+            var token: String?
+            var text = Data()
+            var start = data.startIndex
+            var inString = false
             // A mark at the start of the file is not text.
             var index = bytes.starts(with: mark) ? mark.count : 0
             while index < bytes.count {
+                let byte = bytes[index]
                 var length = 1
                 var isMark = false
-                if bytes[index] == mark[0] {
+                if byte == mark[0] {
                     isMark = bytes[index...].starts(with: mark)
                     length = isMark ? mark.count : 1
-                } else if bytes[index] == UInt8(ascii: "\\") {
+                } else if byte == UInt8(ascii: "\\") {
                     let escape = bytes[index...].prefix(6)
                     isMark = escape.dropFirst().first == UInt8(ascii: "u") && escape.dropFirst(2).map { $0 | 0x20 } == Array("feff".utf8)
                     length = isMark ? escape.count : 2
+                } else if byte == UInt8(ascii: "\"") {
+                    inString.toggle()
+                } else if !inString, byte == UInt8(ascii: "-"), isNegativeZero(in: bytes, at: index) {
+                    length = 2
+                    let end = data.startIndex + index + length
+                    text += data[start ..< end]
+                    text.append(contentsOf: ".0".utf8)
+                    start = end
                 }
-                if isMark { marks.append(data.startIndex + index ..< data.startIndex + index + length) }
+                if isMark {
+                    // The bracket keeps a token from completing an unfinished escape.
+                    let standIn = token ?? "<\(UUID().uuidString)>"
+                    token = standIn
+                    let offset = data.startIndex + index
+                    text += data[start ..< offset]
+                    text.append(contentsOf: standIn.utf8)
+                    start = offset + length
+                }
                 index += length
             }
-            return marks
+            guard start != data.startIndex else { return (data, nil) }
+            text += data[start...]
+            return (text, token)
+        }
+    }
+
+    /// A minus sign followed by a single zero, outside an exponent.
+    private func isNegativeZero(in bytes: UnsafeRawBufferPointer, at index: Int) -> Bool {
+        guard index + 1 < bytes.count, bytes[index + 1] == UInt8(ascii: "0") else { return false }
+        if index > 0, bytes[index - 1] == UInt8(ascii: "e") || bytes[index - 1] == UInt8(ascii: "E") { return false }
+        if index + 2 == bytes.count { return true }
+        switch bytes[index + 2] {
+            case 9, 10, 13, 32, UInt8(ascii: ","), UInt8(ascii: "]"), UInt8(ascii: "}"): return true
+            default: return false
         }
     }
 
