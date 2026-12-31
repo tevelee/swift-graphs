@@ -132,4 +132,20 @@ struct DistanceMapOwnershipTests {
         #expect(empty[2] == nil)
         #expect(counter.copies == 1)
     }
+
+    @Test func tabulatingReusesFreshStorageAndPreservesSavedDistances() {
+        let counter = Counter()
+        let hops = Distances(counter).tabulating(0 ... 3) { stop, read in
+            stop == 0 ? 0 : (read(stop - 1) ?? 0) + 1
+        }
+        #expect(hops[3] == 3)
+        #expect(counter.copies == 0)
+
+        let shortcut = hops.tabulating([2, 3]) { stop, read in
+            stop == 2 ? 1 : (read(stop - 1) ?? 0) + 1
+        }
+        #expect(hops[3] == 3)
+        #expect(shortcut[3] == 2)
+        #expect(counter.copies == 1)
+    }
 }

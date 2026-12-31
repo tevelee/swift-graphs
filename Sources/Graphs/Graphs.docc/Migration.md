@@ -48,6 +48,23 @@ A switch with a `default` branch needs no change. Compilers that support `@nonex
 
 Existing calls to `tree()` and `makePredecessorGraph()` on bound paths keep working. If a row carries its own vertex order, a generic helper can drop the `VertexListGraph` constraint. The tree still needs equatable edge descriptors to distinguish parallel edges. Both projections return `nil` when neither the result nor the graph supplies an order.
 
+### Tabulate a borrowed seed
+
+`tabulating(_:_:)` now consumes its starting map so a fresh dense table can
+reuse its buffer. Calls on ordinary local variables and parameters stay the
+same. If your helper explicitly borrows a map, copy it at the call site.
+
+```swift
+import Graphs
+
+func extend(_ seed: borrowing DictionaryPropertyMap<Int, Int>) -> DictionaryPropertyMap<Int, Int> {
+    (copy seed).tabulating(1 ... 3) { step, read in read(step - 1) + 1 }
+}
+```
+
+A copy follows the map's usual sharing rules. For a class, it still refers
+to the same instance. Use `tabulate(_:_:)` to update an `inout` map directly.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.

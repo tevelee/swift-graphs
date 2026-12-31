@@ -75,6 +75,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- `tabulating(_:_:)` can reuse a fresh map's storage on the first write. For an explicitly `borrowing` parameter, call `(copy seed).tabulating(…)`.
 - `GraphPath.verify(in:)` skips grouping for paths with distinct vertices and indexes repeated departures by edge when descriptors are hashable.
 - Checking a saved maximum flow now rejects identical terminals before reading the graph and stops checking cut membership when a lookup cancels the task inside `withTaskCancellation`.
 - When some left vertices are unmatched, the cover search stores one neighbor per distinct pair. Verification still checks the exact selected edge among parallel offers.
