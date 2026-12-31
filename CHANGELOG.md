@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- If you used grouped queries in a development snapshot, [move searches, components, distance metrics and flow onto the graph](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#move-grouped-searches-onto-the-graph). For example, write `graph.shortestPath(from: a, to: b)` and `graph.connectedComponents()`.
 - Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
 - `graph.shortestPaths(from:)`, `shortestPathRows(using:)` and `graph.lazy.shortestPathsForAllPairs(repeating:)` now retain the graph. Call `path(to:)`, `tree()` or `paths(to:)` directly on saved results. Drop `.bound(to:)` and use `.unbound` when storing the previous graph-independent result types.
 - `graph.shortestPathsForAllPairs(…)` now retains the graph. Use `table.path(from:to:)` or `table.shortestPaths(from:)?.tree()` directly. Use `table.unbound` for the previous `AllPairsShortestPaths` value.

@@ -118,14 +118,11 @@ extension ObservedAlgorithm: MinimumCostFlowAlgorithm where Base: MinimumCostFlo
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-    /// Computes the minimum cost flow using the specified algorithm.
+    /// Routes `demand` units from `source` to `sink` at minimum total cost.
     ///
-    /// - Parameters:
-    ///   - source: The source vertex.
-    ///   - sink: The sink vertex.
-    ///   - demand: The required flow amount, or `nil` for minimum cost maximum flow.
-    ///   - algorithm: The minimum cost flow algorithm to use.
-    /// - Returns: The minimum cost flow result.
+    /// Omit `demand` to minimize the cost of a maximum flow. For a fixed
+    /// demand, check `isFeasible` before assuming the requested amount arrived.
+    /// The result reports the achieved `flowValue` and its `totalCost`.
     @inlinable
     public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
         from source: VertexDescriptor,
@@ -142,18 +139,23 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension IncidenceGraph
     where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-        /// Computes the minimum cost flow using the Successive Shortest Paths algorithm. Use `capacity: .uniform(1), unitCost: .value` for one unit of capacity per edge.
+        /// Finds a minimum-cost flow using successive shortest paths.
         ///
-        /// This is the default implementation. It finds minimum cost augmenting paths using
-        /// SPFA and augments along them until maximum flow or the specified demand is reached.
+        /// Each edge carries at most `capacity` units, each charged at `unitCost`.
+        /// For one unit of capacity per edge and stored prices, use
+        /// `capacity: .uniform(1), unitCost: .value`.
+        ///
+        /// Omit `demand` to send as much as possible at minimum cost. If the
+        /// network cannot carry a specified demand, `isFeasible` is false and
+        /// `flowValue` reports how much the network carried.
         ///
         /// - Parameters:
-        ///   - source: The source vertex.
-        ///   - sink: The sink vertex.
-        ///   - capacity: A definition of how to extract each edge's capacity.
-        ///   - unitCost: A definition of how to extract each edge's per-unit-flow cost.
-        ///   - demand: The required flow amount, or `nil` for minimum cost maximum flow.
-        /// - Returns: The minimum cost flow result.
+        ///   - source: The vertex that supplies the flow.
+        ///   - sink: The vertex that receives the flow.
+        ///   - capacity: The maximum amount each edge can carry.
+        ///   - unitCost: The price of sending one unit along an edge.
+        ///   - demand: The requested amount, or `nil` for a minimum-cost maximum flow.
+        /// - Returns: The achieved flow, its `totalCost`, edge assignments and feasibility.
         @inlinable
         public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
             from source: VertexDescriptor,

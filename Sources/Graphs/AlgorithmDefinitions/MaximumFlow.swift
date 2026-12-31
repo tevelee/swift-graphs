@@ -191,13 +191,11 @@ extension ObservedAlgorithm: MaximumFlowAlgorithm where Base: MaximumFlowAlgorit
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-    /// Computes the maximum flow using the specified algorithm. Use `.dinic(capacity: .unit)` for one unit of capacity per edge.
+    /// Finds the greatest flow from `source` to `sink` under the strategy’s capacities.
     ///
-    /// - Parameters:
-    ///   - source: The source vertex
-    ///   - sink: The sink vertex
-    ///   - algorithm: The maximum flow algorithm to use
-    /// - Returns: The maximum flow result
+    /// For example, `.dinic(capacity: .unit)` allows one unit per edge.
+    /// Read `flowValue` for the total, `flow(through:)` for an edge assignment
+    /// and `cutEdges` for the edges crossing the minimum cut.
     @inlinable
     public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
@@ -227,14 +225,17 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-        /// Finds the maximum flow using Edmonds-Karp algorithm as the default.
-        /// This is a well-known and efficient algorithm for maximum flow problems.
+        /// Finds the greatest flow from `source` to `sink` using Edmonds–Karp.
+        ///
+        /// Use `capacity: .value` to read capacities stored on the edges.
+        /// To write assignments to your own map and get just the total,
+        /// pass `storingEdgeFlowsIn:`.
         ///
         /// - Parameters:
-        ///   - source: The source vertex
-        ///   - sink: The sink vertex
-        ///   - capacity: The capacity definition for edge capacities
-        /// - Returns: The maximum flow result
+        ///   - source: The vertex that supplies the flow.
+        ///   - sink: The vertex that receives the flow.
+        ///   - capacity: The maximum amount each edge can carry.
+        /// - Returns: The total `flowValue`, edge assignments and a minimum cut.
         @inlinable
         public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
@@ -244,7 +245,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))
         }
 
-        /// Computes maximum flow with Edmonds-Karp and writes it into the supplied edge map.
+        /// Returns the maximum flow value and writes edge flows using Edmonds–Karp.
+        ///
+        /// The map receives one total per distinct edge descriptor, including zero
+        /// for unused edges. Inside `withTaskCancellation`, writes can survive an
+        /// interruption. Read the map only after the cancellation scope succeeds.
         @inlinable
         public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,

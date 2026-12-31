@@ -13,6 +13,40 @@ for the cost of each request.
 
 An algorithm protocol describes one operation on a graph. For example, ``ShortestPathAlgorithm`` asks for a route between two vertices. You can choose a built-in strategy or supply your own. The examples below run independently with the Full trait.
 
+## Choose the scope of a search
+
+A dispatcher needs the nearest depot for a delivery. With several starting
+vertices, the search keeps the best distance from **any** of them. A table
+answers a different question by keeping a separate distance for **each** origin.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(edges: [
+    ("North", "Market"), ("Market", "Pier"), ("South", "Pier")
+])
+let depots = ["North", "South"]
+let nearest = roads.shortestDistance(fromAnyOf: depots, to: "Pier")
+precondition(nearest == 1)
+
+let north = roads.shortestPaths(from: "North")
+precondition(north.distance(to: "Market") == .finite(1))
+precondition(north.distance(to: "Pier") == .finite(2))
+precondition(north.path(to: "Pier")?.vertices == ["North", "Market", "Pier"])
+
+let table = roads.shortestPathsForAllPairs(repeating: .bfs())
+precondition(table.distance(from: "North", to: "Pier") == .finite(2))
+precondition(table.distance(from: "South", to: "Pier") == .finite(1))
+let south = table.shortestPaths(from: "South")
+precondition(south?.path(to: "Pier")?.vertices == ["South", "Pier"])
+```
+
+All three queries count hops in Core. Keep the single-source result for
+repeated questions about North. To scan origins until one meets a condition,
+use `roads.lazy.shortestDistancesForAllPairs(repeating: .bfs())`. To reconstruct
+routes as well, choose `roads.lazy.shortestPathsForAllPairs(repeating: .bfs())`.
+See <doc:ReusingResults> for the storage costs of each choice.
+
 ## Choose a strategy at the call site
 
 Choose what to minimize. With no weight, `shortestPath(from:to:)` finds the fewest edges. The direct train takes 45 minutes. A change at Park gets you to the airport in 30 minutes. Pass the travel time as `weight:` to find the fastest route. For nonnegative costs this selects Dijkstra, which you can also request explicitly.

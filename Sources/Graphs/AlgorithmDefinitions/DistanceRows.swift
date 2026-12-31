@@ -53,6 +53,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Runs one distance query per requested source, in vertex order. Each dictionary
     /// is independent and can contain a partial result when a search has a work limit.
     /// Check `row.isComplete` before treating missing entries as unreachable.
+    /// Use `graph.lazy.shortestDistancesForAllPairs(repeating:)` to defer
+    /// transformations such as `map` and `filter` on these same rows.
+    ///
     /// BFS, Dijkstra, uniform-cost search, Dial, 0–1 BFS and DAG distances retain
     /// single-pass outgoing rows for later sources in the same iterator.
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.
@@ -71,7 +74,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Runs a single-source strategy on demand for each listed vertex, in order.
     /// Check `row.status` before interpreting missing routes. A search can finish with
     /// `isComplete == true` and `status == .negativeCycle`. Later sources can still yield
-    /// valid paths. Use `allPairs()` when you need one table validated across all sources.
+    /// valid paths. Use `graph.shortestPathsForAllPairs(repeating:)` for a table
+    /// validated across all sources, or `graph.lazy.shortestPathsForAllPairs(repeating:)`
+    /// to defer transformations such as `map` and `filter` on these same rows.
+    ///
     /// BFS, Dijkstra, uniform-cost search, Dial and 0–1 BFS retain single-pass outgoing
     /// rows for later sources in the same iterator.
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.

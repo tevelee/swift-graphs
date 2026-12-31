@@ -57,6 +57,20 @@ let open = choices.filter { !$0.vertices.contains("Bridge") }
 precondition(Array(open.map(\.vertices).prefix(1)) == [["Home", "Market", "Park"]])
 ```
 
+## Switch between a collected answer and a stream
+
+| Question | Collected answer | One element at a time | Built-in support |
+| --- | --- | --- | --- |
+| Which vertices belong together if direction is ignored? | `g.connectedComponents()` | `g.lazy.connectedComponents()` | Connectivity |
+| Which vertices can reach each other? | `g.stronglyConnectedComponents()` | `g.lazy.stronglyConnectedComponents()` | Connectivity |
+| Which groups are maximal cliques? | `g.cliques()` | `g.lazy.cliques()` | Cliques |
+| Which routes start at each vertex? | `g.shortestPathsForAllPairs(repeating: .bfs())` | `g.lazy.shortestPathsForAllPairs(repeating: .bfs())` | Core |
+
+The collected components include a membership index. Each element of a
+component stream is just an array of vertices. For distances alone, use
+`g.lazy.shortestDistancesForAllPairs(repeating: .bfs())` and collect the
+rows with `Array` if you want to keep them all.
+
 ## Find a group of vertices
 
 With Connectivity, ask for a weak component when edge direction is irrelevant.

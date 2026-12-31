@@ -16,11 +16,11 @@ extension AlgorithmEventCase where Event: ComponentFinishedEvent, Payload == [Ev
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds connected components. The Connectivity trait provides `.dfs()`
-    /// for weak components on graphs that list their vertices.
+    /// Groups vertices by weak connectivity using the supplied strategy.
     ///
-    /// - Parameter algorithm: The connected components algorithm to use
-    /// - Returns: The connected components result
+    /// Both `.dfs()` and `.unionFind()` ignore edge direction. Use
+    /// `stronglyConnectedComponents(using:)` when every pair of vertices in a
+    /// group must be mutually reachable.
     @inlinable
     public func connectedComponents(
         using algorithm: some ConnectedComponentsAlgorithm<Self>
@@ -33,9 +33,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds weakly connected components using DFS. Each edge joins its endpoints in either direction.
+        /// Groups vertices by depth-first search, ignoring edge direction.
         ///
-        /// - Returns: The connected components result
+        /// Use `result.areInSameComponent(a, b)` for repeated membership checks.
+        /// To process one group at a time, use `graph.lazy.connectedComponents()`.
+        /// See <doc:LazyQueries>.
         @inlinable
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> {
             connectedComponents(using: .dfs())
