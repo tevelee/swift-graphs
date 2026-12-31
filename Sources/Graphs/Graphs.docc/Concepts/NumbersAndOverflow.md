@@ -32,6 +32,7 @@ Sums are rounded, so two routes that cost the same on paper can differ in the la
 
 Some queries add up something other than the cost of a result:
 
+- Prim, Kruskal and Borůvka round the sum of finite `Float` and `Double` weights once, after all components contribute. A tree with link weights `-0x1p54`, `1` and `0x1p54` weighs one in any selection order. A final total outside the floating-point range can be infinite.
 - `shortestPathCount(from:to:)` returns `nil` if the count does not fit the integer type you ask for.
 - ``PathSumIndex`` stores the total from the root to every vertex. Each of those totals has to fit, even if the sums you ask for are small.
 - Minimum-cost flow keeps the full integer cost between augmentations. If an intermediate total is too large or too small, the `iterationCompleted` event reports the nearest representable bound. Later shipments can bring the total back into range.

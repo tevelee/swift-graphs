@@ -18,6 +18,46 @@
             #expect(empty.minimumSpanningForest(weight: .value).totalWeight == 0)
         }
 
+        @Test(arguments: [
+            [0x1p54, -0x1p54, 1],
+            [-0x1p1023, -0x1p1023, 0x1p1023, 0x1p1023, 1],
+            [0x1p1023, 0x1p1023, 1, -0x1p1023, -0x1p1023],
+        ])
+        func totalWeightIsIndependentOfSelectionOrder(weights: [Double]) throws {
+            // Every link is required. The large weights cancel, leaving one.
+            let links = weights.enumerated().map { ($0.offset, $0.offset + 1, $0.element) }
+            let graph = WeightedGraph(edges: links).undirected()
+            #expect(try #require(graph.minimumSpanningTree(weight: .value)).totalWeight == 1)
+            for forest in [
+                graph.minimumSpanningForest(using: .prim(weight: .value)),
+                graph.minimumSpanningForest(using: .kruskal(weight: .value)),
+                graph.minimumSpanningForest(using: .boruvka(weight: .value)),
+            ] {
+                #expect(forest.edgeCount == weights.count)
+                #expect(forest.totalWeight == 1)
+            }
+        }
+
+        @Test func forestRoundsAfterCombiningComponents() {
+            let tiny = Double.leastNonzeroMagnitude
+            let graph = WeightedGraph<Int, Double>(edges: [(0, 1, -0x1p54), (2, 3, tiny), (4, 5, 0x1p54)]).undirected()
+            let forest = graph.minimumSpanningForest(weight: .value)
+            #expect(forest.treeCount == 3)
+            #expect(forest.totalWeight == tiny)
+        }
+
+        @Test func aSmallWeightBreaksAHalfwayTie() {
+            let graph = WeightedGraph<Int, Float>(edges: [(0, 1, 1), (1, 2, 0x1p-24), (2, 3, .leastNonzeroMagnitude)])
+            #expect(graph.minimumSpanningForest(weight: .value).totalWeight == Float(1).nextUp)
+        }
+
+        @Test func infiniteTotalsRemainWeights() {
+            for weight in [Double.greatestFiniteMagnitude, .infinity] {
+                let graph = WeightedGraph<Int, Double>(edges: [(0, 1, weight), (1, 2, weight)])
+                #expect(graph.minimumSpanningForest(weight: .value).totalWeight == .infinity)
+            }
+        }
+
         private func componentCount<F: Forest & VertexListGraph & EdgeListGraph>(_ graph: F) -> Int { graph.treeCount }
 
         private func links<T: Tree & EdgeListGraph>(_ tree: T) -> Int { tree.edgeCount }
