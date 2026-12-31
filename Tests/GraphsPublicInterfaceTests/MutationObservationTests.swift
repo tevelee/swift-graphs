@@ -2,7 +2,7 @@ import Graphs
 import Testing
 
 struct MutationObservationTests {
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
         @Test func oddVertexCountsReportTheIntegerDegreeRequiredByDirac() {
             var graph = AdjacencyList()
             let vertices = (0 ..< 3).map { _ in graph.addVertex() }

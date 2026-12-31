@@ -79,7 +79,7 @@ import Testing
     }
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
     @Test func maximalCliqueSequence() {
         let g = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (2, 3)])
         let cliques = g.maximalCliques()

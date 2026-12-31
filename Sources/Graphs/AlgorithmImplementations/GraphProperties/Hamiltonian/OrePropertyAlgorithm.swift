@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// Standard implementation of Ore's theorem for Hamiltonian cycles.
     public struct OreProperty<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: Sendable where Graph.VertexDescriptor: Hashable {
         /// Creates a new standard Ore property algorithm.

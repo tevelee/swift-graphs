@@ -435,7 +435,7 @@ Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that
 
 ### Group Eulerian queries
 
-Move graph calls to ``EulerianQueries``. Keep the same arguments and strategies. Core includes the eligibility checks. Building a trail requires the Advanced trait.
+Move graph calls to ``EulerianQueries``. Keep the same arguments and strategies. Core includes the eligibility checks. Building a trail requires the Tours trait.
 
 | In 0.13 | Now |
 | --- | --- |
@@ -448,7 +448,7 @@ For a saved method reference, replace `graph.hasEulerianPath` with `graph.euleri
 
 ### Group Hamiltonian queries
 
-With the Advanced trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.
+With the Tours trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.
 
 | In 0.13 | Now |
 | --- | --- |
@@ -535,7 +535,7 @@ Graph products, `complement()` and `expanded(initialState:transition:)` used to 
 
 Planarity used to be part of the core and is now a default trait. If your dependency lists its traits without `.defaults`, add `"Planarity"` to keep `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. `PlanarEmbedding`, `PlanarDrawing` and the strategy protocols stay in core, so custom strategies work without the trait.
 
-`satisfiesDirac()` and `satisfiesOre()` were core operations. They now need Advanced, which is off by default, like the Hamiltonian searches that they support.
+`satisfiesDirac()` and `satisfiesOre()` were core operations. They now need Tours, which is off by default, like the Hamiltonian searches that they support.
 
 ### Update call sites
 
@@ -807,6 +807,17 @@ and implement `minimumSpanningForest(in:observation:)`. The protocol provides
 the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
 `minimumSpanningForest(in:)` in place of `minimumSpanningTree(on:)`.
 
+### Replace the Advanced trait
+
+On Swift 6.2 and later, replace `"Advanced"` in your package dependency with the families you use. For example, a client that only finds maximal cliques needs `traits: [.defaults, "Cliques"]`. To keep all three families, change the dependency as follows.
+
+```diff
+- traits: [.defaults, "Advanced"]
++ traits: [.defaults, "Tours", "Cliques", "Isomorphism"]
+```
+
+If you disabled the defaults, continue to omit `.defaults`. Clients using just the defaults, `Full` or an earlier Swift manifest need no change. Checking `graph.eulerian.hasPath()` or `graph.eulerian.hasCycle()` still works in Core.
+
 ### Choose package traits
 
 On Swift 6.2 and later, keep the default Pathfinding, Connectivity, Planarity and DerivedGraphs features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
@@ -816,9 +827,11 @@ On Swift 6.2 and later, keep the default Pathfinding, Connectivity, Planarity an
 | Routing | Timetables, Pareto costs, improving solutions, coordinated schedules, incremental planners or landmarks |
 | Analysis | Centrality, coloring, community detection or vertex ordering |
 | Optimization | Matching, flow, cuts, spanning trees or streamed spanning edges |
-| Advanced | Isomorphism, cliques, the Dirac and Ore conditions, or constructing Eulerian and Hamiltonian routes |
+| Tours | Eulerian and Hamiltonian paths and cycles, Dirac and Ore conditions |
+| Cliques | Maximal clique enumeration and collection with Bron–Kerbosch |
+| Isomorphism | Graph comparison and vertex mappings with VF2 and Weisfeiler–Lehman |
 
-The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
+Analysis, Optimization, Tours, Cliques and Isomorphism also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
 
 `shortestRoute(from:to:visiting:)` and the `.heldKarp` and `.twoOpt` strategies need Pathfinding even when they count hops. A custom `StopRouteAlgorithm` still works without that trait.
 

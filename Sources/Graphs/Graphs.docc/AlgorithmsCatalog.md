@@ -2030,7 +2030,7 @@ The composite accepts the empty graph. For a nonempty graph it checks the edge c
 
 ## Eulerian Paths and Cycles
 
-The decision is core. Building a trail uses the **Advanced** trait.
+The decision is core. Building a trail uses the **Tours** trait.
 
 An Eulerian trail visits every stored edge exactly once. On a directed graph, degree balance determines the start of an open trail. On an undirected view, either endpoint of odd degree can be the start. All vertices incident to an edge must belong to one connected region. Isolated vertices can be skipped. A nonempty edgeless graph has a zero-edge trail at its first vertex, and an empty graph has no trail.
 
@@ -2061,7 +2061,7 @@ if let circuit = streets.eulerian.cycle(using: .hierholzer()) {
 
 ## Hamiltonian Paths and Cycles
 
-Uses the **Advanced** trait.
+Uses the **Tours** trait.
 
 Use ``HamiltonianQueries`` to visit every vertex exactly once. A graph with a vertex list offers path and cycle searches. A bidirectional graph can run custom Dirac and Ore tests. A graph with both capabilities also offers the standard tests and existence checks.
 
@@ -2183,7 +2183,7 @@ precondition(steps == ["B", "D"])
 
 ## Graph Isomorphism
 
-Uses the **Advanced** trait.
+Uses the **Isomorphism** trait.
 
 Determine if two graphs are structurally identical.
 
@@ -2394,7 +2394,7 @@ let graph = AdjacencyList.randomGraph(
 
 ## Clique Detection
 
-Uses the **Advanced** trait.
+Uses the **Cliques** trait.
 
 Find complete subgraphs.
 
@@ -2417,7 +2417,7 @@ By default either edge direction connects two members. For a mutual-follow group
 
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
-In Core, call `strategy.maximalCliques(in: graph)` to stream groups or `strategy.cliques(in: graph)` to collect them. Enable Advanced for Bron–Kerbosch and the `graph.maximalCliques(using:)` and `graph.cliques(using:)` queries.
+In Core, call `strategy.maximalCliques(in: graph)` to stream groups or `strategy.cliques(in: graph)` to collect them. Enable Cliques for Bron–Kerbosch and the `graph.maximalCliques(using:)` and `graph.cliques(using:)` queries.
 
 To write a strategy of your own, conform to ``MaximalCliqueSequenceAlgorithm`` and implement `maximalCliques(in:)`. The default `cliques(in:observation:)` collects the stream in order and forwards its events. Supply your own implementation if the search has a faster way to collect every clique.
 

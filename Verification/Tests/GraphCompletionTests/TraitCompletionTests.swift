@@ -15,22 +15,44 @@ struct TraitCompletionTests {
 
         let graph = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
         let queries = Set(graph).intersection(["cliques()", "cliques(using:)", "maximalCliques()", "maximalCliques(using:)"])
-        #if FULL_COMPLETIONS
+        let choices = try completions(in: "\(client) { _ = graph.maximalCliques(using: .1️⃣) }")
+        let factories = choices.filter(\.isStaticMethod).map(\.name)
+        #if CLIQUES_COMPLETIONS
             #expect(queries.count == 4)
-            let choices = try completions(in: "\(client) { _ = graph.maximalCliques(using: .1️⃣) }")
-            #expect(choices.filter(\.isStaticMethod).map(\.name) == ["bronKerbosch()"])
+            #expect(factories == ["bronKerbosch()"])
         #else
             #expect(queries.isEmpty)
+            #expect(factories.isEmpty)
         #endif
     }
 
-    #if !CORE_COMPLETIONS
-        @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
-            let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
-            for operation in ["strong", "condensation"] {
-                let menu = try completions(in: "\(declaration) { _ = graph.components.\(operation)(using: .1️⃣) }")
-                #expect(Set(menu.filter(\.isStaticMethod).map(\.name)) == ["kosaraju()", "tarjan()"])
+    @Test func tourStrategies() throws {
+        for operation in ["path", "cycle"] {
+            for family in ["eulerian", "hamiltonian"] {
+                let client = "func use<G: BidirectionalGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
+                let menu = try completions(in: "\(client) { _ = graph.\(family).\(operation)(using: .1️⃣) }")
+                let strategies = Set(menu.filter(\.isStaticMethod).map(\.baseName))
+                #if TOURS_COMPLETIONS
+                    #expect(strategies == (family == "eulerian" ? ["hierholzer"] : ["backtracking", "heuristic"]))
+                #else
+                    #expect(strategies.isEmpty)
+                #endif
             }
+        }
+    }
+
+    @Test func strongComponentStrategiesOnOutgoingGraphs() throws {
+        let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
+        for operation in ["strong", "condensation"] {
+            let menu = try completions(in: "\(declaration) { _ = graph.components.\(operation)(using: .1️⃣) }")
+            let strategies = Set(menu.filter(\.isStaticMethod).map(\.name))
+            #if CORE_COMPLETIONS
+                #expect(strategies.isEmpty)
+            #else
+                #expect(strategies == ["kosaraju()", "tarjan()"])
+            #endif
+        }
+        #if !CORE_COMPLETIONS
             func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
                 _ = graph.components.strong(using: .kosaraju())
                 _ = graph.components.strong(using: .tarjan())
@@ -38,8 +60,42 @@ struct TraitCompletionTests {
                 _ = graph.components.condensation(using: .tarjan())
             }
             use(InlineGraph(edges: [(0, 1), (1, 0)]))
+        #endif
+    }
+
+    @Test func customStrategiesInCore() throws {
+        let client = "func use(_ graph: WeightedGraph<Int, UInt>)"
+        let members = Set(try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name))
+        let hooks: Set<String> = ["allPaths(from:to:using:)", "kShortestPaths(from:to:k:using:)", "topologicalSort(using:)"]
+        #expect(hooks.isSubset(of: members))
+        let defaults: Set<String> = ["allPaths(from:to:maxLength:)", "kShortestPaths(from:to:k:weight:)", "topologicalSort()"]
+
+        func strategies(_ call: String) throws -> Set<String> {
+            let menu = try completions(in: "\(client) { _ = graph.\(call) }")
+            return Set(menu.filter(\.isStaticMethod).map(\.baseName))
         }
-    #endif
+        let paths = try strategies("allPaths(from: 0, to: 1, using: .1️⃣)")
+        let shortest = try strategies("kShortestPaths(from: 0, to: 1, k: 2, using: .1️⃣)")
+        let orders = try strategies("topologicalSort(using: .1️⃣)")
+        #if CORE_COMPLETIONS
+            #expect(members.isDisjoint(with: defaults))
+            #expect(paths.isEmpty)
+            #expect(shortest.isEmpty)
+            #expect(orders.isEmpty)
+        #else
+            #expect(defaults.isSubset(of: members))
+            #expect(paths == ["dfs", "yen"])
+            #expect(shortest == ["yen"])
+            #expect(orders == ["dfs", "kahn"])
+
+            let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
+            _ = graph.allPaths(from: 0, to: 1, using: .dfs())
+            _ = graph.allPaths(from: 0, to: 1, using: .yen())
+            _ = graph.kShortestPaths(from: 0, to: 1, k: 2, using: .yen())
+            _ = graph.topologicalSort(using: .dfs())
+            _ = graph.topologicalSort(using: .kahn())
+        #endif
+    }
 
     @Test func allPairsOperations() throws {
         let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.allPairs.1️⃣ }")

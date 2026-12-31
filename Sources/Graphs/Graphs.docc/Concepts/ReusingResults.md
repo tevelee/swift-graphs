@@ -297,9 +297,9 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
 
-Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
+Component and scheduling queries use Connectivity. Clique enumeration uses Cliques. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
-With the Advanced trait, ask Bron–Kerbosch for teams of at least four
+With the Cliques trait, ask Bron–Kerbosch for teams of at least four
 people who all know one another and include member 1. People 4 and 5
 each know the first three members but have never met each other. The
 search can prune groups that cannot meet the constraints.

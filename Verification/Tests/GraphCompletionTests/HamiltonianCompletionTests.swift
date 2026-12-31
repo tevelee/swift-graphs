@@ -12,7 +12,7 @@ struct HamiltonianCompletionTests {
         #expect(try !choices(on: "IncidenceGraph").contains("hamiltonian"))
         for graph in ["IncidenceGraph & VertexListGraph", "BidirectionalGraph", "BidirectionalGraph & VertexListGraph"] {
             let entries = try choices(on: graph).filter { $0.lowercased().contains("hamilton") }
-            #if FULL_COMPLETIONS
+            #if TOURS_COMPLETIONS
                 #expect(entries == ["hamiltonian"])
             #else
                 #expect(entries.isEmpty)
@@ -20,7 +20,7 @@ struct HamiltonianCompletionTests {
         }
     }
 
-    #if FULL_COMPLETIONS
+    #if TOURS_COMPLETIONS
         @Test func operations() throws {
             let routes = [
                 "cycle()", "cycle(using:)", "path()", "path(from:)", "path(from:to:)",

@@ -207,7 +207,7 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
         '_ = AdjacencyList.randomGraph(vertexCount: 4, using: .barabasiAlbert(edgesPerVertex: 2).observing { if case .degreeUpdated = $0 {} })' \
         '_ = AdjacencyList.randomGraph(vertexCount: 4)' \
         '_ = AdjacencyList.randomSmallWorldGraph(vertexCount: 12, averageDegree: 4)'
-    expected_diagnostic='is unavailable: Enable the "Advanced" trait' check_client '
+    expected_diagnostic='is unavailable: Enable the "Cliques" trait' check_client '
 import Graphs
 typealias Network = InlineGraph<Int, SimpleEdge<Int>>
 let graph = Network(edges: [(0, 1)])
@@ -834,12 +834,37 @@ _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .ex
         '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))'
 fi
 
+isomorphismSetup='
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+let graph = Network(edges: [(0, 1)])
+func run(_ strategy: some IsomorphismAlgorithm<Network>) {
+    _ = strategy.areIsomorphic(graph, graph)
+    _ = strategy.findIsomorphism(graph, graph)
+}
+'
+isomorphismCalls=(
+    '_ = graph.isIsomorphic(to: graph)'
+    '_ = graph.findIsomorphism(to: graph, using: .vf2())'
+    '_ = graph.isIsomorphic(to: graph, using: .vf2().matchingVertices(==).matchingEdges(==).observing(.vertexExamined) { _ in })'
+    '_ = graph.findIsomorphism(to: graph, using: .weisfeilerLehman().matchingEdges(==).observing(.edgeExamined) { _ in })'
+    '_ = graph.findIsomorphism(to: graph, using: .weisfeilerLehman().includingIncomingEdges().matchingVertices(==).observing(.vertexExamined) { _ in })'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Isomorphism" trait' \
+        check_client "$isomorphismSetup" '_ = graph.vertexCount' "${isomorphismCalls[@]}"
+else
+    check_client "$isomorphismSetup" "$(printf '%s\n' "${isomorphismCalls[@]}")"
+fi
+
 tourSetup='
 import Graphs
 typealias Network = InlineGraph<Int, SimpleEdge<Int>>
 let graph = Network(edges: [(0, 1), (1, 0)])
 '
 tourCalls=(
+    '_ = graph.hamiltonian.path(using: .backtracking().observing(.vertexExamined) { _ in })'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased).observing(.edgeExamined) { _ in })'
     '_ = graph.hamiltonian.cycle(using: .heuristic())'
     '_ = graph.hamiltonian.cycle(using: .heuristic(.degreeBased))'
     '_ = graph.hamiltonian.cycle(using: .heuristic(.nearestNeighbor))'
@@ -851,7 +876,7 @@ tourCalls=(
     '_ = graph.hamiltonian.cycle(using: .backtracking().orderingCandidates(by: >))'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
-    expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
+    expected_diagnostic='is unavailable: Enable the "Tours" trait' \
         check_client "$tourSetup" '_ = graph.vertexCount' "${tourCalls[@]}"
 else
     check_client "$tourSetup" "$(printf '%s\n' "${tourCalls[@]}")"
@@ -867,6 +892,7 @@ _ = trails.hasCycle()
 _ = trails.hasCycle(using: .dfs())
 '
 conditionCalls=(
+    '_ = trails.cycle(using: .hierholzer().observing(.edgeExamined) { _ in })'
     '_ = trails.path()'
     '_ = trails.cycle()'
     '_ = trails.path(using: .hierholzer())'
@@ -880,7 +906,7 @@ conditionCalls=(
     '_ = graph.hamiltonian.hasCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
-    expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
+    expected_diagnostic='is unavailable: Enable the "Tours" trait' \
         check_client "$conditionSetup" '_ = graph.vertexCount' "${conditionCalls[@]}"
 else
     check_client "$conditionSetup" "$(printf '%s\n' "${conditionCalls[@]}")"
@@ -985,7 +1011,7 @@ typealias Network = InlineGraph<Int, SimpleEdge<Int>>"
             "$signature { _ = graph.$operation(using: algorithm) }"
     }
     check_trait Analysis CentralityAlgorithm centrality
-    check_trait Advanced CliqueDetectionAlgorithm cliques
+    check_trait Cliques CliqueDetectionAlgorithm cliques
     check_trait Optimization GeneralMatchingAlgorithm maximumMatching
 
     expected_diagnostic='is unavailable: Enable the "Analysis" trait' check_client '

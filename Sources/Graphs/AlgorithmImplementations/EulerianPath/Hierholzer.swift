@@ -1,4 +1,66 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
+#endif
+extension Hierholzer {
+    /// An event emitted while finding an Eulerian path.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A vertex is about to be examined.
+        case vertexExamined(Graph.VertexDescriptor)
+        /// An edge is about to be examined.
+        case edgeExamined(Graph.EdgeDescriptor)
+        /// A vertex was added to the final path.
+        case vertexAddedToPath(Graph.VertexDescriptor)
+        /// An edge was added to the final path.
+        case edgeAddedToPath(Graph.EdgeDescriptor)
+        /// The algorithm backtracked from a vertex.
+        case vertexBacktracked(Graph.VertexDescriptor)
+    }
+
+    /// Typed selectors for Hierholzer events.
+    public enum EventCases {
+        /// Selects examined vertices.
+        public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .vertexExamined
+        }
+
+        /// Selects examined edges.
+        public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
+            .edgeExamined
+        }
+
+        /// Selects vertices added to the path.
+        public static var vertexAddedToPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .vertexAddedToPath(let vertex) = $0 else { return nil }
+                return vertex
+            }
+        }
+
+        /// Selects edges added to the path.
+        public static var edgeAddedToPath: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
+            .init {
+                guard case .edgeAddedToPath(let edge) = $0 else { return nil }
+                return edge
+            }
+        }
+
+        /// Selects backtracked vertices.
+        public static var vertexBacktracked: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .vertexBacktracked(let vertex) = $0 else { return nil }
+                return vertex
+            }
+        }
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// Hierholzer's algorithm for finding Eulerian paths and cycles.
     ///
     /// Hierholzer's algorithm finds an Eulerian path or cycle in a graph by building
@@ -13,63 +75,6 @@
         /// Creates a new Hierholzer algorithm instance.
         @inlinable
         public init() {}
-
-        /// An event emitted while finding an Eulerian path.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A vertex is about to be examined.
-            case vertexExamined(Graph.VertexDescriptor)
-            /// An edge is about to be examined.
-            case edgeExamined(Graph.EdgeDescriptor)
-            /// A vertex was added to the final path.
-            case vertexAddedToPath(Graph.VertexDescriptor)
-            /// An edge was added to the final path.
-            case edgeAddedToPath(Graph.EdgeDescriptor)
-            /// The algorithm backtracked from a vertex.
-            case vertexBacktracked(Graph.VertexDescriptor)
-        }
-
-        /// Typed selectors for Hierholzer events.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .vertexExamined
-            }
-
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .edgeExamined
-            }
-
-            /// Selects vertices added to the path.
-            public static var vertexAddedToPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexAddedToPath(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
-
-            /// Selects edges added to the path.
-            public static var edgeAddedToPath: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .init {
-                    guard case .edgeAddedToPath(let edge) = $0 else { return nil }
-                    return edge
-                }
-            }
-
-            /// Selects backtracked vertices.
-            public static var vertexBacktracked: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexBacktracked(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
-        }
 
         /// Finds an Eulerian path in the graph.
         ///
@@ -178,18 +183,19 @@
 
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension Hierholzer.Event: VertexExaminedEvent, EdgeExaminedEvent {
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
-    }
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
+extension Hierholzer.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexExamined(let vertex) = event else { return nil }
+        return vertex
+    }
+
+    @inlinable
+    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+        guard case .edgeExamined(let edge) = event else { return nil }
+        return edge
+    }
+}

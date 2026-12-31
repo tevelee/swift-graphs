@@ -2,7 +2,7 @@ import Graphs
 import PropertyBased
 import Testing
 
-#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_CONNECTIVITY && GRAPHS_OPTIMIZATION && GRAPHS_PATHFINDING && GRAPHS_PLANARITY)
+#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_CONNECTIVITY && GRAPHS_OPTIMIZATION && GRAPHS_PATHFINDING && GRAPHS_PLANARITY)
     /// The same call on the same graph gives the same result, whatever memory the process has allocated in
     /// between. Swift seeds the iteration order of each set and dictionary from its storage, so a result
     /// that follows that order changes from call to call.
@@ -48,7 +48,7 @@ import Testing
             "\(built.vertices.map { values[$0].map { "\($0)" } ?? "-" })"
         }
         func vertexLists(_ lists: [[Built.Vertex]]) -> String { "\(lists.map { $0.map(built.id) })" }
-        return [
+        var answers: [(String, () -> String)] = [
             ("coloring(using: .greedy()).vertexColors", { perVertex(graph.coloring(using: .greedy()).vertexColors) }),
             ("coloring(using: .dsatur()).vertexColors", { perVertex(graph.coloring(using: .dsatur()).vertexColors) }),
             ("coloring(using: .welshPowell()).vertexColors", { perVertex(graph.coloring(using: .welshPowell()).vertexColors) }),
@@ -58,7 +58,6 @@ import Testing
             ),
             ("vertexOrder(using: .smallestLastVertex())", { "\(graph.vertexOrder(using: .smallestLastVertex()).orderedVertices.map(built.id))" }),
             ("vertexOrder(using: .reverseCuthillMcKee())", { "\(graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices.map(built.id))" }),
-            ("cliques().cliques", { vertexLists(graph.cliques().cliques) }),
             ("topologicalSort(using: .kahn()).sortedVertices", { "\(graph.topologicalSort(using: .kahn()).sortedVertices.map(built.id))" }),
             ("topologicalSort(using: .dfs()).sortedVertices", { "\(graph.topologicalSort(using: .dfs()).sortedVertices.map(built.id))" }),
             ("components.strong(using: .tarjan()).components", { vertexLists(graph.components.strong(using: .tarjan()).components) }),
@@ -72,9 +71,6 @@ import Testing
             ("centrality(using: .pageRank()).values", { perVertex(graph.centrality(using: .pageRank()).values) }),
             ("centrality(using: .eigenvector()).values", { perVertex(graph.centrality(using: .eigenvector()).values) }),
             ("centrality(using: .degree()).values", { perVertex(graph.centrality(using: .degree()).values) }),
-            ("eulerian.path()?.edges", { "\(graph.eulerian.path()?.edges.map(built.id) ?? [])" }),
-            ("hamiltonianPath(using: .backtracking())?.vertices", { "\(graph.hamiltonian.path(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
-            ("hamiltonianCycle(using: .backtracking())?.vertices", { "\(graph.hamiltonian.cycle(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
             (
                 "undirected().minimumSpanningForest(using: .kruskal(weight: costs)).edges()",
                 { "\(undirected.minimumSpanningForest(using: .kruskal(weight: costs)).edges().map { built.id($0.base) })" }
@@ -120,14 +116,29 @@ import Testing
                     return "\(built.edges.map(flow.flow(through:)))"
                 }
             ),
-            ("findIsomorphism(to: graph)", { perVertex(graph.findIsomorphism(to: graph)?.mapValues(built.id) ?? [:]) }),
+        ]
+        answers.append(
             (
                 "undirected().planarEmbedding()",
                 {
                     guard case .planar(let embedding) = undirected.planarEmbedding() else { return "non-planar" }
                     return perVertex(embedding.rotationSystem.mapValues { $0.map(built.id) })
                 }
-            ),
-        ]
+            )
+        )
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
+            answers.append(("cliques().cliques", { vertexLists(graph.cliques().cliques) }))
+        #endif
+        #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
+            answers.append(contentsOf: [
+                ("eulerian.path()?.edges", { "\(graph.eulerian.path()?.edges.map(built.id) ?? [])" }),
+                ("hamiltonianPath(using: .backtracking())?.vertices", { "\(graph.hamiltonian.path(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
+                ("hamiltonianCycle(using: .backtracking())?.vertices", { "\(graph.hamiltonian.cycle(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
+            ])
+        #endif
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
+            answers.append(("findIsomorphism(to: graph)", { perVertex(graph.findIsomorphism(to: graph)?.mapValues(built.id) ?? [:]) }))
+        #endif
+        return answers
     }
 #endif

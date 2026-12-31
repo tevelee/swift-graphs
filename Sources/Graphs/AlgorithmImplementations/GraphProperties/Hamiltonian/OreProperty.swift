@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension OreProperty {
         /// An event emitted while checking Ore's condition.
         #if hasAttribute(nonexhaustive)

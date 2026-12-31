@@ -1,6 +1,6 @@
 /// Queries for trails that use each edge exactly once.
 ///
-/// Use `hasPath()` or `hasCycle()` for a decision. With the Advanced trait,
+/// Use `hasPath()` or `hasCycle()` for a decision. With the Tours trait,
 /// `path()` and `cycle()` construct the trail. Each call reads the graph
 /// independently. On a single-pass graph, ask for the trail directly if you need it.
 public struct EulerianQueries<Base: BidirectionalGraph & VertexListGraph> where Base.VertexDescriptor: Hashable {

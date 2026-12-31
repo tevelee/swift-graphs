@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension EulerianPathAlgorithm {
         /// Creates a Hierholzer algorithm for finding Eulerian paths.
         ///

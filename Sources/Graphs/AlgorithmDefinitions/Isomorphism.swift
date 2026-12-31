@@ -47,8 +47,8 @@ extension ObservedAlgorithm: IsomorphismAlgorithm where Base: IsomorphismAlgorit
     }
 }
 
-#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#if GRAPHS_USES_TRAITS && !GRAPHS_ISOMORPHISM
+    @available(*, unavailable, message: "Enable the \"Isomorphism\" trait of swift-graphs in Package.swift.")
 #endif
 extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Checks if this graph is isomorphic to another graph.
@@ -82,7 +82,7 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
 
 // MARK: - Default Implementations
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
         /// Checks if this graph is isomorphic to another graph using VF2 algorithm as the default.
         /// VF2 is a well-known and efficient algorithm for graph isomorphism.

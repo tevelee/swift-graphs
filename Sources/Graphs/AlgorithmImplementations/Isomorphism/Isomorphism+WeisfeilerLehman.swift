@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     extension IsomorphismAlgorithm {
         /// Creates a Weisfeiler-Lehman isomorphism algorithm.
         ///

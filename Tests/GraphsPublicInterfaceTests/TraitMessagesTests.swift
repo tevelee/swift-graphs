@@ -347,21 +347,28 @@ private func analysis(graph: Network) throws {
 }
 
 @available(*, unavailable)
-private func advanced(graph: Network, from a: Vertex) {
+private func cliques(graph: Network, from a: Vertex) {
     _ = graph.maximalCliques()
     _ = graph.cliques()
     _ = graph.cliques(using: .bronKerbosch())
     _ = graph.maximalCliques(using: .bronKerbosch().containing(a).minimumSize(4).requiringReciprocalEdges())
     _ = graph.cliques(using: .bronKerbosch().minimumSize(2).observing { if case .cliqueFound = $0 {} })
     _ = BronKerbosch<Network>().containing(a).maximalCliques(in: graph)
+}
+
+@available(*, unavailable)
+private func tours(graph: Network, from a: Vertex) {
     _ = graph.eulerian.path()
     _ = graph.eulerian.path(using: .hierholzer())
     _ = graph.eulerian.cycle()
     _ = graph.eulerian.cycle(using: .hierholzer())
+    _ = graph.eulerian.cycle(using: .hierholzer().observing(.edgeExamined) { _ in })
     _ = graph.hamiltonian.path()
     _ = graph.hamiltonian.path(from: a)
     _ = graph.hamiltonian.path(from: a, to: a)
     _ = graph.hamiltonian.path(using: .backtracking())
+    _ = graph.hamiltonian.path(using: .backtracking().observing(.vertexExamined) { _ in })
+    _ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased).observing(.edgeExamined) { _ in })
     _ = graph.hamiltonian.path(using: .heuristic())
     _ = graph.hamiltonian.cycle()
     _ = graph.hamiltonian.cycle(using: .backtracking())
@@ -374,9 +381,16 @@ private func advanced(graph: Network, from a: Vertex) {
     _ = graph.hamiltonian.satisfiesDirac(using: .standard())
     _ = graph.hamiltonian.satisfiesOre()
     _ = graph.hamiltonian.satisfiesOre(using: .standard())
+}
+
+@available(*, unavailable)
+private func isomorphism(graph: Network) {
     _ = graph.isIsomorphic(to: graph)
     _ = graph.isIsomorphic(to: graph, using: .vf2())
+    _ = graph.isIsomorphic(to: graph, using: .vf2().matchingVertices(==).matchingEdges(==).observing(.vertexExamined) { _ in })
     _ = graph.isIsomorphic(to: graph, using: .weisfeilerLehman())
+    _ = graph.findIsomorphism(to: graph, using: .weisfeilerLehman().matchingEdges(==).observing(.edgeExamined) { _ in })
+    _ = graph.findIsomorphism(to: graph, using: .weisfeilerLehman().includingIncomingEdges().matchingVertices(==).observing(.vertexExamined) { _ in })
     _ = graph.isIsomorphic(to: graph, using: .enhancedWeisfeilerLehman())
     _ = graph.findIsomorphism(to: graph)
 }

@@ -54,7 +54,7 @@ extension HamiltonianQueries where Base: VertexListGraph {
 
 // MARK: - Default Implementations
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension HamiltonianQueries where Base: VertexListGraph {
         /// Finds a path through every vertex using exhaustive backtracking.
         ///

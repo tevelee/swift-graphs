@@ -50,7 +50,7 @@ struct PropertyStrategyDispatchTests {
         #expect(tree(graph, using: .dfs()))
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
         @Test func hamiltonianRequirementsSufficeForGenericDispatch() {
             func dirac<A: DiracPropertyAlgorithm>(_ graph: A.Graph, using strategy: A) -> Bool {
                 graph.hamiltonian.satisfiesDirac(using: strategy)

@@ -138,7 +138,7 @@ struct DeepGraphTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
         @Test func hamiltonianSearchesFollowLongPaths() async {
             let lengths = await onSmallStack {
                 let (graph, vertices) = Self.path()
@@ -160,7 +160,9 @@ struct DeepGraphTests {
             }
             #expect(lengths == [Self.vertexCount, Self.vertexCount])
         }
+    #endif
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
         @Test func isomorphismSearchesMatchLongPaths() async {
             let answers = await onSmallStack {
                 let (graph, _) = Self.path()

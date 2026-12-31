@@ -1,4 +1,62 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
+#endif
+extension BacktrackingHamiltonianPath {
+    /// An event emitted while the backtracking Hamiltonian algorithm runs.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A start or a neighbor of the last vertex on the path is about to be tried.
+        case vertexExamined(Graph.VertexDescriptor)
+        /// An edge leads from the last vertex on the path to the neighbor being tried. Parallel edges are sent one by one.
+        case edgeExamined(Graph.EdgeDescriptor)
+        /// A vertex joined the end of the path. A cycle adds its start again to close.
+        case vertexAddedToPath(Graph.VertexDescriptor)
+        /// A vertex left the end of the path, because the path could not be completed through it.
+        case vertexRemovedFromPath(Graph.VertexDescriptor)
+        /// The search returns to the vertex before this one. Sent right after the vertex left the path.
+        case vertexBacktracked(Graph.VertexDescriptor)
+    }
+
+    /// Selectors for backtracking Hamiltonian events.
+    public enum EventCases {
+        /// Selects vertices as they are tried.
+        public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .vertexExamined
+        }
+        /// Selects edges to the neighbors being tried.
+        public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
+            .edgeExamined
+        }
+        /// Selects vertices as they join the path.
+        public static var vertexAddedToPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .vertexAddedToPath(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects vertices as they leave the path.
+        public static var vertexRemovedFromPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .vertexRemovedFromPath(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects vertices that the search returns from.
+        public static var vertexBacktracked: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
+            .init {
+                guard case .vertexBacktracked(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     /// Backtracking algorithm for finding Hamiltonian paths and cycles.
     ///
     /// This algorithm uses backtracking to systematically explore all possible
@@ -7,59 +65,6 @@
     /// - Complexity: O(V!) in the worst case where V is the number of vertices
     public struct BacktrackingHamiltonianPath<Graph: IncidenceGraph & VertexListGraph>: Sendable
     where Graph.VertexDescriptor: Hashable {
-
-        /// An event emitted while the backtracking Hamiltonian algorithm runs.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A start or a neighbor of the last vertex on the path is about to be tried.
-            case vertexExamined(Graph.VertexDescriptor)
-            /// An edge leads from the last vertex on the path to the neighbor being tried. Parallel edges are sent one by one.
-            case edgeExamined(Graph.EdgeDescriptor)
-            /// A vertex joined the end of the path. A cycle adds its start again to close.
-            case vertexAddedToPath(Graph.VertexDescriptor)
-            /// A vertex left the end of the path, because the path could not be completed through it.
-            case vertexRemovedFromPath(Graph.VertexDescriptor)
-            /// The search returns to the vertex before this one. Sent right after the vertex left the path.
-            case vertexBacktracked(Graph.VertexDescriptor)
-        }
-
-        /// Selectors for backtracking Hamiltonian events.
-        public enum EventCases {
-            /// Selects vertices as they are tried.
-            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .vertexExamined
-            }
-            /// Selects edges to the neighbors being tried.
-            public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .edgeExamined
-            }
-            /// Selects vertices as they join the path.
-            public static var vertexAddedToPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexAddedToPath(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects vertices as they leave the path.
-            public static var vertexRemovedFromPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexRemovedFromPath(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects vertices that the search returns from.
-            public static var vertexBacktracked: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexBacktracked(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-        }
 
         /// Creates a new backtracking Hamiltonian algorithm.
         @inlinable
@@ -148,18 +153,19 @@
     extension BacktrackingHamiltonianPath: AlgorithmObserving {}
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension BacktrackingHamiltonianPath.Event: VertexExaminedEvent, EdgeExaminedEvent {
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
-    }
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
+extension BacktrackingHamiltonianPath.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexExamined(let vertex) = event else { return nil }
+        return vertex
+    }
+
+    @inlinable
+    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+        guard case .edgeExamined(let edge) = event else { return nil }
+        return edge
+    }
+}

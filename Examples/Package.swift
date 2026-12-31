@@ -6,7 +6,7 @@ let package = Package(
     name: "GraphExamples",
     platforms: [.macOS(.v13)],
     dependencies: [
-        .package(name: "swift-graphs", path: "..", traits: ["GridGraph", "Optimization", "Advanced"]),
+        .package(name: "swift-graphs", path: "..", traits: ["GridGraph", "Optimization", "Cliques"]),
         .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.0.0"),
     ],
     targets: [

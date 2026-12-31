@@ -85,7 +85,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
     }
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     @Suite(.replaySeed)
     struct HamiltonianProperties {
         @Test func hamiltonianSearchesMatchExhaustiveSearch() async {

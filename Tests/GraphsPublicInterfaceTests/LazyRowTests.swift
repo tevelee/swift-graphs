@@ -134,7 +134,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
     #expect(seen == [1])
 }
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY || GRAPHS_CLIQUES
     @Test func listsVerticesOncePerGroupIterator() {
         var listings = 0
         let graph = SinglePassVertices(vertexCount: 2) { listings += 1 }
@@ -142,7 +142,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
             #expect(Array(graph.components.weakSequence()) == [[0], [1]])
             #expect(listings == 1)
         #endif
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
             listings = 0
             #expect(Array(graph.maximalCliques()) == [[0], [1]])
             #expect(listings == 1)

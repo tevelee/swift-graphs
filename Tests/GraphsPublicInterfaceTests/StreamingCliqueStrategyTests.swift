@@ -36,7 +36,7 @@ struct StreamingCliqueStrategyTests {
         #expect(Array(stream) == groups)
         #expect(events == [0, 1, 0, 1])
 
-        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
             events = []
             #expect(Array(graph.maximalCliques(using: strategy).prefix(1)) == [[2, 3]])
             #expect(graph.cliques(using: strategy).cliques == groups)
@@ -44,7 +44,7 @@ struct StreamingCliqueStrategyTests {
         #endif
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         private struct Specialized: MaximalCliqueSequenceAlgorithm {
             typealias Graph = Network
             typealias Event = String
@@ -190,7 +190,7 @@ struct StreamingCliqueStrategyTests {
                 events.append(index)
                 if index == 1 { withUnsafeCurrentTask { $0?.cancel() } }
             }
-            #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+            #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
                 let result = checked.cliques(using: strategy)
             #else
                 let result = strategy.cliques(in: checked)

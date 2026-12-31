@@ -1,93 +1,189 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if GRAPHS_USES_TRAITS && !GRAPHS_ISOMORPHISM
+    @available(*, unavailable, message: "Enable the \"Isomorphism\" trait of swift-graphs in Package.swift.")
+#endif
+extension WeisfeilerLehman {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
+
+    /// A vertex and its label.
+    public struct VertexLabel {
+        /// The labeled vertex.
+        public let vertex: Vertex
+        /// The label. Equal labels mark vertices that the refinement cannot tell apart.
+        public let label: Int
+
+        @inlinable
+        init(vertex: Vertex, label: Int) {
+            self.vertex = vertex
+            self.label = label
+        }
+    }
+
+    /// The labels after a round.
+    public struct Iteration {
+        /// The number of the round, starting from 1.
+        public let number: Int
+        /// The new label of each vertex.
+        public let labels: [Vertex: Int]
+
+        @inlinable
+        init(number: Int, labels: [Vertex: Int]) {
+            self.number = number
+            self.labels = labels
+        }
+    }
+
+    /// An event emitted while Weisfeiler-Lehman refinement runs.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A vertex is about to combine its label with those of its neighbors.
+        case vertexExamined(Vertex)
+        /// An edge contributes the label of its other endpoint to the examined vertex.
+        case edgeExamined(Edge)
+        /// A vertex received a label. The first labels come from the degrees.
+        case vertexLabeled(VertexLabel)
+        /// Every vertex of one graph has a new label. Each round sends this for the first graph and then for the second.
+        case iterationCompleted(Iteration)
+        /// Another round would not tell more vertices apart. Sent for the first graph and then for the second.
+        case labelsStabilized([Vertex: Int])
+    }
+
+    /// Selects one kind of event, as in `.observing(.vertexExamined)`.
+    public enum EventCases {
+        /// Selects vertices as they get a new label.
+        public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+            .vertexExamined
+        }
+        /// Selects edges that contribute a label.
+        public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+            .edgeExamined
+        }
+        /// Selects labels as they are assigned.
+        public static var vertexLabeled: AlgorithmEventCase<Event, VertexLabel> {
+            .init {
+                guard case .vertexLabeled(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects the labels of one graph after each round.
+        public static var iterationCompleted: AlgorithmEventCase<Event, Iteration> {
+            .init {
+                guard case .iterationCompleted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects the final labels of each graph.
+        public static var labelsStabilized: AlgorithmEventCase<Event, [Vertex: Int]> {
+            .init {
+                guard case .labelsStabilized(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_ISOMORPHISM
+    @available(*, unavailable, message: "Enable the \"Isomorphism\" trait of swift-graphs in Package.swift.")
+#endif
+extension EnhancedWeisfeilerLehman {
+    /// The vertex type of the graph.
+    public typealias Vertex = Graph.VertexDescriptor
+    /// The edge type of the graph.
+    public typealias Edge = Graph.EdgeDescriptor
+
+    /// A vertex and its label.
+    public struct VertexLabel {
+        /// The labeled vertex.
+        public let vertex: Vertex
+        /// The label. Equal labels mark vertices that the refinement cannot tell apart.
+        public let label: Int
+
+        @inlinable
+        init(vertex: Vertex, label: Int) {
+            self.vertex = vertex
+            self.label = label
+        }
+    }
+
+    /// The labels after a round.
+    public struct Iteration {
+        /// The number of the round, starting from 1.
+        public let number: Int
+        /// The new label of each vertex.
+        public let labels: [Vertex: Int]
+
+        @inlinable
+        init(number: Int, labels: [Vertex: Int]) {
+            self.number = number
+            self.labels = labels
+        }
+    }
+
+    /// An event emitted while Weisfeiler-Lehman refinement runs.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
+        /// A vertex is about to combine its label with those of its neighbors.
+        case vertexExamined(Vertex)
+        /// An edge contributes the label of its other endpoint to the examined vertex.
+        case edgeExamined(Edge)
+        /// A vertex received a label. The first labels come from the degrees.
+        case vertexLabeled(VertexLabel)
+        /// Every vertex of one graph has a new label. Each round sends this for the first graph and then for the second.
+        case iterationCompleted(Iteration)
+        /// Another round would not tell more vertices apart. Sent for the first graph and then for the second.
+        case labelsStabilized([Vertex: Int])
+    }
+
+    /// Selects one kind of event, as in `.observing(.vertexExamined)`.
+    public enum EventCases {
+        /// Selects vertices as they get a new label.
+        public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+            .vertexExamined
+        }
+        /// Selects edges that contribute a label.
+        public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+            .edgeExamined
+        }
+        /// Selects labels as they are assigned.
+        public static var vertexLabeled: AlgorithmEventCase<Event, VertexLabel> {
+            .init {
+                guard case .vertexLabeled(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects the labels of one graph after each round.
+        public static var iterationCompleted: AlgorithmEventCase<Event, Iteration> {
+            .init {
+                guard case .iterationCompleted(let value) = $0 else { return nil }
+                return value
+            }
+        }
+        /// Selects the final labels of each graph.
+        public static var labelsStabilized: AlgorithmEventCase<Event, [Vertex: Int]> {
+            .init {
+                guard case .labelsStabilized(let value) = $0 else { return nil }
+                return value
+            }
+        }
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ISOMORPHISM
     /// Weisfeiler-Lehman algorithm for graph isomorphism.
     /// Refines vertex classes using outgoing neighbors, then searches for an exact mapping within the classes.
     public struct WeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
-
-        /// A vertex and its label.
-        public struct VertexLabel {
-            /// The labeled vertex.
-            public let vertex: Vertex
-            /// The label. Equal labels mark vertices that the refinement cannot tell apart.
-            public let label: Int
-
-            @inlinable
-            init(vertex: Vertex, label: Int) {
-                self.vertex = vertex
-                self.label = label
-            }
-        }
-
-        /// The labels after a round.
-        public struct Iteration {
-            /// The number of the round, starting from 1.
-            public let number: Int
-            /// The new label of each vertex.
-            public let labels: [Vertex: Int]
-
-            @inlinable
-            init(number: Int, labels: [Vertex: Int]) {
-                self.number = number
-                self.labels = labels
-            }
-        }
-
-        /// An event emitted while Weisfeiler-Lehman refinement runs.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A vertex is about to combine its label with those of its neighbors.
-            case vertexExamined(Vertex)
-            /// An edge contributes the label of its other endpoint to the examined vertex.
-            case edgeExamined(Edge)
-            /// A vertex received a label. The first labels come from the degrees.
-            case vertexLabeled(VertexLabel)
-            /// Every vertex of one graph has a new label. Each round sends this for the first graph and then for the second.
-            case iterationCompleted(Iteration)
-            /// Another round would not tell more vertices apart. Sent for the first graph and then for the second.
-            case labelsStabilized([Vertex: Int])
-        }
-
-        /// Selects one kind of event, as in `.observing(.vertexExamined)`.
-        public enum EventCases {
-            /// Selects vertices as they get a new label.
-            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .vertexExamined
-            }
-            /// Selects edges that contribute a label.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
-            }
-            /// Selects labels as they are assigned.
-            public static var vertexLabeled: AlgorithmEventCase<Event, VertexLabel> {
-                .init {
-                    guard case .vertexLabeled(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects the labels of one graph after each round.
-            public static var iterationCompleted: AlgorithmEventCase<Event, Iteration> {
-                .init {
-                    guard case .iterationCompleted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects the final labels of each graph.
-            public static var labelsStabilized: AlgorithmEventCase<Event, [Vertex: Int]> {
-                .init {
-                    guard case .labelsStabilized(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-        }
-
         @usableFromInline var rules = IsomorphismRules<Graph>()
 
         /// Requires every mapped pair of vertices to satisfy this predicate.
@@ -145,92 +241,6 @@
 
     /// Refines vertex classes using incoming and outgoing neighbors before searching for an exact mapping.
     public struct EnhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        /// The vertex type of the graph.
-        public typealias Vertex = Graph.VertexDescriptor
-        /// The edge type of the graph.
-        public typealias Edge = Graph.EdgeDescriptor
-
-        /// A vertex and its label.
-        public struct VertexLabel {
-            /// The labeled vertex.
-            public let vertex: Vertex
-            /// The label. Equal labels mark vertices that the refinement cannot tell apart.
-            public let label: Int
-
-            @inlinable
-            init(vertex: Vertex, label: Int) {
-                self.vertex = vertex
-                self.label = label
-            }
-        }
-
-        /// The labels after a round.
-        public struct Iteration {
-            /// The number of the round, starting from 1.
-            public let number: Int
-            /// The new label of each vertex.
-            public let labels: [Vertex: Int]
-
-            @inlinable
-            init(number: Int, labels: [Vertex: Int]) {
-                self.number = number
-                self.labels = labels
-            }
-        }
-
-        /// An event emitted while Weisfeiler-Lehman refinement runs.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: HasEventCases {
-            /// The named selectors for this event stream.
-            public typealias Cases = EventCases
-
-            /// A vertex is about to combine its label with those of its neighbors.
-            case vertexExamined(Vertex)
-            /// An edge contributes the label of its other endpoint to the examined vertex.
-            case edgeExamined(Edge)
-            /// A vertex received a label. The first labels come from the degrees.
-            case vertexLabeled(VertexLabel)
-            /// Every vertex of one graph has a new label. Each round sends this for the first graph and then for the second.
-            case iterationCompleted(Iteration)
-            /// Another round would not tell more vertices apart. Sent for the first graph and then for the second.
-            case labelsStabilized([Vertex: Int])
-        }
-
-        /// Selects one kind of event, as in `.observing(.vertexExamined)`.
-        public enum EventCases {
-            /// Selects vertices as they get a new label.
-            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .vertexExamined
-            }
-            /// Selects edges that contribute a label.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
-            }
-            /// Selects labels as they are assigned.
-            public static var vertexLabeled: AlgorithmEventCase<Event, VertexLabel> {
-                .init {
-                    guard case .vertexLabeled(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects the labels of one graph after each round.
-            public static var iterationCompleted: AlgorithmEventCase<Event, Iteration> {
-                .init {
-                    guard case .iterationCompleted(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-            /// Selects the final labels of each graph.
-            public static var labelsStabilized: AlgorithmEventCase<Event, [Vertex: Int]> {
-                .init {
-                    guard case .labelsStabilized(let value) = $0 else { return nil }
-                    return value
-                }
-            }
-        }
-
         @usableFromInline var rules = IsomorphismRules<Graph>()
 
         /// Requires every mapped pair of vertices to satisfy this predicate.
@@ -300,32 +310,36 @@
     extension EnhancedWeisfeilerLehman: AlgorithmObserving {}
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension WeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
-    }
-
-    extension EnhancedWeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
-    }
+#if GRAPHS_USES_TRAITS && !GRAPHS_ISOMORPHISM
+    @available(*, unavailable, message: "Enable the \"Isomorphism\" trait of swift-graphs in Package.swift.")
 #endif
+extension WeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexExamined(let vertex) = event else { return nil }
+        return vertex
+    }
+
+    @inlinable
+    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+        guard case .edgeExamined(let edge) = event else { return nil }
+        return edge
+    }
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_ISOMORPHISM
+    @available(*, unavailable, message: "Enable the \"Isomorphism\" trait of swift-graphs in Package.swift.")
+#endif
+extension EnhancedWeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexExamined(let vertex) = event else { return nil }
+        return vertex
+    }
+
+    @inlinable
+    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+        guard case .edgeExamined(let edge) = event else { return nil }
+        return edge
+    }
+}

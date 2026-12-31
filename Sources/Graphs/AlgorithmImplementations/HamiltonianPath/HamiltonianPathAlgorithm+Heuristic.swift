@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension HamiltonianPathAlgorithm {
         /// Creates a heuristic Hamiltonian path algorithm.
         ///

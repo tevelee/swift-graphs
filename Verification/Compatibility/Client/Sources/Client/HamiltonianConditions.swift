@@ -14,7 +14,7 @@ where G.VertexDescriptor: Hashable {
     func satisfiesOre(in graph: G, observation: AlgorithmObservation<Never>?) -> Bool { isComplete(graph) }
 }
 
-/// A client can run its own condition in every configuration. The built-in ones need the Advanced trait.
+/// A client can run its own condition in every configuration. The built-in ones need the Tours trait.
 func hamiltonianConditions() {
     let triangle = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)]).indexingIncomingEdges()
     func check<S: DiracPropertyAlgorithm & OrePropertyAlgorithm>(_ condition: S, _ graph: S.Graph) {

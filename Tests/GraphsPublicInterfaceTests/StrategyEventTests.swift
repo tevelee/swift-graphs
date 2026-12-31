@@ -22,7 +22,7 @@ struct StrategyEventTests {
         return matches
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
         @Test func hamiltonianConditions() {
             let dirac = count(DiracProperty<Roads>.EventCases.minimumDegreeComputed, of: DiracProperty()) { _ = roads.hamiltonian.satisfiesDirac(using: $0) }
             let ore = count(OreProperty<Roads>.EventCases.vertexPairChecked, of: OreProperty()) { _ = roads.hamiltonian.satisfiesOre(using: $0) }
@@ -91,7 +91,7 @@ struct StrategyEventTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
         @Test func cliques() {
             let found = count(BronKerbosch<Roads>.EventCases.cliqueFound, of: BronKerbosch()) {
                 _ = roads.cliques(using: $0)
