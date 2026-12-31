@@ -24,7 +24,7 @@ struct QuerySyntaxTests {
         #expect(graph.shortestPath(fromAnyOf: starts, until: { $0 == 2 }, using: .bfs())?.vertices == [3, 2])
         #expect(graph.shortestPath(fromAnyOf: [], to: 2) == nil)
         #expect(graph.shortestDistance(fromAnyOf: starts, to: 2, using: .bfs()) == 1)
-        #expect(graph.unweightedDistances(fromAnyOf: starts) == nearest.shortestDistances())
+        #expect(graph.shortestDistances(fromAnyOf: starts) == nearest.shortestDistances())
         #expect(graph.reachableVertices(fromAnyOf: starts) == nearest.reachableVertices())
         let singlePass = AnyIterator(starts.makeIterator())
         let query = graph.fromAnyOf(singlePass)
@@ -131,8 +131,38 @@ extension QuerySyntaxTests {
         #expect(graph.shortestPath(fromAnyOf: starts, to: 2, using: .bfs())?.vertices == [3, 2])
         #expect(graph.shortestPath(fromAnyOf: starts, until: { $0 == 2 })?.vertices == [3, 2])
         #expect(graph.shortestDistance(fromAnyOf: starts, until: { $0 == 2 }, using: .bfs()) == 1)
-        #expect(graph.unweightedDistance(fromAnyOf: starts, to: 2) == 1)
+        #expect(graph.shortestDistance(fromAnyOf: starts, to: 2) == 1)
         #expect(graph.reachableVertices(fromAnyOf: starts, using: .bfs()) == [0, 1, 2, 3])
+    }
+
+    @Test func directDistancesCountHopsUnlessGivenCosts() {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 1)
+            (1, 2, 1)
+            (3, 2, 9)
+        }
+        let starts = [0, 3, 3]
+        let nearest = graph.fromAnyOf(starts)
+        #expect(graph.shortestDistance(fromAnyOf: starts, to: 2) == 1)
+        #expect(graph.shortestDistance(fromAnyOf: starts, until: { $0 == 2 }) == nearest.shortestDistance(until: { $0 == 2 }))
+        #expect(graph.shortestDistances(fromAnyOf: starts) == [0: 0, 1: 1, 2: 1, 3: 0])
+        #expect(graph.shortestDistance(fromAnyOf: [], to: 2) == nil)
+        #expect(graph.shortestDistance(fromAnyOf: [3], until: { $0 == 0 }) == nil)
+        #expect(graph.shortestDistances(fromAnyOf: []).isEmpty)
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            #expect(graph.shortestDistance(fromAnyOf: starts, to: 2, weight: .value) == 2)
+            #expect(graph.shortestDistance(fromAnyOf: starts, until: { $0 == 2 }, weight: .value) == 2)
+            #expect(graph.shortestDistances(fromAnyOf: starts, using: .dijkstra())[2] == 2)
+        #endif
+    }
+
+    @Test func directPredicateStopsAtTheFirstMatchingSource() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let starts = AnyIterator([0, 2, 1].makeIterator())
+        var hops = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        let distance = graph.shortestDistance(fromAnyOf: starts, until: { $0 == 2 }, storingIn: &hops)
+        #expect(distance == 0 && hops[0] == 0 && hops[2] == 0)
+        #expect(hops[1] == nil && starts.next() == 1)
     }
 
     @Test func severalSourcesWriteOrReturnTheDistanceMap() {
@@ -141,14 +171,14 @@ extension QuerySyntaxTests {
         let starts = [0, 3]
         let empty = Hops(defaultValue: nil)
         let explicit = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: .bfs())
-        let row = graph.unweightedDistances(fromAnyOf: starts, storingIn: empty)
+        let row = graph.shortestDistances(fromAnyOf: starts, storingIn: empty)
         #expect(explicit[2] == 1 && row[2] == 1)
-        #expect(graph.unweightedDistance(fromAnyOf: starts, to: 2, storingIn: empty) == 1)
+        #expect(graph.shortestDistance(fromAnyOf: starts, to: 2, storingIn: empty) == 1)
         var all = empty
-        graph.unweightedDistances(fromAnyOf: starts, storingIn: &all)
+        graph.shortestDistances(fromAnyOf: starts, storingIn: &all)
         #expect(all[2] == 1 && empty[2] == nil)
         var point = empty
-        let distance = graph.unweightedDistance(fromAnyOf: starts, to: 2, storingIn: &point)
+        let distance = graph.shortestDistance(fromAnyOf: starts, to: 2, storingIn: &point)
         #expect(distance == 1 && point[2] == 1)
     }
 }

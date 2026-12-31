@@ -250,16 +250,16 @@ For hashable vertices, omit `storingIn:` to get a dictionary of distances or a s
 
 ### Count hops with the shortest distance queries
 
-With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning. The direct multi-source `unweightedDistance` and `unweightedDistances` methods also remain available.
+With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning. The direct multi-source `unweightedDistance` and `unweightedDistances` methods are deprecated. Replace just the method name, keeping the labels and any `storingIn:` argument.
 
 | 0.14 | Replacement |
 | --- | --- |
 | `graph.unweightedDistance(from: a, to: b)` | `graph.shortestDistance(from: a, to: b)` |
 | `graph.unweightedDistances(from: a)` | `graph.shortestDistances(from: a)` |
-| `graph.unweightedDistance(fromAnyOf: starts, to: b)` | `graph.fromAnyOf(starts).shortestDistance(to: b)` |
-| `graph.unweightedDistances(fromAnyOf: starts)` | `graph.fromAnyOf(starts).shortestDistances()` |
+| `graph.unweightedDistance(fromAnyOf: starts, to: b)` | `graph.shortestDistance(fromAnyOf: starts, to: b)` |
+| `graph.unweightedDistances(fromAnyOf: starts)` | `graph.shortestDistances(fromAnyOf: starts)` |
 
-Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
+Use `graph.shortestDistance(fromAnyOf: starts, until: isGoal)` for the nearest match. This counts the same hops as `graph.fromAnyOf(starts).shortestDistance(until: isGoal)`. Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
 
 ### Use one factory name per search strategy
 

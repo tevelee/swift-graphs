@@ -263,16 +263,24 @@ struct GraphMemberCompletionTests {
             shortestDistance(from: Int, until: (Int) -> Bool, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistance(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
+            shortestDistance(fromAnyOf: Sequence, to: Int) → Int?
+            shortestDistance(fromAnyOf: Sequence, to: Int, storingIn: &MutablePropertyMap) → Int?
+            shortestDistance(fromAnyOf: Sequence, to: Int, storingIn: MutablePropertyMap) → Int?
             shortestDistance(fromAnyOf: Sequence, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistance(fromAnyOf: Sequence, until: (Hashable) -> Bool, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
+            shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool) → Int?
+            shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
             shortestDistances(from: Int) → [Int : Int]
             shortestDistances(from: Int, storingIn: &MutablePropertyMap) → Void
             shortestDistances(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
+            shortestDistances(fromAnyOf: Sequence) → [Int : Int]
+            shortestDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap) → Void
             shortestDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap, using: MultiSourceSearchAlgorithm) → Bool
             shortestDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap, using: MultiSourceSearchAlgorithm) → Void
+            shortestDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap) → MutablePropertyMap
             shortestDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap, using: MultiSourceSearchAlgorithm) → MutablePropertyMap
             shortestDistances(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → [Hashable : MultiSourceSearchAlgorithm.Distance]
             shortestDistances(fromAnyOf: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
