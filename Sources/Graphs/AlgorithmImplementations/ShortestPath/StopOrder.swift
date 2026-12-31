@@ -59,8 +59,15 @@
             self.source = source
             self.destination = destination
             places = distinctStops(stops, from: source, to: destination, cancellation: cancellation)
-            searches = (places + [source]).map { search.search(from: $0, in: graph).settledPaths() }
+            guard !cancellation.hasRunOut else { return nil }
             let count = places.count
+            var rows: [SettledPaths<Search.SearchSequence>] = []
+            rows.reserveCapacity(count + 1)
+            for place in places + [source] {
+                rows.append(search.search(from: place, in: graph).settledPaths())
+                guard !cancellation.hasRunOut else { return nil }
+            }
+            searches = rows
             costs = StopOrder(stopCount: count)
             for row in 0 ... count {
                 for column in 0 ... count where row != column || row == count {
@@ -70,6 +77,8 @@
                         continue
                     }
                     let distance = searches[row].distance(to: place)
+                    // An interrupted search cannot tell the observer that a place is unreachable.
+                    guard !cancellation.hasRunOut else { return nil }
                     costs[row, column] = distance.map { RelaxationDistance($0) }
                     measured?(StopLeg(source: row < count ? places[row] : source, destination: place, distance: distance))
                 }
@@ -80,6 +89,7 @@
         /// Joins the shortest paths between the stops. Returns nil if the cost does not fit the distance type or the task is cancelled.
         @inlinable
         func route(through order: [Int], isOptimal: Bool) -> StopRoute<Vertex, Search.Graph.EdgeDescriptor, Distance>? {
+            let cancellation = GraphCancellation(Search.Graph.self)
             let count = places.count
             var visited = [source]
             var vertices = [source]
@@ -87,6 +97,7 @@
             var total = RelaxationDistance<Distance>.zero
             var row = count
             for column in order + [count] {
+                guard !cancellation.hasRunOut else { return nil }
                 guard let place = column < count ? places[column] : destination else { break }
                 guard let leg = searches[row].path(to: place), let distance = costs[row, column] else { return nil }
                 visited.append(place)
@@ -95,7 +106,7 @@
                 total += distance
                 row = column
             }
-            guard case .finite(let cost) = total.cost else { return nil }
+            guard !cancellation.hasRunOut, case .finite(let cost) = total.cost else { return nil }
             let path = GraphPath(source: source, destination: visited[visited.count - 1], vertices: vertices, edges: edges)
             return StopRoute(stops: visited, path: path, cost: cost, isOptimal: isOptimal)
         }
@@ -109,8 +120,13 @@
         to destination: Vertex?,
         cancellation: GraphCancellation
     ) -> [Vertex] {
+        guard !cancellation.hasRunOut else { return [] }
         var known: Set = [source]
-        if let destination { known.insert(destination) }
-        return cancellation.collected(stops).filter { known.insert($0).inserted }
+        if let destination, !cancellation.hasRunOut { known.insert(destination) }
+        var places: [Vertex] = []
+        cancellation.forEach(stops) { stop in
+            if known.insert(stop).inserted { places.append(stop) }
+        }
+        return places
     }
 #endif
