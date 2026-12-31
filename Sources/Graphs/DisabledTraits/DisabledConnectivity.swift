@@ -51,7 +51,8 @@
 
     // Keep the vertex type available to component observers so the diagnostic names the missing trait.
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    public struct DisabledComponentAlgorithm<Graph: IncidenceGraph>: ConnectedComponentsAlgorithm, StronglyConnectedComponentsAlgorithm
+    public struct DisabledComponentAlgorithm<Graph: IncidenceGraph>: ConnectedComponentsAlgorithm, StronglyConnectedComponentsAlgorithm,
+        WeakComponentSequenceAlgorithm, StrongComponentSequenceAlgorithm
     where Graph.VertexDescriptor: Hashable {
         private init() {}
 
@@ -69,6 +70,9 @@
             public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
             public static func finishedComponent(from event: Self) -> [Graph.VertexDescriptor]? { disabledTrait() }
         }
+
+        public func weakComponents(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> { disabledTrait() }
+        public func strongComponents(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> { disabledTrait() }
 
         public func connectedComponents(
             in graph: Graph,
@@ -316,5 +320,25 @@
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, W>
         ) -> FilteredGraphView<Self>? where EdgeDescriptor: Hashable { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension WeakComponentSequenceAlgorithm where Self: ConnectedComponentsAlgorithm {
+        @_alwaysEmitIntoClient
+        public static func dfs<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension StrongComponentSequenceAlgorithm where Self: StronglyConnectedComponentsAlgorithm {
+        @_alwaysEmitIntoClient
+        public static func tarjan<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension LazyComponentQueries where Base: VertexListGraph {
+        @_alwaysEmitIntoClient
+        public func weak() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func strong() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
     }
 #endif

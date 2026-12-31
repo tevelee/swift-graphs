@@ -346,15 +346,15 @@ if let trip = saved.shortestPath(where: stops.contains, in: roads) {
 }
 ```
 
-For a single destination, `allShortestPaths(from:to:)` collects every route with the fewest hops. Pass `weight:` to minimize cost. When you need only a few alternatives, use the same arguments with `shortestPathSequence`.
+For a single destination, `allShortestPaths(from:to:)` collects every route with the fewest hops. Pass `weight:` to minimize cost. When you need only a few alternatives, use the same arguments on `roads.lazy`.
 
 ```swift
-let fewestHops = roads.shortestPathSequence(from: "East", to: "School")
-let fastest = roads.shortestPathSequence(from: "East", to: "School", weight: .value)
+let fewestHops = roads.lazy.allShortestPaths(from: "East", to: "School")
+let fastest = roads.lazy.allShortestPaths(from: "East", to: "School", weight: .value)
 let firstThree = Array(fastest.prefix(3))
 ```
 
-Each iterator starts a search on its first request. The search finishes the optimal level, then reconstructs only the requested routes. To apply traversal rules or a budget, pass the configured strategy to `shortestPathSequence(from:to:using:)` with `recordingAllPredecessors()`.
+Each iterator starts a search on its first request. The search finishes the optimal level, then reconstructs only the requested routes. To apply traversal rules or a budget, pass the configured strategy to `lazy.allShortestPaths(from:to:using:)` with `recordingAllPredecessors()`.
 
 To inspect the alternatives together, call `saved.predecessorSubgraph(to: "Park", in: roads)`.
 For hashable edge descriptors, built-in searches keep the vertex listing and any

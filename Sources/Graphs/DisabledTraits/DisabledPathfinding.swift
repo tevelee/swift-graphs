@@ -763,4 +763,14 @@
         @_alwaysEmitIntoClient
         public static func euclideanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == Double { disabledTrait() }
     }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func allShortestPaths<Weight: NonnegativeWeight>(
+            from source: Base.VertexDescriptor,
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, Weight>
+        ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, Never> { disabledTrait() }
+    }
 #endif

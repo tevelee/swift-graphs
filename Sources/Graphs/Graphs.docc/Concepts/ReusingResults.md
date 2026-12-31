@@ -277,25 +277,41 @@ Check `saved.isComplete` before interpreting a missing route. If a work limit in
 
 ## Stop after the results you need
 
-If the fastest route crosses a closed bridge, the next usable route might cost more. Yen yields simple paths in nondecreasing cost order. The first request runs Dijkstra. Further requests consider deviations from previously accepted routes. For ties alone, save the optimal predecessors and follow one branch at a time.
+If the fastest route crosses a closed bridge, the next usable route might cost more. Yen yields simple paths in nondecreasing cost order. The first request runs Dijkstra. Further requests consider deviations from previously accepted routes. If only ties for the fastest time qualify, use `roads.lazy.allShortestPaths(from:to:weight:)`. It stops when the tied routes run out, even if a slower route avoids the bridge.
 
 Run `swift run LazyResults` with Pathfinding, enabled by default.
 
 @Snippet(path: "Graphs/Snippets/LazyResults")
 
-Keep the iterator to resume where you stopped. Calling `makeIterator()` again starts over. Use `first(where:)`, `prefix(_:)` or `.lazy.filter` to stop early. Ordinary `filter` on a sequence builds the entire filtered array.
+Use `graph.lazy` when you want to filter or transform results before taking a prefix.
+For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)`
+reconstructs routes until two pass the filter or the search runs out of ties.
+The same query through `graph.shortestPathSequence(from: a, to: b)` needs
+`.lazy.filter(isOpen)` to avoid building the entire filtered array.
+
+Keep the iterator to resume where you stopped. Calling `makeIterator()` again starts over.
+Attach `observing` before `filter` or `map` to see the events for each path, component
+or clique the algorithm examines. For all-pairs rows, attach the observer to the repeated strategy.
 
 | Query | One element | Work before the first result |
 | --- | --- | --- |
 | `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
-| `shortestPathSequence(from:to:)` or `shortestPathSequence(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
+| `lazy.allShortestPaths(from:to:)` or `lazy.allShortestPaths(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
-| `allPairs.distanceRows(using:)` or `allPairs.shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
-| `components.weakSequence()` | One weak component | Index incoming edges and explore the first component |
-| `components.strongSequence()` | One strongly connected component | Run Tarjan until a component closes |
+| `lazy.allPairs.shortestDistances(repeating:)` or `lazy.allPairs.shortestPaths(repeating:)` | Costs or a predecessor tree for one source | Run one single-source query |
+| `lazy.components.weak()` | One weak component | Index incoming edges and explore the first component |
+| `lazy.components.strong()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
-| `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
+| `lazy.cliques()` | One maximal clique | Index neighbors and explore the first successful branch |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
+
+Each all-pairs row runs a search from one source. Check `isComplete` on a distance row
+or `status` on a path row. The iterator can retain outgoing edges across sources, using
+up to O(V + E) space.
+
+`lazy.components.strong()` uses Tarjan and yields each component after the ones it leads to.
+On bidirectional graphs the collected `components.strong()` uses Kosaraju and gives the
+opposite topological order. Use `components.strong(using: .tarjan())` to collect in Tarjan order.
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Cliques. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
@@ -312,7 +328,7 @@ let network = InlineGraph(edges: [
     (1, 4), (2, 4), (3, 4),
     (1, 5), (2, 5), (3, 5)
 ])
-let teams = network.maximalCliques(using: .bronKerbosch().containing(1).minimumSize(4))
+let teams = network.lazy.cliques(using: .bronKerbosch().containing(1).minimumSize(4))
 let candidates = teams.makeIterator()
 let first = candidates.next()
 let second = candidates.next()

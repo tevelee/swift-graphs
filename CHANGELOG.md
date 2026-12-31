@@ -58,6 +58,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Select a source with `graph.from(a)`, several sources with `graph.fromAnyOf(starts)`, or every source with `graph.allPairs`. Keep using direct calls such as `graph.shortestPath(from: a, to: b)`, `graph.shortestPath(fromAnyOf: starts, to: b)` and `graph.shortestPathsForAllPairs(using:)`.
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
+- Use `graph.lazy` to filter and map tied shortest paths, components, maximal cliques and all-pairs rows on demand. For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)` stops after the second match.
 - Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
