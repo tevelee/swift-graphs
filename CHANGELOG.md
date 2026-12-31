@@ -55,6 +55,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
+- On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(vertex:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
 - A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
 - When labeling weak components with `graph.components.weak(storingLabelsIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.

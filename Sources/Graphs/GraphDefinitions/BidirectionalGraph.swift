@@ -60,8 +60,17 @@ extension BidirectionalGraph {
     /// - Returns: The total degree of the vertex
     @inlinable
     public func degree(of vertex: VertexDescriptor) -> Int {
-        let cancellation = GraphCancellation(Self.self)
+        degree(of: vertex, cancellation: GraphCancellation(Self.self))
+    }
+
+    @inlinable
+    func degree(of vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int {
         guard !cancellation.hasRunOut else { return 0 }
+        // An indexed filter can retain the rows visited by its symmetry check.
+        // Without vertex keys, capture the local count before that check.
+        if !(VertexDescriptor.self is any Hashable.Type), let count = unindexedDegree(at: vertex, cancellation: cancellation) {
+            return cancellation.hasRunOut ? 0 : count
+        }
         return degree(of: vertex, isUndirected: isUndirected, cancellation: cancellation)
     }
 
