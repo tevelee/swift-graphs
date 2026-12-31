@@ -68,6 +68,8 @@ struct ForestQueryProperties {
             return spec.arcs[id].weight
         }
         let sums = cut.pathSumIndex(using: weights)
+        // Each edge fits in a byte, while root totals and path sums can overflow.
+        let small = cut.pathSumIndex(using: built.graph.edgeMap { Int8(spec.arcs[built.id($0)].weight * 20) })
         let index = rebuilt.ancestorIndex()
         for a in spec.vertices {
             let u = built.vertices[a]
@@ -87,6 +89,7 @@ struct ForestQueryProperties {
                 guard let common else {
                     #expect(index.distance(from: u, to: v) == nil, context)
                     #expect(sums.sum(from: u, to: v) == nil, context)
+                    #expect(small.sum(from: u, to: v) == nil, context)
                     continue
                 }
                 let up = chain.prefix { $0 != common }
@@ -96,6 +99,7 @@ struct ForestQueryProperties {
                 total += route.count - 1
                 #expect(index.distance(from: u, to: v) == route.count - 1, context)
                 #expect(sums.sum(from: u, to: v) == cost, context)
+                #expect(small.sum(from: u, to: v) == Int8(exactly: cost * 20), context)
                 let actual = route.indices.compactMap { index.vertex(at: $0, from: u, to: v) }.map(built.id)
                 #expect(actual == route, context)
             }

@@ -1,8 +1,8 @@
-// Bellman-Ford can traverse a negative cycle many times before the final
-// cycle check. Keep the signed number of integer wraps alongside the low
-// word, so the order of those distances remains exact across a wrap.
+// Keep the signed number of integer wraps alongside the low word. Distances
+// remain ordered across a wrap, and subtracting a shared path prefix can
+// bring an out-of-range total back into range.
 @usableFromInline
-struct RelaxationDistance<Weight: AdditiveArithmetic & Comparable>: Comparable, AdditiveArithmetic {
+struct RelaxationDistance<Weight: AdditiveArithmetic>: AdditiveArithmetic {
     @usableFromInline let wraps: Int
     @usableFromInline let value: Weight
 
@@ -10,11 +10,6 @@ struct RelaxationDistance<Weight: AdditiveArithmetic & Comparable>: Comparable, 
     init(_ value: Weight, wraps: Int = 0) {
         self.value = value
         self.wraps = wraps
-    }
-
-    @inlinable
-    static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.wraps == rhs.wraps ? lhs.value < rhs.value : lhs.wraps < rhs.wraps
     }
 
     @inlinable static var zero: Self { Self(.zero) }
@@ -65,5 +60,12 @@ struct RelaxationDistance<Weight: AdditiveArithmetic & Comparable>: Comparable, 
     @inlinable
     var cost: Cost<Weight> {
         wraps == 0 ? .finite(value) : .infinite
+    }
+}
+
+extension RelaxationDistance: Comparable where Weight: Comparable {
+    @inlinable
+    static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.wraps == rhs.wraps ? lhs.value < rhs.value : lhs.wraps < rhs.wraps
     }
 }

@@ -2,6 +2,51 @@ import Graphs
 import Testing
 
 struct TreePathIndexTests {
+    @Test func aPathToTheSameVertexHasNoEdgesEvenAfterAnInfinitePrefix() throws {
+        let graph = WeightedGraph<Int, Double>(edges: [(0, 1, .infinity), (1, 2, 1)])
+        let tree = try #require(graph.rootedForest())
+        let index = tree.pathSumIndex(using: graph.edgeMap { graph[$0] })
+
+        #expect(index.sum(from: 0, to: 1) == .infinity)
+        #expect(index.sum(from: 1, to: 1) == 0)
+        #expect(index.sum(from: 2, to: 2) == 0)
+        #expect(index.sum(from: 3, to: 3) == nil)
+    }
+
+    @Test func aSharedPrefixCanOverflowSeveralTimes() throws {
+        let graph = WeightedGraph<Int, UInt8>(edges: [(0, 1, 255), (1, 2, 255), (2, 3, 255), (3, 4, 5), (3, 5, 6)])
+        let tree = try #require(graph.rootedForest())
+        var reads = 0
+        let index = tree.pathSumIndex(
+            using: graph.edgeMap { edge in
+                reads += 1
+                return graph[edge]
+            }
+        )
+
+        #expect(index.sum(from: 4, to: 5) == 11)
+        #expect(index.sum(from: 5, to: 4) == 11)
+        #expect(index.sum(from: 2, to: 3) == 255)
+        #expect(index.sum(from: 0, to: 3) == nil)
+        #expect(index.sum(from: 3, to: 3) == 0)
+        #expect(reads == graph.edgeCount)
+    }
+
+    @Test(arguments: [Int8(1), -1])
+    func oneBranchCanBringTheOtherBackIntoRange(sign: Int8) throws {
+        let graph = WeightedGraph<Int, Int8>(
+            edges: [(0, 1, -10 * sign), (1, 2, 120 * sign), (2, 3, 10 * sign), (1, 4, -5 * sign)]
+        )
+        let tree = try #require(graph.rootedForest())
+        let index = tree.pathSumIndex(using: graph.edgeMap { graph[$0] })
+
+        // The root totals fit, but the branch from 1 to 3 has magnitude 130.
+        #expect(index.sum(from: 1, to: 3) == nil)
+        #expect(index.sum(from: 3, to: 4) == 125 * sign)
+        #expect(index.sum(from: 4, to: 3) == 125 * sign)
+        #expect(index.sum(from: 0, to: 3) == 120 * sign)
+    }
+
     @Test func branchSumsExcludeTheSharedPrefix() throws {
         let graph = WeightedGraph<Int, Int>(vertices: [9]) {
             (0, 1, 100)

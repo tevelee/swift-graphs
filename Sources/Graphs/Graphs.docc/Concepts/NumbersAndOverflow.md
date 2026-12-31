@@ -33,6 +33,6 @@ Sums are rounded, so two routes that cost the same on paper can differ in the la
 Some queries add up something other than the cost of a result:
 
 - `shortestPathCount(from:to:)` returns `nil` if the count does not fit the integer type you ask for.
-- ``PathSumIndex`` stores the total from the root to every vertex. Each of those totals has to fit, even if the sums you ask for are small.
+- With fixed-width integers, ``PathSumIndex`` returns `nil` for a path whose sum does not fit. Intermediate sums can exceed that range. For example, on a chain with `UInt8` edge values 250 and 10, querying the last edge returns 10 and querying the whole chain returns `nil`.
 - `verify` throws ``VerificationError/overflow`` if it cannot add up the capacities of a flow.
 - `.timeDependentDijkstra` leaves the arithmetic to your `arrival` closure. Return `nil` for a connection that cannot be taken.
