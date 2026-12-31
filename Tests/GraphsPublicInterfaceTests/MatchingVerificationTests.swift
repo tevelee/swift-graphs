@@ -15,6 +15,29 @@ struct MatchingVerificationTests {
         }
     #endif
 
+    private struct Offer: EdgeProtocol, Equatable {
+        let source: Int
+        let destination: Int
+        let shift: String
+    }
+
+    @Test func equatableOffersDistinguishParallelShifts() throws {
+        let morning = Offer(source: 2, destination: 0, shift: "morning")
+        let evening = Offer(source: 2, destination: 0, shift: "evening")
+        let other = Offer(source: 1, destination: 3, shift: "morning")
+        let offers = InlineGraph(edges: [morning, evening, morning, other])
+        let jobs = try #require(offers.bipartiteView { $0 < 2 ? .left : .right })
+        let selected = try #require(MatchingResult(matchingEdges: [other, evening], in: jobs))
+        #expect(try selected.verify(in: jobs) == [0, 1])
+
+        // Repeating another shift for the same endpoints cannot replace the selected one.
+        let reduced = InlineGraph(edges: [morning, morning, other])
+        let changed = try #require(reduced.bipartiteView { $0 < 2 ? .left : .right })
+        #expect(throws: VerificationError.invalidMatching) { try selected.verify(in: changed) }
+        let partial = try #require(MatchingResult(matchingEdges: [morning], in: changed))
+        #expect(throws: VerificationError.augmentingPath) { try partial.verify(in: changed) }
+    }
+
     @Test func aSurvivingParallelEdgeCannotCertifyARemovedEdge() throws {
         var graph = KeyedGraph<Int, NoValue, Int>()
         graph.addVertex(0)

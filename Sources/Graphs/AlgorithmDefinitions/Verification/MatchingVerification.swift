@@ -1,4 +1,4 @@
-extension MatchingResult where Edge: Hashable {
+extension MatchingResult where Edge: Equatable {
     /// Checks the selected edges and proves maximum cardinality by finding an equal-size vertex cover.
     ///
     /// The returned minimum cover explains shortages on either side. Left vertices outside the
@@ -28,8 +28,8 @@ extension MatchingResult where Edge: Hashable {
             left.count + right.count == vertices.count, left.union(right) == vertices
         else { throw VerificationError.invalidMatching }
 
-        var missing = Set(matchingEdges)
-        guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
+        // Each endpoint indexes one pair. Compare only the edge selected for that pair.
+        var found = Array(repeating: false, count: matchingSize)
         // Each selected pair needs a row for a distinct left vertex.
         var neighbors = [Vertex: [Vertex]](minimumCapacity: matchingSize)
         // The default bipartite list would otherwise scan every edge for every vertex.
@@ -46,10 +46,8 @@ extension MatchingResult where Edge: Hashable {
                 }
                 let (a, b) = onLeft ? (vertex, next) : (next, vertex)
                 neighbors[a, default: []].append(b)
-                if missing.remove(edge) != nil {
-                    guard let index = matching.positions[a], matchingEdges[index] == edge, partner(of: a) == b else {
-                        throw VerificationError.invalidMatching
-                    }
+                if let index = matching.positions[a], !found[index], matching.positions[b] == index, matchingEdges[index] == edge {
+                    found[index] = true
                 }
             }
             if let rows {
@@ -59,7 +57,7 @@ extension MatchingResult where Edge: Hashable {
             }
         }
         try cancellation.check()
-        guard missing.isEmpty else { throw VerificationError.invalidMatching }
+        guard !found.contains(false) else { throw VerificationError.invalidMatching }
 
         // Collapse two alternating steps into a single hop between left vertices.
         var reachedRight: Set<Vertex> = []

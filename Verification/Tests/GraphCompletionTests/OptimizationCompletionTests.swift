@@ -22,11 +22,13 @@ struct OptimizationCompletionTests {
     @Test func verifySavedResults() throws {
         for (result, expected) in [
             ("MatchingResult<Int, Int>", ["verify(in:)"]),
+            ("MatchingResult<Int, Offer>", ["verify(in:)"]),
             ("MatchingResult<Int, OpaqueEdge>", []),
             ("MaximumFlowResult<Int, Int, UInt>", ["verify(in:from:to:capacity:)"]),
             ("MaximumFlowResult<Int, Int, Double>", []),
         ] {
             let code = """
+                struct Offer: Equatable { let shift: Int }
                 struct OpaqueEdge {}
                 func check(_ result: \(result)) { _ = result.1️⃣ }
                 """

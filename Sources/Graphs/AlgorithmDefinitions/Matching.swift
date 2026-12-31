@@ -55,7 +55,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// the two partitions. Returns nil for repeated vertices, unresolved endpoints, edges
     /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
     /// This checks the matching's structure using the partitions and endpoints alone.
-    /// For hashable edge descriptors, use `verify(in:)` to check edge membership and maximum cardinality.
+    /// For equatable edge descriptors, use `verify(in:)` to check edge membership and maximum cardinality.
     @inlinable
     public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {

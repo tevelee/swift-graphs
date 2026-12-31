@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Check a saved bipartite matching
+
+Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can relax `G.EdgeDescriptor: Hashable` to `G.EdgeDescriptor: Equatable`. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
