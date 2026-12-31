@@ -79,7 +79,6 @@ struct NearestHopCountTests {
         let graph = LazyIncidenceGraph { (stop: Stop) in [Stop(index: (stop.index + 1) % 3)] }
         let starts = [Stop(index: 0), Stop(index: 1)]
         let end = Stop(index: 2)
-        #expect(graph.fromAnyOf(starts).unweightedDistance(to: end, storingIn: Hops()) == 1)
         var hops = Hops()
         #expect(graph.fromAnyOf(starts).unweightedDistance(to: end, storingIn: &hops) == 1)
         #expect(hops.values == [0, 0, 1])

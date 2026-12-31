@@ -246,7 +246,6 @@ struct GraphMemberCompletionTests {
             shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
-            shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: MutablePropertyMap, using: ShortestDistancesAlgorithm) → MutablePropertyMap
             shortestDistances(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
             shortestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             shortestPath(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestPathUntilAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
@@ -289,10 +288,8 @@ struct GraphMemberCompletionTests {
             undirected() → UndirectedGraphView<WeightedGraph<Int, UInt>>
             unweightedDistance(from: Int, to: Int) → Int?
             unweightedDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
-            unweightedDistance(from: Int, to: Int, storingIn: MutablePropertyMap) → Int?
             unweightedDistances(from: Int) → [Int : Int]
             unweightedDistances(from: Int, storingIn: &MutablePropertyMap) → Void
-            unweightedDistances(from: Int, storingIn: MutablePropertyMap) → MutablePropertyMap
             updateFirstEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
             verify(bipartition: (left: Sequence, right: Sequence)) throws → Void
             verify(oddCycle: [Int]) throws → Void

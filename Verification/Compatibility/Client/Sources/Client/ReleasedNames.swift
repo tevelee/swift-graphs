@@ -319,8 +319,8 @@ import Graphs
             graph.shortestDistances(fromAnyOf: sources, storingIn: &map, using: strategy)
         }
 
-        func unweightedDistances<M: MutablePropertyMap<G.VertexDescriptor, Int?>>(storingIn map: M) -> M {
-            graph.unweightedDistances(fromAnyOf: sources, storingIn: map)
+        func unweightedDistances<M: MutablePropertyMap<G.VertexDescriptor, Int?>>(storingIn map: inout M) {
+            graph.unweightedDistances(fromAnyOf: sources, storingIn: &map)
         }
 
         func reachableVertices() -> Set<G.VertexDescriptor> where G.VertexDescriptor: Hashable {

@@ -13,6 +13,7 @@ let end = Stop(index: 2)
 let isolated = Stop(index: 3)
 var hops = IndexedPropertyMap(count: connections.count, repeating: Int?.none, index: \Stop.index)
 
+// The search writes into this map. Unreachable stops keep their initial nil value.
 routes.unweightedDistances(from: start, storingIn: &hops)
 if let steps = hops[end] { print(steps) }  // 1
 // snippet.hide

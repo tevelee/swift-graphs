@@ -61,8 +61,9 @@ import Testing
         let paths = graph.fromAnyOf(roots).search(using: .zeroOneBFS(weight: .value)).settledPaths()
         #expect(paths.origin(of: 2) == 1)
         #expect(paths.path(to: 4)?.vertices == [1, 3, 2, 4])
-        let costs = graph.fromAnyOf(roots).shortestDistances(
-            storingIn: DictionaryPropertyMap<Int, Int?>(defaultValue: nil),
+        var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        graph.fromAnyOf(roots).shortestDistances(
+            storingIn: &costs,
             using: .dial(maximumEdgeWeight: 1, weight: .value)
         )
         #expect(costs[2] == 0 && costs[4] == 1)

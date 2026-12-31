@@ -239,7 +239,7 @@ search that ignores the return value and reads only the settled distances after
 two expansions. A closure accepts new sources on each call and preserves the original
 `Void` writer signature. The release adapter forwards the scoped operations
 to 0.14’s graph methods. The candidate binds the sources before choosing the
-operation and reports completion from its in-place distance writer.
+operation and reports completion from its in-place distance writer. The client also checks that a point query updates the caller’s map and that the empty template remains unchanged.
 `observedRoutes()` checks strategy inference and saved paths.
 `boundRoutes()` checks reachability with and without a traversal policy.
 
@@ -288,8 +288,8 @@ three configurations.
 `searchRoutes()` writes the type down.
 The groups for `strategyNames()` list every strategy, sequence, result and event
 owner with a new name, and the initializers that now say `weight:` like the factories.
-The hop-count searches that now consume their distance map require `hopMaps()`,
-which also reuses the map and saves references to the functions.
+The 0.13 hop-count storage changes require `hopMaps()`,
+which now passes independent maps by reference and saves the in-place functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
 `graphInputs()` builds inline and weighted graphs from array literals and saves

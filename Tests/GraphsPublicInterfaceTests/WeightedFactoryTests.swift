@@ -27,8 +27,9 @@ struct WeightedFactoryTests {
         let complete = graph.shortestDistances(from: 0, storingIn: &map, using: .dijkstra(weight: .value).stoppingAfterExpanding(2))
         #expect(!complete)
         #expect([map[0], map[1], map[2], map[3]] == [0, 1, nil, nil])
-        let nearest = graph.fromAnyOf([0, 3]).shortestDistances(
-            storingIn: DictionaryPropertyMap<Int, UInt?>(defaultValue: nil),
+        var nearest = DictionaryPropertyMap<Int, UInt?>(defaultValue: nil)
+        graph.fromAnyOf([0, 3]).shortestDistances(
+            storingIn: &nearest,
             using: .uniformCostSearch(weight: .value)
         )
         #expect([nearest[0], nearest[1], nearest[2], nearest[3]] == [0, 1, 2, 0])

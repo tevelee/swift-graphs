@@ -6,9 +6,10 @@
         @Test func aCheaperRouteCanReplaceAnEarlierDiscovery() {
             let edges = [0: [1, 2], 1: [3], 2: [1], 3: [4], 4: [2]]
             let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
-            let distances = graph.shortestDistances(
+            var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+            graph.shortestDistances(
                 from: 0,
-                storingIn: DictionaryPropertyMap<Int, Int?>(defaultValue: nil),
+                storingIn: &distances,
                 using: .dial(
                     maximumEdgeWeight: 3,
                     weight: .edge { edge in

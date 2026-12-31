@@ -84,6 +84,27 @@ _ = roads.withVertexProperty(for: Zone.self) { _, _ in 1 }
     'let _: ComputedEdgePropertyGraph<Roads, Toll> = roads.withEdgeProperty { _, _ in 1 }' \
     'let _: ComputedVertexPropertyGraph<Roads, Zone> = roads.withVertexProperty { _, _ in 1 }'
 
+# Passing storage to a graph query always writes to the caller's map.
+check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+let starts = graph.fromAnyOf([0, 1])
+var hops = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+' '
+_ = graph.unweightedDistance(from: 0, to: 2, storingIn: &hops)
+graph.unweightedDistances(from: 0, storingIn: &hops)
+_ = graph.shortestDistances(from: 0, storingIn: &hops, using: .bfs())
+_ = starts.unweightedDistance(to: 2, storingIn: &hops)
+starts.unweightedDistances(storingIn: &hops)
+_ = starts.shortestDistances(storingIn: &hops, using: .bfs())
+' \
+    '_ = graph.unweightedDistance(from: 0, to: 2, storingIn: hops)' \
+    '_ = graph.unweightedDistances(from: 0, storingIn: hops)' \
+    '_ = graph.shortestDistances(from: 0, storingIn: hops, using: .bfs())' \
+    '_ = starts.unweightedDistance(to: 2, storingIn: hops)' \
+    '_ = starts.unweightedDistances(storingIn: hops)' \
+    '_ = starts.shortestDistances(storingIn: hops, using: .bfs())'
+
 # An invalid ordinary closure must diagnose its missing member, even with Graphs imported.
 expected_diagnostic="has no member 'missingProperty'" check_client '
 import Graphs
