@@ -6,6 +6,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional.
+- Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list. If you attach an observer without enabling `Optimization`, the compiler now names the missing trait.
+- Solve bipartite matchings with just the two partitions and outgoing edges. Hopcroft–Karp and Hungarian now read each partition once, even when `vertices()` joins the same single-pass sequences. When several assignments tie, the selected edges can change.
 - Distance strategies can fill a fresh map without copying its storage. When calling a strategy directly with an explicitly `borrowing` parameter, pass `storingIn: copy seed`.
 - After chaining vertex and edge filters, `successors(of:)` and `predecessors(of:)` reuse the endpoint found while checking each edge, including when you call `withTaskCancellation` between filters or after them.
 - `filtered(includeVertex:includeEdge:)` requires both arguments so that a lone trailing closure cannot change meaning between Swift language modes. Use `filterVertices` or `filterEdges` for one rule. Replace `filtered()` with the original graph or `filterVertices { _ in true }` when you need the view.

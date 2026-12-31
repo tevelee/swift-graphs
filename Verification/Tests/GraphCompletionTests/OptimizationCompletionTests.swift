@@ -105,11 +105,11 @@ struct OptimizationCompletionTests {
             #expect(try operations(network, requiring: vertices) == ["spanningTreeEdges(using:)"])
         }
 
-        @Test func onlyCustomCutsCanUseJustTheVertexList() throws {
+        @Test func minimumCutsNeedVerticesAndOutgoingRows() throws {
             let edges = try operations("IncidenceGraph & EdgeListGraph", requiring: hashable)
             #expect(edges == ["spanningTreeEdges(using:)"])
             let vertices = try operations("IncidenceGraph & VertexListGraph", requiring: hashable)
-            #expect(vertices == ["minimumCut(using:)", "spanningTreeEdges(using:)"])
+            #expect(vertices == ["minimumCut(using:)", "minimumCut(weight:)", "spanningTreeEdges(using:)"])
         }
 
         @Test func minimumCostStrategies() throws {

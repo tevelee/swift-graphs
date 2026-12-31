@@ -5,7 +5,7 @@
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A new Stoer-Wagner minimum cut algorithm
         @inlinable
-        public static func stoerWagner<Graph: EdgeListGraph & IncidenceGraph & VertexListGraph, Weight>(
+        public static func stoerWagner<Graph: IncidenceGraph & VertexListGraph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == StoerWagner<Graph, Weight>, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
             .init(weight: weight)
@@ -14,7 +14,7 @@
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func stoerWagner<Graph: EdgeListGraph & IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        public static func stoerWagner<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == StoerWagner<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
             .init(weight: .value)
         }
