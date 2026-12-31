@@ -80,6 +80,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Restore a matching without a bipartition using `GeneralMatchingResult(matchingEdges:in:)`. It returns `nil` for overlapping pairs, loops or missing endpoints.
 - Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.
 - Stream maximal cliques from your own `MaximalCliqueSequenceAlgorithm` in Core with `strategy.maximalCliques(in: graph)`. Enable Advanced for Bron–Kerbosch and the graph’s clique queries. Inside `withTaskCancellation`, the default collector stops between members of a clique as well as between cliques.
+- Bind saved tied routes to the original graph with `saved.bound(to: roads)` to count and enumerate alternatives without passing the graph again.
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
 
 ### Fixed
