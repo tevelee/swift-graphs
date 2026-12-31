@@ -6,15 +6,20 @@ struct FlowRowVerificationTests {
         let listing = AnyIterator([0, 1, 0, 2].makeIterator())
         var opened: [Int] = []
         var row = [0, 0]
+        var destinations: [Int] = []
+        var repeatInNextRow = false
         var vertexCount: Int { 3 }
         func vertices() -> AnyIterator<Int> { listing }
-        func outDegree(of vertex: Int) -> Int { vertex == 0 ? row.count : 0 }
+        func outDegree(of vertex: Int) -> Int { vertex == 0 || (repeatInNextRow && vertex == 1) ? row.count : 0 }
         func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
             opened.append(vertex)
-            return AnyIterator((vertex == 0 ? row : []).makeIterator())
+            return AnyIterator((outDegree(of: vertex) > 0 ? row : []).makeIterator())
         }
         func source(of edge: Int) -> Int? { edge == 2 ? 1 : 0 }
-        func destination(of edge: Int) -> Int? { 1 }
+        func destination(of edge: Int) -> Int? {
+            destinations.append(edge)
+            return 1
+        }
     }
 
     private let saved = MaximumFlowResult(
@@ -29,6 +34,7 @@ struct FlowRowVerificationTests {
     @Test func rowsIncludeParallelPipesAndIsolatedPumps() throws {
         let pipes = Rows()
         try saved.verify(in: pipes, from: 0, to: 1, capacity: .uniform(3))
+        #expect(pipes.destinations == [0])
         #expect(pipes.opened.sorted() == [0, 1, 2])
         let edits: [([Int], VerificationError)] = [([0], .invalidCapacity), ([0, 0, 1], .invalidFlow), ([0, 0, 2], .invalidFlow)]
         for (row, error) in edits {
@@ -40,15 +46,62 @@ struct FlowRowVerificationTests {
         }
     }
 
+    @Test func wrongRowStopsBeforeReadingTheDestination() {
+        let pipes = Rows()
+        pipes.row = [2]
+        #expect(throws: VerificationError.invalidFlow) {
+            try saved.verify(in: pipes, from: 0, to: 1, capacity: .uniform(3))
+        }
+        #expect(pipes.destinations.isEmpty)
+    }
+
+    @Test func repeatedDescriptorStillHasToBelongToItsRow() {
+        let pipes = Rows()
+        pipes.row = [0]
+        pipes.repeatInNextRow = true
+        // The two occurrences would otherwise add up to the saved capacity.
+        #expect(throws: VerificationError.invalidFlow) {
+            try saved.verify(in: pipes, from: 0, to: 1, capacity: .uniform(3))
+        }
+    }
+
     private struct Listed: IncidenceGraph, VertexListGraph, EdgeListGraph {
+        var start = 0
         func vertices() -> [Int] { [0, 1, 2] }
         func edges() -> [Int] { [0, 0] }
         func outgoingEdges(of vertex: Int) -> [Int] {
             Issue.record("Use the edge list")
             return []
         }
-        func source(of edge: Int) -> Int? { 0 }
-        func destination(of edge: Int) -> Int? { 1 }
+        func source(of edge: Int) -> Int? { start }
+        func destination(of edge: Int) -> Int? {
+            if start == 3 { Issue.record("Read past an unlisted source") }
+            return 1
+        }
+    }
+
+    @Test func unlistedSourceStopsBeforeReadingTheDestination() {
+        #expect(throws: VerificationError.invalidFlow) {
+            try saved.verify(in: Listed(start: 3), from: 0, to: 1, capacity: .uniform(3))
+        }
+    }
+
+    private struct ListedRoad: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+        func vertices() -> [Int] { [0, 1, 2] }
+        func edges() -> [Int] { [0] }
+        func outgoingEdges(of vertex: Int) -> [Int] { [] }
+        func edgeIdentity(of edge: Int) -> Int { 0 }
+        func source(of edge: Int) -> Int? { 3 }
+        func destination(of edge: Int) -> Int? {
+            Issue.record("Expanded an undirected edge with an unlisted source")
+            return 3
+        }
+    }
+
+    @Test func unlistedSourceStopsBeforeExpandingAnUndirectedEdge() {
+        #expect(throws: VerificationError.invalidFlow) {
+            try saved.verify(in: ListedRoad(), from: 0, to: 1, capacity: .uniform(3))
+        }
     }
 
     @Test func genericCallStillPrefersTheEdgeList() throws {
@@ -88,35 +141,6 @@ struct FlowRowVerificationTests {
         }
         // A view that breaks pairs exposes independent directed arcs.
         try flow(1, loopCapacity: 12).verify(in: Roads(exposesBothIncidences: false), from: 0, to: 1, capacity: .uniform(3))
-    }
-
-    @Test func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences() throws {
-        let roads = SinglePassRoads()
-        let directed = roads.filterEdges { $0 != 1 }
-        let result = MaximumFlowResult(
-            flowValue: 1,
-            edgeFlows: [0: 1, 2: 0, 3: 0],
-            residualCapacities: [0: 0, 2: 1, 3: 1],
-            cutEdges: [0],
-            sourceSideVertices: [0],
-            sinkSideVertices: [1]
-        )
-        try result.verify(in: directed, from: 0, to: 1, capacity: .uniform(1))
-        #expect(roads.listings == 1)
-    }
-
-    private final class SinglePassRoads: UndirectedIncidenceGraph, VertexListGraph {
-        let listing = AnyIterator([0, 1].makeIterator())
-        var listings = 0
-        var vertexCount: Int { 2 }
-        func vertices() -> AnyIterator<Int> {
-            listings += 1
-            return listing
-        }
-        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0, 2, 3] : [1] }
-        func source(of edge: Int) -> Int? { edge == 1 ? 1 : 0 }
-        func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
-        func edgeIdentity(of edge: Int) -> Int { edge / 2 }
     }
 
     // Only the saved entry carrying positive flow cancels its lookup. The live
@@ -175,6 +199,35 @@ struct FlowRowVerificationTests {
             }
             if listed { try check(ListedPipe()) } else { try check(Pipe()) }
         }.value
+    }
+
+    @Test func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences() throws {
+        let roads = SinglePassRoads()
+        let directed = roads.filterEdges { $0 != 1 }
+        let result = MaximumFlowResult(
+            flowValue: 1,
+            edgeFlows: [0: 1, 2: 0, 3: 0],
+            residualCapacities: [0: 0, 2: 1, 3: 1],
+            cutEdges: [0],
+            sourceSideVertices: [0],
+            sinkSideVertices: [1]
+        )
+        try result.verify(in: directed, from: 0, to: 1, capacity: .uniform(1))
+        #expect(roads.listings == 1)
+    }
+
+    private final class SinglePassRoads: UndirectedIncidenceGraph, VertexListGraph {
+        let listing = AnyIterator([0, 1].makeIterator())
+        var listings = 0
+        var vertexCount: Int { 2 }
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return listing
+        }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0, 2, 3] : [1] }
+        func source(of edge: Int) -> Int? { edge == 1 ? 1 : 0 }
+        func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
+        func edgeIdentity(of edge: Int) -> Int { edge / 2 }
     }
 
     @Test func cancellationStopsBeforeTheNextOccurrence() async {

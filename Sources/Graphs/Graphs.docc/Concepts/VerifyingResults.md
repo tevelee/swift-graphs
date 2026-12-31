@@ -123,6 +123,8 @@ print(flow.flowValue)  // 3
 
 The verifier uses the edge list when the network provides one. Otherwise, it reads each distinct vertex's outgoing edges once. List every vertex, including isolated pumps, and supply all the pipes so the verifier can detect changes since the flow was saved.
 
+If a pipe starts at an unlisted pump or appears in the wrong outgoing row, verification throws ``VerificationError/invalidFlow`` before asking for its destination or capacity.
+
 Each occurrence contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
 
 An undirected road can carry flow in either direction. A saved result that sends positive flow both ways on the same road throws ``VerificationError/invalidFlow``, even if the two amounts cancel at each vertex. Two distinct parallel roads can carry flow in opposite directions.

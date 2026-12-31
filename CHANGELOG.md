@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- When checking a saved maximum flow, an unlisted source or an edge in the wrong outgoing row now skips the destination lookup.
 - `BipartiteGraph.allVertices()` requests each partition as iteration reaches it. Reading a left-side prefix leaves a single-pass right partition untouched.
 - `MatchingResult(matchingEdges:in:)` stops reading the right partition as soon as a vertex also appears on the left. The initializer still returns `nil` for overlapping partitions.
 - When restoring a bipartite matching, a missing, unlisted or already matched source now skips the destination lookup.
