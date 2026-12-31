@@ -4,20 +4,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
-### Fixed
-
-- With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
-### Performance
-
-- Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
-
 ### Changed
 
 - Compute a planar embedding or drawing from a vertex list and outgoing rows. Existing calls keep their spelling. A helper that reads the edge list through an embedding or drawing strategy `A` now needs `where A.Graph: EdgeListGraph`.
 - Compare graphs with `isIsomorphic(to:)` and `findIsomorphism(to:)` using just a vertex list and outgoing rows. If a generic helper reads an edge list through an isomorphism strategy `A`, add `where A.Graph: EdgeListGraph`.
 - When a graph lacks numeric edge values, the compiler now suggests how to supply capacities to `.dinic()`, `.edmondsKarp()` and `.fordFulkerson()`.
-- Compute maximum and minimum-cost flows from a vertex list and outgoing rows. If you observe a maximum-flow or minimum-cost flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
-- Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional.
+- Compute maximum and minimum-cost flows from a vertex list and outgoing rows. Filters that split an undirected pair keep both directed loop incidences. If you observe a maximum-flow or minimum-cost flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
+- Find the global minimum cut with `minimumCut(weight:)` or `.stoerWagner()` on a graph that lists vertices and supplies outgoing edges. A separate edge list is optional. A one-way filter preserves crossings from either endpoint even with a single-pass vertex list.
 - Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list. If you attach an observer without enabling `Optimization`, the compiler now names the missing trait.
 - Solve bipartite matchings with just the two partitions and outgoing edges. Hopcroft–Karp and Hungarian now read each partition once, even when `vertices()` joins the same single-pass sequences. When several assignments tie, the selected edges can change.
 - Distance strategies can fill a fresh map without copying its storage. When calling a strategy directly with an explicitly `borrowing` parameter, pass `storingIn: copy seed`.
@@ -32,10 +25,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Name the key when computing a property with `withVertexProperty(for:_:)` or `withEdgeProperty(for:_:)`, even when the result type supplies it.
 - Choose a shortest-path table or rows on demand under `graph.allPairs`. Pass a single-source strategy to `shortestPaths(repeating:)` to run it from every vertex. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-a-table-or-rows-for-all-pairs).
 - Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
-- When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
-- Select starting vertices before choosing a multi-source operation. For example, use `roads.fromAnyOf(depots).shortestPath(to: clinic)`. Single-source calls stay the same. See [how to focus code completion](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#focus-code-completion-in-a-helper) and [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#select-several-starting-vertices).
-- Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
-- Compute maximum and minimum-cost flows from a vertex list and outgoing rows. If you observe a maximum-flow strategy without enabling `Optimization`, the compiler now names the missing trait. Generic strategy helpers that call `edges()` need `where A.Graph: EdgeListGraph`.
 - Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
 - Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
 - Read a custom shortest-path visit with `recordedPath(to:in:)` when the vertices conform to `Equatable`. Checking for cycles no longer needs a set of visited vertices.
@@ -49,9 +38,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - `MatchingResult(matchingEdges:in:)` stops reading the right partition as soon as a vertex also appears on the left. The initializer still returns `nil` for overlapping partitions.
 - When restoring a bipartite matching, a missing, unlisted or already matched source now skips the destination lookup.
 - Pass a lazy or single-pass sequence to `MatchingResult(matchingEdges:in:)`. Use `[]` for an empty selection previously written as `.init()`.
-- Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list.
-- Choose a matching strategy from the algorithms your graph supports. When a bipartite graph supplies partitions and outgoing edges without a vertex list, code completion offers Hopcroft–Karp and both Hungarian objectives. Blossom still requires a vertex list. If you attach an observer without enabling `Optimization`, the compiler now names the missing trait.
-- Solve bipartite matchings with just the two partitions and outgoing edges. Hopcroft–Karp and Hungarian now read each partition once, even when `vertices()` joins the same single-pass sequences. When several assignments tie, the selected edges can change.
 - Check a saved bipartite matching with `matching.verify(in:)` when edge descriptors conform to `Equatable`. Only the vertices need to be hashable. The two partitions and outgoing edges suffice, even without a separate vertex list.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
@@ -84,6 +70,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Weak connectivity now recognizes one-way links selected by a filter on a single-pass undirected graph. A custom traversal can leave rows unexpanded without hiding those links.
+- Filtering a custom undirected graph with only outgoing rows no longer pairs two parallel edges pointing in the same direction.
+- With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
 - Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
 - In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
@@ -107,6 +95,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - A saved path on a storage-backed adjacency list can reuse an indexed vertex listing without building a set of stops or scanning unrelated vertices.
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
+- When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
+- When Optimization is off, matching observer diagnostics add less code to the executable.
+- Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
 - On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
 - `tabulating(_:_:)` can reuse a fresh map's storage on the first write. For an explicitly `borrowing` parameter, call `(copy seed).tabulating(…)`.
 - `GraphPath.verify(in:)` skips grouping for paths with distinct vertices and indexes repeated departures by edge when descriptors are hashable.
