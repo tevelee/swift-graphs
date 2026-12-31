@@ -304,9 +304,10 @@ comments can change across versions. A missing frontend counter appears as
 
 The manual [Client compilation workflow](../.github/workflows/client-compilation.yml)
 compares a stable version tag from the selected revision's history with
-that revision on one runner. Select `build_stats` to collect the per-module
-counts in the workflow. The artifact
-contains the commit IDs and four reports for ordinary and generic clients with
+that revision. Ordinary, generic and optional Core clients run in separate jobs.
+Each job measures both revisions on the same runner. Compare timings within
+a job. Select `build_stats` to collect the per-module counts in the workflow.
+The `client-compilation` artifact contains the commit IDs and four reports for ordinary and generic clients with
 default and full traits. Select `core_consumers` to include the import, route and
 view reports with empty traits. Start with the two later edits and check for library
 rebuilds before investigating differences.
