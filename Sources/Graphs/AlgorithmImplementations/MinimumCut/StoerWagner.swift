@@ -380,7 +380,7 @@
         }
 
         /// Preserve a listing even when a generic caller knows only about outgoing rows.
-        @usableFromInline
+        @inlinable
         func listedEdges(in graph: Graph) -> [Edge]? {
             func collect<List: EdgeListGraph>(_ list: List) -> [Edge]? {
                 GraphCancellation(Graph.self).collected(list.edges()) as? [Edge]
@@ -389,7 +389,7 @@
             return collect(list)
         }
 
-        @usableFromInline
+        @inlinable
         func directedEdges(in graph: Graph, index: DescriptorIndex<Vertex>) -> [Edge] {
             if let edges = listedEdges(in: graph) { return edges }
             let cancellation = GraphCancellation(Graph.self)
