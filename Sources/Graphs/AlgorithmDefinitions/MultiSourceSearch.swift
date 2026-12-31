@@ -49,7 +49,9 @@ extension IncidenceGraph {
     }
 }
 
-extension MultiSourceQueries {
+// Every strategy settles visits with hashable vertices. Put that requirement
+// on the receiver so completion can filter the methods before a strategy is chosen.
+extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// Visits each reachable vertex once, with its winning origin and distance.
     /// The finite input sequence is saved once. Each iteration starts a fresh search.
     /// With task cancellation enabled, an interruption while collecting roots
@@ -78,7 +80,7 @@ extension MultiSourceQueries {
     public func shortestDistances<A: MultiSourceSearchAlgorithm>(
         using algorithm: A
     )
-        -> [Base.VertexDescriptor: A.Distance] where A.Graph == Base, Base.VertexDescriptor: Hashable
+        -> [Base.VertexDescriptor: A.Distance] where A.Graph == Base
     {
         var distances = SparsePropertyMap<Base.VertexDescriptor, A.Distance>()
         shortestDistances(storingIn: &distances, using: algorithm)
@@ -163,9 +165,7 @@ extension MultiSourceQueries {
         guard let match = paths.advance(until: isGoal) else { return nil }
         return paths.path(to: match.vertex)
     }
-}
 
-extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// Returns a path with the fewest edges from any of the sources, or nil if none reaches the destination.
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.

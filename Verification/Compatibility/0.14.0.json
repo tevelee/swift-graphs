@@ -1217,8 +1217,8 @@
       "default",
       "full"
     ],
-    "reason": "Selecting the sources once keeps multi-source operations off the graph completion list. The query stores the sequence without iterating it. Swift pairs the removed multi-source distance method with the new single-source predicate overload because they share a base name.",
-    "migration": "Move fromAnyOf to the receiver, as in graph.fromAnyOf(starts).search(using: strategy). For a fixed destination, use graph.fromAnyOf(starts).shortestDistance(to: end, using: strategy). Bind the sources before saving a method reference. The in-place distance writer returns Bool.",
+    "reason": "Selecting the sources once keeps multi-source operations off the graph completion list. The query stores the sequence without iterating it. Strategies already require hashable vertices through SettledVisit. Putting the constraint on the query extension keeps strategy methods off other vertices’ menus.",
+    "migration": "Move fromAnyOf to the receiver, as in graph.fromAnyOf(starts).search(using: strategy). Bind the sources before saving a method reference. The in-place distance writer returns Bool.",
     "edits": [
       [
         "Graphs",
@@ -1333,7 +1333,7 @@
       [
         "MultiSourceQueries",
         "",
-        "@discardableResult func shortestDistances<A, M>(storingIn map: inout M, using algorithm: A) -> Bool where Base == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Sources.Element == M.Key, M.Value == A.Distance?"
+        "@discardableResult func shortestDistances<A, M>(storingIn map: inout M, using algorithm: A) -> Bool where Base == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Sources.Element == M.Key, M.Value == A.Distance?, Base.VertexDescriptor : Hashable"
       ],
       [
         "MultiSourceQueries",
@@ -1358,7 +1358,7 @@
       [
         "MultiSourceQueries",
         "",
-        "func search<A>(using algorithm: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where Base == A.Graph, A : MultiSourceSearchAlgorithm"
+        "func search<A>(using algorithm: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
       ],
       [
         "MultiSourceQueries",
@@ -1368,17 +1368,17 @@
       [
         "MultiSourceQueries",
         "",
-        "func shortestDistance<A>(to destination: Base.VertexDescriptor, using algorithm: A) -> A.Distance? where Base == A.Graph, A : MultiSourceSearchAlgorithm"
+        "func shortestDistance<A>(to destination: Base.VertexDescriptor, using algorithm: A) -> A.Distance? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
       ],
       [
         "MultiSourceQueries",
         "",
-        "func shortestDistance<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> A.Distance? where Base == A.Graph, A : MultiSourceSearchAlgorithm"
+        "func shortestDistance<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> A.Distance? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
       ],
       [
         "MultiSourceQueries",
         "",
-        "func shortestDistances<A>(using algorithm: A) -> [Base.VertexDescriptor : A.Distance] where Base == A.Graph, A : MultiSourceSearchAlgorithm"
+        "func shortestDistances<A>(using algorithm: A) -> [Base.VertexDescriptor : A.Distance] where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
       ],
       [
         "MultiSourceQueries",
@@ -1393,12 +1393,12 @@
       [
         "MultiSourceQueries",
         "",
-        "func shortestPath<A>(to destination: Base.VertexDescriptor, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm"
+        "func shortestPath<A>(to destination: Base.VertexDescriptor, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
       ],
       [
         "MultiSourceQueries",
         "",
-        "func shortestPath<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm"
+        "func shortestPath<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm, Base.VertexDescriptor : Hashable"
       ]
     ],
     "warnings": [
@@ -1406,11 +1406,7 @@
       "func IncidenceGraph.reachableVertices(fromAnyOf:using:) has been removed",
       "func IncidenceGraph.search(fromAnyOf:using:) has been removed",
       "func IncidenceGraph.searchForest(fromAnyOf:using:) has been removed",
-      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has generic signature change from <Self, A where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
-      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has been renamed to func shortestDistance(from:until:)",
-      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
-      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has parameter 1 type change from Self.VertexDescriptor to (Self.VertexDescriptor) -> Swift.Bool",
-      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has return type change from A.Distance? to Swift.Int?",
+      "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has been removed",
       "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:to:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:to:using:) has been removed",
