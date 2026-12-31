@@ -1,4 +1,6 @@
+import re
 import unittest
+from pathlib import Path
 
 from changelog import NOTES_LIMIT, late_entries, name_version, names_version, notes, parse, require, required_versions
 
@@ -156,6 +158,14 @@ class GuideTests(unittest.TestCase):
 
 
 class NotesTests(unittest.TestCase):
+    def test_changelog_guide_links_work_outside_the_repository(self):
+        changelog = Path(__file__).resolve().parents[2] / "CHANGELOG.md"
+        # Entries can be named by the workflow or by a commit on main.
+        for section in parse(changelog.read_text())[:2]:
+            with self.subTest(version=section.version or "Unreleased"):
+                relative = re.findall(r"\]\(([\w./-]+\.md(?:#[^)]*)?)\)", section.body)
+                self.assertEqual(relative, [], "Use full URLs so the release can link to the tagged guides")
+
     def test_lists_entries_then_pull_requests(self):
         text = notes(name_version(CHANGELOG, "0.13.0", "", "2026-12-25"), "* Add a search by @tevelee\n")
         self.assertTrue(text.startswith("Find a route faster.\n\n### Added\n"))
