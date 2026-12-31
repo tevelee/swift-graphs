@@ -86,6 +86,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Minimum-cost flow compares complete routes with finite floating-point prices. A small charge between a large debit and a matching credit can now change which route wins, including when rerouting earlier shipments.
 - Minimum-cost flow preserves finite floating-point shipment costs through overflow and underflow, even when individual products fall outside the result type’s range.
 - Minimum-cost flow retains small floating-point charges when larger costs cancel. The result and the last iteration now report the remaining charge.
 - Maximum flow and minimum-cost flow retain small floating-point shipments in the total. Successive shortest paths now stops at the requested demand even when the reported total rounds up or down.

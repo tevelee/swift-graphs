@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import DequeModule
-
     /// Successive Shortest Paths algorithm for computing minimum cost flow.
     ///
     /// The algorithm repeatedly finds the minimum cost augmenting path from source to sink
@@ -11,14 +9,17 @@
     /// being negative. If an edge has a negative cost, the first search is SPFA (Shortest Path Faster
     /// Algorithm / Bellman-Ford with a queue). SPFA runs every search when shifting the costs could
     /// lose precision, including for most fractional costs and for custom numeric types.
+    /// For finite Float and Double prices, the search uses a common unit when possible
+    /// and keeps extra precision for prices too far apart to share a machine word.
     ///
     /// An internal residual graph is maintained with forward edges (from the original graph)
     /// and backward edges (at negated cost) so the algorithm can reroute previously committed
     /// flow to find a globally cheaper solution.
     ///
     /// - Complexity: O((V + E) log(E + 2)) per Dijkstra search, with V vertices and E edges.
-    ///   The number of augmentations is at most the total flow for integer capacities. Each SPFA call is O(V · E), and
-    ///   costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
+    ///   The number of augmentations is at most the total flow for integer capacities.
+    ///   Each SPFA call takes O(V · E) relaxations. When potentials are unavailable,
+    ///   checking an improved distance for a cycle takes up to V additional steps.
     ///
     /// - Note: Assumes no negative-cost cycles in the original graph. Negative cost edges are
     ///   supported, but negative cycles would cause SPFA to loop indefinitely. In an undirected
@@ -84,16 +85,12 @@
                 guard !cancellation.hasRunOut else { break }
                 edgeFlows[edge] = .zero
             }
-            let sumsAreExact = Self.addsExactly(costs)
-            var usePotentials = sumsAreExact && !costs.contains { $0 < .zero }
+            var queued = QueuedFlowSearch(costs: costs)
+            var usePotentials = queued.canUsePotentials && !costs.contains { $0 < .zero }
             var search: ReducedCostSearch<Value>?
             var totalFlow = FlowTotal<Value>()
             var remaining = demand.map { FlowTotal($0) }
             var totalCost = FlowCost<Value>()
-            var distances: [RelaxationDistance<Value>?] = []
-            var parents: [Int] = []
-            var queued: [Bool] = []
-            var queue: Deque<Int> = []
 
             while !cancellation.hasRunOut {
                 let limit = remaining?.rounded(down: true)
@@ -101,21 +98,20 @@
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
                 guard !cancellation.hasRunOut else { break }
                 if search == nil, usePotentials {
-                    search = ReducedCostSearch(costs: costs, vertexCount: network.vertices.count, distances: distances)
+                    search = ReducedCostSearch(costs: costs, vertexCount: network.vertices.count, distances: queued.distances)
                 }
-                let found =
-                    search != nil
-                    ? search?.cheapestAugmentingPath(in: network)
-                    : network.cheapestAugmentingPath(
-                        sumsAreExact: sumsAreExact,
-                        costs: costs,
-                        distances: &distances,
-                        parents: &parents,
-                        queued: &queued,
-                        queue: &queue
-                    )
-                guard let path = found else { break }
-                usePotentials = sumsAreExact
+                let path: (arcs: [Int], bottleneck: Value)
+                let unitCost: RelaxationDistance<Value>?
+                if search != nil {
+                    guard let found = search?.cheapestAugmentingPath(in: network) else { break }
+                    path = (found.arcs, found.bottleneck)
+                    unitCost = found.unitCost
+                } else {
+                    guard let found = queued.cheapestAugmentingPath(in: network) else { break }
+                    path = found
+                    unitCost = queued.unitCost(at: network.sink)
+                }
+                usePotentials = queued.canUsePotentials
                 let amount = limit.map { min(path.bottleneck, $0) } ?? path.bottleneck
 
                 observation?.receive(
@@ -134,7 +130,18 @@
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
                 remaining? += -amount
-                totalCost.add(path.unitCost, times: amount)
+                if let unitCost {
+                    totalCost.add(unitCost, times: amount)
+                } else {
+                    // Rounding a path price before multiplying it can erase a
+                    // small charge that survives cancellation across shipments.
+                    for arc in path.arcs {
+                        guard !cancellation.hasRunOut else { break }
+                        let price = costs[arc / 2]
+                        totalCost.add(RelaxationDistance(arc.isMultiple(of: 2) ? price : -price), times: amount)
+                    }
+                    guard !cancellation.hasRunOut else { break }
+                }
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow.rounded(), totalCost: totalCost.nearestValue)))
             }
 
@@ -150,84 +157,6 @@
                 edgeFlows: edgeFlows,
                 isFeasible: remaining.map { $0.rounded(down: true) <= .zero } ?? true
             )
-        }
-
-        /// Whether path sums and reduced distances fit exactly. A simple path costs at most the sum of
-        /// absolute costs in magnitude. Potentials relative to the sink can span twice that range.
-        /// Allow room for a path and both endpoint adjustments before comparing the smallest bit.
-        @inlinable
-        static func addsExactly(_ costs: [Value]) -> Bool {
-            func check<Number: BinaryFloatingPoint>(_ type: Number.Type) -> Bool {
-                var total = Number.zero
-                var smallestBit = Int.max
-                for case let cost as Number in costs where cost != 0 {
-                    guard cost.isFinite else { return false }
-                    total += abs(cost)
-                    smallestBit = min(smallestBit, Int(cost.exponent) - cost.significandWidth)
-                }
-                let bound = total * 8
-                return bound.isFinite && Int(bound.ulp.exponent) <= smallestBit
-            }
-            if Value.self is any FixedWidthInteger.Type { return true }
-            guard let type = Value.self as? any BinaryFloatingPoint.Type else { return false }
-            return check(type)
-        }
-    }
-
-    extension ResidualNetwork {
-        /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
-        ///
-        /// Paths that lose can cost more than the value type holds, so distances need more room than the result.
-        @inlinable
-        func cheapestAugmentingPath(
-            sumsAreExact: Bool,
-            costs: [Flow],
-            distances: inout [RelaxationDistance<Flow>?],
-            parents: inout [Int],
-            queued: inout [Bool],
-            queue: inout Deque<Int>
-        ) -> (arcs: [Int], bottleneck: Flow, unitCost: RelaxationDistance<Flow>)? {
-            if distances.isEmpty {
-                distances = Array(repeating: nil, count: vertices.count)
-                parents = Array(repeating: -1, count: vertices.count)
-                queued = Array(repeating: false, count: vertices.count)
-            } else {
-                // A completed search drains the queue and clears every queued flag.
-                // Only vertices reached again can contribute a parent to the next path.
-                for vertex in distances.indices { distances[vertex] = nil }
-            }
-            queue.append(source)
-            distances[source] = .zero
-            queued[source] = true
-
-            while let vertex = queue.popFirst() {
-                guard !cancellation.hasRunOut else { return nil }
-                queued[vertex] = false
-                let distance = distances[vertex]!
-                for position in offsets[vertex] ..< offsets[vertex + 1] {
-                    let arc = arcs[position]
-                    guard !cancellation.hasRunOut else { return nil }
-                    guard capacity[arc] > .zero else { continue }
-                    let next = destination[arc]
-                    // Subtract on the backward arc. The minimum signed cost has no representable negation.
-                    let cost = RelaxationDistance(costs[arc / 2])
-                    let candidate = arc.isMultiple(of: 2) ? distance + cost : distance - cost
-                    if let previous = distances[next] {
-                        guard candidate < previous else { continue }
-                        // No cycle costs less than zero. Only rounding can make a second visit look cheaper.
-                        if !sumsAreExact, path(to: vertex, visits: next, parents: parents) { continue }
-                    }
-                    distances[next] = candidate
-                    parents[next] = arc
-                    if !queued[next] {
-                        queued[next] = true
-                        queue.append(next)
-                    }
-                }
-            }
-
-            guard let distance = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
-            return (path.arcs, path.bottleneck, distance)
         }
     }
 
@@ -295,10 +224,37 @@
                     if error != 0, let remainder = error as? Value { subtotal += remainder }
                     return
                 }
-                products.add(previous, times: 1)
-                for case let part as Number in subtotal.low { products.add(part, times: 1) }
+                products = expanded(as: Number.self)
             }
             products.add(rate, times: units)
+        }
+
+        @inlinable
+        func isCheaper<Number: BinaryFloatingPoint>(than other: Self, as type: Number.Type) -> Bool {
+            if products.isEmpty && other.products.isEmpty {
+                if subtotal.low.isEmpty && other.subtotal.low.isEmpty { return subtotal.high < other.subtotal.high }
+                let left = subtotal.rounded()
+                let right = other.subtotal.rounded()
+                if left != right { return left < right }
+                var difference = subtotal
+                difference += -other.subtotal.high
+                for part in other.subtotal.low { difference += -part }
+                return difference.rounded() < .zero
+            }
+            // An explicit infinity is larger than every finite path, even a
+            // finite path whose rounded value would also be infinity.
+            if products.isEmpty, subtotal.high - subtotal.high != .zero { return subtotal.high < .zero }
+            if other.products.isEmpty, other.subtotal.high - other.subtotal.high != .zero { return other.subtotal.high > .zero }
+            return expanded(as: type).isLess(than: other.expanded(as: type))
+        }
+
+        @inlinable
+        func expanded<Number: BinaryFloatingPoint>(as _: Number.Type) -> FlowProductSum {
+            guard products.isEmpty, let leading = subtotal.high as? Number else { return products }
+            var sum = FlowProductSum()
+            sum.add(leading, times: 1)
+            for case let part as Number in subtotal.low { sum.add(part, times: 1) }
+            return sum
         }
 
         @inlinable
