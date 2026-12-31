@@ -123,6 +123,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Checking a saved path on a storage-backed adjacency list skips incidence scans even through reversals, computed properties, bipartitions and task cancellation.
 - Core builds carry less code for weighted search and component observer diagnostics.
 - When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
+- Hopcroft–Karp and Hungarian matching reuse partition positions when scanning outgoing edges, saving a dictionary lookup per vertex.
 - When Optimization is off, matching observer diagnostics add less code to the executable.
 - Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
 - On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.

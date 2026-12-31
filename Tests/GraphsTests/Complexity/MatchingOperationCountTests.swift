@@ -1,8 +1,47 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import Graphs
+    @testable import Graphs
     import Testing
 
     struct MatchingOperationCountTests {
+        private final class Participant: Hashable {
+            var hashes = 0
+
+            static func == (lhs: Participant, rhs: Participant) -> Bool { lhs === rhs }
+
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        private struct Offers: IncidenceGraph, BipartiteGraph {
+            let workers = [Participant(), Participant()]
+            let job = Participant()
+
+            func leftPartition() -> [Participant] { workers }
+            func rightPartition() -> [Participant] { [job] }
+            func partition(of vertex: Participant) -> BipartitePartition? { vertex === job ? .right : .left }
+            func outgoingEdges(of vertex: Participant) -> [Int] { vertex === workers[1] ? [0] : [] }
+            func source(of edge: Int) -> Participant? { workers[1] }
+            func destination(of edge: Int) -> Participant? { job }
+        }
+
+        @Test func forwardCandidatesUsePartitionPositionsWithoutHashingEachRow() {
+            let offers = Offers()
+            let partitions = MatchingPartitions(offers)
+            for vertex in offers.workers + [offers.job] { vertex.hashes = 0 }
+            var positions: [Int] = []
+            offers.forEachMatchingCandidate(in: partitions) { index, target, edge, reversed in
+                positions.append(index)
+                #expect(target === offers.job)
+                #expect(edge == 0)
+                #expect(!reversed)
+            }
+            #expect(positions == [1])
+            #expect(offers.workers.allSatisfy { $0.hashes == 0 })
+            #expect(offers.job.hashes == 0)
+        }
+
         private final class Jobs: IncidenceGraph, VertexListGraph, BipartiteGraph {
             let left = CountedSequence([0, 1, 4])
             let right = CountedSequence([2, 3, 5])
