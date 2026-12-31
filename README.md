@@ -143,23 +143,11 @@ High Street takes eight minutes. **Oak Lane → Park Walk** takes four because P
 
 ## One timetable, three routes
 
-You’re heading to the airport. **Go direct, save 20 minutes, or pay half the fare?** On [the same timetable](Snippets/TrainCosts.swift), only the `weight` argument changes.
-
-```swift
-let fewest = trips.shortestPath(from: "Center", to: "Airport")
-let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
-let cheapest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.fare))
-```
-
-| Goal | Route | Time | Fare |
-| --- | --- | ---: | ---: |
-| Fewest rides | Center → Airport | 45 min | $8 |
-| Fastest | Center → Junction → Airport | **25 min** | $12 |
-| Cheapest | Center → Harbor → Airport | 55 min | **$4** |
+You’re heading to the airport. **Go direct, save 20 minutes, or pay half the fare?** Run [the timetable](Snippets/TrainCosts.swift) with `swift run TrainCosts` or copy the blocks in order through [Reuse results across calls](#reuse-results-across-calls).
 
 ### Use your own edge type
 
-**`InlineGraph` can use your own values as edges.** Give each train a source and a destination through `EdgeProtocol`. The other fields are yours. Put this timetable above the three calls or run `swift run TrainCosts`.
+**`InlineGraph` can use your own values as edges.** Give each train a source and a destination through `EdgeProtocol`. The other fields are yours.
 
 ```swift
 import Graphs
@@ -178,6 +166,20 @@ let trips = InlineGraph(edges: [
 ])
 ```
 
+To compare routes on the same timetable, change only the `weight` argument.
+
+```swift
+let fewest = trips.shortestPath(from: "Center", to: "Airport")
+let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
+let cheapest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.fare))
+```
+
+| Goal | Route | Time | Fare |
+| --- | --- | ---: | ---: |
+| Fewest rides | Center → Airport | 45 min | $8 |
+| Fastest | Center → Junction → Airport | **25 min** | $12 |
+| Cheapest | Center → Harbor → Airport | 55 min | **$4** |
+
 Without a weight, `shortestPath` uses breadth-first search. Pass a nonnegative cost and it uses Dijkstra. Both fields are `UInt`, so the compiler can guarantee that neither is negative. The path gives you the stations **and the original trains**.
 
 ```swift
@@ -193,46 +195,18 @@ Junction closes for the weekend. Filter it out for this query, then attach an ob
 
 ```swift
 let weekend = trips.filterVertices { $0 != "Junction" }
-let minutes = weekend.shortestDistance(
+let weekendMinutes = weekend.shortestDistance(
     from: "Center",
     to: "Airport",
     using: .dijkstra(weight: .edge(\.minutes))
         .observing(.vertexExamined) { print($0) }
 )
-if let minutes { print(minutes) }  // 45
+if let weekendMinutes { print(weekendMinutes) }  // 45
 ```
 
 The observer prints `Center`, `Harbor`, then `Airport`. The direct train wins. The original timetable still includes Junction.
 
 [More ways to read costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) · [Observe algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md)
-
-## Stop after the first matches
-
-Suppose you want two routes with the fewest stops that avoid a particular
-station. If every shortest route uses that station, you want an empty list.
-Use `graph.lazy` to reconstruct tied routes until two pass the filter.
-
-```swift
-import Graphs
-
-let routes = InlineGraph(edges: [
-    ("Home", "Bridge"), ("Bridge", "Park"),
-    ("Home", "Market"), ("Market", "Park"),
-    ("Home", "Pier"), ("Pier", "Park")
-])
-let choices = routes.lazy.allShortestPaths(from: "Home", to: "Park")
-    .filter { !$0.vertices.contains("Bridge") }
-    .map(\.vertices)
-    .prefix(2)
-let trips = Array(choices)
-precondition(trips.count == 2)
-```
-
-The first request still runs BFS through the destination level. Further
-requests reuse that search. [Choose a lazy query](Sources/Graphs/Graphs.docc/Concepts/LazyQueries.md)
-for tied routes, components, maximal cliques or all-pairs rows.
-[Trace the work behind each result](Sources/Graphs/Graphs.docc/Concepts/UnderstandingLaziness.md)
-or run [`swift run LazyDemand`](Snippets/LazyDemand.swift) on a graph with 256 tied routes.
 
 ## Reuse results across calls
 
@@ -270,10 +244,10 @@ let trip = trips.shortestPath(fromAnyOf: stations, to: "Airport", using: byTime)
 let departure = trip?.source  // Junction
 ```
 
-For a distance alone, omit the cost to count rides. Pass a weight to minimize minutes or choose a strategy explicitly.
+For a distance alone, use breadth-first search to count rides or pass a weight to minimize minutes.
 
 ```swift
-let rides = trips.shortestDistance(fromAnyOf: stations, to: "Airport")                         // 1
+let rides = trips.shortestDistance(fromAnyOf: stations, to: "Airport", using: .bfs())             // 1
 let minutes = trips.shortestDistance(fromAnyOf: stations, to: "Airport", weight: .edge(\.minutes))  // 15
 let hops = trips.shortestDistances(fromAnyOf: stations, using: .bfs())
 ```
@@ -289,6 +263,34 @@ let duration = nearest.distance(to: "Airport")  // 15
 Pass `stations` to each query to use the same starting points. Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
 
 [Find nearby chargers, minimize a detour and choose a meeting point](Snippets/RouteQueries.swift) with retained searches. Run `swift run RouteQueries`.
+
+## Stop after the first matches
+
+Suppose you want two routes with the fewest stops that avoid a particular
+station. If every shortest route uses that station, you want an empty list.
+Use `graph.lazy` to reconstruct tied routes until two pass the filter.
+
+```swift
+import Graphs
+
+let routes = InlineGraph(edges: [
+    ("Home", "Bridge"), ("Bridge", "Park"),
+    ("Home", "Market"), ("Market", "Park"),
+    ("Home", "Pier"), ("Pier", "Park")
+])
+let choices = routes.lazy.allShortestPaths(from: "Home", to: "Park")
+    .filter { !$0.vertices.contains("Bridge") }
+    .map(\.vertices)
+    .prefix(2)
+let trips = Array(choices)
+precondition(trips.count == 2)
+```
+
+The first request still runs BFS through the destination level. Further
+requests reuse that search. [Choose a lazy query](Sources/Graphs/Graphs.docc/Concepts/LazyQueries.md)
+for tied routes, components, maximal cliques or all-pairs rows.
+[Trace the work behind each result](Sources/Graphs/Graphs.docc/Concepts/UnderstandingLaziness.md)
+or run [`swift run LazyDemand`](Snippets/LazyDemand.swift) on a graph with 256 tied routes.
 
 ## API showcase
 

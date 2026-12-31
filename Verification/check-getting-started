@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Getting Started programs as a downstream Swift package of a checkout."""
+"""Run Getting Started and README examples as a downstream Swift package."""
 
 import re
 import subprocess
@@ -49,3 +49,17 @@ with tempfile.TemporaryDirectory() as root:
     run_trip(package, "QuickStart", example("QuickStart"), ["2"])
     run_trip(package, "FastestTrip", example("FastestTrip"), ['["Center", "Airport"]', "Center → Junction → Airport", "25"])
     run_trip(package, "Nearest terminal", swift_block(guide, "## Choose a route"), [])
+
+    # Readers can paste the timetable blocks into one file in reading order.
+    timetable = readme.split("## One timetable, three routes\n", 1)[1].split("## Stop after the first matches\n", 1)[0]
+    blocks = re.findall(r"^```swift\n(.*?)\n```$", timetable, re.MULTILINE | re.DOTALL)
+    checks = """
+    precondition(fewest?.vertices == ["Center", "Airport"])
+    precondition(cheapest?.vertices == ["Center", "Harbor", "Airport"])
+    precondition(junction == 10 && !settled && airport == 25)
+    precondition(first?.vertices == fastest?.vertices && again?.vertices == first?.vertices)
+    precondition(departure == "Junction" && rides == 1 && minutes == 15)
+    precondition(station == departure && duration == minutes)
+    """
+    run_trip(package, "README timetable", "\n".join(blocks) + checks,
+             ["Center → Junction → Airport", "25", "Center", "Harbor", "Airport", "45"])

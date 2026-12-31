@@ -26,13 +26,13 @@
     }
 
     let weekend = trips.filterVertices { $0 != "Junction" }
-    let minutes = weekend.shortestDistance(
+    let weekendMinutes = weekend.shortestDistance(
         from: "Center",
         to: "Airport",
         using: .dijkstra(weight: .edge(\.minutes))
             .observing(.vertexExamined) { print($0) }
     )
-    if let minutes { print(minutes) }  // 45
+    if let weekendMinutes { print(weekendMinutes) }  // 45
     // snippet.hide
     let stations = ["Junction", "Harbor"]
     let byTime = trips.searchStrategy(.dijkstra(weight: .edge(\.minutes)))
@@ -51,5 +51,5 @@
     precondition(fastest?.total(using: fares) == 12)
     precondition(cheapest?.total(using: travelTime) == 55)
     precondition(cheapest?.total(using: fares) == 4)
-    precondition(minutes == 45)
+    precondition(weekendMinutes == 45)
 #endif
