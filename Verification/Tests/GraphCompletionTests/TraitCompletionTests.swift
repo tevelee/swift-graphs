@@ -100,6 +100,16 @@ struct TraitCompletionTests {
         #endif
     }
 
+    @Test func lazyGenerationsRequireConnectivity() throws {
+        let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.lazy.1️⃣ }")
+        let batches = menu.filter { $0.baseName == "topologicalGenerations" }.map(\.name)
+        #if CORE_COMPLETIONS
+            #expect(batches.isEmpty)
+        #else
+            #expect(batches == ["topologicalGenerations()"])
+        #endif
+    }
+
     @Test func allPairsOperations() throws {
         let menu = try completions(in: "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.1️⃣ }")
         let operations = ["shortestPathsForAllPairs", "shortestDistanceRows", "shortestPathRows"]

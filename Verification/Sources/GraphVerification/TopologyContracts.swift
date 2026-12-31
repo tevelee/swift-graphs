@@ -112,7 +112,7 @@ func checkTopology(_ input: Input, _ strategy: String, _ cyclic: Bool, _ result:
         guard let stream = result.stream else { return }
         let count = cyclic ? 1 : 0
         try require(stream.cycles.count == count, "wrong lazy cycle count", count, stream.cycles.count)
-        for cycle in stream.cycles { try input.checkCycle(cycle, cyclic: true, origin: "readyGenerations") }
-        try input.checkReads(stream.reads, origin: "readyGenerations")
+        for cycle in stream.cycles { try input.checkCycle(cycle, cyclic: true, origin: "lazy.topologicalGenerations") }
+        try input.checkReads(stream.reads, origin: "lazy.topologicalGenerations")
     }
 }

@@ -101,6 +101,7 @@ The benefit of stopping early depends on what the algorithm can finish independe
 | `lazy.allShortestPaths(from:to:weight:)` | Dijkstra finishes the optimal cost level | Enumerating the other minimum-cost simple paths |
 | `lazy.connectedComponents()` | DFS indexes incoming edges and explores one component | Traversing the other components |
 | `lazy.stronglyConnectedComponents()` | Tarjan reaches the first component it can close | Finishing the remaining DFS work |
+| `lazy.topologicalGenerations()` | Kahn scans all edges to count incoming edges and processes the first batch | Releasing later batches and checking for a remaining cycle |
 | `lazy.cliques()` | Bron–Kerbosch indexes adjacency and finds one maximal clique | Exploring the remaining branches |
 | `lazy.shortestDistancesForAllPairs(repeating:)` | Run one distance search | Searching from the remaining sources |
 | `lazy.shortestPathsForAllPairs(repeating:)` | Run one search with predecessor storage | Building predecessor trees for the remaining sources |

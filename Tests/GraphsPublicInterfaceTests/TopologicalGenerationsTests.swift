@@ -14,7 +14,7 @@
             #expect(fifo.sortedVertices == [0, 3, 1, 2])
             #expect(fifo.generations(in: graph) == expected)
             #expect(expanded == [2, 0, 1, 3])
-            #expect(Array(graph.readyGenerations()) == expected)
+            #expect(Array(graph.lazy.topologicalGenerations()) == expected)
             #expect(graph.topologicalGenerations(using: .kahn().prioritizing(by: >)) == expected)
             #expect(graph.topologicalGenerations(using: .dfs()) == expected)
             let order = TopologicalSortResult(sortedVertices: [0, 1, 2, 3])

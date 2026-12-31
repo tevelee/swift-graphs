@@ -72,7 +72,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.topologicalGenerations()!,
-                stream: graph.readyGenerations()
+                stream: graph.lazy.topologicalGenerations()
             )
         }
         Benchmark("Results/Rows/128-ring/\(mode.rawValue)", configuration: config) { b in

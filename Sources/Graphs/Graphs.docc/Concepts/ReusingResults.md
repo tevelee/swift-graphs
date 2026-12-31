@@ -305,7 +305,7 @@ Some operations already produce a sequence directly.
 | --- | --- | --- |
 | `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
-| `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
+| `lazy.topologicalGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
 
 Yen uses Pathfinding, ready batches use Connectivity, and spanning edges use

@@ -28,10 +28,30 @@ import Testing
         #expect(Array(g.lazy.connectedComponents()) == g.connectedComponents(using: .dfs()).components)
         #expect(Array(g.lazy.stronglyConnectedComponents()) == g.stronglyConnectedComponents(using: .tarjan()).components)
         #expect(Set(g.lazy.stronglyConnectedComponents().map { Set($0) }) == [Set([0, 1]), Set([2]), Set([3]), Set([4])])
-        #expect(Array(g.readyGenerations()) == [[3], [4]])
+        #expect(Array(g.lazy.topologicalGenerations()) == [[3], [4]])
         #expect(g.topologicalGenerations() == nil)
         let dag = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
-        #expect(Array(dag.readyGenerations()) == dag.topologicalGenerations())
+        #expect(Array(dag.lazy.topologicalGenerations()) == dag.topologicalGenerations())
+    }
+
+    @Test func lazyBatchesDeferMappingAndReportOnlyEncounteredCycles() {
+        let jobs = InlineGraph(edges: [(0, 1), (1, 0), (2, 3)])
+        var cycles = 0
+        var processed: [[Int]] = []
+        let batches = jobs.lazy.topologicalGenerations()
+            .observing { if case .cycleDetected = $0 { cycles += 1 } }
+            .map { batch in
+                processed.append(batch)
+                return batch
+            }
+        #expect(processed.isEmpty)
+        #expect(Array(batches.prefix(1)) == [[2]])
+        #expect(processed == [[2]])
+        #expect(cycles == 0)
+        #expect(Array(batches) == [[2], [3]])
+        #expect(processed == [[2], [2], [3]])
+        #expect(cycles == 1)
+        #expect(jobs.topologicalGenerations() == nil)
     }
 
     @Test func unfinishedGroupsDoNotPublishEvents() {
@@ -50,13 +70,6 @@ import Testing
         #expect(Array(weak.prefix(1)) == [[0, 1]])
         #expect(finished == 4)
         #expect(Array(weak) == [[0, 1], [2], [3]])
-        let cyclic = InlineGraph(edges: [(0, 1), (1, 0), (2, 3)])
-        var cycles = 0
-        let batches = cyclic.readyGenerations().observing { if case .cycleDetected = $0 { cycles += 1 } }
-        #expect(Array(batches.prefix(1)) == [[2]])
-        #expect(cycles == 0)
-        #expect(Array(batches) == [[2], [3]])
-        #expect(cycles == 1)
     }
 
     @Test func emptyAndSingletonGroups() {
@@ -65,7 +78,7 @@ import Testing
             let expected = vertices.map { [$0] }
             #expect(Array(graph.lazy.connectedComponents()) == expected)
             #expect(Array(graph.lazy.stronglyConnectedComponents()) == expected)
-            #expect(Array(graph.readyGenerations()) == expected)
+            #expect(Array(graph.lazy.topologicalGenerations()) == expected)
         }
     }
 
@@ -75,7 +88,7 @@ import Testing
             if v == 1 { return [2] }
             return []
         }
-        #expect(Array(graph.readyGenerations()) == graph.topologicalGenerations())
+        #expect(Array(graph.lazy.topologicalGenerations()) == graph.topologicalGenerations())
     }
 #endif
 

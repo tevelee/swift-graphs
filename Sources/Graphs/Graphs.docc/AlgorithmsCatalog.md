@@ -1820,7 +1820,7 @@ let batches = modules.reversed().topologicalGenerations()  // [["Log"], ["Core"]
 
 Each vertex is in the earliest generation after all of its predecessors. The result is `nil` when the graph has a cycle.
 
-For a stream of ready batches, use `readyGenerations()`. It can yield a partial schedule before encountering a cycle. Use `topologicalGenerations()` to validate all dependencies before starting work.
+For a stream of ready batches, use `lazy.topologicalGenerations()`. It can yield a partial schedule before encountering a cycle. Use `topologicalGenerations()` to validate all dependencies before starting work.
 
 - **Time Complexity:** O(V + E)
 

@@ -36,6 +36,13 @@ func strategyEvents() {
 
     #if !CORE
         #if !RELEASED_0_12_0 && !RELEASED_0_13_0
+            let jobs = Roads { (0, 1, 1) }
+            #if RELEASED_0_14_0
+                let batches = jobs.readyGenerations()
+            #else
+                let batches = jobs.lazy.topologicalGenerations()
+            #endif
+            precondition(Array(batches) == [[0], [1]])
             var labels = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
             #if RELEASED_0_14_0
                 precondition(roads.labelWeaklyConnectedComponents(storingIn: &labels) == 1)

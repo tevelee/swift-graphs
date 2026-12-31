@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Replace `graph.readyGenerations()` with `graph.lazy.topologicalGenerations()` to process ready batches as they become available. A cycle can leave a partial schedule. Use `graph.topologicalGenerations()` to validate the entire schedule first.
 - Stream ties, components and maximal cliques with `graph.lazy.allShortestPaths`, `graph.lazy.connectedComponents()`, `graph.lazy.stronglyConnectedComponents()` and `graph.lazy.cliques()`. Write weak component labels with `connectedComponents(storingIn:)`. For individual source rows, use `graph.lazy.shortestDistancesForAllPairs(repeating:)` or `graph.lazy.shortestPathsForAllPairs(repeating:)`.
 - Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
 - Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. These replace `unweightedDistance` and `unweightedDistances`. Pass distance maps with `storingIn: &map`. Saved multi-source writers with an explicit strategy now return `Bool`.

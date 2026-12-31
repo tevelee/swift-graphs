@@ -167,7 +167,7 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.connectedComponents(storingIn: &labels)
     var indices = IndexedPropertyMap(count: 2, repeating: Int?.none)
     _ = InlineGraph(edges: [(0, 1)]).connectedComponents(storingIn: &indices)
-    _ = graph.readyGenerations()
+    _ = graph.lazy.topologicalGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))
     _ = graph.connectedComponents()
