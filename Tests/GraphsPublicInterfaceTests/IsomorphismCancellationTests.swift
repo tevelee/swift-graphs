@@ -28,6 +28,85 @@
             }
         }
 
+        private final class Trace {
+            let stop: Int
+            var hashes = 0
+            var lateEvents = 0
+
+            init(stop: Int) { self.stop = stop }
+
+            func receive() {
+                if Task.isCancelled { lateEvents += 1 }
+            }
+        }
+
+        private struct Key: Hashable {
+            let id: Int
+            let trace: Trace
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+            func hash(into hasher: inout Hasher) {
+                trace.hashes += 1
+                if trace.hashes == trace.stop { withUnsafeCurrentTask { $0?.cancel() } }
+                hasher.combine(id)
+            }
+        }
+
+        private struct Isolates: VertexListGraph, EdgeListGraph, IncidenceGraph {
+            typealias VertexDescriptor = Key
+            typealias EdgeDescriptor = Int
+            let keys: [Key]
+
+            func vertices() -> [Key] { keys }
+            func edges() -> [Int] { [] }
+            func outgoingEdges(of vertex: Key) -> [Int] { [] }
+            func source(of edge: Int) -> Key? { nil }
+            func destination(of edge: Int) -> Key? { nil }
+        }
+
+        enum Search: CaseIterable, Sendable {
+            case aligned, observed, refined, reversed
+        }
+
+        @Test(arguments: Search.allCases)
+        func hashingAnInterruptedMappingOrLabelTableStopsPublication(_ search: Search) async throws {
+            // With no edges, the only hashes are for indexing vertices and publishing results.
+            func run(stop: Int) throws -> Int {
+                let trace = Trace(stop: stop)
+                // Reverse order forces enough rejected pairs to switch to class refinement.
+                let count = search == .reversed ? 40 : 3
+                let base = Isolates(keys: (0 ..< count).map { Key(id: $0, trace: trace) })
+                let graph = try base.withTaskCancellation { $0 }
+                let result: [Key: Key]?
+                switch search {
+                    case .aligned:
+                        result = graph.findIsomorphism(to: graph, using: .vf2())
+                    case .observed:
+                        result = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in trace.receive() })
+                    case .refined:
+                        result = graph.findIsomorphism(to: graph, using: .weisfeilerLehman().observing { _ in trace.receive() })
+                    case .reversed:
+                        result = graph.findIsomorphism(to: graph, using: .vf2().matchingVertices { $0.id + $1.id == count - 1 })
+                }
+                if stop == 0 {
+                    #expect(result?.count == count)
+                } else {
+                    #expect(Task.isCancelled)
+                    #expect(result == nil)
+                    #expect(trace.hashes == stop)
+                    #expect(trace.lateEvents == 0)
+                    #expect(base.findIsomorphism(to: base, using: .vf2())?.count == count)
+                }
+                return trace.hashes
+            }
+
+            let hashes = try run(stop: 0)
+            for stop in 1 ... hashes {
+                _ = try await Task { try run(stop: stop) }.value
+            }
+        }
+
         @Test(arguments: [true, false])
         func cancellationAtTheLastParallelEdgeStopsBeforeReassignment(accepted: Bool) async {
             await Task {
