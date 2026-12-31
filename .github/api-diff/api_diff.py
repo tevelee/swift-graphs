@@ -217,7 +217,7 @@ def symbols(directory, locations, module="Graphs"):
     sources = {}
     availability = {}
     requirements = {}
-    restricted, unrestricted = set(), set()
+    implementations = defaultdict(dict)
     extensions = {}
     relationships = []
     for path in paths:
@@ -252,8 +252,8 @@ def symbols(directory, locations, module="Graphs"):
             declaration = constrained(declaration, extra)
             if identifier in defaults:
                 declaration += " // default implementation"
-                targets = restricted if extra else unrestricted
-                targets.update(defaults[identifier])
+                for requirement in defaults[identifier]:
+                    implementations[requirement][identifier] = extra
             if identifier in required:
                 requirements[key[0], declaration] = identifier
             declarations[key].add(declaration)
@@ -324,9 +324,23 @@ def symbols(directory, locations, module="Graphs"):
         return Counter((owner, kind, name) for owner, kind, name, _ in items)
 
     surface = selectors(methods), properties, selectors(factories), selectors(foreign)
-    # A specialized overload is harmless if every conformer has a fallback.
-    limited = restricted - unrestricted
-    return declarations, surface, availability, {key: value in limited for key, value in requirements.items()}
+
+    def default_problem(requirement):
+        # The digester already flags requirements without any default.
+        if requirement not in implementations:
+            return None
+        candidates = [source for source, extra in implementations[requirement].items() if not extra]
+        if not candidates:
+            return "has only conditional default implementations"
+        # A specialized overload is harmless if every conformer has a fallback.
+        _, _, required_domains, _ = availability[requirement]
+        for source in candidates:
+            _, _, domains, _ = availability[source]
+            if not any(availability_restrictions(required_domains, domains)):
+                return None
+        return "has no unconstrained default covering its platform availability"
+
+    return declarations, surface, availability, {key: default_problem(value) for key, value in requirements.items()}
 
 
 def conditional_defaults(before, published, requirements, renames, module):
@@ -335,13 +349,24 @@ def conditional_defaults(before, published, requirements, renames, module):
                  for owner, kind, name in before if kind == "swift.protocol"}
     if renames:
         published = {(rename(owner, renames), rename(declaration, renames)) for owner, declaration in published}
-    for (owner, declaration), limited in sorted(requirements.items()):
-        if limited and owner in protocols and (owner, declaration) not in published:
-            yield f"{owner}: new requirement {declaration} has only conditional default implementations"
+    for (owner, declaration), problem in sorted(requirements.items()):
+        if problem and owner in protocols and (owner, declaration) not in published:
+            yield f"{owner}: new requirement {declaration} {problem}"
 
 
 def availability_changes(before, after):
     """The same overload can stop compiling on one platform without changing its declaration."""
+    for identifier in sorted(before.keys() & after.keys()):
+        owner, declaration, domains, unreported = after[identifier]
+        _, _, previous, old_unreported = before[identifier]
+        subject = f"{owner}: {declaration}"
+        if unreported > old_unreported:
+            yield f"{subject} has an additional availability attribute missing from the symbol graph"
+        for restriction in availability_restrictions(previous, domains):
+            yield f"{subject} {restriction}"
+
+
+def availability_restrictions(previous, domains):
     def version(item, field):
         parts = item.get(field, {})
         return tuple(parts.get(key, 0) for key in ("major", "minor", "patch"))
@@ -350,25 +375,19 @@ def availability_changes(before, after):
         major, minor, patch = parts
         return f"{major}.{minor}" + (f".{patch}" if patch else "")
 
-    for identifier in sorted(before.keys() & after.keys()):
-        owner, declaration, domains, unreported = after[identifier]
-        _, _, previous, old_unreported = before[identifier]
-        subject = f"{owner}: {declaration}"
-        if unreported > old_unreported:
-            yield f"{subject} has an additional availability attribute missing from the symbol graph"
-        for domain, current in sorted(domains.items()):
-            old = previous.get(domain, {})
-            if old.get("isUnconditionallyUnavailable"):
-                continue
-            if current.get("isUnconditionallyUnavailable"):
-                yield f"{subject} is now unavailable on {domain}"
-                continue
-            start = version(current, "introduced")
-            if start > version(old, "introduced"):
-                yield f"{subject} now requires {domain} {display(start)}"
-            end = version(current, "obsoleted")
-            if "obsoleted" in current and ("obsoleted" not in old or end < version(old, "obsoleted")):
-                yield f"{subject} is now obsolete from {domain} {display(end)}"
+    for domain, current in sorted(domains.items()):
+        old = previous.get(domain, {})
+        if old.get("isUnconditionallyUnavailable"):
+            continue
+        if current.get("isUnconditionallyUnavailable"):
+            yield f"is now unavailable on {domain}"
+            continue
+        start = version(current, "introduced")
+        if start > version(old, "introduced"):
+            yield f"now requires {domain} {display(start)}"
+        end = version(current, "obsoleted")
+        if "obsoleted" in current and ("obsoleted" not in old or end < version(old, "obsoleted")):
+            yield f"is now obsolete from {domain} {display(end)}"
 
 
 def surface_changes(previous, current):

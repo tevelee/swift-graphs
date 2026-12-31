@@ -335,6 +335,46 @@ class APIDiffTests(unittest.TestCase):
                      edits=edits, warnings=warnings)
             ], {"vertices"}), [])
 
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
+    def test_new_requirement_needs_a_default_on_every_supported_platform(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            client = Path(root) / "Client.swift"
+            client.write_text("import Graphs\nstruct Roads: Graph {}\n")
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""// swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", targets: [.target(name: "Graphs")])
+                """)
+                (sources / "Graphs.swift").write_text("public protocol Graph {}" if package == base else """
+                    public protocol Graph {
+                        var vertexCount: Int { get }
+                        @available(macOS 98, *) func vertices()
+                        @available(macOS 99, *) func edges()
+                    }
+                    @available(macOS 99, *)
+                    extension Graph {
+                        public var vertexCount: Int { 0 }
+                        public func vertices() {}
+                        public func edges() {}
+                    }
+                """)
+
+            edits, warnings, _ = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            for package in (base, pr):
+                result = subprocess.run(["swiftc", "-typecheck", "-I", modules(package), client],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, package == base or sys.platform != "darwin", result.stderr)
+                if result.returncode:
+                    self.assertIn("vertexCount", result.stderr)
+                    self.assertIn("vertices()", result.stderr)
+            problems = check("default", edits, warnings, [], set())
+            self.assertTrue(any("vertexCount" in problem for problem in problems), problems)
+            self.assertTrue(any("vertices()" in problem for problem in problems), problems)
+            self.assertFalse(any("edges()" in problem for problem in problems), problems)
+
     def test_implied_conformances_are_shown_only_without_another_constraint(self):
         def conformances(*protocols):
             return [dict(kind="conformance", lhs="T", rhs=name) for name in protocols]

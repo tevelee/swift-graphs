@@ -217,7 +217,11 @@ The Swift 6.3 comparison collects symbol graph changes and API digester diagnost
 When a published protocol gains a requirement, check that every existing
 conformer can supply it. For example, a default for `vertexCount` restricted
 to `Vertices: Collection` leaves graphs using `AnySequence` without a witness.
-The comparison asks for review if every default has extra constraints.
+The comparison asks for review if every default has extra constraints or
+if the unconstrained default covers fewer OS versions than the requirement.
+For example, adding a requirement with a macOS 15 default can break an
+existing macOS 13 conformer even if it never calls the new method. Giving
+the requirement the same macOS 15 minimum avoids that gap.
 Keep a conformer that uses the least specific supported types in the client.
 
 For types defined in another module, the comparison reads extension blocks
