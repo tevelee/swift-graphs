@@ -246,18 +246,6 @@ import Graphs
 #endif
 
 #if RELEASED_0_14_0
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        func verify(bipartition sides: (left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>)) throws {
-            try verifyBipartition(left: sides.left, right: sides.right)
-        }
-
-        func verify(oddCycle vertices: [VertexDescriptor]) throws {
-            try verifyOddCycle(vertices)
-        }
-    }
-#endif
-
-#if RELEASED_0_14_0
     #if FULL
         extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
             func flow(from source: VertexDescriptor, to sink: VertexDescriptor) -> ReleasedFlowQueries<Self> {
@@ -295,6 +283,11 @@ import Graphs
     #endif
 
     extension IncidenceGraph {
+        func shortestDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int?
+        where VertexDescriptor: Hashable {
+            unweightedDistance(from: source, to: destination)
+        }
+
         func shortestDistance<M: MutablePropertyMap<VertexDescriptor, Int?>>(
             from source: VertexDescriptor, to destination: VertexDescriptor, storingIn map: inout M
         ) -> Int? where VertexDescriptor: Equatable {
@@ -407,6 +400,16 @@ import Graphs
             using strategy: some SingleSourceShortestPathAlgorithm<G, W>
         ) -> some Sequence<SingleSourceShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, W>> {
             graph.shortestPathRows(using: strategy)
+        }
+    }
+
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        func verify(bipartition sides: (left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>)) throws {
+            try verifyBipartition(left: sides.left, right: sides.right)
+        }
+
+        func verify(oddCycle vertices: [VertexDescriptor]) throws {
+            try verifyOddCycle(vertices)
         }
     }
 #endif

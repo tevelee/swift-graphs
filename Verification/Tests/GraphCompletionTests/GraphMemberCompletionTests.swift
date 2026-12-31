@@ -246,6 +246,7 @@ struct GraphMemberCompletionTests {
             shortestDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistance(from: Int, until: (Int) -> Bool) → Int?
+            shortestDistance(from: Int, until: (Int) -> Bool, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool

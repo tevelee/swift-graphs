@@ -11,6 +11,7 @@ func hopMaps() {
     }
 
     // A single start needs two hops. Adding a second start puts the same goal one hop away.
+    precondition(graph.shortestDistance(from: 0, to: 2) == 2)
     let goal = { (vertex: Int) in vertex == 2 }
     precondition(graph.shortestDistance(from: 0, until: goal) == 2)
     let starts = graph.fromAnyOf([0, 3])

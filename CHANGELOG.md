@@ -31,6 +31,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Count hops to the nearest match with `shortestDistance(from:until:storingIn:)` or `fromAnyOf(_:).shortestDistance(until:storingIn:)`. A caller-owned map supports vertices without equality or hashing.
 - Count hops to the nearest matching vertex with `shortestDistance(from:until:)` or `fromAnyOf(_:).shortestDistance(until:)`. Both stop at the first match, even on a graph with stored weights.
 - Read a saved coloring’s `orderedVertices` to list every vertex in result order, including those left without a color.
 - Check that a saved path still uses live edges with `try path.verify(in: graph)` in Core. A missing step throws `VerificationError.invalidPath`.
