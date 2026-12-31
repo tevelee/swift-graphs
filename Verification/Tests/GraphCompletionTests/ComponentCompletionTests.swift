@@ -21,10 +21,12 @@ struct ComponentCompletionTests {
         let listed = "<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
         let indexed = "<G: BidirectionalGraph & VertexListGraph>(_ graph: G)"
         #if CORE_COMPLETIONS
+            #expect(try queries(graph, on: "graph.lazy") == strategies)
             #expect(try queries(graph, on: "graph") == strategies)
             #expect(try queries(listed, on: "graph") == strategies)
             #expect(try queries(indexed, on: "graph").isEmpty)
         #else
+            #expect(try queries(graph, on: "graph.lazy") == (strategies + ["connectedComponents()", "stronglyConnectedComponents()"]).sorted())
             let builtIns = [
                 "connectedComponents()", "stronglyConnectedComponents()", "weakComponentSequence()", "strongComponentSequence()",
                 "labelWeaklyConnectedComponents(storingIn:)",
@@ -36,6 +38,18 @@ struct ComponentCompletionTests {
             #expect(try queries(indexed + " where G.VertexDescriptor: Hashable", on: "graph") == all)
             #expect(try queries(indexed, on: "graph") == ["labelWeaklyConnectedComponents(storingIn:)"])
         #endif
+    }
+
+    @Test func lazyComponentsOfferOnlyStreamingStrategies() throws {
+        for (operation, strategy) in [("connectedComponents", "dfs()"), ("stronglyConnectedComponents", "tarjan()")] {
+            let client = "func test(_ graph: WeightedGraph<Int, UInt>) { _ = graph.lazy.\(operation)(using: .1️⃣) }"
+            let factories = try completions(in: client).filter(\.isStaticMethod).map(\.name)
+            #if CORE_COMPLETIONS
+                #expect(factories.isEmpty)
+            #else
+                #expect(factories == [strategy])
+            #endif
+        }
     }
 
     @Test func savedCondensation() throws {

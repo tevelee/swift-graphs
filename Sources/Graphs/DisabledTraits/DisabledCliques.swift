@@ -30,4 +30,14 @@
         @_alwaysEmitIntoClient
         public func cliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
     }
+
+    @available(*, unavailable, message: "Enable the \"Cliques\" trait of swift-graphs in Package.swift.")
+    extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func cliques() -> LazyAlgorithmResults<[Base.VertexDescriptor], BronKerbosch<Base>.Event> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func cliques<A: MaximalCliqueSequenceAlgorithm<Base>>(
+            using strategy: A
+        ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> { disabledTrait() }
+    }
 #endif

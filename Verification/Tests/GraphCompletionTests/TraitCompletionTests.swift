@@ -14,13 +14,16 @@ struct TraitCompletionTests {
         #expect(direct.contains("cliques(in:)"))
 
         let graph = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
+        let lazyQueries = try completions(in: "\(client) { _ = graph.lazy.1️⃣ }").filter { $0.baseName == "cliques" }.map(\.name)
         let queries = Set(graph).intersection(["cliques()", "cliques(using:)", "maximalCliques()", "maximalCliques(using:)"])
         let choices = try completions(in: "\(client) { _ = graph.maximalCliques(using: .1️⃣) }")
         let factories = choices.filter(\.isStaticMethod).map(\.name)
         #if CLIQUES_COMPLETIONS
+            #expect(lazyQueries.sorted() == ["cliques()", "cliques(using:)"])
             #expect(queries.count == 4)
             #expect(factories == ["bronKerbosch()"])
         #else
+            #expect(lazyQueries.isEmpty)
             #expect(queries.isEmpty)
             #expect(factories.isEmpty)
         #endif

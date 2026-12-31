@@ -10,7 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. These replace `unweightedDistance` and `unweightedDistances`. Pass distance maps with `storingIn: &map`. Saved multi-source writers with an explicit strategy now return `Bool`.
 - The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
 - Swift 6.2 and later now offer separate `Tours`, `Cliques` and `Isomorphism` traits. [Replace `Advanced`](Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) with the families you use. The defaults and `Full` are unchanged.
-- Filtered views count incoming and outgoing edges directly on ordinary directed rows, reducing the cost of degree queries.
+- Filtered views count incoming and outgoing edges directly on ordinary directed and undirected rows. Once a view retains rows, degree queries reuse them.
 - When a custom strategy can save either one or all optimal predecessors, `shortestPaths(from:using:)` now infers `ShortestPathsWithAllPredecessors`. Specify `SingleSourceShortestPaths` to keep one predecessor.
 - Select one component with `.prim().startingAt(depot)` or `.prim(weight: cost).startingAt(depot)`. These replace the two `startVertex:` factories.
 - Core now points to the Pathfinding trait when a weighted search filters steps or observes edge relaxations, including searches from multiple sources.
@@ -54,6 +54,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
+- Use `graph.lazy` to filter and map tied shortest paths, components, maximal cliques and all-pairs rows on demand. For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)` stops after the second match.
 - Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
