@@ -1,4 +1,10 @@
 /// A claim that failed an independent check against the supplied graph.
+///
+/// New checks can report additional failures. Handle the cases you can recover
+/// from and propagate the rest with a `default` branch.
+#if hasAttribute(nonexhaustive)
+    @nonexhaustive
+#endif
 public enum VerificationError: Error, Equatable {
     /// The sides or color classes fail to partition the vertices, or an edge stays within one group.
     case invalidPartition

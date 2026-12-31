@@ -195,26 +195,6 @@
       "default",
       "full"
     ],
-    "reason": "A route can lose a selected edge while another route still reaches its destination. Saved path verification reports this separately from an invalid cycle.",
-    "migration": "Add .invalidPath to exhaustive switches over VerificationError or propagate unhandled cases with a default branch.",
-    "edits": [
-      [
-        "VerificationError",
-        "",
-        "case invalidPath"
-      ]
-    ],
-    "warnings": [
-      "enumelement VerificationError.invalidPath has been added as a new enum case"
-    ]
-  },
-  {
-    "client": "boundRoutes",
-    "traits": [
-      "core",
-      "default",
-      "full"
-    ],
     "reason": "A bipartition can be checked as the pair returned by the solver. Its two sides may still use different sequence types. Labels distinguish this check from an odd cycle.",
     "migration": "Pass the pair to verify(bipartition:) or wrap the left and right sequences in a tuple. Change verifyOddCycle(_:) to verify(oddCycle:).",
     "edits": [
@@ -243,6 +223,46 @@
       "func IncidenceGraph.verifyBipartition(left:right:) has been renamed to func verify(bipartition:)",
       "func IncidenceGraph.verifyOddCycle(_:) has been renamed to func verify(oddCycle:)",
       "func IncidenceGraph.verifyBipartition(left:right:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to (left: some Swift.Sequence<Self.VertexDescriptor>, right: some Swift.Sequence<Self.VertexDescriptor>)"
+    ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A route can lose a selected edge while another route still reaches its destination. Saved path verification reports this separately from an invalid cycle.",
+    "migration": "Add a default branch to switches over VerificationError. Handle .invalidPath separately if a missing step should trigger a new search.",
+    "edits": [
+      [
+        "VerificationError",
+        "",
+        "case invalidPath"
+      ]
+    ],
+    "warnings": [
+      "enumelement VerificationError.invalidPath has been added as a new enum case"
+    ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "New verification checks can report more failures. A fallback lets callers keep handling the cases they recognize and propagate the rest.",
+    "migration": "Use default to propagate other errors. Use @unknown default when listing all known cases and checking for additions.",
+    "edits": [
+      [
+        "Graphs",
+        "enum VerificationError",
+        "@nonexhaustive enum VerificationError"
+      ]
+    ],
+    "warnings": [
+      "enum VerificationError is now with @nonexhaustive"
     ]
   }
 ]
