@@ -22,20 +22,34 @@ extension IncidenceVertices {
         }
         return reader(for: iterator)
     }
+}
 
-    @usableFromInline
-    static func hasSelectedEndpoints<G: Graph>(_: G.Type) -> Bool { G.self is any SelectedEndpoints.Type }
+@usableFromInline
+func hasSelectedEndpoints<G: Graph>(_: G.Type) -> Bool { G.self is any SelectedEndpoints.Type }
+
+// A cancellation boundary preserves both the row direction and its endpoint.
+// Forward the same pull whether the consumer is another filter or a neighbor query.
+extension CancellableGraphView.Elements.Iterator: SelectedIncidenceIterator where Source.Iterator: SelectedIncidenceIterator {
+    @inlinable
+    mutating func nextNeighbor() -> Source.Iterator.Vertex? {
+        checkedNext { $0?.nextNeighbor() }
+    }
+
+    @inlinable
+    mutating func nextIncidence() -> (edge: Source.Element, other: Source.Iterator.Vertex?)? {
+        checkedNext { $0?.nextIncidence() }
+    }
 }
 
 extension FilteredGraphView.OutgoingEdges.Iterator: SelectedIncidenceIterator {
     @usableFromInline
     typealias Read = (inout Base.OutgoingEdges.Iterator?) -> (edge: Base.EdgeDescriptor, other: Base.VertexDescriptor?)?
 
-    @usableFromInline
+    @inlinable
     static func selectedReader() -> Read? {
         // Only built-in selections preserve the meaning of the iterator's
         // endpoint. A custom graph can reuse the same row with different endpoints.
-        guard Base.self is any SelectedEndpoints.Type,
+        guard hasSelectedEndpoints(Base.self),
             let nested = Base.OutgoingEdges.Iterator.self as? any SelectedIncidenceIterator.Type
         else { return nil }
 

@@ -70,7 +70,12 @@ public struct CancellableGraphView<Base: Graph>: Graph {
 
             @inlinable
             public mutating func next() -> Source.Element? {
-                guard !Task.isCancelled, let element = source?.next(), !Task.isCancelled else {
+                checkedNext { $0?.next() }
+            }
+
+            @inlinable
+            mutating func checkedNext<Value>(_ read: (inout Source.Iterator?) -> Value?) -> Value? {
+                guard !Task.isCancelled, let element = read(&source), !Task.isCancelled else {
                     source = nil
                     return nil
                 }
