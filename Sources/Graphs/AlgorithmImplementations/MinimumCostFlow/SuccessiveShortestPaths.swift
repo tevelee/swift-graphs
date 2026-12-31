@@ -77,13 +77,12 @@
             let cancellation = network.cancellation
             var costs: [Value] = []
             costs.reserveCapacity(network.originals.count)
-            var edgeFlows: [Edge: Value] = [:]
-            edgeFlows.reserveCapacity(network.originals.count)
+            var edgeFlows = FlowAssignments<Edge, Value>(floating: network.floating, capacity: network.originals.count)
             for edge in network.originals {
                 guard !cancellation.hasRunOut else { break }
                 costs.append(unitCost.costToExplore(edge, graph))
                 guard !cancellation.hasRunOut else { break }
-                edgeFlows[edge] = .zero
+                edgeFlows.initialize(edge)
             }
             var queued = QueuedFlowSearch(costs: costs, in: network)
             var usePotentials = queued.canUsePotentials && !costs.contains { $0 < .zero }
@@ -123,7 +122,7 @@
                     )
                 )
                 network.augment(path.arcs, by: amount) { edge, _, forward in
-                    let flow = ResidualNetwork<Vertex, Edge, Value>.record(amount, forward: forward, in: &edgeFlows[edge, default: .zero])
+                    let flow = edgeFlows.record(amount, forward: forward, on: edge)
                     guard !cancellation.hasRunOut else { return }
                     observation?.receive(.flowUpdated(.init(edge: edge, flow: flow)))
                 }
@@ -154,7 +153,7 @@
             return MinimumCostFlowResult(
                 flowValue: totalFlow.rounded(),
                 totalCost: cost,
-                edgeFlows: edgeFlows,
+                edgeFlows: edgeFlows.values,
                 isFeasible: remaining.map { $0.rounded(down: true) <= .zero } ?? true
             )
         }
