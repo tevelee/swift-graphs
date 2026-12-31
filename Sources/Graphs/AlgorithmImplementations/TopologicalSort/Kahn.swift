@@ -162,7 +162,11 @@
                     // Successors may become ready in edge order. Match topologicalGenerations().
                     let cancellation = state.cancellation
                     if positions.isEmpty {
-                        positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                        let ordering =
+                            cancellation.enabled
+                            ? VertexOrdering(orderedVertices: state.vertices, cancellation: cancellation)
+                            : VertexOrdering(orderedVertices: state.vertices)
+                        positions = ordering.vertexPositions
                         guard !cancellation.hasRunOut else { return nil }
                     }
                     if !cancellation.enabled {
@@ -248,10 +252,12 @@
                         observation?.receive(.edgeExamined(edge))
                         guard !cancellation.hasRunOut else { break }
                         let target = graph.destination(of: edge)
+                        guard !cancellation.hasRunOut else { break }
                         if let target { degrees[target] += 1 }
                         rows.targets.append(target)
                         if retainingEdges || observation != nil { rows.edges.append(edge) }
                     }
+                    guard !cancellation.hasRunOut else { break }
                     if start < rows.targets.count { rows.ranges[vertex] = start ..< rows.targets.count }
                 }
                 self.rows = rows
@@ -259,7 +265,10 @@
                 order = []
                 if !cancellation.hasRunOut {
                     order.reserveCapacity(vertices.count)
-                    for vertex in vertices where degrees[vertex] == 0 { order.append(vertex) }
+                    for vertex in vertices {
+                        guard !cancellation.hasRunOut else { break }
+                        if degrees[vertex] == 0 { order.append(vertex) }
+                    }
                 }
                 inDegree = degrees
                 scannedIncidences = scanned
@@ -275,7 +284,7 @@
                 observation?.receive(.vertexDiscovered(vertex))
                 guard !cancellation.hasRunOut else { return }
                 observation?.receive(.vertexFinished(vertex))
-                guard let range = rows.ranges[vertex] else { return }
+                guard !cancellation.hasRunOut, let range = rows.ranges[vertex] else { return }
                 for index in range {
                     guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeExamined(rows.edges[index]))
@@ -305,16 +314,19 @@
                 while !cancellation.hasRunOut, let item = ready.popMin(), !cancellation.hasRunOut {
                     let vertex = item.vertex
                     order.append(vertex)
-                    let level = levels[vertex]
+                    guard let level = cancellation.checkedRead(levels[vertex]) else { break }
                     Self.release(vertex, rows: rows, cancellation: cancellation, observation: observation) { successor in
                         updateLevel(&levels[successor], from: level)
+                        guard !cancellation.hasRunOut else { return }
                         if releaseDependency(&inDegree[successor]) { enqueue(successor) }
                     }
                 }
                 var result = TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
                 if result.isValid, !cancellation.hasRunOut {
+                    let savedLevels = cancellation.collected(vertices.lazy.map { levels[$0] })
+                    guard !cancellation.hasRunOut else { return result }
                     result.scannedIncidences = scannedIncidences
-                    result.generationPlan = .levels(vertices: vertices, levels: vertices.map { levels[$0] })
+                    result.generationPlan = .levels(vertices: vertices, levels: savedLevels)
                 }
                 return result
             }
@@ -333,7 +345,12 @@
 
             @inlinable func remainingCycle() -> [Vertex] {
                 guard incomplete, !graph.hasRunOut else { return [] }
-                let cycle = cycle(among: vertices.filter { inDegree[$0] > 0 })
+                var blocked: [Vertex] = []
+                cancellation.forEach(vertices) { vertex in
+                    if inDegree[vertex] > 0 { blocked.append(vertex) }
+                }
+                guard !cancellation.hasRunOut else { return [] }
+                let cycle = cycle(among: blocked)
                 guard !graph.hasRunOut else { return [] }
                 observation?.receive(.cycleDetected(cycle))
                 return cycle
@@ -343,21 +360,29 @@
             /// Following those edges backward must eventually revisit a vertex.
             @inlinable
             func cycle(among unprocessed: [Vertex]) -> [Vertex] {
-                let remaining = Set(unprocessed)
+                var remaining = Set<Vertex>(minimumCapacity: unprocessed.count)
+                cancellation.forEach(unprocessed) { remaining.insert($0) }
                 var predecessors = SparsePropertyMap<Vertex, Vertex>()
                 for vertex in unprocessed {
                     guard !cancellation.hasRunOut else { return [] }
                     guard let range = rows.ranges[vertex] else { continue }
                     for successor in rows.targets[range] {
                         guard !cancellation.hasRunOut else { return [] }
-                        if let successor, remaining.contains(successor), predecessors[successor] == nil {
-                            predecessors[successor] = vertex
-                        }
+                        guard let successor, remaining.contains(successor) else { continue }
+                        guard !cancellation.hasRunOut else { return [] }
+                        if predecessors[successor] == nil, !cancellation.hasRunOut { predecessors[successor] = vertex }
                     }
                 }
                 guard let start = unprocessed.first, predecessors.values.count == remaining.count else { return [] }
-                let backward = Orbit(from: start) { predecessors[$0]! }
-                return backward.vertices[backward.cycleStart...].reversed()
+                guard
+                    let backward = try? Orbit(
+                        from: start,
+                        successor: { vertex in
+                            try cancellation.checking { predecessors[vertex]! }
+                        }
+                    )
+                else { return [] }
+                return cancellation.collected(backward.vertices[backward.cycleStart...].reversed())
             }
         }
     }
