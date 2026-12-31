@@ -289,7 +289,7 @@ extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Ba
         typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
         var original: Reader =
             base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex)
-            ?? directedRowReader(base, at: vertex, incoming: false) ?? base.filtered().directedReader(at: vertex)
+            ?? directedRowReader(base, at: vertex, incoming: false) ?? base.filterVertices { _ in true }.directedReader(at: vertex)
         if !Base.capturesBothDirections, !(base is any PairedIncidenceSource) {
             let incoming =
                 directedRowReader(base, at: vertex, incoming: true)

@@ -9,19 +9,7 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
     @inlinable
     init(base: Base) { self.base = base }
 
-    /// Copies finite distances. A negative cycle invalidates the result and leaves the supplied empty map unchanged.
-    @inlinable
-    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        storingIn emptyMap: Map,
-        observation: AlgorithmObservation<Event>?
-    ) -> Map {
-        var result = emptyMap
-        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
-        return result
-    }
-
+    /// A negative cycle invalidates the result and leaves the supplied empty map unchanged.
     /// Work limits preserve settled labels. Task cancellation stops further writes,
     /// including when a caller-supplied map cancels the task from its setter.
     @discardableResult
@@ -67,19 +55,6 @@ extension SingleSourceShortestPathAlgorithm {
 }
 
 extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorithm, Distance == Weight {
-    /// Projects settled costs into caller-owned storage.
-    @inlinable
-    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        storingIn emptyMap: Map,
-        observation: AlgorithmObservation<Event>?
-    ) -> Map {
-        var result = emptyMap
-        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
-        return result
-    }
-
     /// Writes settled costs into the map. Returns `false` if the search stopped early.
     @discardableResult
     @inlinable

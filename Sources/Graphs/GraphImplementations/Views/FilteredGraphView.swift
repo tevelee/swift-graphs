@@ -19,6 +19,7 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
 
+    @usableFromInline typealias EndpointReader = (EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?
     @usableFromInline typealias Inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>
     @usableFromInline var inputs: Inputs?
 
@@ -43,7 +44,7 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     @usableFromInline let selection = EndpointSelection<Base>()
     // A chained edge predicate has already checked the previous view's endpoints.
     // Keep that pair for this lookup without caching across calls.
-    @usableFromInline var retainedEndpoints: ((EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?)?
+    @usableFromInline var retainedEndpoints: EndpointReader?
 
     @usableFromInline var cancellation = GraphCancellation(Base.self)
 
@@ -261,6 +262,7 @@ extension FilteredGraphView: IncidenceGraph {
         var vertexOk: ((Base.VertexDescriptor) -> Bool)?
         @usableFromInline
         let edgeOk: (Base.EdgeDescriptor) -> Bool
+        @usableFromInline var retainedEndpoints: EndpointReader?
 
         @inlinable
         init(
@@ -311,6 +313,8 @@ extension FilteredGraphView: IncidenceGraph {
             let base: Base
             @usableFromInline
             let edgeOk: (Base.EdgeDescriptor) -> Bool
+            @usableFromInline let incoming: Bool
+            @usableFromInline let retainedEndpoints: EndpointReader?
             @usableFromInline
             let vertexOk: ((Base.VertexDescriptor) -> Bool)?
 
@@ -333,6 +337,8 @@ extension FilteredGraphView: IncidenceGraph {
                 }
                 base = edges.base
                 edgeOk = edges.edgeOk
+                retainedEndpoints = edges.retainedEndpoints
+                incoming = edges.incoming
                 vertexOk = edges.vertexOk
             }
 
@@ -380,6 +386,7 @@ extension FilteredGraphView: IncidenceGraph {
         row.includesSource = !cancellation.hasRunOut && includeEndpoint(vertex)
         row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
+        row.retainedEndpoints = retainedEndpoints
         row.inputs = inputs
         return row
     }
@@ -441,6 +448,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
         row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
         row.inputs = inputs
+        row.retainedEndpoints = retainedEndpoints
         row.incoming = true
         return row
     }

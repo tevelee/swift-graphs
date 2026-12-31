@@ -48,6 +48,23 @@ A switch with a `default` branch needs no change. Compilers that support `@nonex
 
 Existing calls to `tree()` and `makePredecessorGraph()` on bound paths keep working. If a row carries its own vertex order, a generic helper can drop the `VertexListGraph` constraint. The tree still needs equatable edge descriptors to distinguish parallel edges. Both projections return `nil` when neither the result nor the graph supplies an order.
 
+### Tabulate a borrowed seed
+
+`tabulating(_:_:)` now consumes its starting map so a fresh dense table can
+reuse its buffer. Calls on ordinary local variables and parameters stay the
+same. If your helper explicitly borrows a map, copy it at the call site.
+
+```swift
+import Graphs
+
+func extend(_ seed: borrowing DictionaryPropertyMap<Int, Int>) -> DictionaryPropertyMap<Int, Int> {
+    (copy seed).tabulating(1 ... 3) { step, read in read(step - 1) + 1 }
+}
+```
+
+A copy follows the map's usual sharing rules. For a class, it still refers
+to the same instance. Use `tabulate(_:_:)` to update an `inout` map directly.
+
 ### Handle custom arrowheads
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
@@ -189,6 +206,61 @@ Use the same short factory across searches, traversals, graph properties and pat
 | `.depthFirst(order: .postorder)` | `.dfs(order: .postorder)` |
 | `.depthFirst(maxLength: 3)` | `.dfs(maxLength: 3)` |
 
+### Choose how many neighbors to read
+
+An `AdjacencyGraph` now offers one result type for `adjacentVertices(of:)`.
+A graph that uses the default array implementation keeps returning an array.
+A graph that supplies another sequence, such as a lazy graph or a filtered view,
+uses that sequence even in code that also requires `IncidenceGraph`.
+
+If a type annotation used to select the array implementation, replace
+`let stops: [Int] = graph.adjacentVertices(of: start)` with
+`let stops = Array(graph.adjacentVertices(of: start))`. For a saved function
+that returns an array, use `{ Array(graph.adjacentVertices(of: $0)) }`.
+
+If you used `.first` on the implicit array, ask the sequence for one element
+instead. This can stop before reading the rest of the row.
+
+```swift
+import Graphs
+
+let graph = LazyIncidenceGraph(neighbors: { (stop: Int) in [stop + 1, stop + 2] })
+var neighbors = graph.adjacentVertices(of: 0).makeIterator()
+let first = neighbors.next()
+precondition(first == 1)
+```
+
+As with other cancellable sequences, collect the row inside
+`withTaskCancellation` and use the result only when the scope succeeds.
+
+### Choose which descriptors to filter
+
+`filtered(includeVertex:includeEdge:)` now requires both arguments on graphs
+and filtered views. When both descriptors were integers, a call such as
+`road.filtered { $0 == 0 }` could keep edge 0 in Swift 5 language mode and
+vertex 0 in Swift 6. Choose the rule you intended.
+
+| Previous call | Replacement |
+| --- | --- |
+| `road.filtered(includeVertex: open)` | `road.filterVertices(where: open)` |
+| `road.filtered(includeEdge: allowed)` | `road.filterEdges(where: allowed)` for a nonoptional rule |
+| `road.filtered(includeEdge: maybeAllowed)` | `road.filtered(includeVertex: { _ in true }, includeEdge: maybeAllowed)` |
+| `road.filtered()` | Use `road` directly, or `road.filterVertices { _ in true }` if you need the view type. |
+
+Calls that supply both arguments and saved references to the two-argument
+method keep working. Passing `nil` for the edge rule keeps both directions
+of a symmetric edge whenever both endpoints pass.
+
+### Pass an empty map to a distance strategy
+
+A direct strategy call such as `bfs.shortestDistances(from: start, in: graph, storingIn: seed)`
+now takes ownership of the empty map. Ordinary calls and saved method references keep their spelling.
+If your helper declares `seed` as `borrowing`, pass `storingIn: copy seed`. Copying a class reference
+still shares its storage.
+
+To inspect whether a search finished, pass `storingIn: &distances` and check the returned Boolean.
+Custom strategies only need to implement that in-place operation with its observation parameter.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product
@@ -214,7 +286,7 @@ Helpers requiring only ``EdgeValuedGraph`` can keep using `graph[edge]`.
 
 ### Keep both directions when filtering vertices
 
-Keep using `filtered()` or `filtered(includeVertex:)`. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. Omit the edge predicate when you only need a vertex rule. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
+Use `filterVertices(where:)` for a vertex rule. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
 
 ### Create sparse maps for several properties
 

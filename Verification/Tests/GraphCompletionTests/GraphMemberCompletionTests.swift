@@ -148,7 +148,6 @@ struct GraphMemberCompletionTests {
             expanded(initialState: State, transition: (State, KeyedEdge<Int>) -> State?) → StateExpandedGraphView<WeightedGraph<Int, UInt>, State>
             filterEdges(where: (KeyedEdge<Int>) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
             filterVertices(where: (Int) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
-            filtered() → FilteredGraphView<WeightedGraph<Int, UInt>>
             filtered(includeVertex: (Int) -> Bool, includeEdge: ((KeyedEdge<Int>) -> Bool)?) → FilteredGraphView<WeightedGraph<Int, UInt>>
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
@@ -443,7 +442,6 @@ struct GraphMemberCompletionTests {
             shortestDistances(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, storingIn: MutablePropertyMap) → MutablePropertyMap
             shortestDistances(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, storingIn: MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → MutablePropertyMap // ShortestDistancesAlgorithm (Graphs)
             shortestDistances(from: Graph.VertexDescriptor, in: Graph, storingIn: &MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Bool // BreadthFirstSearch (Graphs)
-            shortestDistances(from: Graph.VertexDescriptor, in: Graph, storingIn: MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → MutablePropertyMap // BreadthFirstSearch (Graphs)
             shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, to: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph) → GraphPath<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>?
             shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, to: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → GraphPath<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>? // ShortestPathAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
             shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, until: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool, in: BreadthFirstSearch<Graph>.Graph) → GraphPath<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>?

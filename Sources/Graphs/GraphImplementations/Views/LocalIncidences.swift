@@ -5,6 +5,16 @@ typealias ReadIncidences<Edge> = (Bool, GraphCancellation) -> [Edge]
 
 extension BidirectionalGraph {
     @usableFromInline
+    func unindexedDegree(at vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int? {
+        func count<G: LocalIncidenceSource>(_ graph: G) -> Int? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return graph.projectedDegree(at: key, cancellation: cancellation)
+        }
+        guard !(Self.self is any RepeatableIncidenceRows.Type), let graph = self as? any LocalIncidenceSource else { return nil }
+        return count(graph)
+    }
+
+    @usableFromInline
     func localRows(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor>? {
         guard Self.self is any UndirectedIncidenceGraph.Type,
             !(Self.self is any RepeatableIncidenceRows.Type)
@@ -46,11 +56,17 @@ extension BidirectionalGraph {
 
 // Without hashable descriptors there is no vertex index. Keep one row in
 // the query itself and let each layer project it in its own direction.
-private protocol LocalIncidenceSource: BidirectionalGraph {
+private protocol LocalIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph {
+    var maySplitPairs: Bool { get }
+    func projectedDegree(at vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int?
     func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor>
 }
 
 extension UndirectedGraphView: LocalIncidenceSource {
+    fileprivate var maySplitPairs: Bool { false }
+
+    fileprivate func projectedDegree(at vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int? { nil }
+
     fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
         reversibleProjection(at: vertex)
     }
@@ -69,6 +85,52 @@ extension IncidenceGraph where EdgeDescriptor: OrientedIncidence {
 }
 
 extension FilteredGraphView: LocalIncidenceSource where Base: LocalIncidenceSource {
+    fileprivate var maySplitPairs: Bool { filtersEdges || base.maySplitPairs }
+
+    fileprivate func projectedDegree(at vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int? {
+        guard maySplitPairs else { return nil }
+        let read = localReader(at: vertex)
+        let outgoing = read(false, cancellation)
+        guard !cancellation.hasRunOut else { return 0 }
+        let incoming = read(true, cancellation)
+        let total = outgoing.count + incoming.count
+        guard !cancellation.hasRunOut, !outgoing.isEmpty, outgoing.count == incoming.count else { return total }
+
+        // An independent edge listing can still settle symmetry. Without
+        // either listing, keep the view's conservative direction policy.
+        guard !(base is any PairedEdgeList), let list = self as? any VertexListGraph else {
+            return exposesBothIncidences ? outgoing.count : total
+        }
+
+        // Pair each row against its own incoming projection. The queried
+        // row might be empty on a second read, so check the saved pair too.
+        func complete(_ outgoing: [EdgeDescriptor], _ incoming: [EdgeDescriptor]) -> Bool {
+            hasCompletePairs { visit in
+                cancellation.forEach(outgoing, visit)
+                cancellation.forEach(incoming, visit)
+                return !cancellation.hasRunOut
+            }
+        }
+        func matches<V: Equatable>(_ query: V) -> (VertexDescriptor) -> Bool {
+            { ($0 as? V) == query }
+        }
+        func symmetric<G: VertexListGraph>(_ graph: G) -> Bool {
+            // With equality we can skip the queried vertex altogether.
+            // Opaque keys need no comparison because each row stands alone.
+            let checked = (vertex as? any Equatable).map { matches($0) }
+            for value in cancellation.elements(graph.vertices()) {
+                guard let key = value as? VertexDescriptor else { return false }
+                if checked?(key) == true { continue }
+                guard !cancellation.hasRunOut else { return false }
+                let row = localReader(at: key)
+                let outgoing = row(false, cancellation)
+                guard !cancellation.hasRunOut, complete(outgoing, row(true, cancellation)) else { return false }
+            }
+            return !cancellation.hasRunOut
+        }
+        return complete(outgoing, incoming) && symmetric(list) ? outgoing.count : total
+    }
+
     fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
         let read = base.localReader(at: vertex)
         var view = self
@@ -81,14 +143,14 @@ extension FilteredGraphView: LocalIncidenceSource where Base: LocalIncidenceSour
     }
 }
 
-extension ReversedGraphView: LocalIncidenceSource where Base: LocalIncidenceSource {
+extension ReversedGraphView: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {
     fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
         let read = base.localReader(at: vertex)
         return { incoming, cancellation in read(!incoming, cancellation) }
     }
 }
 
-extension OrderedIncidences: LocalIncidenceSource where Base: LocalIncidenceSource {
+extension OrderedIncidences: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {
     fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
         sortedProjection(base.localReader(at: vertex))
     }
@@ -110,11 +172,22 @@ private protocol ForwardingLocalRows: LocalIncidenceSource {
 }
 
 extension ForwardingLocalRows {
+    fileprivate var maySplitPairs: Bool { base.maySplitPairs }
+
+    fileprivate func projectedDegree(at vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int? {
+        base.projectedDegree(at: vertex, cancellation: cancellation)
+    }
+
     fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
         base.localReader(at: vertex)
     }
 }
 
-extension CancellableGraphView: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {}
+extension CancellableGraphView: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {
+    fileprivate func localReader(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
+        readingBase.localReader(at: vertex)
+    }
+}
+
 extension ComputedEdgePropertyGraph: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {}
 extension ComputedVertexPropertyGraph: ForwardingLocalRows, LocalIncidenceSource where Base: LocalIncidenceSource {}

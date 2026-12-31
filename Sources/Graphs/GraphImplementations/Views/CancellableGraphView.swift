@@ -70,7 +70,12 @@ public struct CancellableGraphView<Base: Graph>: Graph {
 
             @inlinable
             public mutating func next() -> Source.Element? {
-                guard !Task.isCancelled, let element = source?.next(), !Task.isCancelled else {
+                checkedNext { $0?.next() }
+            }
+
+            @inlinable
+            mutating func checkedNext<Value>(_ read: (inout Source.Iterator?) -> Value?) -> Value? {
+                guard !Task.isCancelled, let element = read(&source), !Task.isCancelled else {
                     source = nil
                     return nil
                 }
@@ -165,9 +170,7 @@ extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGrap
     public func degree(of vertex: VertexDescriptor) -> Int {
         // Forwarding the entire degree query hides the boundary between the two reads.
         guard !Task.isCancelled else { return 0 }
-        let paired = readingBase.isUndirected
-        guard !Task.isCancelled else { return 0 }
-        return readingBase.degree(of: vertex, isUndirected: paired, cancellation: GraphCancellation(Self.self))
+        return readingBase.degree(of: vertex, cancellation: GraphCancellation(Self.self))
     }
 }
 
@@ -345,9 +348,12 @@ extension ReversedGraphView: CancellableReads where Base: CancellableReads {
     fileprivate func checkingReads() -> Self { Self(base: base.checkingReads()) }
 }
 
-extension UndirectedGraphView: CancellableReads where Base: CancellableReads {
+extension UndirectedGraphView: CancellableReads {
     private init(checking view: Self) {
-        base = view.base.checkingReads()
+        // The base can finish its outgoing row and cancel in the same pull.
+        // Check before switching directions even when the base has no policy.
+        base = checkedInput(view.base) ?? view.base
+        cancellation = GraphCancellation(enabled: true)
         // Checking for split pairs again can run the filter before the first read.
         paired = view.paired
     }

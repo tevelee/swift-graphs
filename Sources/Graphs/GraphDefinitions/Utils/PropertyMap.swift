@@ -36,24 +36,34 @@ public protocol MutablePropertyMap<Key, Value>: PropertyMap {
 }
 
 extension MutablePropertyMap {
+    /// Calls `update` once with mutable access to this map and returns the resulting map.
+    ///
+    /// Start with a fresh map to fill it in one expression. A retained value-semantic
+    /// map keeps its original entries. If the map shares mutable storage, writes
+    /// remain visible through other references even when `update` throws.
+    @inlinable
+    public consuming func updating(_ update: (inout Self) throws -> Void) rethrows -> Self {
+        try update(&self)
+        return self
+    }
+
     /// Builds a table by evaluating keys in the supplied dependency order.
     ///
     /// Each step reads seed values and results from earlier steps, then replaces the value for
     /// its key. Supply a dependency-first order for an acyclic recurrence, such as DFS postorder
     /// when a vertex depends on its successors. The map determines storage and lookup cost.
     ///
-    /// The table starts as a copy of `self`. A value-semantic map such as
-    /// ``DictionaryPropertyMap`` keeps the original entries intact. If copies
+    /// A fresh map can reuse its storage. If you keep a value-semantic seed
+    /// such as ``DictionaryPropertyMap``, its entries stay intact. If copies
     /// share mutable storage, the caller sees each write through the original
     /// map, including completed writes when `evaluate` throws.
     @inlinable
-    public func tabulating(
+    public consuming func tabulating(
         _ keys: some Sequence<Key>,
         _ evaluate: (Key, (Key) -> Value) throws -> Value
     ) rethrows -> Self {
-        var table = self
-        try table.tabulate(keys, evaluate)
-        return table
+        try tabulate(keys, evaluate)
+        return self
     }
 
     /// Updates the supplied keys in order, reading seed values and prior writes from this map.

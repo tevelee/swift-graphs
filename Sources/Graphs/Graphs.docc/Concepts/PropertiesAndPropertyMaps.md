@@ -560,6 +560,25 @@ Use `map.memoized()` for a stable, expensive property map with hashable keys. Us
 
 For a map whose value is a single-source result, each entry can retain a full predecessor tree. Cache hits skip the computation and its algorithm events. Keep each shared cache on one execution context. Call `invalidate()` after changes to shared inputs and rebuild maps that captured an older graph value. Clearing an input cache does not invalidate derived results.
 
+### Filling a fresh map in one expression
+
+Use ``MutablePropertyMap/updating(_:)`` when a stored property or a function
+needs the filled map. The search determines the value type of `nil`.
+
+```swift
+let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+let hops = routes.makeVertexMap(default: nil).updating {
+    routes.shortestDistances(from: 0, storingIn: &$0, using: .bfs())
+}
+precondition(hops[2] == 2)
+```
+
+A bounded search can leave a partial map. If you need a complete result,
+check the search's Boolean return value inside the closure and throw on
+early termination. Writes to shared storage remain visible if you throw.
+To reuse storage across searches, pass a mutable map directly to
+`storingIn:` with `&`.
+
 ### Tabulating values in dependency order
 
 On an acyclic network, the number of paths from a vertex to an outlet is the sum of the

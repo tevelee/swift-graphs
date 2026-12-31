@@ -60,8 +60,17 @@ extension BidirectionalGraph {
     /// - Returns: The total degree of the vertex
     @inlinable
     public func degree(of vertex: VertexDescriptor) -> Int {
-        let cancellation = GraphCancellation(Self.self)
+        degree(of: vertex, cancellation: GraphCancellation(Self.self))
+    }
+
+    @inlinable
+    func degree(of vertex: VertexDescriptor, cancellation: GraphCancellation) -> Int {
         guard !cancellation.hasRunOut else { return 0 }
+        // An indexed filter can retain the rows visited by its symmetry check.
+        // Without vertex keys, capture the local count before that check.
+        if !(VertexDescriptor.self is any Hashable.Type), let count = unindexedDegree(at: vertex, cancellation: cancellation) {
+            return cancellation.hasRunOut ? 0 : count
+        }
         return degree(of: vertex, isUndirected: isUndirected, cancellation: cancellation)
     }
 
@@ -73,6 +82,9 @@ extension BidirectionalGraph {
 
     /// Determines whether the specified vertex is isolated (has no edges).
     ///
+    /// On a filtered undirected row, either direction of a road establishes
+    /// a neighbor. The filter can stop at the first such road.
+    ///
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex has no edges, `false` otherwise
     @inlinable
@@ -82,6 +94,7 @@ extension BidirectionalGraph {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
         if Self.self is any ReversibleIncidenceRows.Type { return isSink(vertex: vertex) }
+        if let isolated = pairedIsolation(at: vertex, checking: cancellation) { return isolated }
         if let read = localRows(at: vertex) {
             return read(false, cancellation).isEmpty && !cancellation.hasRunOut
                 && read(true, cancellation).isEmpty && !cancellation.hasRunOut

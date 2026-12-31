@@ -30,8 +30,9 @@ extension FilteredGraphView {
 
     /// Applies additional predicates while keeping the original base graph.
     ///
-    /// Omitting the edge predicate adds only a vertex restriction. Previously
-    /// excluded incidences stay hidden.
+    /// Pass `nil` for `includeEdge` to add only a vertex restriction. Previously
+    /// excluded incidences stay hidden. For a single rule, use
+    /// `filterVertices(where:)` or `filterEdges(where:)`.
     ///
     /// - Parameters:
     ///   - includeVertex: Additional vertex predicate (combined with existing)
@@ -39,8 +40,8 @@ extension FilteredGraphView {
     /// - Returns: A `FilteredGraphView` with combined filtering
     @inlinable
     public func filtered(
-        includeVertex: @escaping (VertexDescriptor) -> Bool = { _ in true },
-        includeEdge: ((EdgeDescriptor) -> Bool)? = nil
+        includeVertex: @escaping (VertexDescriptor) -> Bool,
+        includeEdge: ((EdgeDescriptor) -> Bool)?
     ) -> FilteredGraphView<Base> {
         guard let includeEdge else { return filterVertices(where: includeVertex) }
         return chaining(vertices: includeVertex, edges: includeEdge)

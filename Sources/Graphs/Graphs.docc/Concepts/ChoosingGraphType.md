@@ -168,6 +168,25 @@ The Connectivity trait supplies topological sorting. Supply each vertex once, in
 
 For repeated searches, `memoized()` caches each row on first use. Use `memoized(capacity: 128)` to keep the 128 most recently accessed vertices. See <doc:ReusingResults> for caching search progress and complete routes. Copies share the cache. Use it in one execution context and call `invalidate()` when the neighbor rule changes. For a finite region, `snapshot(reachableFrom:)` captures the reachable outgoing incidences and endpoints as a directed graph. A graph with a vertex list also supports `snapshot()` for all components. Original descriptors can still index separate property maps.
 
+## When the board controls movement
+
+Enable the GridGraph trait. Use `.orthogonal` for moves across a shared side or `.all` to include diagonal moves. When several boards share a movement rule, name it with ``GridGraph/Directions``. The order of directions determines the order of the outgoing edges that stay on the board.
+
+```swift
+import Graphs
+
+func board(moves: GridGraph.Directions = .orthogonal) -> GridGraph {
+    GridGraph(width: 3, height: 3, allowedDirections: moves)
+}
+
+let moves: GridGraph.Directions = [.right, .down]
+let start = GridGraph.Vertex(x: 0, y: 0)
+let destinations = board(moves: moves).outgoingEdges(of: start).map(\.destination)
+precondition(destinations == [.init(x: 1, y: 0), .init(x: 0, y: 1)])
+```
+
+Pass the same moves to `GridGraph.cells(in:allowedDirections:where:)` to exclude walls. To inspect the four sides before building a board, iterate `GridGraph.Directions.orthogonal`.
+
 ## Specialized representations
 
 - **GridGraph trait.** ``GridGraph`` computes neighbors from coordinates. `GridGraph.cells(in: ["..#", ".", "#.."]) { $0 == "." }` excludes walls and missing cells in short rows. Compute nonuniform costs with an edge cost closure.

@@ -45,7 +45,78 @@ struct SinglePassNeighborhoodTests {
         let view = roads.undirected().filterEdges { $0.flipped }
         #expect(!view.isIsolated(vertex: stops[0]))
         #expect(roads.listings == 0)
-        #expect(roads.outgoing == [0] && roads.incoming == [0])
+        #expect(roads.outgoing == [0] && roads.incoming.isEmpty)
+    }
+
+    @Test func degreeKeepsTheQueriedRowWhenCheckingForSplitPairs() {
+        let stops = (0 ... 2).map(Stop.init)
+        let arcs = [(0, 1), (1, 2)]
+        for split in [false, true] {
+            let roads = Roads(stops, index: \.slot, arcs: arcs)
+            let view = roads.undirected().filterEdges { !split || $0.base == 0 || !$0.flipped }
+            // The first link stays intact. A split elsewhere makes both directions count.
+            #expect(view.degree(of: stops[0]) == (split ? 2 : 1))
+
+            let fresh = Roads(stops, index: \.slot, arcs: arcs)
+            let reversed = fresh.undirected().filterEdges { !split || $0.base == 0 || !$0.flipped }.reversed()
+            #expect(reversed.isLeaf(vertex: stops[0]) == !split)
+        }
+    }
+
+    @Test func aSingleDirectionEstablishesALeafWithoutScanningOtherVertices() throws {
+        let stops = [Stop(slot: 0), Stop(slot: 1)]
+        for flipped in [false, true] {
+            let roads = Roads(stops, index: \.slot)
+            let view = roads.undirected().filterEdges { $0.flipped == flipped }
+            let degree = try view.withTaskCancellation { $0.degree(of: stops[0]) }
+            #expect(degree == 1)
+            #expect(roads.listings == 0)
+            #expect(roads.outgoing == [0] && roads.incoming == [0])
+        }
+    }
+
+    @Test func symmetrySkipsTheRowAlreadyCheckedWhenStopsSupportEquality() {
+        struct Station: Equatable { let slot: Int }
+        let stops = (0 ... 2).map(Station.init)
+        let roads = Roads(stops, index: \.slot, arcs: [(0, 1), (0, 1), (1, 1)])
+        let view = roads.undirected().filterEdges { _ in true }.orderingOutgoingEdges { $0.base < $1.base }
+        #expect(view.degree(of: stops[1]) == 4)
+        #expect(roads.outgoing.sorted() == [0, 1, 2] && roads.incoming.sorted() == [0, 1, 2])
+    }
+
+    @Test func equalCountsDoNotPairDifferentParallelRoads() {
+        let stops = [Stop(slot: 0), Stop(slot: 1)]
+        let roads = Roads(stops, index: \.slot, arcs: [(0, 1), (0, 1)])
+        let view = roads.undirected().filterEdges { $0.flipped == ($0.base == 0) }
+        #expect(view.degree(of: stops[0]) == 2)
+        #expect(roads.listings == 0)
+    }
+
+    @Test func aVertexRuleAfterOrderingStillPreservesPairsLocally() {
+        let stops = [Stop(slot: 0), Stop(slot: 1)]
+        let roads = Roads(stops, index: \.slot)
+        let view = roads.undirected().orderingOutgoingEdges { $0.base < $1.base }.filterVertices { _ in true }
+        #expect(view.degree(of: stops[0]) == 1)
+        #expect(roads.listings == 0)
+    }
+
+    @Test func cancellationDuringTheSecondProjectionDiscardsTheFirstCount() async {
+        await Task {
+            let stops = [Stop(slot: 0), Stop(slot: 1)]
+            let roads = Roads(stops, index: \.slot)
+            var seen: [Bool] = []
+            let view = roads.undirected().filterEdges { edge in
+                seen.append(edge.flipped)
+                if edge.flipped { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }
+            let completed = try? view.withTaskCancellation { graph in
+                #expect(graph.degree(of: stops[0]) == 0)
+                return true
+            }
+            #expect(completed == nil)
+            #expect(seen == [false, true] && roads.listings == 0)
+        }.value
     }
 
     @Test func sortedSuccessorsPrecedePreviouslyUnseenPredecessors() {

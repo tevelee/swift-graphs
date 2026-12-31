@@ -3,7 +3,7 @@ import Testing
 
 struct FilterExhaustionTests {
     enum Listing: CaseIterable {
-        case vertices, edges, edgePredicate, outgoing, incoming
+        case vertices, edges, edgePredicate, outgoing, incoming, successors, predecessors, nested
     }
 
     @MainActor
@@ -45,11 +45,14 @@ struct FilterExhaustionTests {
         let graph = try input.withTaskCancellation { $0 }
         var interrupt = false
         var checks = 0
-        let view = graph.filterVertices { _ in
+        func keep(_: Int) -> Bool {
             checks += 1
             if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
             return true
         }
+
+        let view = graph.filterVertices(where: keep)
+        let checked = try input.filterVertices(where: keep).withTaskCancellation { $0 }
 
         func check<S: Sequence>(_ values: S, count: Int) async {
             var iterator = values.makeIterator()
@@ -80,6 +83,9 @@ struct FilterExhaustionTests {
                 await check(roads.edges(), count: 3)
             case .outgoing: await check(view.outgoingEdges(of: 0), count: 2)
             case .incoming: await check(view.incomingEdges(of: 2), count: 2)
+            case .successors: await check(checked.successors(of: 0), count: 2)
+            case .predecessors: await check(checked.predecessors(of: 2), count: 2)
+            case .nested: await check(checked.filterVertices { _ in true }.successors(of: 0), count: 2)
         }
     }
 }

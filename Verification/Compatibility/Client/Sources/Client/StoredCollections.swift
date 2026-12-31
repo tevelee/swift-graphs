@@ -23,6 +23,15 @@ func storedCollections() {
     #if FULL
         let grid = GridGraph(width: 2, height: 2, allowedDirections: .orthogonal)
         precondition(grid.allowedDirections.contains(.up) && !grid.allowedDirections.contains(.upLeft))
+        #if !RELEASED_0_12_0
+            let makeGrid: (Int, Int, UniqueElements<GridDirection>) -> GridGraph = GridGraph.init(width:height:allowedDirections:)
+            let moves: UniqueElements<GridDirection> = [.down, .right]
+            let board = makeGrid(2, 2, moves)
+            let rooms = GridGraph.cells(in: ["..", ".#"], allowedDirections: moves) { $0 == "." }
+            let start = GridGraph.Vertex(x: 0, y: 0)
+            precondition(board.allowedDirections == moves)
+            precondition(rooms.outgoingEdges(of: start).map(\.destination) == board.outgoingEdges(of: start).map(\.destination))
+        #endif
     #endif
     print("Verified \(#function)")
 }

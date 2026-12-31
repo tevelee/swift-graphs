@@ -161,7 +161,7 @@
             let right = SinglePass([2])
             let start = Pair(0, 0)
             let end = Pair(1, 2)
-            let graph = left.products(with: right).strong().filtered(includeVertex: { $0 == start || $0 == end }).memoized()
+            let graph = left.products(with: right).strong().filterVertices { $0 == start || $0 == end }.memoized()
             for _ in 0 ..< 2 {
                 #expect(graph.shortestPath(from: start, to: end, using: .bfs())?.edges.count == 1)
                 #expect(graph.reversed().shortestPath(from: start, to: end, using: .bfs())?.edges.count == 1)

@@ -17,9 +17,10 @@ if every other link closes. Each question needs a different subgraph.
 | A rule on incidences | `filterEdges(where:)` | Every original vertex | Incidences passing the rule |
 
 When you have both rules, use `filtered(includeVertex:includeEdge:)`.
-For a single rule, prefer `filterVertices` or `filterEdges`. A lone trailing
-closure on `filtered` can match different parameters in Swift 5 and Swift 6
-language modes when vertices and edges have the same type.
+For a single rule, use `filterVertices` or `filterEdges`. This makes the choice
+clear even when both descriptors are integers. If an edge rule comes from
+an optional setting, pass it directly as `includeEdge`. A `nil` setting applies
+just the vertex rule.
 
 A selection of whole edges preserves a forest. For example, remove the
 expensive links from a minimum spanning tree and count the remaining regions

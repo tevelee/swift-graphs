@@ -129,6 +129,57 @@ extension FilteredOperationCountTests {
         #expect(graph.rows.isEmpty && graph.incomingRows.isEmpty)
     }
 
+    enum CancellationScope: CaseIterable {
+        case plain, beforeFilters, afterFilters, betweenFilters
+    }
+
+    @Test(arguments: [false, true], CancellationScope.allCases)
+    func chainedFiltersReuseTheFarEndpoint(incoming: Bool, scope: CancellationScope) throws {
+        let arcs = [2, 1, 1, 3, 0].map { incoming ? ($0, 0) : (0, $0) }
+        let graph = CountedGraph(vertices: 4, arcs: arcs)
+        var tested: [Int] = []
+        func include(_ edge: Int) -> Bool {
+            tested.append(edge)
+            return edge != 0
+        }
+
+        func check(_ neighbors: some Sequence<Int>) {
+            var iterator = neighbors.makeIterator()
+            #expect(tested.isEmpty)
+            #expect(iterator.next() == 1)
+            #expect(tested == [0, 1])
+            #expect(graph.sources == [0, 1] && graph.destinations == [0, 1])
+            #expect(iterator.next() == 1)
+            #expect(iterator.next() == 0)
+            #expect(iterator.next() == nil)
+            #expect(tested == [0, 1, 2, 3, 4])
+            #expect(graph.sources == tested && graph.destinations == tested)
+        }
+
+        func read<G: BidirectionalGraph>(_ view: G) where G.VertexDescriptor == Int {
+            if incoming {
+                check(view.predecessors(of: 0))
+            } else {
+                check(view.successors(of: 0))
+            }
+        }
+
+        switch scope {
+            case .plain:
+                read(graph.filterVertices { _ in true }.filterEdges(where: include).filterVertices { $0 != 3 })
+            case .beforeFilters:
+                try graph.withTaskCancellation { checked in
+                    read(checked.filterVertices { _ in true }.filterEdges(where: include).filterVertices { $0 != 3 })
+                }
+            case .afterFilters:
+                let view = graph.filterVertices { _ in true }.filterEdges(where: include).filterVertices { $0 != 3 }
+                try view.withTaskCancellation { read($0) }
+            case .betweenFilters:
+                let view = graph.filterVertices { _ in true }.filterEdges(where: include)
+                try view.withTaskCancellation { read($0.filterVertices { $0 != 3 }) }
+        }
+    }
+
     @Test func incomingFilterKeepsVisibleSourcesAndParallelEdges() {
         let graph = CountedGraph(vertices: 3, arcs: [(1, 0), (2, 0), (1, 0), (0, 0)])
         let filtered = graph.filterVertices { $0 != 2 }.filterEdges { $0 != 3 }
@@ -153,7 +204,7 @@ extension FilteredOperationCountTests {
             edges += 1
             return true
         }
-        var view = input.filtered()
+        var view = input.filterVertices { _ in true }
         for _ in 0 ..< depth {
             view =
                 combined

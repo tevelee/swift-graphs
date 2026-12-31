@@ -1420,5 +1420,205 @@
       "func IncidenceGraph.stronglyConnectedComponents() has been removed",
       "func IncidenceGraph.weakComponentSequence() has been removed"
     ]
+  },
+  {
+    "client": "neighborDirection",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "An adjacency graph with its own sequence also offered an eager array overload that could read the entire row when the caller asked for the first neighbor.",
+    "migration": "Wrap adjacentVertices(of:) in Array to collect a finite sequence. Use an iterator for just the first neighbor. The default array implementation remains available to conformers that use it.",
+    "edits": [
+      [
+        "AdjacencyGraph",
+        "func adjacentVertices(of vertex: Self.VertexDescriptor) -> [Self.VertexDescriptor] where Self : IncidenceGraph // default implementation",
+        "func adjacentVertices(of vertex: Self.VertexDescriptor) -> [Self.VertexDescriptor] where Self : IncidenceGraph, Self.AdjacentVertices == [Self.VertexDescriptor] // default implementation"
+      ]
+    ],
+    "warnings": [
+      "func AdjacencyGraph.adjacentVertices(of:) has generic signature change from <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph> to <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph, Self.AdjacentVertices == [Self.VertexDescriptor]>"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "When both descriptors have the same type, a lone trailing closure on filtered can test edges in Swift 5 language mode and vertices in Swift 6.",
+    "migration": "Use filterVertices or filterEdges for one rule. Pass both arguments to filtered, with nil for an absent edge rule. Use filterVertices { _ in true } if an unrestricted view is needed.",
+    "edits": [
+      [
+        "FilteredGraphView",
+        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Base>",
+        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Base>"
+      ],
+      [
+        "IncidenceGraph",
+        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((Self.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Self>",
+        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool, includeEdge: ((Self.EdgeDescriptor) -> Bool)?) -> FilteredGraphView<Self>"
+      ]
+    ],
+    "warnings": [
+      "func FilteredGraphView.filtered(includeVertex:includeEdge:) has removed default argument from parameter 0",
+      "func FilteredGraphView.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1",
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 0",
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has removed default argument from parameter 1"
+    ]
+  },
+  {
+    "client": "storedCollections",
+    "traits": [
+      "full"
+    ],
+    "reason": "GridGraph.Directions gives grid moves a name at the point where a client declares, stores or passes a movement rule.",
+    "migration": "Keep .orthogonal, array literals and UniqueElements<GridDirection> arguments. GridGraph.Directions is a type alias for the same ordered collection.",
+    "edits": [
+      [
+        "GridGraph",
+        "init(width: Int, height: Int, allowedDirections: UniqueElements<GridDirection> = .orthogonal)",
+        "init(width: Int, height: Int, allowedDirections: GridGraph.Directions = .orthogonal)"
+      ],
+      [
+        "GridGraph",
+        "let allowedDirections: UniqueElements<GridDirection>",
+        "let allowedDirections: GridGraph.Directions"
+      ],
+      [
+        "GridGraph",
+        "static func cells<Rows>(in rows: Rows, allowedDirections: UniqueElements<GridDirection> = .orthogonal, where includeCell: @escaping (Rows.Element.Element) -> Bool) -> FilteredGraphView<GridGraph> where Rows : Sequence, Rows.Element : Sequence",
+        "static func cells<Rows>(in rows: Rows, allowedDirections: GridGraph.Directions = .orthogonal, where includeCell: @escaping (Rows.Element.Element) -> Bool) -> FilteredGraphView<GridGraph> where Rows : Sequence, Rows.Element : Sequence"
+      ],
+      [
+        "GridGraph",
+        "",
+        "typealias Directions = UniqueElements<GridDirection>"
+      ]
+    ],
+    "warnings": [
+      "constructor GridGraph.init(width:height:allowedDirections:) has parameter 2 type change from Graphs.UniqueElements<Graphs.GridDirection> to Graphs.GridGraph.Directions",
+      "func GridGraph.cells(in:allowedDirections:where:) has parameter 1 type change from Graphs.UniqueElements<Graphs.GridDirection> to Graphs.GridGraph.Directions"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A temporary map can keep its own storage when tabulating the first entry.",
+    "migration": "Keep ordinary calls and saved method references. For an explicitly borrowing parameter, use (copy seed).tabulating(…).",
+    "edits": [
+      [
+        "MutablePropertyMap",
+        "func tabulating(_ keys: some Sequence<Self.Key>, _ evaluate: (Self.Key, (Self.Key) -> Self.Value) throws -> Self.Value) rethrows -> Self",
+        "consuming func tabulating(_ keys: some Sequence<Self.Key>, _ evaluate: (Self.Key, (Self.Key) -> Self.Value) throws -> Self.Value) rethrows -> Self"
+      ]
+    ],
+    "warnings": [
+      "func MutablePropertyMap.tabulating(_:_:) has self access kind changing from NonMutating to Consuming"
+    ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The shared strategy extension fills an owned map through the in-place requirement, including for observed and projected strategies.",
+    "migration": "Keep direct calls and saved references. Pass copy seed for an explicitly borrowed seed or &map to read the completion flag.",
+    "edits": [
+      [
+        "BreadthFirstSearch",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "ContextualBreadthFirstSearch",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<ContextualBreadthFirstSearch<Graph>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "DistanceProjection",
+        "func shortestDistances<Map>(from source: DistanceProjection<Base>.Graph.VertexDescriptor, in graph: DistanceProjection<Base>.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<DistanceProjection<Base>.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Base.Graph.VertexDescriptor, Map.Value == Base.Weight?",
+        ""
+      ],
+      [
+        "ObservedAlgorithm",
+        "func shortestDistances<Map>(from source: Base.Graph.VertexDescriptor, in graph: Base.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Base.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Base.Graph.VertexDescriptor, Map.Value == Base.Distance?, Base : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: consuming Map) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?, Self : SingleSourceShortestPathAlgorithm, Self.Distance == Self.Weight // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: consuming Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation"
+      ]
+    ],
+    "warnings": [
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func BreadthFirstSearch.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func ContextualBreadthFirstSearch.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func DistanceProjection.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func ObservedAlgorithm.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:) has parameter 2 changing from Default to Owned",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to Owned"
+    ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The shared strategy extension fills an owned map through the in-place requirement, including for observed and projected strategies.",
+    "migration": "Keep direct calls and saved references. Pass copy seed for an explicitly borrowed seed or &map to read the completion flag.",
+    "edits": [
+      [
+        "DAGPaths",
+        "func shortestDistances<Map>(from source: G.VertexDescriptor, in graph: G, storingIn emptyMap: Map, observation: AlgorithmObservation<DAGPaths<G, Weight>.Event>?) -> Map where Map : MutablePropertyMap, G.VertexDescriptor == Map.Key, Map.Value == Weight?, G : TopologicallyOrderedGraph",
+        ""
+      ],
+      [
+        "Dial",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Dial<Graph>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "Dijkstra",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Dijkstra<Graph, EdgeWeight>.Event>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == EdgeWeight.Distance?",
+        ""
+      ],
+      [
+        "UniformCostSearch",
+        "func shortestDistances<M>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: M, observation: AlgorithmObservation<UniformCostSearch<Graph, EdgeWeight>.Event>?) -> M where M : MutablePropertyMap, Graph.VertexDescriptor == M.Key, M.Value == EdgeWeight.Distance?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func DAGPaths.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func Dial.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func Dijkstra.shortestDistances(from:in:storingIn:observation:) has been removed",
+      "func UniformCostSearch.shortestDistances(from:in:storingIn:observation:) has been removed"
+    ]
   }
 ]

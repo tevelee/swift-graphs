@@ -105,6 +105,28 @@ _ = starts.shortestDistances(storingIn: &hops, using: .bfs())
     '_ = starts.shortestDistances(storingIn: hops)' \
     '_ = starts.shortestDistances(storingIn: hops, using: .bfs())'
 
+# A lone trailing closure used to filter edges in Swift 5 and vertices in Swift 6.
+check_client '
+import Graphs
+struct Road: IncidenceGraph {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = Int
+    func source(of edge: Int) -> Int? { edge }
+    func destination(of edge: Int) -> Int? { 1 - edge }
+    func outgoingEdges(of vertex: Int) -> [Int] { [vertex] }
+}
+let road = Road()
+let view = road.filterVertices { $0 == 0 }
+' '
+_ = road.filterEdges { $0 == 0 }
+_ = road.filtered(includeVertex: { $0 == 0 }, includeEdge: nil)
+let _: FilteredGraphView<Road> = view.filtered(includeVertex: { $0 == 0 }, includeEdge: { $0 == 1 })
+' \
+    '_ = road.filtered { $0 == 0 }' \
+    '_ = view.filtered { $0 == 0 }' \
+    '_ = road.filtered()' \
+    '_ = view.filtered()'
+
 # An invalid ordinary closure must diagnose its missing member, even with Graphs imported.
 expected_diagnostic="has no member 'missingProperty'" check_client '
 import Graphs

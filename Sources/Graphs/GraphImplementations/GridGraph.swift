@@ -66,6 +66,11 @@
         public typealias VertexDescriptor = Vertex
         public typealias EdgeDescriptor = Edge
 
+        /// The ordered set of moves a grid allows. Use `.orthogonal` for the four sides
+        /// of a cell, `.diagonal` for the four corners, or `.all` for both.
+        /// Supply an array literal to choose the order in which neighbors are visited.
+        public typealias Directions = UniqueElements<GridDirection>
+
         /// The width of the grid (number of columns).
         public let width: Int
 
@@ -73,7 +78,7 @@
         public let height: Int
 
         /// The allowed movement directions in the grid.
-        public let allowedDirections: UniqueElements<GridDirection>
+        public let allowedDirections: Directions
 
         /// Creates a new grid graph.
         ///
@@ -84,7 +89,7 @@
         ///   - height: The height of the grid
         ///   - allowedDirections: The allowed movement directions (defaults to orthogonal)
         @inlinable
-        public init(width: Int, height: Int, allowedDirections: UniqueElements<GridDirection> = .orthogonal) {
+        public init(width: Int, height: Int, allowedDirections: Directions = .orthogonal) {
             self.width = width
             self.height = height
             self.allowedDirections = allowedDirections
@@ -100,7 +105,7 @@
         @inlinable
         public static func cells<Rows: Sequence>(
             in rows: Rows,
-            allowedDirections: UniqueElements<GridDirection> = .orthogonal,
+            allowedDirections: Directions = .orthogonal,
             where includeCell: @escaping (Rows.Element.Element) -> Bool
         ) -> FilteredGraphView<GridGraph> where Rows.Element: Sequence {
             let cells = rows.map { Array($0) }
@@ -188,10 +193,10 @@
             @usableFromInline
             let height: Int
             @usableFromInline
-            let directions: UniqueElements<GridDirection>
+            let directions: Directions
 
             @inlinable
-            init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
+            init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: Directions) {
                 self.vertex = vertex
                 self.width = width
                 self.height = height
@@ -211,12 +216,12 @@
                 @usableFromInline
                 let height: Int
                 @usableFromInline
-                let directions: UniqueElements<GridDirection>
+                let directions: Directions
                 @usableFromInline
                 var currentIndex: Int = 0
 
                 @inlinable
-                init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
+                init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: Directions) {
                     self.vertex = vertex
                     self.width = width
                     self.height = height
@@ -292,10 +297,10 @@
             @usableFromInline
             let height: Int
             @usableFromInline
-            let directions: UniqueElements<GridDirection>
+            let directions: Directions
 
             @inlinable
-            init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
+            init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: Directions) {
                 self.vertex = vertex
                 self.width = width
                 self.height = height
@@ -313,12 +318,12 @@
                 @usableFromInline
                 let height: Int
                 @usableFromInline
-                let directions: UniqueElements<GridDirection>
+                let directions: Directions
                 @usableFromInline
                 var currentIndex: Int = 0
 
                 @inlinable
-                init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
+                init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: Directions) {
                     self.vertex = vertex
                     self.width = width
                     self.height = height
@@ -380,10 +385,10 @@
             @usableFromInline
             let height: Int
             @usableFromInline
-            let directions: UniqueElements<GridDirection>
+            let directions: Directions
 
             @inlinable
-            init(width: Int, height: Int, directions: UniqueElements<GridDirection>) {
+            init(width: Int, height: Int, directions: Directions) {
                 self.width = width
                 self.height = height
                 self.directions = directions
@@ -405,7 +410,7 @@
                 @usableFromInline
                 let height: Int
                 @usableFromInline
-                let directions: UniqueElements<GridDirection>
+                let directions: Directions
                 @usableFromInline
                 var currentX: Int = 0
                 @usableFromInline
@@ -416,7 +421,7 @@
                 var edgeIterator: GridGraph.OutgoingEdges.Iterator?
 
                 @inlinable
-                init(width: Int, height: Int, directions: UniqueElements<GridDirection>) {
+                init(width: Int, height: Int, directions: Directions) {
                     self.width = width
                     self.height = height
                     self.directions = directions

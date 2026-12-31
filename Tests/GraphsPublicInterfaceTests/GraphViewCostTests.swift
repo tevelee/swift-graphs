@@ -43,15 +43,16 @@ struct GraphViewCostTests {
 
         let inboundFare = roads.reversed().costFromBase(departure)
         let walkFare = roads.undirected().costFromBase(departure)
-        let filteredFare = roads.filtered().costFromBase(departure)
+        let filteredFare = roads.filterVertices { _ in true }.costFromBase(departure)
         roads[start][DepartureFee.self] = 11
         let inbound = roads.reversed()
         let walk = roads.undirected()
+        let filtered = roads.filterVertices { _ in true }
         let returning = try #require(walk.outgoingEdges(of: end).first { $0.base == road })
         #expect(inbound.source(of: road) == end)
         #expect(inboundFare.costToExplore(road, inbound) == 11)
         #expect(walkFare.costToExplore(returning, walk) == 11)
-        #expect(filteredFare.costToExplore(road, roads.filtered()) == 11)
+        #expect(filteredFare.costToExplore(road, filtered) == 11)
     }
 }
 

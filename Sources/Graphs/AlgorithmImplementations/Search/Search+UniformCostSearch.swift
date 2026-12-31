@@ -190,18 +190,6 @@
 
     extension UniformCostSearch: ShortestDistancesAlgorithm {
         /// Writes settled costs without retaining a separate predecessor tree.
-        @inlinable
-        public func shortestDistances<M: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
-            from source: Graph.VertexDescriptor,
-            in graph: Graph,
-            storingIn emptyMap: M,
-            observation: AlgorithmObservation<Event>?
-        ) -> M {
-            var result = emptyMap
-            shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
-            return result
-        }
-
         @discardableResult
         @inlinable
         public func shortestDistances<M: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
