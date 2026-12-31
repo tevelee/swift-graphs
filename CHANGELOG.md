@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- After chaining vertex and edge filters, `successors(of:)` and `predecessors(of:)` reuse the endpoint found while checking each edge.
 - `filtered(includeVertex:includeEdge:)` requires both arguments so that a lone trailing closure cannot change meaning between Swift language modes. Use `filterVertices` or `filterEdges` for one rule. Replace `filtered()` with the original graph or `filterVertices { _ in true }` when you need the view.
 - `adjacentVertices(of:)` now offers only the graph’s own neighbor sequence. On graphs with lazy rows, use `Array(graph.adjacentVertices(of: start))` to collect the whole row or `first(where:)` to stop at a match.
 - Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`. Cancelling while reading successors skips the incoming row.
