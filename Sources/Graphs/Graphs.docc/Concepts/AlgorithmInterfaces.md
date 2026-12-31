@@ -4,6 +4,13 @@ Choose a strategy, configure it and implement your own algorithms.
 
 ## Overview
 
+For algorithms with both collected and incremental answers, select the result
+on the graph. For example, `graph.allShortestPaths(from: a, to: b)` returns
+an array and `graph.lazy.allShortestPaths(from: a, to: b)` yields one tied route
+at a time. The `using:` argument selects a strategy that supports the chosen
+result. See <doc:LazyQueries> for the calls and <doc:UnderstandingLaziness>
+for the cost of each request.
+
 An algorithm protocol describes one operation on a graph. For example, ``ShortestPathAlgorithm`` asks for a route between two vertices. You can choose a built-in strategy or supply your own. The examples below run independently with the Full trait.
 
 ## Choose a strategy at the call site
