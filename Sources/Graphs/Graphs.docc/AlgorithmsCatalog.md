@@ -1327,12 +1327,16 @@ let saved = MaximumFlowResult(
     flowValue: 3, edgeFlows: [pipe: 3], residualCapacities: [pipe: 0],
     cutEdges: [pipe], sourceSideVertices: [0], sinkSideVertices: [1, 2]
 )
+let network = pipes.withVertices([0, 1, 2])
+precondition(saved.saturatedEdges(in: network) == [pipe])
 let residual = saved.residualGraph(in: pipes)
 precondition(residual.vertexCount == 3)
 precondition(residual.edges(from: 1, to: 0).map { residual[$0].capacity } == [3])
 ```
 
-Without a vertex list, the cut partitions supply the vertices. Without an edge list, the two saved maps supply the edge descriptors. The lazy graph reads the endpoints directly from each descriptor without loading any rows. If the graph provides a list, its order is preserved. Otherwise that order is unspecified. Checking whether the flow is maximum still needs the full network, including pipes the saved result might have missed.
+For a saved flow, `saturatedEdges(in:)` uses the edge list when available. With a vertex list and outgoing rows, it visits each distinct vertex once and preserves repeated pipes. Without either listing, it reports each saturated descriptor once in unspecified order. Built-in solvers retain the order of every occurrence, even if the input can be read only once.
+
+When rebuilding the residual graph, the cut partitions supply the vertices if there is no vertex list. Without an edge list, the two saved maps supply the edge descriptors. The lazy graph reads the endpoints directly from each descriptor without loading any rows. If the graph provides a list, its order is preserved. Otherwise that order is unspecified. Checking whether the flow is maximum still needs the full network, including pipes the saved result might have missed.
 
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 

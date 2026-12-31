@@ -17,6 +17,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Inspect saturated pipes with `flow.saturatedEdges(in:)` on graphs without an edge list. A vertex list and outgoing rows preserve repeated pipes in a saved flow.
 - Rebuild a saved flow’s residual graph with `flow.residualGraph(in:)` on any incidence graph, including lazy graphs without vertex or edge lists.
 - Verify a saved maximum flow on a network that lists vertices and supplies outgoing edges, even without a separate edge list.
 - Check either direction of a selected pair with `matching.contains(edge: incidence)` even when the input edge has no equality test. On both matching results, this and `contains(vertex:)` use the saved indexes.
