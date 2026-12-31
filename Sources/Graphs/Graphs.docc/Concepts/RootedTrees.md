@@ -62,6 +62,16 @@ keeps the children it encounters while finding the roots. On an undirected
 graph, `tree()` and `forest()` save the return edges during traversal, so
 the index can still answer path queries in either direction.
 
+Use `path(from:to:)` on an indexed tree or forest to follow the saved edges.
+In the network above, `hierarchy.path(from: "B", to: "F")` follows B, E, F
+when the root is A. The return trip needs an undirected tree. A path between
+different components is always `nil`.
+
+These indexes use the preorder range to check reachability and parent positions
+to reconstruct the route. A path of k edges takes expected O(k + 1) time and
+space. An unreachable destination takes expected O(1) time. A generic
+``Forest`` without a known index can still search the entire component.
+
 With the Optimization trait, choose a minimum spanning tree first
 when the network contains redundant links.
 
@@ -74,6 +84,17 @@ let hierarchy = spanning?.rooted(at: "A")
 A disconnected network gives nil. Use `graph.minimumSpanningForest(weight: .value)`
 to keep every component, including isolates. Calling `rootedForest()` on
 that result indexes each component separately.
+
+## Follow a branch
+
+On the tree rooted at A, `tree.parent(of: "F")` returns E and
+`Array(tree.ancestors(of: "F"))` gives E, B, A. Inside the subtree rooted
+at B the same walk stops at B. To visit only B's immediate children, use
+`tree.children(of: "B")`. This visits D and E and skips F.
+
+Indexed rooted trees and forests read these relationships from the saved
+traversal order. After locating the starting vertex, each step takes constant
+time and uses no edge endpoint lookups on the original graph.
 
 ## Keep the declared partitions
 
@@ -241,6 +262,11 @@ Each later row doubles the jump distance by composing the previous row
 with itself. A query first lifts the deeper vertex until both depths
 match. If the vertices differ, take the largest jumps that still keep
 them apart. The next parent is their lowest common ancestor.
+
+An indexed rooted tree or forest already knows each child's position.
+Both `ancestorIndex()` and `pathSumIndex(using:)` reuse those positions
+without asking the original graph for endpoints. If you also need sums,
+build only the path-sum index and use its `ancestors` property.
 
 An index prepared on a subtree stops at its root. Zero steps returns the
 starting vertex. An unknown vertex, a negative step count or a jump past

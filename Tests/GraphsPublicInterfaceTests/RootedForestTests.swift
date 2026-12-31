@@ -2,6 +2,48 @@ import Graphs
 import Testing
 
 struct RootedForestTests {
+    @Test func indexedRootsSkipTheVertexScan() throws {
+        final class Vertex: Hashable {
+            var hashes = 0
+
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        let vertices = (0 ... 65).map { _ in Vertex() }
+        let graph = InlineGraph(vertices: vertices, edges: (0 ..< 64).map { (vertices[$0], vertices[$0 + 1]) })
+        let forest = try #require(graph.rootedForest())
+        let tree = try #require(forest.tree(containing: vertices[0]))
+        let branch = try #require(tree.subtree(rootedAt: vertices[1]))
+        for vertex in vertices { vertex.hashes = 0 }
+
+        #expect(Array(forest.roots()) == [vertices[0], vertices[65]])
+        #expect(Array(tree.roots()) == [vertices[0]])
+        #expect(Array(branch.roots()) == [vertices[1]])
+        #expect(vertices.allSatisfy { $0.hashes == 0 })
+    }
+
+    @Test func indexedRootsCheckCancellationBetweenComponents() async throws {
+        let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2]) { (0, 1, 1) }
+        let checked = try #require(try graph.withTaskCancellation { $0.rootedForest() })
+        let ordinary = try #require(graph.rootedForest())
+        try await Task {
+            let tree = try #require(checked.tree(containing: 0))
+            var roots = checked.roots().makeIterator()
+            var single = tree.roots().makeIterator()
+            #expect(roots.next() == 0)
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(roots.next() == nil)
+            #expect(single.next() == nil)
+            #expect(Array(ordinary.roots()) == [0, 2])
+        }.value
+        #expect(Array(checked.roots()) == [0, 2])
+    }
+
     @Test func forestsKeepIsolatesAndRejectCycles() throws {
         let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3, 4]) {
             (1, 0, 3)
