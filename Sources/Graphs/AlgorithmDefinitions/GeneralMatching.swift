@@ -208,6 +208,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         /// Writes both partners of each pair and clears unmatched vertices. Returns the number of pairs.
         /// Like `maximumMatching()`, this uses Edmonds’ blossom algorithm unless the graph is known to be bipartite.
         /// Inside `withTaskCancellation`, read the map only after the scope succeeds. Cancellation can interrupt a pair of writes.
+        @_disfavoredOverload
         @inlinable
         public func maximumMatching(
             storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>

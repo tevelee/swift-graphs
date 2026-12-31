@@ -19,6 +19,7 @@
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        @_disfavoredOverload
         @_alwaysEmitIntoClient
         public func maximumMatching(
             storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>
@@ -26,7 +27,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
-    public struct Hungarian<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>: MatchingAlgorithm
+    public struct Hungarian<Graph: BipartiteGraph & IncidenceGraph, Cost: Numeric & Comparable>: MatchingAlgorithm
     where Graph.VertexDescriptor: Hashable {
         // A caller can attach an observer after choosing either objective.
         #if hasAttribute(nonexhaustive)
@@ -53,7 +54,7 @@
         ) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
+    extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph, Graph.VertexDescriptor: Hashable {
         public func maximumMatching(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
@@ -75,7 +76,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
-    extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+    extension BipartiteGraph where Self: IncidenceGraph {
         @_alwaysEmitIntoClient
         public func maximumMatching() -> MatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
         @_alwaysEmitIntoClient

@@ -1620,5 +1620,230 @@
       "func Dijkstra.shortestDistances(from:in:storingIn:observation:) has been removed",
       "func UniformCostSearch.shortestDistances(from:in:storingIn:observation:) has been removed"
     ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "core",
+      "default"
+    ],
+    "reason": "A custom matching strategy can read every vertex from the two partitions. The disabled strategies use the same graph requirements.",
+    "migration": "Keep existing strategy conformances. Add where A.Graph: VertexListGraph to helpers that use vertices() or vertexCount through A: MatchingAlgorithm.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Value : Copyable, Value : Escapable",
+        ""
+      ],
+      [
+        "DisabledAlgorithm",
+        "",
+        "extension DisabledAlgorithm : AlgorithmObserving where Graph : BipartiteGraph, Graph : IncidenceGraph, Value : Copyable, Value : Escapable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "extension DisabledAlgorithm : MatchingAlgorithm where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Value : Copyable, Value : Escapable",
+        "extension DisabledAlgorithm : MatchingAlgorithm where Graph : BipartiteGraph, Graph : IncidenceGraph, Value : Copyable, Value : Escapable"
+      ],
+      [
+        "DisabledAlgorithm",
+        "func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Never>?) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Never>?) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> where Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "MatchingAlgorithm",
+        "associatedtype Graph : BipartiteGraph, IncidenceGraph, VertexListGraph",
+        "associatedtype Graph : BipartiteGraph, IncidenceGraph"
+      ]
+    ],
+    "warnings": [
+      "func DisabledAlgorithm.maximumMatching(in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph, Value where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "protocol MatchingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.BipartiteGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.BipartiteGraph, Self.Graph : Graphs.IncidenceGraph>"
+    ]
+  },
+  {
+    "client": "assignmentObjectives",
+    "traits": [
+      "full"
+    ],
+    "reason": "Hopcroft–Karp and Hungarian can use each partition once. Reading a separate vertex listing could consume the same input twice. Both default overloads prefer bipartite matching when general matching also applies.",
+    "migration": "Keep existing calls. Add where A.Graph: VertexListGraph to helpers that use vertices() or vertexCount through A: MatchingAlgorithm. Partition order can change which equally good pairs are selected.",
+    "edits": [
+      [
+        "BipartiteGraph",
+        "func maximumMatching() -> MatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : IncidenceGraph, Self : VertexListGraph",
+        "func maximumMatching() -> MatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : IncidenceGraph"
+      ],
+      [
+        "BipartiteGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : IncidenceGraph, Self : VertexListGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : IncidenceGraph"
+      ],
+      [
+        "BipartiteGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>, using algorithm: some MatchingAlgorithm<Self>) -> Int where Self : IncidenceGraph, Self : VertexListGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>, using algorithm: some MatchingAlgorithm<Self>) -> Int where Self : IncidenceGraph"
+      ],
+      [
+        "BipartiteGraph",
+        "func maximumMatching(using algorithm: some MatchingAlgorithm<Self>) -> MatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : IncidenceGraph, Self : VertexListGraph",
+        "func maximumMatching(using algorithm: some MatchingAlgorithm<Self>) -> MatchingResult<Self.VertexDescriptor, Self.EdgeDescriptor> where Self : IncidenceGraph"
+      ],
+      [
+        "Graphs",
+        "struct HopcroftKarp<Graph> where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "struct HopcroftKarp<Graph> where Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "Graphs",
+        "struct Hungarian<Graph, Cost> where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Cost : Comparable, Cost : Numeric",
+        "struct Hungarian<Graph, Cost> where Graph : BipartiteGraph, Graph : IncidenceGraph, Cost : Comparable, Cost : Numeric"
+      ],
+      [
+        "HopcroftKarp",
+        "extension HopcroftKarp : AlgorithmObserving where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension HopcroftKarp : AlgorithmObserving where Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "HopcroftKarp",
+        "extension HopcroftKarp : MatchingAlgorithm where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension HopcroftKarp : MatchingAlgorithm where Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "HopcroftKarp.Event",
+        "extension HopcroftKarp.Event : EdgeExaminedEvent where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension HopcroftKarp.Event : EdgeExaminedEvent where Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "HopcroftKarp.Event",
+        "extension HopcroftKarp.Event : Swift.Sendable where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable",
+        "extension HopcroftKarp.Event : Swift.Sendable where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "HopcroftKarp.Event",
+        "extension HopcroftKarp.Event : Swift.SendableMetatype where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable",
+        "extension HopcroftKarp.Event : Swift.SendableMetatype where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "HopcroftKarp.Event",
+        "extension HopcroftKarp.Event : VertexExaminedEvent where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension HopcroftKarp.Event : VertexExaminedEvent where Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "HopcroftKarp.MatchingUpdate",
+        "extension HopcroftKarp.MatchingUpdate : Swift.Sendable where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Sendable",
+        "extension HopcroftKarp.MatchingUpdate : Swift.Sendable where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "HopcroftKarp.MatchingUpdate",
+        "extension HopcroftKarp.MatchingUpdate : Swift.SendableMetatype where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Sendable",
+        "extension HopcroftKarp.MatchingUpdate : Swift.SendableMetatype where Graph : BipartiteGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Hungarian",
+        "extension Hungarian : AlgorithmObserving where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension Hungarian : AlgorithmObserving where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "Hungarian",
+        "extension Hungarian : MatchingAlgorithm where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension Hungarian : MatchingAlgorithm where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "Hungarian.Event",
+        "extension Hungarian.Event : EdgeExaminedEvent where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension Hungarian.Event : EdgeExaminedEvent where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "Hungarian.Event",
+        "extension Hungarian.Event : Swift.Sendable where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable",
+        "extension Hungarian.Event : Swift.Sendable where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Hungarian.Event",
+        "extension Hungarian.Event : Swift.SendableMetatype where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable",
+        "extension Hungarian.Event : Swift.SendableMetatype where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Sendable, Graph.VertexDescriptor : Sendable"
+      ],
+      [
+        "Hungarian.Event",
+        "extension Hungarian.Event : VertexExaminedEvent where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "extension Hungarian.Event : VertexExaminedEvent where Cost : Comparable, Cost : Numeric, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "@_disfavoredOverload func maximumMatching(storingPartnersIn partners: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Self.VertexDescriptor>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "MatchingAlgorithm",
+        "associatedtype Graph : BipartiteGraph, IncidenceGraph, VertexListGraph",
+        "associatedtype Graph : BipartiteGraph, IncidenceGraph"
+      ],
+      [
+        "MatchingAlgorithm",
+        "static func hopcroftKarp<Graph>() -> Self where Self == HopcroftKarp<Graph>, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph",
+        "static func hopcroftKarp<Graph>() -> Self where Self == HopcroftKarp<Graph>, Graph : BipartiteGraph, Graph : IncidenceGraph"
+      ],
+      [
+        "MatchingAlgorithm",
+        "static func hungarian<Graph, Value>(maximizing value: CostDefinition<Graph, Value>) -> Self where Self == Hungarian<Graph, Value>, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Value : Comparable, Value : Numeric",
+        "static func hungarian<Graph, Value>(maximizing value: CostDefinition<Graph, Value>) -> Self where Self == Hungarian<Graph, Value>, Graph : BipartiteGraph, Graph : IncidenceGraph, Value : Comparable, Value : Numeric"
+      ],
+      [
+        "MatchingAlgorithm",
+        "static func hungarian<Graph, Cost>(minimizing cost: CostDefinition<Graph, Cost>) -> Self where Self == Hungarian<Graph, Cost>, Graph : BipartiteGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Cost : Comparable, Cost : Numeric",
+        "static func hungarian<Graph, Cost>(minimizing cost: CostDefinition<Graph, Cost>) -> Self where Self == Hungarian<Graph, Cost>, Graph : BipartiteGraph, Graph : IncidenceGraph, Cost : Comparable, Cost : Numeric"
+      ]
+    ],
+    "warnings": [
+      "accessor HopcroftKarp.EventCases.augmentingPathFound.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.EventCases.edgeExamined.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.EventCases.iterationStarted.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.EventCases.matchingAugmentationStarted.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.EventCases.matchingUpdated.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.MatchingUpdate.destination.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor HopcroftKarp.MatchingUpdate.source.Get() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "accessor Hungarian.EventCases.alternatingPathFound.Get() has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "accessor Hungarian.EventCases.edgeExamined.Get() has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "accessor Hungarian.EventCases.vertexExamined.Get() has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "accessor Hungarian.cost.Get() has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "constructor HopcroftKarp.init() has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "constructor Hungarian.init(cost:) has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "enum HopcroftKarp.Event has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "enum HopcroftKarp.EventCases has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "enum Hungarian.Event has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "enum Hungarian.EventCases has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "func BipartiteGraph.maximumMatching() has generic signature change from <Self where Self : Graphs.BipartiteGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph> to <Self where Self : Graphs.BipartiteGraph, Self : Graphs.IncidenceGraph>",
+      "func BipartiteGraph.maximumMatching(storingPartnersIn:) has generic signature change from <Self where Self : Graphs.BipartiteGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph> to <Self where Self : Graphs.BipartiteGraph, Self : Graphs.IncidenceGraph>",
+      "func HopcroftKarp.Event.examinedEdge(from:) has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "func HopcroftKarp.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "func HopcroftKarp.maximumMatching(in:observation:) has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "func HopcroftKarp.maximumMatching(in:storingPartnersIn:observation:) has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "func Hungarian.Event.examinedEdge(from:) has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "func Hungarian.Event.examinedVertex(from:) has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "func Hungarian.maximizing(_:) has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "func Hungarian.maximumMatching(in:observation:) has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "func Hungarian.minimizing(_:) has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "func MatchingAlgorithm.hopcroftKarp() has generic signature change from <Self, Graph where Self == Graphs.HopcroftKarp<Graph>, Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Self, Graph where Self == Graphs.HopcroftKarp<Graph>, Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "func MatchingAlgorithm.hungarian(maximizing:) has generic signature change from <Self, Graph, Value where Self == Graphs.Hungarian<Graph, Value>, Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.Numeric> to <Self, Graph, Value where Self == Graphs.Hungarian<Graph, Value>, Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Value : Swift.Comparable, Value : Swift.Numeric>",
+      "func MatchingAlgorithm.hungarian(minimizing:) has generic signature change from <Self, Graph, Cost where Self == Graphs.Hungarian<Graph, Cost>, Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Self, Graph, Cost where Self == Graphs.Hungarian<Graph, Cost>, Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "protocol MatchingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.BipartiteGraph, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.BipartiteGraph, Self.Graph : Graphs.IncidenceGraph>",
+      "struct HopcroftKarp has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "struct HopcroftKarp.MatchingUpdate has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "struct Hungarian has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "typealias HopcroftKarp.Edge has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "typealias HopcroftKarp.Event.Cases has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "typealias HopcroftKarp.Event.ExaminedEdge has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "typealias HopcroftKarp.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "typealias HopcroftKarp.Graph has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "typealias HopcroftKarp.Vertex has generic signature change from <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph> to <Graph where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph>",
+      "typealias Hungarian.Edge has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "typealias Hungarian.Event.Cases has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "typealias Hungarian.Event.ExaminedEdge has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "typealias Hungarian.Event.ExaminedVertex has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "typealias Hungarian.Graph has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>",
+      "typealias Hungarian.Vertex has generic signature change from <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Cost : Swift.Comparable, Cost : Swift.Numeric> to <Graph, Cost where Graph : Graphs.BipartiteGraph, Graph : Graphs.IncidenceGraph, Cost : Swift.Comparable, Cost : Swift.Numeric>"
+    ]
   }
 ]

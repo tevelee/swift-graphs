@@ -38,6 +38,23 @@ struct OptimizationCompletionTests {
         #expect(try operations(network, requiring: "G.EdgeDescriptor: Hashable").isEmpty)
     }
 
+    @Test func matchingNeedsPartitionsAndOutgoingEdges() throws {
+        let source = "func test<G: BipartiteGraph & IncidenceGraph>(_ jobs: G) { _ = jobs.1️⃣ }"
+        let choices = try completions(in: source).filter { $0.module == "Graphs" }
+        #expect(choices.contains { $0.baseName == "leftPartition" })
+        let matching = choices.filter { $0.baseName == "maximumMatching" }.map(\.name)
+        #if FULL_COMPLETIONS
+            #expect(
+                matching.sorted() == [
+                    "maximumMatching()", "maximumMatching(storingPartnersIn:)",
+                    "maximumMatching(storingPartnersIn:using:)", "maximumMatching(using:)",
+                ]
+            )
+        #else
+            #expect(matching.isEmpty)
+        #endif
+    }
+
     @Test func verifySavedResults() throws {
         for (result, expected) in [
             ("MatchingResult<Int, Int>", ["verify(in:)"]),
