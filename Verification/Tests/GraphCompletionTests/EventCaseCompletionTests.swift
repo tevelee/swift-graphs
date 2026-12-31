@@ -87,5 +87,21 @@ struct EventCaseCompletionTests {
             #expect(fordFulkerson == ["edgeExamined", "flowUpdated", "pathAugmentationStarted", "pathSearchStarted"])
             #expect(try menu(".fordFulkerson().augmentingPaths(using: .dfs())") == fordFulkerson)
         }
+
+        @Test func minimumCostFlow() throws {
+            let names = try selectors(
+                """
+                func ship(_ network: WeightedGraph<Int, Int>) {
+                    _ = network.flow(from: 0, to: 1).minimumCost(
+                        demand: 2,
+                        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .value)
+                            .observing(.cases().flowUpdated) { _ in }
+                            .observing(.cases().1️⃣) { _ in }
+                    )
+                }
+                """
+            )
+            #expect(names == ["flowUpdated", "iterationCompleted", "pathAugmentationStarted", "pathSearchStarted"])
+        }
     #endif
 }

@@ -311,12 +311,29 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    public struct SuccessiveShortestPaths<
+        Graph: IncidenceGraph & VertexListGraph,
+        Value: AdditiveArithmetic & Comparable & SignedNumeric
+    >: MinimumCostFlowAlgorithm
+    where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+        public init(capacity: CostDefinition<Graph, Value>, unitCost: CostDefinition<Graph, Value>) { disabledTrait() }
+
+        public func minimumCostFlow(
+            from source: Vertex,
+            to sink: Vertex,
+            demand: Value?,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MinimumCostFlowResult<Vertex, Edge, Value> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MinimumCostFlowAlgorithm {
         @_alwaysEmitIntoClient
         public static func successiveShortestPaths<Graph, Value>(
             capacity: CostDefinition<Graph, Value>,
             unitCost: CostDefinition<Graph, Value>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Value> { disabledTrait() }
+        ) -> Self where Self == SuccessiveShortestPaths<Graph, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
