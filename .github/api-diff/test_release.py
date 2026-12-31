@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from client_fixture import client_log
-from release import COMPATIBILITY, check, compare, completed_clients, main, renames_for, reviews_for
+from release import COMPATIBILITY, check, compare, completed_clients, main, renames_for, reviews_for, trait_changes
 
 
 class ReleaseTests(unittest.TestCase):
@@ -49,6 +49,61 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn(("GraphsSwiftUI.Node", "func draw()", ""), edits)
             self.assertTrue(any("GraphsSwiftUI" in warning and "draw" in warning for warning in warnings))
             self.assertTrue(check("default", edits, warnings, [], set()))
+
+    def test_transitive_trait_changes_follow_the_features_a_client_keeps(self):
+        def package(**traits):
+            return {"traits": [{"name": name, "enabledTraits": enabled} for name, enabled in traits.items()]}
+
+        before = package(default=["Full"], Full=["Routing", "Pathfinding"], Routing=["Pathfinding"], Pathfinding=[])
+        indirect = package(default=["Full"], Full=["Routing"], Routing=["Pathfinding"], Pathfinding=[], New=[])
+        self.assertEqual(trait_changes(before, indirect), [])
+        reduced = package(Full=["Routing"], Routing=[], Pathfinding=[])
+        self.assertEqual(trait_changes(before, reduced), [
+            "SwiftPM trait Full no longer enables Pathfinding",
+            "SwiftPM trait Routing no longer enables Pathfinding",
+            "SwiftPM trait default no longer enables Full",
+            "SwiftPM trait default no longer enables Pathfinding",
+            "SwiftPM trait default no longer enables Routing",
+        ])
+
+    def test_explicit_trait_breaks_survive_clean_declaration_comparisons(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base, pr = root / "base", root / "pr"
+            for package, family, routing in [(base, "Advanced", '"Pathfinding"'), (pr, "Tours", "")]:
+                (package / "Sources/Graphs").mkdir(parents=True)
+                (package / "Sources/Graphs/Graph.swift").write_text("""
+                    public struct Graph {}
+                    #if Pathfinding
+                    extension Graph { public func path() {} }
+                    #endif
+                """)
+                (package / "Package.swift").write_text(f"""
+                    // swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", traits: [
+                        .default(enabledTraits: ["Pathfinding"]),
+                        .trait(name: "Pathfinding"),
+                        .trait(name: "Routing", enabledTraits: [{routing}]),
+                        .trait(name: "{family}"),
+                        .trait(name: "Full", enabledTraits: ["Pathfinding", "Routing", "{family}"])
+                    ], targets: [.target(name: "Graphs")])
+                """.lstrip())
+            with patch.object(Path, "cwd", return_value=pr):
+                results = compare(base, root / "cache", "fixture")
+            for name in ("Default", "Core", "All"):
+                self.assertEqual(results[name][0], [])
+            self.assertEqual(results["Default"][1], [])
+            self.assertEqual(results["Core"][1], [])
+            warnings = results["All"][1]
+            self.assertEqual(warnings, [
+                "SwiftPM trait Advanced was removed",
+                "SwiftPM trait Routing no longer enables Pathfinding",
+            ])
+            self.assertEqual(len(check("full", [], warnings, [], set())), 2)
+            review = dict(self.group, edits=[], warnings=warnings[:1])
+            self.assertEqual(check("full", [], warnings, [review], {"paths"}),
+                             ["Unreviewed diagnostic: SwiftPM trait Routing no longer enables Pathfinding"])
 
     def test_deployment_targets_can_break_a_client_without_changing_any_declarations(self):
         with TemporaryDirectory() as directory:
@@ -98,9 +153,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(set(results), {"core", "default", "full"})
             self.assertIn("neighbors()", results["core"]["problems"][0])
 
-    @patch("release.deployment_changes", return_value=[])
+    @patch("release.manifest", return_value={"platforms": [], "traits": []})
     @patch("release.api_diff.compare_snapshots", return_value=([], [], {}))
-    def test_only_the_requested_release_snapshots_are_rebuilt(self, _, targets):
+    def test_only_the_requested_release_snapshots_are_rebuilt(self, _, manifest):
         built = []
 
         def snapshot(package, directory, flags, module):

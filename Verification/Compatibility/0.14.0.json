@@ -1076,6 +1076,18 @@
     "traits": [
       "full"
     ],
+    "reason": "The Advanced trait split into three independent families. A dependency that still requests Advanced fails during package resolution.",
+    "migration": "Replace Advanced with Tours, Cliques and Isomorphism, or only the families you use. Keep the existing choice of defaults. Full still enables all three.",
+    "edits": [],
+    "warnings": [
+      "SwiftPM trait Advanced was removed"
+    ]
+  },
+  {
+    "client": "tourFactories",
+    "traits": [
+      "full"
+    ],
     "reason": "Swift records the graph constraints of Hierholzer on the examined event accessors as well as on the enclosing type.",
     "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
     "edits": [

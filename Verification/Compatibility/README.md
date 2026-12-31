@@ -4,6 +4,8 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 The comparison also reads the deployment targets from the manifest selected by `swift package dump-package` in each checkout. Raising a minimum can break an app even when all declarations are unchanged. Switching between an explicit target and the SDK default also needs review. The same diagnostic applies to Core, default and Full.
 
+SwiftPM clients can name traits directly. The Full report lists removed trait names and cases where one trait stops enabling another, including through intermediate traits. For example, dropping Pathfinding from Routing can break an app that requests only Routing even when Core, default and Full expose the same declarations as before. The [Advanced migration](../../Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) shows how a client can update its dependency.
+
 ## Run locally
 
 From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. On macOS, the release check also compares declarations that require Apple’s `simd` module and, for releases that include it, the `GraphsSwiftUI` library. CI runs the macOS comparison on pull requests that change Swift sources under `Sources/GraphsSwiftUI` or a package manifest, on pushes to `main` and on manual runs. Other pull requests that need a comparison use Linux for `Graphs`. The client logs used by both declaration jobs come from Linux. Run the command below on macOS to exercise the SwiftUI client locally.
