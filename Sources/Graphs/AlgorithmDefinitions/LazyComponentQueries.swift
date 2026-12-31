@@ -70,7 +70,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
     extension DepthFirstConnectedComponents: WeakComponentSequenceAlgorithm {
         @inlinable public func weakComponents(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> {
-            graph.weakComponentSequence()
+            graph.connectedComponentSequence()
         }
     }
 
@@ -83,7 +83,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
     extension TarjanStronglyConnectedComponents: StrongComponentSequenceAlgorithm {
         @inlinable public func strongComponents(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> {
-            graph.strongComponentSequence()
+            graph.stronglyConnectedComponentSequence()
         }
     }
 

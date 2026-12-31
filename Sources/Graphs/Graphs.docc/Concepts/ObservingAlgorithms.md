@@ -211,8 +211,8 @@ remain unexplored. Union-find reports its groups after reading all edges.
 Kosaraju reports each group during its second pass. On `lazy.connectedComponents()`
 and `lazy.stronglyConnectedComponents()`, attach `observing(.componentFinished)` before
 a filter to count every group the traversal produces, including rejected groups.
-The same events are available on `weakComponentSequence()` and
-`strongComponentSequence()`. Custom event streams can conform to
+The same events are available on `connectedComponentSequence()` and
+`stronglyConnectedComponentSequence()`. Custom event streams can conform to
 ``ComponentFinishedEvent``. See <doc:UnderstandingLaziness> for a worked
 example that counts search and reconstruction events separately.
 

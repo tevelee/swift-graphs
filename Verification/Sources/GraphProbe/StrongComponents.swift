@@ -19,7 +19,7 @@ extension Fixture {
             trace.kosaraju.groups = result.components
         }
         queries.query("stream") { graph in
-            let stream = graph.strongComponentSequence().observing {
+            let stream = graph.stronglyConnectedComponentSequence().observing {
                 if case .componentFinished(let group) = $0 { trace.stream.events.append(group) }
             }
             let iterator = stream.makeIterator()

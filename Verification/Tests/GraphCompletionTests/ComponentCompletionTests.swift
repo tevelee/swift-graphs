@@ -7,8 +7,8 @@ struct ComponentCompletionTests {
         func queries(_ declaration: String, on receiver: String) throws -> [String] {
             let menu = try completions(in: "func test\(declaration) { _ = \(receiver).1️⃣ }")
             let operations = [
-                "connectedComponents", "stronglyConnectedComponents", "weakComponentSequence", "strongComponentSequence",
-                "labelWeaklyConnectedComponents", "condensation",
+                "connectedComponents", "stronglyConnectedComponents", "connectedComponentSequence", "stronglyConnectedComponentSequence",
+                "condensation",
             ]
             return Set(menu.filter { $0.module == "Graphs" && operations.contains($0.baseName) }.map(\.name)).sorted()
         }
@@ -28,15 +28,15 @@ struct ComponentCompletionTests {
         #else
             #expect(try queries(graph, on: "graph.lazy") == (strategies + ["connectedComponents()", "stronglyConnectedComponents()"]).sorted())
             let builtIns = [
-                "connectedComponents()", "stronglyConnectedComponents()", "weakComponentSequence()", "strongComponentSequence()",
-                "labelWeaklyConnectedComponents(storingIn:)",
+                "connectedComponents()", "stronglyConnectedComponents()", "connectedComponentSequence()", "stronglyConnectedComponentSequence()",
+                "connectedComponents(storingIn:)",
                 "condensation()", "condensation(using:)",
             ]
             let all = (strategies + builtIns).sorted()
             #expect(try queries(graph, on: "graph") == all)
             #expect(try queries(listed, on: "graph") == all)
             #expect(try queries(indexed + " where G.VertexDescriptor: Hashable", on: "graph") == all)
-            #expect(try queries(indexed, on: "graph") == ["labelWeaklyConnectedComponents(storingIn:)"])
+            #expect(try queries(indexed, on: "graph") == ["connectedComponents(storingIn:)"])
         #endif
     }
 

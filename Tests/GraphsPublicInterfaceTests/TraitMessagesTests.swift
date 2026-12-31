@@ -149,7 +149,7 @@ private func labelComponents<G: BidirectionalGraph & VertexListGraph>(
     graph: G,
     labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
 ) {
-    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+    _ = graph.connectedComponents(storingIn: &labels)
 }
 
 @available(*, unavailable)
@@ -159,14 +159,14 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.connectedComponents(using: .unionFind().observing(.componentFinished, record))
     _ = graph.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
     _ = graph.stronglyConnectedComponents(using: .kosaraju().observing(.edgeExamined) { _ in }.observing(.componentFinished, record))
-    _ = graph.strongComponentSequence().observing(.componentFinished, record)
-    _ = graph.weakComponentSequence().observing(.componentFinished, record)
-    _ = graph.strongComponentSequence()
-    _ = graph.weakComponentSequence()
+    _ = graph.stronglyConnectedComponentSequence().observing(.componentFinished, record)
+    _ = graph.connectedComponentSequence().observing(.componentFinished, record)
+    _ = graph.stronglyConnectedComponentSequence()
+    _ = graph.connectedComponentSequence()
     var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
-    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+    _ = graph.connectedComponents(storingIn: &labels)
     var indices = IndexedPropertyMap(count: 2, repeating: Int?.none)
-    _ = InlineGraph(edges: [(0, 1)]).labelWeaklyConnectedComponents(storingIn: &indices)
+    _ = InlineGraph(edges: [(0, 1)]).connectedComponents(storingIn: &indices)
     _ = graph.readyGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))

@@ -107,7 +107,7 @@
                 var examined = 0
                 #expect(throws: CancellationError.self) {
                     try Pair().withTaskCancellation { view in
-                        let iterator = view.weakComponentSequence().observing { event in
+                        let iterator = view.connectedComponentSequence().observing { event in
                             if case .edgeExamined = event { examined += 1 }
                         }.makeIterator()
                         #expect(iterator.next() == nil)
@@ -125,7 +125,7 @@
                 var finished = 0
                 #expect(throws: CancellationError.self) {
                     try graph.withTaskCancellation { view in
-                        let iterator = view.weakComponentSequence().observing { event in
+                        let iterator = view.connectedComponentSequence().observing { event in
                             guard case .componentFinished = event else { return }
                             finished += 1
                             if finished == interrupted { withUnsafeCurrentTask { $0?.cancel() } }
@@ -259,7 +259,7 @@
                 var discovered = 0
                 let result = try? graph.withTaskCancellation { view in
                     Array(
-                        view.weakComponentSequence().observing { event in
+                        view.connectedComponentSequence().observing { event in
                             switch event {
                                 case .vertexDiscovered: discovered += 1
                                 case .edgeExamined:

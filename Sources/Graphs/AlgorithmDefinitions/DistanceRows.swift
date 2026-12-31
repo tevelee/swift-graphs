@@ -58,7 +58,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.
     /// Each iterator opens its vertex list on the first request. Inside `withTaskCancellation`,
     /// cancellation ends iteration and discards the row in progress.
-    @inlinable public func distanceRows<D>(
+    @inlinable public func shortestDistanceRows<D>(
         using strategy: some ShortestDistancesAlgorithm<Self, D>
     ) -> some Sequence<DistanceRow<VertexDescriptor, D>> {
         RowSources(self, using: strategy, sparse: true) { strategy, source in

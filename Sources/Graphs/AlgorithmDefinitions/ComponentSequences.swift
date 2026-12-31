@@ -4,13 +4,13 @@ import OrderedCollections
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> {
+        @inlinable public func connectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> {
             AlgorithmResults { DepthFirstConnectedComponentsRun(on: self).componentIterator(observation: $0) }
         }
 
         /// Yields each strongly connected component as Tarjan finishes it, in reverse topological order.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> {
+        @inlinable public func stronglyConnectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> {
             AlgorithmResults { observation in
                 guard var components = TarjanRun<Self>.Components(graph: self, observation: observation) else { return AnyIterator { nil } }
                 return AnyIterator { components.next() }

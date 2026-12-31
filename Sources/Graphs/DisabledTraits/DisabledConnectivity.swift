@@ -120,7 +120,7 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension BidirectionalGraph where Self: VertexListGraph {
         @_alwaysEmitIntoClient
-        public func labelWeaklyConnectedComponents(
+        public func connectedComponents(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int { disabledTrait() }
     }
@@ -128,13 +128,13 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func labelWeaklyConnectedComponents(
+        public func connectedComponents(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
+        public func connectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
+        public func stronglyConnectedComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }

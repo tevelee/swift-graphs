@@ -17,7 +17,7 @@
 
         private func outgoingLabels<G: VertexListGraph & IncidenceGraph>(_ graph: G, into labels: inout IndexedPropertyMap<Int, Int?>) -> Int
         where G.VertexDescriptor == Int {
-            graph.labelWeaklyConnectedComponents(storingIn: &labels)
+            graph.connectedComponents(storingIn: &labels)
         }
 
         @Test func weakLabelsFollowFirstListedMembers() {
@@ -32,7 +32,7 @@
                 }
                 for bidirectional in [false, true] {
                     var labels = IndexedPropertyMap(count: graph.vertexCount + 1, repeating: Int?.some(99))
-                    let count = bidirectional ? graph.labelWeaklyConnectedComponents(storingIn: &labels) : outgoingLabels(graph, into: &labels)
+                    let count = bidirectional ? graph.connectedComponents(storingIn: &labels) : outgoingLabels(graph, into: &labels)
                     guard count == groups.count, labels[graph.vertexCount] == 99 else {
                         return "bidirectional \(bidirectional), count \(count), sentinel \(String(describing: labels[graph.vertexCount]))"
                     }
@@ -42,7 +42,7 @@
                         }
                     }
                 }
-                let streamed = Array(graph.weakComponentSequence())
+                let streamed = Array(graph.connectedComponentSequence())
                 guard streamed.flatMap({ $0 }).sorted() == Array(spec.vertices), Set(streamed.map(Set.init)) == Set(groups) else {
                     return "streamed \(streamed), expected \(groups)"
                 }
@@ -52,7 +52,7 @@
 
         @Test func strongComponentsFinishAfterTheirSuccessors() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "Strong component order") { spec in
-                let groups = Array(Input(spec: spec).strongComponentSequence())
+                let groups = Array(Input(spec: spec).stronglyConnectedComponentSequence())
                 let expected = spec.strongComponents
                 guard groups.flatMap({ $0 }).sorted() == Array(spec.vertices), Set(groups.map(Set.init)) == expected else {
                     return "streamed \(groups), expected \(expected)"

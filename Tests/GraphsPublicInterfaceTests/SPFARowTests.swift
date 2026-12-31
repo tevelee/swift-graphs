@@ -108,7 +108,7 @@
             let table = first.shortestPathsForAllPairs(using: strategy.allPairs())
             #expect(table.distance(from: 1, to: 2) == .finite(1))
             let second = Input([(0, 1), (1, 3)])
-            let rows = Array(second.distanceRows(using: strategy.distancesOnly()))
+            let rows = Array(second.shortestDistanceRows(using: strategy.distancesOnly()))
             #expect(rows[1].distances == [1: 0, 3: 1])
             #expect(second.opened == [0, 1, 3, 2, 4])
             #expect(first.opened == [0, 1, 2, 3, 4])

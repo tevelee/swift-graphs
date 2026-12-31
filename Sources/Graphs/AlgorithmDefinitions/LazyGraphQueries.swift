@@ -108,7 +108,7 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
     @inlinable public func shortestDistancesForAllPairs<D>(
         repeating strategy: some ShortestDistancesAlgorithm<Base, D>
     ) -> some LazySequenceProtocol & Sequence<DistanceRow<Base.VertexDescriptor, D>> {
-        graph.distanceRows(using: strategy).lazy
+        graph.shortestDistanceRows(using: strategy).lazy
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES

@@ -37,7 +37,7 @@ extension Fixture {
                 return graph.connectedComponents(using: .dfs()).components.map { $0.map(vertex) }
             case ("components", "weakLabels"):
                 var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
-                let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                let count = graph.connectedComponents(storingIn: &labels)
                 return (0 ..< count).map { label in vertices.filter { labels[$0] == label }.map(vertex) }
             case ("components", "strongSinglePass"):
                 return strongComponentTrace()

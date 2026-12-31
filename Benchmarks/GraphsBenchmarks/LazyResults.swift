@@ -47,7 +47,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.connectedComponents(using: .dfs()).components,
-                stream: graph.weakComponentSequence()
+                stream: graph.connectedComponentSequence()
             )
         }
         Benchmark("Results/Tarjan/1024-cycles/\(mode.rawValue)", configuration: config) { b in
@@ -55,7 +55,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.stronglyConnectedComponents(using: .tarjan()).components,
-                stream: graph.strongComponentSequence()
+                stream: graph.stronglyConnectedComponentSequence()
             )
         }
         Benchmark("Results/Cliques/7-parts-of-3/\(mode.rawValue)", configuration: config) { b in
@@ -80,7 +80,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.vertices().map { DistanceRow(source: $0, distances: graph.shortestDistances(from: $0, using: .bfs()), isComplete: true) },
-                stream: graph.distanceRows(using: .bfs())
+                stream: graph.shortestDistanceRows(using: .bfs())
             )
         }
         Benchmark("Results/PathRows/128-ring/\(mode.rawValue)", configuration: config) { b in

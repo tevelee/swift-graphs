@@ -1134,7 +1134,7 @@ rounded up.
 
 `graph.shortestPathsForAllPairs(repeating: .bfs())` builds the complete table.
 For consumers that stop early, the `Results/Rows` and `Results/PathRows` cases
-measure `distanceRows(using:)` and `shortestPathRows(using:)` on the same query.
+measure `shortestDistanceRows(using:)` and `shortestPathRows(using:)` on the same query.
 
 ```sh
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'AllPairs/RepeatedBFS/.*'
@@ -1203,8 +1203,8 @@ checks of feasibility, total flow, cost and every edge flow run outside it.
 ## Lazy algorithm results
 
 The `Results/Weak` and `Results/Tarjan` cases compare `graph.connectedComponents(using: .dfs())`
-and `graph.stronglyConnectedComponents(using: .tarjan())` with `weakComponentSequence()` and
-`strongComponentSequence()` respectively. The Tarjan case selects the strategy explicitly
+and `graph.stronglyConnectedComponents(using: .tarjan())` with `connectedComponentSequence()` and
+`stronglyConnectedComponentSequence()` respectively. The Tarjan case selects the strategy explicitly
 so a graph with incoming edges runs the same algorithm in both measurements.
 
 Most `Results/` cases measure the same fixtures three ways. `eager` uses the existing

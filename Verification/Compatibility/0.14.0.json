@@ -3832,5 +3832,87 @@
       "func BidirectionalGraph.isSource(vertex:) has been renamed to func isSource(_:)",
       "func IncidenceGraph.isSink(vertex:) has been renamed to func isSink(_:)"
     ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance-only rows and rows with predecessors now share the shortest prefix. Both still run on demand.",
+    "migration": "Rename distanceRows(using:) to shortestDistanceRows(using:). Keep shortestPathRows(using:) for paths.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.distanceRows(using:) has been renamed to func shortestDistanceRows(using:)"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Weak components share connectedComponents across results and map writers. Both component sequences use the stem of their corresponding complete query.",
+    "migration": "Use connectedComponents(storingIn:), connectedComponentSequence() and stronglyConnectedComponentSequence().",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "func connectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph"
+      ],
+      [
+        "BidirectionalGraph",
+        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func connectedComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func connectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func strongComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func stronglyConnectedComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func weakComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.strongComponentSequence() has been removed",
+      "func IncidenceGraph.weakComponentSequence() has been removed",
+      "func BidirectionalGraph.labelWeaklyConnectedComponents(storingIn:) has been renamed to func connectedComponents(storingIn:)",
+      "func IncidenceGraph.labelWeaklyConnectedComponents(storingIn:) has been renamed to func connectedComponents(storingIn:)"
+    ]
   }
 ]

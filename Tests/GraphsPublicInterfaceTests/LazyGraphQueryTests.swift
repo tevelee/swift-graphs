@@ -69,7 +69,7 @@ struct LazyGraphQueryTests {
         @Test func componentsPreserveTraversalOrderAndObservers() {
             let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 0, 1), (1, 2, 1), (3, 4, 1)])
             let groups = graph.lazy
-            #expect(Array(groups.connectedComponents()) == Array(graph.weakComponentSequence()))
+            #expect(Array(groups.connectedComponents()) == Array(graph.connectedComponentSequence()))
             #expect(Array(groups.connectedComponents(using: .dfs())) == graph.connectedComponents().components)
             #expect(Array(groups.stronglyConnectedComponents()) == graph.stronglyConnectedComponents(using: .tarjan()).components)
             var callbacks: [String] = []

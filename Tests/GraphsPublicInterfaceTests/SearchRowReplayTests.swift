@@ -47,7 +47,7 @@ struct SearchRowReplayTests {
 
     private func checkSparseRows(_ strategy: some ShortestDistancesAlgorithm<Input, Int>) {
         let sparse = Input()
-        var iterator = sparse.distanceRows(using: strategy).makeIterator()
+        var iterator = sparse.shortestDistanceRows(using: strategy).makeIterator()
         #expect(sparse.listings == 0)
         #expect(iterator.next()?.distances == [0: 0, 1: 1, 2: 2, 3: 2])
         #expect(sparse.sources == [0])
@@ -249,7 +249,7 @@ struct SearchRowReplayTests {
                 if saved {
                     #expect(view.shortestPathRows(using: strategy).compactMap(\.source) == [0])
                 } else {
-                    #expect(view.distanceRows(using: strategy).map(\.source) == [0])
+                    #expect(view.shortestDistanceRows(using: strategy).map(\.source) == [0])
                 }
             }
             #expect(completed == nil)
@@ -280,7 +280,7 @@ struct SearchRowReplayTests {
                     return Nonnegative(1)
                 }
             ).observing(.edgeExamined) { examined.append($0) }
-            var rows = graph.distanceRows(using: strategy).makeIterator()
+            var rows = graph.shortestDistanceRows(using: strategy).makeIterator()
             #expect(rows.next()?.distances[2] == 2)
             #expect(rows.next()?.distances[0] == 2)
             #expect(examined == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0])
@@ -321,7 +321,7 @@ struct SearchRowReplayTests {
                     } else {
                         let strategy = Dial<CancellableGraphView<Input>>.zeroOneBFS(weight: .edge(cost))
                             .observing { _ in if Task.isCancelled { lateEvents += 1 } }
-                        #expect(view.distanceRows(using: strategy).map(\.source) == [0])
+                        #expect(view.shortestDistanceRows(using: strategy).map(\.source) == [0])
                     }
                 }
                 #expect(completed == nil)

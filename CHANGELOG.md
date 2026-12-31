@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Use `connectedComponentSequence()` and `stronglyConnectedComponentSequence()` to iterate components. Write weak component labels with `connectedComponents(storingIn:)`. Rename `distanceRows(using:)` to `shortestDistanceRows(using:)` alongside `shortestPathRows(using:)`.
 - Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
 - Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. These replace `unweightedDistance` and `unweightedDistances`. Pass distance maps with `storingIn: &map`. Saved multi-source writers with an explicit strategy now return `Bool`.
 - The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
@@ -105,9 +106,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - The compiler now points to the `SpecializedStorage` trait when you construct a binary edge store or index a CSR, COO or binary store without enabling it.
 - When you use a saved topological order to group vertices, find the longest path or remove redundant edges, the compiler now tells you if you need to enable `Connectivity`.
 - When a coloring map or result uses a custom palette, the compiler now points from the integer shorthand to the matching strategy initializer, such as `DSatur()`.
-- On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(vertex:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
+- On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(_:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
 - A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
-- When labeling weak components with `graph.labelWeaklyConnectedComponents(storingIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
+- When labeling weak components with `graph.connectedComponents(storingIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.
@@ -126,7 +127,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When Optimization is off, maximum-flow observer diagnostics add less code to the executable.
 - When Optimization is off, matching observer diagnostics add less code to the executable.
 - Isomorphism searches with `matchingEdges` try unclaimed parallel edges first, avoiding repeated comparisons when the same labels arrive in a different order.
-- On an undirected row filtered by direction, `isIsolated(vertex:)` stops at the first road visible in either direction, even when the row is single-pass.
+- On an undirected row filtered by direction, `isIsolated(_:)` stops at the first road visible in either direction, even when the row is single-pass.
 - On indexed rooted trees and forests, `ancestorIndex()` and `pathSumIndex(using:)` reuse the saved parent links without reading endpoints from the original graph.
 - On indexed rooted trees and forests, `parent(of:)`, `ancestors(of:)` and `children(of:)` now use the saved traversal order. Each step takes constant time after the initial lookup.
 - On indexed rooted forests, `roots()` takes constant time per component. On an indexed rooted tree or subtree it reads the single saved root.

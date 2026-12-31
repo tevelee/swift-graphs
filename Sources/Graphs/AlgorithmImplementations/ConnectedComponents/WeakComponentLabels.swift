@@ -17,7 +17,7 @@
         ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
         ///   input to replay shared rows in both directions.
         @inlinable
-        public func labelWeaklyConnectedComponents(
+        public func connectedComponents(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int {
             BidirectionalWeakLabels<Self>.label(in: self, vertices: vertices, storingIn: &labels)
@@ -42,7 +42,7 @@
         ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
         ///   input to replay shared rows in both directions.
         @inlinable
-        public func labelWeaklyConnectedComponents(
+        public func connectedComponents(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int {
             OutgoingWeakLabels<Self>.label(in: self, vertices: vertices, storingIn: &labels)

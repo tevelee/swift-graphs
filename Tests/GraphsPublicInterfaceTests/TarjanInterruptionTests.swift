@@ -95,7 +95,7 @@
                             let groups = graph.stronglyConnectedComponents(using: .tarjan().observing(observe))
                             #expect(groups.components.isEmpty)
                         case .streamed:
-                            let iterator = graph.strongComponentSequence().observing(observe).makeIterator()
+                            let iterator = graph.stronglyConnectedComponentSequence().observing(observe).makeIterator()
                             #expect(iterator.next() == nil)
                             #expect(iterator.next() == nil)
                         case .condensation:
@@ -120,7 +120,7 @@
                             let groups = graph.stronglyConnectedComponents(using: .tarjan().observing(input.observe))
                             #expect(groups.components.isEmpty)
                         case .streamed:
-                            let iterator = graph.strongComponentSequence().observing(input.observe).makeIterator()
+                            let iterator = graph.stronglyConnectedComponentSequence().observing(input.observe).makeIterator()
                             if stop == .secondGroup { #expect(iterator.next() == [1]) }
                             #expect(iterator.next() == nil)
                             #expect(iterator.next() == nil)

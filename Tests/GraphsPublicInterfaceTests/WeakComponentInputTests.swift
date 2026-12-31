@@ -31,7 +31,7 @@
             let graph = Input([(0, 1), (2, 0), (0, 1), (1, 1)])
             var edges: [Int] = []
             var finished: [[Int]] = []
-            let iterator = graph.weakComponentSequence().observing { event in
+            let iterator = graph.connectedComponentSequence().observing { event in
                 switch event {
                     case .edgeExamined(let edge): edges.append(edge)
                     case .componentFinished(let group): finished.append(group)

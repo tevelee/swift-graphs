@@ -538,13 +538,13 @@ For several, call `graph.shortestPath(fromAnyOf: stations, to: stop)`.
 Use `connectedComponents(using:)` or `stronglyConnectedComponents(using:)`
 with a custom strategy that supplies its own vertex domain. With
 ``VertexListGraph`` and Connectivity you can also use the default strategies
-or stream groups with `weakComponentSequence()` and `strongComponentSequence()`.
+or stream groups with `connectedComponentSequence()` and `stronglyConnectedComponentSequence()`.
 For lazy filtering, use `graph.lazy.connectedComponents()` or
 `graph.lazy.stronglyConnectedComponents()`. See <doc:LazyQueries> for component order.
 
 A vertex list also makes `shortestPathsForAllPairs(repeating: .bfs())`
 available. It saves a table of hop counts and predecessors. For just the
-costs, `distanceRows(using: .bfs())` starts each search as you request
+costs, `shortestDistanceRows(using: .bfs())` starts each search as you request
 the next source.
 
 Distance metrics such as `diameter(using:)` need a vertex list to account for
