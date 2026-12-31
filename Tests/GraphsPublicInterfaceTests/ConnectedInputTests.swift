@@ -58,6 +58,30 @@ struct ConnectedInputTests {
         #expect(InlineGraph<Int, SimpleEdge<Int>>().isConnected())
     }
 
+    @Test func aSingleVertexStillRequiresAVisitFromTheSuppliedTraversal() {
+        typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+        let graph = Network(vertices: [0], edges: [])
+        let stopped = BreadthFirstSearch<Network>().stoppingAfterExpanding(0)
+        #expect(graph.reachableVertices(from: 0, using: stopped).isEmpty)
+        #expect(!graph.canReachAll(from: 0, using: stopped))
+        #expect(!graph.isConnected(using: .traversing(using: stopped, startingVertex: 0)))
+        #expect(graph.canReachAll(from: 0, using: .bfs().stoppingAfterExpanding(1)))
+        #expect(graph.isConnected())
+    }
+
+    @Test func aSingleVertexStillNotifiesRootedObservers() {
+        typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+        let graph = Network(vertices: [0], edges: [])
+        var examined: [Int] = []
+        let bfs = BreadthFirstSearch<Network>().observing(.vertexExamined) { examined.append($0) }
+        #expect(graph.canReachAll(from: 0, using: bfs))
+        #expect(examined == [0])
+
+        var events = 0
+        #expect(graph.isConnected(using: .bfs().startingAt(0).observing { _ in events += 1 }))
+        #expect(events > 0)
+    }
+
     @Test func rootedQueriesKeepObserversAndConsumeEachRowOnce() {
         let graph = Input([(0, 2), (0, 1), (0, 2), (1, 0)])
         var examined: [Int] = []

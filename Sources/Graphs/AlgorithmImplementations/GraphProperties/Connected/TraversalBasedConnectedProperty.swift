@@ -60,9 +60,19 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         if let root = selected {
             let count = graph.vertexCount
             guard !graph.hasRunOut else { return false }
+            // A configured traversal can stop before visiting even its root.
+            // Keep the trivial case for unrestricted, unobserved searches.
+            if count == 1, !exhaustsRows || observation != nil {
+                let visited = visits(in: graph, from: root, observation: observation)
+                return !graph.hasRunOut && visited.contains(root) && !graph.hasRunOut
+            }
             return areIncidentVerticesConnected(in: graph, from: root, count: count, observation: observation)
         }
+        return isWeaklyConnected(in: graph, observation: observation)
+    }
 
+    @inlinable
+    func isWeaklyConnected(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Bool {
         // A filtered view can retain its only listing while checking symmetry.
         // Only a traversal that exhausts each reached row can use symmetry to
         // rule out a link from an unvisited vertex.

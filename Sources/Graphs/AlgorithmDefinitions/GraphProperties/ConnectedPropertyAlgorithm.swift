@@ -25,6 +25,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ///
     /// The source must belong to this graph. An isolated vertex outside the traversal
     /// makes the answer false. A custom traversal can restrict the edges or stop early.
+    /// Even on a one-vertex graph, the traversal must visit the root.
     /// Use `isConnected()` to ignore edge direction without choosing a source.
     /// - Complexity: The cost of the traversal and vertex count, plus expected linear
     ///   time in the number of visits. Plain BFS uses O(V) additional space.
