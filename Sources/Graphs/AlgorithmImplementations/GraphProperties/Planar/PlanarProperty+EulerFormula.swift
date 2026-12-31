@@ -25,6 +25,7 @@
             let input = PlanarityCore.Input(self)
             guard input.count >= 5 else { return !hasRunOut }
             let maximum = PlanarityCore.maximumEdges(for: input.count)
+            guard maximum < Int.max else { return !hasRunOut }
             guard let simple = PlanarityCore.projection(input, minimumEdges: maximum + 1, stoppingAbove: maximum) else { return !hasRunOut }
             return simple.edgeCount <= maximum
         }
