@@ -347,8 +347,40 @@
             return total.rounded()
         }
 
+        // A partly used occurrence can itself have a rounding error. Combine all
+        // its parts with the other occurrences before rounding the descriptor total.
+        @inlinable
+        func collect(_ arc: Int, for edge: Edge, into assignments: inout FlowAssignments<Edge, Flow>) {
+            guard assignments.floating else {
+                assignments.direct[edge, default: .zero] += capacity[arc]
+                return
+            }
+            func add(to total: inout CompensatedSum<Flow>) {
+                if !precise.isEmpty, let exact = precise[arc] {
+                    for part in exact.low { total += part }
+                    total += exact.high
+                } else {
+                    total += capacity[arc]
+                }
+            }
+            add(to: &assignments.totals[edge, default: .init()])
+        }
+
         @inlinable
         func writeFlows(total: Flow, to flows: inout some MutablePropertyMap<Edge, Flow>) -> Flow {
+            if floating && hasParallelEdges() {
+                // A caller-owned map can retain only the rounded value.
+                var assignments = FlowAssignments<Edge, Flow>(floating: true, capacity: originals.count)
+                for (index, edge) in originals.enumerated() {
+                    guard !cancellation.hasRunOut else { return .zero }
+                    collect(2 * index + 1, for: edge, into: &assignments)
+                }
+                for (edge, sum) in assignments.totals {
+                    guard !cancellation.hasRunOut else { return .zero }
+                    flows[edge] = sum.rounded()
+                }
+                return cancellation.hasRunOut ? .zero : total
+            }
             // The caller can supply a prepopulated map or a nonzero default.
             for edge in originals {
                 guard !cancellation.hasRunOut else { return .zero }
@@ -393,16 +425,17 @@
             }
             guard !cancellation.hasRunOut else { return interrupted() }
             guard let (reachable, count) = reachableFromSource() else { return interrupted() }
-            var flows = [Edge: Flow](minimumCapacity: originals.count)
-            var residuals = [Edge: Flow](minimumCapacity: originals.count)
+            let aggregate = floating && hasParallelEdges()
+            var flows = FlowAssignments<Edge, Flow>(floating: aggregate, capacity: originals.count)
+            var residuals = FlowAssignments<Edge, Flow>(floating: aggregate, capacity: originals.count)
             var crossing: [Edge] = []
             var undirectedMembers: [Edge] = []
             for (index, edge) in originals.enumerated() {
                 guard !cancellation.hasRunOut else { return interrupted() }
                 let forward = 2 * index
-                flows[edge, default: .zero] += capacity[forward + 1]
+                collect(forward + 1, for: edge, into: &flows)
                 guard !cancellation.hasRunOut else { return interrupted() }
-                residuals[edge, default: .zero] += capacity[forward]
+                collect(forward, for: edge, into: &residuals)
                 // List each crossing toward the sink. Both incidences of an undirected
                 // edge identify that crossing, and the original rows may be exhausted.
                 let fromSourceSide = reachable[destination[forward + 1]]
@@ -425,7 +458,7 @@
             let counts = cancellation.cutEdgeCounts(for: isUndirected ? undirectedMembers : crossing)
             guard !cancellation.hasRunOut else { return interrupted() }
             let cut = MinimumCutResult(cutWeight: total, partitionA: sourceSide, partitionB: sinkSide, cutEdges: crossing, counts: counts)
-            var result = MaximumFlowResult(edgeFlows: flows, residualCapacities: residuals, cut: cut)
+            var result = MaximumFlowResult(edgeFlows: flows.values, residualCapacities: residuals.values, cut: cut)
             // Share the two buffers used by the solve. Terminals supplied only
             // by the caller do not belong to the graph's vertex listing.
             result.inputOrder = (vertices.prefix(listedVertexCount), originals)
