@@ -507,7 +507,7 @@ let tree = trips?.bound(to: routes).tree()
 
 The same `shortestPathsForAllPairs(repeating:)` call works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.
 
-Use `shortestPaths(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
+Use `shortestPathsForAllPairs(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
 If you select a single-source search after `using:`, append `.allPairs()` to adapt it.
 For example, `routes.shortestPathsForAllPairs(using: .bfs().allPairs())` builds the same
 hop-count table as `routes.shortestPathsForAllPairs(repeating: .bfs())`.

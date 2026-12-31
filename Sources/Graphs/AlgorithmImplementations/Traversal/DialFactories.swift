@@ -142,7 +142,7 @@
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
-        /// Use `shortestPaths(repeating: .dial(maximumEdgeWeight: 3, weight: .uniform(1)))`. With `using:`, append `.allPairs()`.
+        /// Use `shortestPathsForAllPairs(repeating: .dial(maximumEdgeWeight: 3, weight: .uniform(1)))`. With `using:`, append `.allPairs()`.
         /// Assign each edge an `Int` cost in `0...maximumEdgeWeight`, for example `.value(\.minutes)`.
         @inlinable
         public static func dial<G: IncidenceGraph & VertexListGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Dial<G>
@@ -150,7 +150,7 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
-        /// Use `shortestPaths(repeating: .dial(maximumEdgeWeight: 3))`. With `using:`, append `.allPairs()`.
+        /// Use `shortestPathsForAllPairs(repeating: .dial(maximumEdgeWeight: 3))`. With `using:`, append `.allPairs()`.
         /// Reads stored integers in `0...maximumEdgeWeight`. For labels or records, use `.dial(maximumEdgeWeight:weight:)`.
         @_disfavoredOverload
         @inlinable
@@ -159,7 +159,7 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: .integerValue)
         }
 
-        /// Use `shortestPaths(repeating: .zeroOneBFS(weight: .uniform(1)))`. With `using:`, append `.allPairs()`.
+        /// Use `shortestPathsForAllPairs(repeating: .zeroOneBFS(weight: .uniform(1)))`. With `using:`, append `.allPairs()`.
         /// Assign each edge an `Int` cost of zero or one, for example `.value { $0 == "toll" ? 1 : 0 }`.
         @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph>(weight: CostDefinition<G, Int>) -> Dial<G>
@@ -167,7 +167,7 @@
             .init(binaryWeight: weight)
         }
 
-        /// Use `shortestPaths(repeating: .zeroOneBFS())`. With `using:`, append `.allPairs()`.
+        /// Use `shortestPathsForAllPairs(repeating: .zeroOneBFS())`. With `using:`, append `.allPairs()`.
         /// Reads stored integer zeros and ones. For labels or records, use `.zeroOneBFS(weight:)`.
         @_disfavoredOverload
         @inlinable
