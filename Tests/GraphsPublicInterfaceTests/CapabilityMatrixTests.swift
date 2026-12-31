@@ -16,7 +16,7 @@ struct CapabilityMatrixTests {
             _ = graph.contractionHierarchy(weight: .unit)
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-            _ = graph.components.strong()
+            _ = graph.stronglyConnectedComponents()
             _ = graph.topologicalSort()
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

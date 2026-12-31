@@ -121,9 +121,9 @@ struct NarrowWeightProperties {
                     }
                     if s != t, spec.minimumCutCapacity(from: s, to: t) <= UInt8.max {
                         let (source, sink) = (built.vertices[s], built.vertices[t])
-                        result["fordFulkerson"] = Int(built.graph.flow(from: source, to: sink).maximum(using: .fordFulkerson(capacity: weight)).flowValue)
-                        result["edmondsKarp"] = Int(built.graph.flow(from: source, to: sink).maximum(using: .edmondsKarp(capacity: weight)).flowValue)
-                        result["dinic"] = Int(built.graph.flow(from: source, to: sink).maximum(using: .dinic(capacity: weight)).flowValue)
+                        result["fordFulkerson"] = Int(built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: weight)).flowValue)
+                        result["edmondsKarp"] = Int(built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: weight)).flowValue)
+                        result["dinic"] = Int(built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: weight)).flowValue)
                     }
                     return result
                 }
@@ -139,7 +139,7 @@ struct NarrowWeightProperties {
                 guard source != sink else { return }
                 func flow<W: FixedWidthInteger & SignedInteger & Sendable>(as _: W.Type) -> [Int] {
                     let cost = CostDefinition<AdjacencyList, W> { edge, _ in W(spec.arcs[built.id(edge)].weight) }
-                    let result = built.graph.flow(from: source, to: sink).minimumCost(capacity: .uniform(1), unitCost: cost)
+                    let result = built.graph.minimumCostFlow(from: source, to: sink, capacity: .uniform(1), unitCost: cost)
                     return [Int(result.flowValue), Int(result.totalCost)]
                 }
                 let wide = flow(as: Int.self)

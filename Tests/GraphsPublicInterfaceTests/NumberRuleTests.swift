@@ -67,7 +67,7 @@ struct NumberRuleTests {
             @Test func aTotalThatDoesNotFitStopsTheProgram() async {
                 await #expect(processExitsWith: .failure) {
                     let pipes = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (0, 1, 200)])
-                    _ = pipes.flow(from: 0, to: 1).maximum(capacity: .value)
+                    _ = pipes.maximumFlow(from: 0, to: 1, capacity: .value)
                 }
             }
         #endif

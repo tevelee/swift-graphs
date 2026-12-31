@@ -5,7 +5,7 @@ struct DistanceRowMapTests {
     @Test func groupingDestinationsDoesNotStartAnotherSearch() throws {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3)])
         var examined: [Int] = []
-        let rows = graph.allPairs.distanceRows(using: .bfs().observing(.vertexExamined) { examined.append($0) })
+        let rows = graph.distanceRows(using: .bfs().observing(.vertexExamined) { examined.append($0) })
         var iterator = rows.makeIterator()
         let firstValue = iterator.next()
         let first = try #require(firstValue)
@@ -28,7 +28,7 @@ struct DistanceRowMapTests {
     @Test func goalQueriesReuseTheSavedRow() throws {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3)])
         var examined: [Int] = []
-        let rows = graph.allPairs.distanceRows(using: .bfs().observing(.vertexExamined) { examined.append($0) })
+        let rows = graph.distanceRows(using: .bfs().observing(.vertexExamined) { examined.append($0) })
         var iterator = rows.makeIterator()
         let first = iterator.next()
         let row = try #require(first)
@@ -58,7 +58,7 @@ struct DistanceRowMapTests {
 
     @Test func incompleteRowsExposeOnlyTheSavedLabels() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-        let rows = graph.allPairs.distanceRows(using: .bfs().stoppingAfterExpanding(1))
+        let rows = graph.distanceRows(using: .bfs().stoppingAfterExpanding(1))
         var iterator = rows.makeIterator()
         let rowValue = iterator.next()
         let row = try #require(rowValue)

@@ -64,7 +64,7 @@ import Testing
         #expect(distance == 2)
         #expect(seen == [0, 2, 1])
         #expect(graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 3, weight: .value))[4] == 8)
-        #expect(graph.allPairs.shortestPaths(using: .dial(maximumEdgeWeight: 3, weight: .value).allPairs()).distance(from: 0, to: 4) == .finite(8))
+        #expect(graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 3, weight: .value).allPairs()).distance(from: 0, to: 4) == .finite(8))
     }
 #endif
 
@@ -90,7 +90,7 @@ import Testing
             let expected = vertices.map { v in min(cost[0][v], cost[0][1] + cost[1][v], cost[0][2] + cost[2][v]) }
             let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
             let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
-            let nearest = graph.fromAnyOf([0, 1]).shortestDistances(using: .dijkstra(weight: .nonnegative(.value)))
+            let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
             let trees = [
                 graph.searchTree(from: 0, using: .dijkstra(weight: .nonnegative(.value))),
                 graph.searchTree(from: 0, using: .uniformCostSearch(weight: .nonnegative(.value))),

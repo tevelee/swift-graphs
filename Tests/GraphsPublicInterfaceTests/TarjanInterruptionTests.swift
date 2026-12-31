@@ -92,14 +92,14 @@
                 let completed = try? input.withTaskCancellation { graph in
                     switch query {
                         case .eager:
-                            let groups = graph.components.strong(using: .tarjan().observing(observe))
+                            let groups = graph.stronglyConnectedComponents(using: .tarjan().observing(observe))
                             #expect(groups.components.isEmpty)
                         case .streamed:
-                            let iterator = graph.components.strongSequence().observing(observe).makeIterator()
+                            let iterator = graph.strongComponentSequence().observing(observe).makeIterator()
                             #expect(iterator.next() == nil)
                             #expect(iterator.next() == nil)
                         case .condensation:
-                            let quotient = graph.components.condensation(using: .tarjan().observing(observe))
+                            let quotient = graph.condensation(using: .tarjan().observing(observe))
                             #expect(quotient.vertexCount == 0)
                     }
                     return true
@@ -117,15 +117,15 @@
                     input.check("begin", at: .before)
                     switch query {
                         case .eager:
-                            let groups = graph.components.strong(using: .tarjan().observing(input.observe))
+                            let groups = graph.stronglyConnectedComponents(using: .tarjan().observing(input.observe))
                             #expect(groups.components.isEmpty)
                         case .streamed:
-                            let iterator = graph.components.strongSequence().observing(input.observe).makeIterator()
+                            let iterator = graph.strongComponentSequence().observing(input.observe).makeIterator()
                             if stop == .secondGroup { #expect(iterator.next() == [1]) }
                             #expect(iterator.next() == nil)
                             #expect(iterator.next() == nil)
                         case .condensation:
-                            let quotient = graph.components.condensation(using: .tarjan().observing(input.observe))
+                            let quotient = graph.condensation(using: .tarjan().observing(input.observe))
                             #expect(quotient.vertexCount == 0)
                     }
                     return true
@@ -134,7 +134,7 @@
                 #expect(input.late.isEmpty)
                 #expect(input.finished == (stop == .endGroup || stop == .secondGroup ? 1 : 0))
                 let ordinary = InlineGraph(vertices: 0 ..< 3) { $0 == 0 ? [1] : [] }
-                #expect(ordinary.components.strong(using: .tarjan()).componentCount == 3)
+                #expect(ordinary.stronglyConnectedComponents(using: .tarjan()).componentCount == 3)
             }.value
         }
     }

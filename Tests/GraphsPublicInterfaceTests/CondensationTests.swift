@@ -7,7 +7,7 @@
             let imports = InlineGraph(edges: [
                 ("App", "Feed"), ("Feed", "Profile"), ("Profile", "Feed"), ("App", "Profile"), ("Feed", "Core"), ("Profile", "Core"),
             ])
-            let clusters = imports.components.condensation()
+            let clusters = imports.condensation()
 
             let members = clusters.vertices().compactMap { clusters[$0] }.map(Set.init)
             #expect(Set(members) == [["App"], ["Feed", "Profile"], ["Core"]])
@@ -20,9 +20,9 @@
 
         @Test func keysMatchTheComponentsOfTheChosenAlgorithm() {
             let graph = InlineGraph(edges: [("a", "b"), ("b", "a"), ("b", "c"), ("d", "c")])
-            let components = graph.components.strong(using: .tarjan())
+            let components = graph.stronglyConnectedComponents(using: .tarjan())
             let clusters = components.condensation(in: graph)
-            let direct = graph.components.condensation(using: .tarjan())
+            let direct = graph.condensation(using: .tarjan())
             #expect(clusters.vertices().map { clusters[$0] } == direct.vertices().map { direct[$0] })
             #expect(clusters.vertices().map { clusters[$0] } == components.components)
         }
@@ -30,7 +30,7 @@
         /// Covers every directed graph on three vertices, including loops.
         @Test func everyCondensationIsAcyclicAndKeepsEachCrossingEdgeOnce() {
             for graph in smallDirectedGraphs(vertexCount: 3) {
-                let clusters = graph.components.condensation()
+                let clusters = graph.condensation()
                 #expect(!clusters.isCyclic(), "\(graph.edges())")
 
                 let component = Dictionary(

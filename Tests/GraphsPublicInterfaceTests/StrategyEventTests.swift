@@ -24,8 +24,8 @@ struct StrategyEventTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
         @Test func hamiltonianConditions() {
-            let dirac = count(DiracProperty<Roads>.EventCases.minimumDegreeComputed, of: DiracProperty()) { _ = roads.hamiltonian.satisfiesDirac(using: $0) }
-            let ore = count(OreProperty<Roads>.EventCases.vertexPairChecked, of: OreProperty()) { _ = roads.hamiltonian.satisfiesOre(using: $0) }
+            let dirac = count(DiracProperty<Roads>.EventCases.minimumDegreeComputed, of: DiracProperty()) { _ = roads.satisfiesDirac(using: $0) }
+            let ore = count(OreProperty<Roads>.EventCases.vertexPairChecked, of: OreProperty()) { _ = roads.satisfiesOre(using: $0) }
             #expect(dirac == 1)
             #expect(ore > 0)
         }
@@ -34,15 +34,15 @@ struct StrategyEventTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func components() {
             let dfs = count(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished, of: DepthFirstConnectedComponents()) {
-                _ = roads.components.weak(using: $0)
+                _ = roads.connectedComponents(using: $0)
             }
             let unionFind = count(UnionFindConnectedComponents<Roads>.EventCases.componentFinished, of: UnionFindConnectedComponents()) {
-                _ = roads.components.weak(using: $0)
+                _ = roads.connectedComponents(using: $0)
             }
             let tarjan = count(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished, of: TarjanStronglyConnectedComponents()) {
-                _ = roads.components.strong(using: $0)
+                _ = roads.stronglyConnectedComponents(using: $0)
             }
-            let kosaraju = count(Kosaraju<Roads>.EventCases.componentFinished, of: Kosaraju()) { _ = roads.components.strong(using: $0) }
+            let kosaraju = count(Kosaraju<Roads>.EventCases.componentFinished, of: Kosaraju()) { _ = roads.stronglyConnectedComponents(using: $0) }
             let cuts = count(TarjanArticulationPoints<Roads>.EventCases.vertexDiscovered, of: TarjanArticulationPoints()) {
                 _ = roads.articulationPoints(using: $0)
             }
@@ -66,7 +66,7 @@ struct StrategyEventTests {
                 _ = roads.allShortestPaths(from: 0, to: 2, using: $0)
             }
             let table = count(FloydWarshall<Roads, UInt>.EventCases.vertexExamined, of: FloydWarshall(weight: .value)) {
-                _ = roads.allPairs.shortestPaths(using: $0)
+                _ = roads.shortestPathsForAllPairs(using: $0)
             }
             #expect([bellmanFord, spfa, bidirectional, ties, table].allSatisfy { $0 > 0 })
         }

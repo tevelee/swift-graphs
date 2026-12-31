@@ -9,10 +9,10 @@ struct RootCancellationTests {
         where G.VertexDescriptor == Int, G.EdgeDescriptor: Hashable {
             switch self {
                 case .snapshot: Set(graph.snapshot(reachableFrom: roots).vertices())
-                case .reachability: graph.fromAnyOf(roots).reachableVertices()
-                case .traversal: graph.fromAnyOf(roots).reachableVertices(using: .bfs())
-                case .distances: Set(graph.fromAnyOf(roots).shortestDistances().keys)
-                case .search: Set(graph.fromAnyOf(roots).shortestDistances(using: .bfs()).keys)
+                case .reachability: graph.reachableVertices(fromAnyOf: roots)
+                case .traversal: graph.reachableVertices(fromAnyOf: roots, using: .bfs())
+                case .distances: Set(graph.shortestDistances(fromAnyOf: roots).keys)
+                case .search: Set(graph.shortestDistances(fromAnyOf: roots, using: .bfs()).keys)
             }
         }
     }
@@ -77,7 +77,7 @@ extension RootCancellationTests {
             }
             let graph = InlineGraph(vertices: 0 ..< 20) { _ -> [Int] in [] }
             let result: Void? = try? graph.withTaskCancellation { view in
-                view.fromAnyOf(roots).shortestDistances(storingIn: &distances)
+                view.shortestDistances(fromAnyOf: roots, storingIn: &distances)
             }
             #expect(result == nil)
             #expect(distances.entries == [0: 0])
@@ -113,7 +113,7 @@ extension RootCancellationTests {
                 reads.append(vertex)
                 return vertex
             }
-            let search = view.fromAnyOf(AnyIterator(roots.makeIterator())).search(using: .bfs())
+            let search = view.search(fromAnyOf: AnyIterator(roots.makeIterator()), using: .bfs())
             #expect(search.map(\.currentVertex) == [3, 0, 1, 2])
             #expect(search.map(\.origin) == [3, 0, 3, 3])
             #expect(reads == [3, 3, 0])
@@ -176,7 +176,8 @@ extension RootCancellationTests {
                 return step == .end ? nil : (step == .first ? 0 : 2)
             }
             if stop == .before { withUnsafeCurrentTask { $0?.cancel() } }
-            saved = graph.fromAnyOf(roots).search(
+            saved = graph.search(
+                fromAnyOf: roots,
                 using: Strategy { sources in
                     setups.append(sources)
                     if stop == .setup { withUnsafeCurrentTask { $0?.cancel() } }
@@ -201,7 +202,8 @@ extension RootCancellationTests {
         let graph = try InlineGraph(edges: [(0, 1), (1, 3), (2, 3)]).withTaskCancellation { $0 }
         var examined: [Int] = []
         let roots = AnyIterator([0, 2].makeIterator())
-        let paths = graph.fromAnyOf(roots).search(
+        let paths = graph.search(
+            fromAnyOf: roots,
             using: .bfs().observing(.vertexExamined) { vertex in
                 examined.append(vertex)
                 if examined.count == 2 { withUnsafeCurrentTask { $0?.cancel() } }

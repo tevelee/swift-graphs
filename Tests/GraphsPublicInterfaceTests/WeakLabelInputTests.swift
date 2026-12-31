@@ -54,7 +54,7 @@
             index: @escaping (G.VertexDescriptor) -> Int
         ) {
             var labels = IndexedPropertyMap(count: 5, repeating: Int?.some(42), index: index)
-            let count = graph.components.weak(storingLabelsIn: &labels)
+            let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
             #expect(count == 2)
             #expect(labels.values == [1, 1, 1, 0, 42])
             #expect(input.listings == 1)
@@ -139,7 +139,7 @@
                     return keepForward
                 }
             var labels = IndexedPropertyMap(count: 4, repeating: Int?.none, index: \Stop.id)
-            let count = roads.components.weak(storingLabelsIn: &labels)
+            let count = roads.labelWeaklyConnectedComponents(storingIn: &labels)
             #expect(count == (keepForward ? 2 : 4))
             #expect(labels.values == (keepForward ? [1, 1, 1, 0] : [1, 3, 2, 0]))
             #expect(stops.input.forward.sorted() == [0, 1, 2, 3])
@@ -157,7 +157,7 @@
                 }
                 var labels = IndexedPropertyMap(count: 4, repeating: Int?.none)
                 let count = try? roads.withTaskCancellation { graph in
-                    graph.components.weak(storingLabelsIn: &labels)
+                    graph.labelWeaklyConnectedComponents(storingIn: &labels)
                 }
                 #expect(count == nil)
                 #expect(calls == 1)
@@ -187,7 +187,7 @@
                     if input.forward.last == 0 { withUnsafeCurrentTask { $0?.cancel() } }
                 }
                 let count = try? input.withTaskCancellation { graph in
-                    graph.components.weak(storingLabelsIn: &labels)
+                    graph.labelWeaklyConnectedComponents(storingIn: &labels)
                 }
                 #expect(count == nil)
                 #expect(input.forward == [3, 0])
@@ -205,7 +205,7 @@
                     if steps == 5 { withUnsafeCurrentTask { $0?.cancel() } }
                 }
                 let count = try? input.withTaskCancellation { graph in
-                    graph.components.weak(storingLabelsIn: &labels)
+                    graph.labelWeaklyConnectedComponents(storingIn: &labels)
                 }
                 #expect(count == nil)
                 #expect(steps == 5)
@@ -215,36 +215,21 @@
 
         private func labelOutgoing<G: IncidenceGraph & VertexListGraph>(_ graph: G, into map: inout some MutablePropertyMap<Int, Int?>) -> Int
         where G.VertexDescriptor == Int {
-            graph.components.weak(storingLabelsIn: &map)
+            graph.labelWeaklyConnectedComponents(storingIn: &map)
         }
 
-        // A helper can choose the query before it knows the graph has a vertex list.
-        private func select<G: IncidenceGraph>(_ graph: G) -> ComponentQueries<G> where G.VertexDescriptor: Hashable {
-            graph.components
-        }
-
-        // A consumer of the query needs neither incoming rows nor hashable vertices.
-        private func assign<G: IncidenceGraph & VertexListGraph>(
-            _ query: ComponentQueries<G>,
-            into labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
-        ) -> Int {
-            query.weak(storingLabelsIn: &labels)
-        }
-
-        @Test func savedQueryKeepsTheAvailableRows() {
+        @Test func labelsUseTheAvailableRows() {
             let input = Input()
-            let outgoing = select(input)
             #expect(input.listings == 0 && input.forward.isEmpty && input.backward.isEmpty)
             var labels = IndexedPropertyMap(count: 4, repeating: Int?.none)
-            #expect(assign(outgoing, into: &labels) == 2)
+            #expect(labelOutgoing(input, into: &labels) == 2)
             #expect(labels.values == [1, 1, 1, 0])
             #expect(input.listings == 1 && input.backward.isEmpty)
 
             let stops = Stops()
-            let both = stops.components
             #expect(stops.input.listings == 0 && stops.input.forward.isEmpty && stops.input.backward.isEmpty)
             var zones = IndexedPropertyMap(count: 4, repeating: Int?.none, index: \Stop.id)
-            #expect(assign(both, into: &zones) == 2)
+            #expect(stops.labelWeaklyConnectedComponents(storingIn: &zones) == 2)
             #expect(zones.values == labels.values)
             #expect(stops.input.listings == 1 && stops.input.backward.sorted() == [0, 1, 2, 3])
         }
@@ -265,7 +250,7 @@
             var labels = IndexedPropertyMap(count: 5, repeating: Int?.some(42))
             let count =
                 bidirectional
-                ? graph.components.weak(storingLabelsIn: &labels)
+                ? graph.labelWeaklyConnectedComponents(storingIn: &labels)
                 : labelOutgoing(graph, into: &labels)
             #expect(count == 2)
             #expect((0 ..< 5).map { labels[$0] } == [1, 1, 1, 0, 42])

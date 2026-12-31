@@ -16,42 +16,7 @@ public protocol MultiSourceSearchAlgorithm<Graph, Distance>: AlgorithmObserving 
     ) -> MultiSourceVisits<SearchSequence, Distance>
 }
 
-/// Operations starting at any of the supplied vertices.
-///
-/// Creating a query stores the graph and the source sequence without reading either.
-/// Each operation consumes the sources independently. Use a collection for repeated
-/// queries. For a single-pass source sequence, run one operation or save the sources
-/// in an array first. To share one search across destinations, call
-/// `search(using:).settledPaths()`.
-public struct MultiSourceQueries<Base: IncidenceGraph, Sources: Sequence> where Sources.Element == Base.VertexDescriptor {
-    @usableFromInline let graph: Base
-    @usableFromInline let sources: Sources
-
-    @inlinable
-    init(graph: Base, sources: Sources) {
-        self.graph = graph
-        self.sources = sources
-    }
-}
-
-extension MultiSourceQueries: Sendable where Base: Sendable, Sources: Sendable {}
-
 extension IncidenceGraph {
-    /// Selects the starting vertices for a search, a reachability query or a forest.
-    ///
-    /// For example, `roads.fromAnyOf(stations).shortestPath(to: airport)` finds
-    /// a route with the fewest edges and identifies the winning station.
-    /// - Complexity: O(1). The source sequence is read when a query runs.
-    @inlinable
-    public func fromAnyOf<Sources: Sequence>(_ sources: Sources) -> MultiSourceQueries<Self, Sources>
-    where Sources.Element == VertexDescriptor {
-        MultiSourceQueries(graph: self, sources: sources)
-    }
-}
-
-// Every strategy settles visits with hashable vertices. Put that requirement
-// on the receiver so completion can filter the methods before a strategy is chosen.
-extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// Visits each reachable vertex once, with its winning origin and distance.
     /// The finite input sequence is saved once. Each iteration starts a fresh search.
     /// With task cancellation enabled, an interruption while collecting roots
@@ -60,15 +25,16 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// retries with all the saved roots.
     @inlinable
     public func search<A: MultiSourceSearchAlgorithm>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
     )
-        -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Base
+        -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Self
     {
-        let cancellation = GraphCancellation(Base.self)
+        let cancellation = GraphCancellation(Self.self)
         let roots = cancellation.collected(sources)
-        guard !cancellation.hasRunOut else { return .init(interruptedIn: graph) }
-        let visits = algorithm.search(fromAnyOf: roots, in: graph, observation: nil)
-        return cancellation.hasRunOut ? .init(interruptedIn: graph) : visits
+        guard !cancellation.hasRunOut else { return .init(interruptedIn: self) }
+        let visits = algorithm.search(fromAnyOf: roots, in: self, observation: nil)
+        return cancellation.hasRunOut ? .init(interruptedIn: self) : visits
     }
 
     /// Records distances from the nearest source, omitting vertices outside the search budget.
@@ -78,12 +44,13 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func shortestDistances<A: MultiSourceSearchAlgorithm>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
     )
-        -> [Base.VertexDescriptor: A.Distance] where A.Graph == Base
+        -> [VertexDescriptor: A.Distance] where A.Graph == Self, VertexDescriptor: Hashable
     {
-        var distances = SparsePropertyMap<Base.VertexDescriptor, A.Distance>()
-        shortestDistances(storingIn: &distances, using: algorithm)
+        var distances = SparsePropertyMap<VertexDescriptor, A.Distance>()
+        shortestDistances(fromAnyOf: sources, storingIn: &distances, using: algorithm)
         return distances.values
     }
 
@@ -94,17 +61,41 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// settled distances remain valid, but a missing vertex might still be reachable.
     @discardableResult
     @inlinable
-    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<Base.VertexDescriptor, A.Distance?>>(
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn map: inout M,
         using algorithm: A
-    ) -> Bool where A.Graph == Base {
-        var iterator = search(using: algorithm).makeIterator()
+    ) -> Bool where A.Graph == Self {
+        var iterator = search(fromAnyOf: sources, using: algorithm).makeIterator()
         // Inspect the terminal frontier before next() releases it.
         while let visit = iterator.advance() {
             map[visit.currentVertex] = visit.settledDistance
         }
-        guard !graph.hasRunOut, let setup = iterator.visits.setup else { return false }
-        return setup.isComplete(iterator.base) && !graph.hasRunOut
+        guard !hasRunOut, let setup = iterator.visits.setup else { return false }
+        return setup.isComplete(iterator.base) && !hasRunOut
+    }
+
+    /// Preserves saved function references that write distances without returning a completion flag.
+    @_disfavoredOverload
+    @inlinable
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn map: inout M,
+        using algorithm: A
+    ) where A.Graph == Self {
+        let _: Bool = shortestDistances(fromAnyOf: sources, storingIn: &map, using: algorithm)
+    }
+
+    /// Returns the supplied map populated with costs from the nearest root.
+    @inlinable
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn emptyMap: M,
+        using algorithm: A
+    ) -> M where A.Graph == Self {
+        var result = emptyMap
+        shortestDistances(fromAnyOf: sources, storingIn: &result, using: algorithm)
+        return result
     }
 
     /// Returns the minimum cost from any source. Unobserved built-in searches
@@ -112,10 +103,11 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// Observers still receive a complete visit for the destination.
     @inlinable
     public func shortestDistance<A: MultiSourceSearchAlgorithm>(
-        to destination: Base.VertexDescriptor,
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor,
         using algorithm: A
-    ) -> A.Distance? where A.Graph == Base {
-        shortestDistance(until: { $0 == destination }, using: algorithm)
+    ) -> A.Distance? where A.Graph == Self {
+        shortestDistance(fromAnyOf: sources, until: { $0 == destination }, using: algorithm)
     }
 
     /// Returns the minimum cost from any source to a vertex that satisfies the predicate.
@@ -126,25 +118,27 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// Returns nil if the search ends before a match settles.
     @inlinable
     public func shortestDistance<A: MultiSourceSearchAlgorithm>(
-        until isGoal: (Base.VertexDescriptor) -> Bool,
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        until isGoal: (VertexDescriptor) -> Bool,
         using algorithm: A
-    ) -> A.Distance? where A.Graph == Base {
-        let visits = search(using: algorithm)
+    ) -> A.Distance? where A.Graph == Self {
+        let visits = search(fromAnyOf: sources, using: algorithm)
         if let finish = visits.finish {
             return visits.resolve(until: isGoal, includingPath: false, using: finish)?.distance
         }
         let match = visits.first { isGoal($0.currentVertex) }
-        return graph.hasRunOut ? nil : match?.settledDistance
+        return hasRunOut ? nil : match?.settledDistance
     }
 
     /// Reconstructs one shortest path from a nearest source. Unobserved built-in
     /// searches stop before expanding the destination, as for a single source.
     @inlinable
     public func shortestPath<A: MultiSourceSearchAlgorithm>(
-        to destination: Base.VertexDescriptor,
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor,
         using algorithm: A
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where A.Graph == Base {
-        shortestPath(until: { $0 == destination }, using: algorithm)
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
+        shortestPath(fromAnyOf: sources, until: { $0 == destination }, using: algorithm)
     }
 
     /// Returns a shortest path from any source to the first matching vertex to settle.
@@ -154,10 +148,11 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
     /// visit before the predicate runs. Returns nil if no match settles.
     @inlinable
     public func shortestPath<A: MultiSourceSearchAlgorithm>(
-        until isGoal: (Base.VertexDescriptor) -> Bool,
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        until isGoal: (VertexDescriptor) -> Bool,
         using algorithm: A
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where A.Graph == Base {
-        let visits = search(using: algorithm)
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
+        let visits = search(fromAnyOf: sources, using: algorithm)
         if let finish = visits.finish {
             return visits.resolve(until: isGoal, includingPath: true, using: finish)?.path
         }
@@ -165,7 +160,9 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
         guard let match = paths.advance(until: isGoal) else { return nil }
         return paths.path(to: match.vertex)
     }
+}
 
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns a path with the fewest edges from any of the sources, or nil if none reaches the destination.
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
@@ -176,9 +173,10 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func shortestPath(
-        to destination: Base.VertexDescriptor
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        shortestPath(to: destination, using: .bfs())
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        shortestPath(fromAnyOf: sources, to: destination, using: .bfs())
     }
 
     /// Returns a path with the fewest edges from any source to a matching vertex.
@@ -189,9 +187,10 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func shortestPath(
-        until isGoal: (Base.VertexDescriptor) -> Bool
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        shortestPath(until: isGoal, using: .bfs())
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        until isGoal: (VertexDescriptor) -> Bool
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        shortestPath(fromAnyOf: sources, until: isGoal, using: .bfs())
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -204,10 +203,11 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
             @inlinable
         #endif
         public func shortestPath<Weight: NonnegativeWeight>(
-            to destination: Base.VertexDescriptor,
-            weight: CostDefinition<Base, Weight>
-        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            shortestPath(to: destination, using: .dijkstra(weight: weight))
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            shortestPath(fromAnyOf: sources, to: destination, using: .dijkstra(weight: weight))
         }
 
         /// Returns a cheapest path from any source to a matching vertex using Dijkstra.
@@ -218,10 +218,11 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
             @inlinable
         #endif
         public func shortestPath<Weight: NonnegativeWeight>(
-            until isGoal: (Base.VertexDescriptor) -> Bool,
-            weight: CostDefinition<Base, Weight>
-        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            shortestPath(until: isGoal, using: .dijkstra(weight: weight))
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, Weight>
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            shortestPath(fromAnyOf: sources, until: isGoal, using: .dijkstra(weight: weight))
         }
     #endif
 }

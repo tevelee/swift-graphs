@@ -51,7 +51,9 @@
             // The cheaper parallel edge is listed after the direct route and the opposite edge.
             let graph = Network(arcs: [(1, 2), (3, 1), (3, 2), (1, 3), (3, 1), (1, 1)])
             let costs = [2, 8, 7, 5, 1, 1]
-            let result = graph.flow(from: 3, to: 2).minimumCost(
+            let result = graph.minimumCostFlow(
+                from: 3,
+                to: 2,
                 capacity: .uniform(1),
                 unitCost: .edge { costs[$0] }
             )
@@ -64,7 +66,7 @@
         @Test func cutUsesTheOriginalVertexListingIncludingIsolates() {
             func check(_ algorithm: some MaximumFlowAlgorithm<Network, Int>) {
                 let graph = Network()
-                let result = graph.flow(from: 0, to: 2).maximum(using: algorithm)
+                let result = graph.maximumFlow(from: 0, to: 2, using: algorithm)
                 #expect(graph.listing.consumedOnce)
                 #expect(graph.edgeListing.consumedOnce)
                 #expect(result.flowValue == 1)
@@ -79,7 +81,7 @@
 
         @Test func anUnlistedSinkDoesNotEnterTheCutPartition() {
             let graph = Network()
-            let result = graph.flow(from: 0, to: 9).maximum(using: .dinic(capacity: .uniform(1)))
+            let result = graph.maximumFlow(from: 0, to: 9, using: .dinic(capacity: .uniform(1)))
             #expect(graph.listing.consumedOnce)
             #expect(result.flowValue == 0)
             #expect(result.sourceSideVertices == [0, 1, 2])

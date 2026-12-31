@@ -508,4 +508,19 @@
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
     }
+
+    // MARK: - Convenience
+
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Returns a lazy view of the lexicographic product of this graph with another.
+        ///
+        /// In G[H], vertex (u,v) connects to (u',v') when u→u' ∈ G (any v') or (u=u' and v→v' ∈ H).
+        /// `H` must conform to `VertexListGraph` because each G-edge fans out to all H-vertices.
+        /// - Complexity: O(|V(H)|) to create (materializes H vertex list once); O(G.outDegree(u) × H.vertexCount + H.outDegree(v)) per `outgoingEdges(of:)`.
+        @inlinable
+        public func lexicographicProduct<H: IncidenceGraph & VertexListGraph>(with h: H) -> LexicographicProductGraph<Self, H>
+        where H.VertexDescriptor: Hashable {
+            LexicographicProductGraph(left: self, right: h)
+        }
+    }
 #endif

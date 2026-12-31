@@ -11,31 +11,31 @@ func registerProductRowBenchmarks() {
     let batch = Benchmark.Configuration(scalingFactor: .kilo)
 
     Benchmark("ProductRows/Tensor/64", configuration: batch) { benchmark in
-        measure(benchmark, star.products(with: star).tensor(), expected: 2 * width * sum)
+        measure(benchmark, star.tensorProduct(with: star), expected: 2 * width * sum)
     }
     Benchmark("ProductRows/Strong/64", configuration: batch) { benchmark in
-        measure(benchmark, star.products(with: star).strong(), expected: 2 * (width + 1) * sum)
+        measure(benchmark, star.strongProduct(with: star), expected: 2 * (width + 1) * sum)
     }
     Benchmark("ProductRows/Tensor/64-streamed", configuration: batch) { benchmark in
-        measure(benchmark, stream.products(with: stream).tensor(), expected: 2 * width * sum)
+        measure(benchmark, stream.tensorProduct(with: stream), expected: 2 * width * sum)
     }
     Benchmark("ProductRows/Strong/64-streamed", configuration: batch) { benchmark in
-        measure(benchmark, stream.products(with: stream).strong(), expected: 2 * (width + 1) * sum)
+        measure(benchmark, stream.strongProduct(with: stream), expected: 2 * (width + 1) * sum)
     }
     Benchmark("ProductRows/Tensor/64-streamed-left", configuration: batch) { benchmark in
-        measure(benchmark, stream.products(with: star).tensor(), expected: 2 * width * sum)
+        measure(benchmark, stream.tensorProduct(with: star), expected: 2 * width * sum)
     }
     Benchmark("ProductRows/Tensor/64-streamed-right", configuration: batch) { benchmark in
-        measure(benchmark, star.products(with: stream).tensor(), expected: 2 * width * sum)
+        measure(benchmark, star.tensorProduct(with: stream), expected: 2 * width * sum)
     }
     Benchmark("ProductRows/Strong/64-streamed-left", configuration: batch) { benchmark in
-        measure(benchmark, stream.products(with: star).strong(), expected: 2 * (width + 1) * sum)
+        measure(benchmark, stream.strongProduct(with: star), expected: 2 * (width + 1) * sum)
     }
     Benchmark("ProductRows/Strong/64-streamed-right", configuration: batch) { benchmark in
-        measure(benchmark, star.products(with: stream).strong(), expected: 2 * (width + 1) * sum)
+        measure(benchmark, star.strongProduct(with: stream), expected: 2 * (width + 1) * sum)
     }
     Benchmark("ProductRows/Tensor/64-removed", configuration: batch) { benchmark in
-        measure(benchmark, star.products(with: removed).tensor(), expected: 0)
+        measure(benchmark, star.tensorProduct(with: removed), expected: 0)
     }
 }
 

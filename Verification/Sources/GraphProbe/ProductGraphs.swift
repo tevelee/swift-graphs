@@ -98,12 +98,11 @@ extension GraphProduct {
             _ lhs: L,
             _ rhs: R
         ) -> ProductObservation where L.VertexDescriptor == Vertex, R.VertexDescriptor == Vertex {
-            let products = lhs.products(with: rhs)
             switch self {
-                case .cartesian: return snapshot(products.cartesian())
-                case .tensor: return snapshot(products.tensor())
-                case .strong: return snapshot(products.strong())
-                case .lexicographic: return snapshot(products.lexicographic())
+                case .cartesian: return snapshot(lhs.cartesianProduct(with: rhs))
+                case .tensor: return snapshot(lhs.tensorProduct(with: rhs))
+                case .strong: return snapshot(lhs.strongProduct(with: rhs))
+                case .lexicographic: return snapshot(lhs.lexicographicProduct(with: rhs))
             }
         }
         let leftCursor = ProductCursorGraph(base: left.graph, side: "left", reads: reads)

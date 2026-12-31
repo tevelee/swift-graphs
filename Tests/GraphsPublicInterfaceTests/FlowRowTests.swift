@@ -47,9 +47,8 @@
 
         @Test func oneRowPerTown() {
             let pipes = Pipes()
-            let transfer = pipes.flow(from: 0, to: 2)
             #expect(pipes.rows.isEmpty)
-            let result = transfer.maximum(using: .dinic())
+            let result = pipes.maximumFlow(from: 0, to: 2, using: .dinic())
             #expect(result.flowValue == 4)
             #expect(result.cutEdges == [0, 0])
             #expect(result.flow(through: 0) == 4)
@@ -60,7 +59,7 @@
         @Test func listedInputPreservesOrderThroughAGenericQuery() {
             func send<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ g: G) -> Int
             where G.VertexDescriptor == Int, G.EdgeDescriptor == Int, G.Payload == Int {
-                g.flow(from: 0, to: 2).maximum(capacity: .value).flowValue
+                g.maximumFlow(from: 0, to: 2, capacity: .value).flowValue
             }
             let pipes = Listed()
             #expect(send(pipes) == 4)
@@ -84,7 +83,7 @@
         func filteredSinglePassVerticesKeepBothDirectedLoopOccurrences(hidden: Int) {
             let pipes = Pipes(paired: true)
             let directed = pipes.filterEdges { $0 != hidden }
-            let result = directed.flow(from: 0, to: 2).maximum(capacity: .uniform(1))
+            let result = directed.maximumFlow(from: 0, to: 2, capacity: .uniform(1))
             #expect(result.flowValue == 1)
             #expect(result.edgeFlows[4] == 0 && result.edgeFlows[5] == 0)
             #expect(result.residualCapacities[4] == 1 && result.residualCapacities[5] == 1)
@@ -93,7 +92,7 @@
 
         @Test func reversedPipesAndLoop() {
             let pipes = Pipes(paired: true)
-            let result = pipes.flow(from: 2, to: 0).minimumCost(capacity: .value, unitCost: .uniform(1), demand: 3)
+            let result = pipes.minimumCostFlow(from: 2, to: 0, capacity: .value, unitCost: .uniform(1), demand: 3)
             #expect(result.isFeasible)
             #expect(result.totalCost == 6)
             #expect(result.flow(through: 1) == 3)
@@ -105,7 +104,7 @@
         @Test func unlistedTerminalHasNoRow() {
             let pipes = Pipes()
             var flows = DictionaryPropertyMap<Int, Int>(defaultValue: -1)
-            let total = pipes.flow(from: 0, to: 9).maximum(storingEdgeFlowsIn: &flows, using: .fordFulkerson())
+            let total = pipes.maximumFlow(from: 0, to: 9, storingEdgeFlowsIn: &flows, using: .fordFulkerson())
             #expect(total == 0)
             #expect(flows[0] == 0 && flows[2] == 0 && flows[4] == 0)
             #expect(pipes.rows == [0, 1, 2])
@@ -120,7 +119,7 @@
                     withUnsafeCurrentTask { $0?.cancel() }
                 }
                 #expect(throws: CancellationError.self) {
-                    try pipes.withTaskCancellation { $0.flow(from: 0, to: 2).maximum(capacity: .value) }
+                    try pipes.withTaskCancellation { $0.maximumFlow(from: 0, to: 2, capacity: .value) }
                 }
                 #expect(pipes.rows == [0])
                 #expect(pipes.reads.isEmpty)

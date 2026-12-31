@@ -22,12 +22,11 @@ func hamiltonianConditions() {
     }
     check(CompleteCondition(), triangle)
     #if FULL
-        let queries = triangle.hamiltonian
-        precondition(queries.satisfiesDirac() && queries.satisfiesOre())
-        precondition(queries.satisfiesDirac(using: .standard()) && queries.satisfiesOre(using: .standard()))
-        precondition(queries.satisfiesDirac(using: CompleteCondition()))
-        precondition(queries.hasCycle() && queries.hasPath())
-        precondition(queries.hasCycle(using: .backtracking()) && queries.hasPath(using: .backtracking()))
+        precondition(triangle.satisfiesDirac() && triangle.satisfiesOre())
+        precondition(triangle.satisfiesDirac(using: .standard()) && triangle.satisfiesOre(using: .standard()))
+        precondition(triangle.satisfiesDirac(using: CompleteCondition()))
+        precondition(triangle.hasHamiltonianCycle() && triangle.hasHamiltonianPath())
+        precondition(triangle.hasHamiltonianCycle(using: .backtracking()) && triangle.hasHamiltonianPath(using: .backtracking()))
     #endif
     print("Verified \(#function)")
 }

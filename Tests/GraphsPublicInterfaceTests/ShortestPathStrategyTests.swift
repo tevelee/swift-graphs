@@ -9,16 +9,15 @@ struct ShortestPathStrategyTests {
             (1, 2, 2)
             (3, 2, 7)
         }
-        let stations = graph.fromAnyOf([0, 3])
         let hops: Int? = graph.shortestDistance(from: 0, to: 2)
         #expect(hops == 1)
         #expect(hops == graph.shortestPath(from: 0, to: 2)?.edges.count)
         #expect(graph.shortestDistances(from: 0) == [0: 0, 1: 1, 2: 1])
-        #expect(stations.shortestDistance(to: 2) == 1)
-        #expect(stations.shortestDistances() == [0: 0, 1: 1, 2: 1, 3: 0])
+        #expect(graph.shortestDistance(fromAnyOf: [0, 3], to: 2) == 1)
+        #expect(graph.shortestDistances(fromAnyOf: [0, 3]) == [0: 0, 1: 1, 2: 1, 3: 0])
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             #expect(graph.shortestDistance(from: 0, to: 2, weight: .value) == 3)
-            #expect(stations.shortestDistances(weight: .value)[2] == 3)
+            #expect(graph.shortestDistances(fromAnyOf: [0, 3], weight: .value)[2] == 3)
         #endif
     }
 

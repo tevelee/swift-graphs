@@ -88,22 +88,21 @@ _ = roads.withVertexProperty(for: Zone.self) { _, _ in 1 }
 check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-let starts = graph.fromAnyOf([0, 1])
 var hops = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
 ' '
 _ = graph.shortestDistance(from: 0, to: 2, storingIn: &hops)
 graph.shortestDistances(from: 0, storingIn: &hops)
 _ = graph.shortestDistances(from: 0, storingIn: &hops, using: .bfs())
-_ = starts.shortestDistance(to: 2, storingIn: &hops)
-starts.shortestDistances(storingIn: &hops)
-_ = starts.shortestDistances(storingIn: &hops, using: .bfs())
+_ = graph.shortestDistance(fromAnyOf: [0, 1], to: 2, storingIn: hops)
+_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: hops)
+_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: hops, using: .bfs())
+_ = graph.shortestDistance(fromAnyOf: [0, 1], to: 2, storingIn: &hops)
+graph.shortestDistances(fromAnyOf: [0, 1], storingIn: &hops)
+_ = graph.shortestDistances(fromAnyOf: [0, 1], storingIn: &hops, using: .bfs())
 ' \
     '_ = graph.shortestDistance(from: 0, to: 2, storingIn: hops)' \
     '_ = graph.shortestDistances(from: 0, storingIn: hops)' \
-    '_ = graph.shortestDistances(from: 0, storingIn: hops, using: .bfs())' \
-    '_ = starts.shortestDistance(to: 2, storingIn: hops)' \
-    '_ = starts.shortestDistances(storingIn: hops)' \
-    '_ = starts.shortestDistances(storingIn: hops, using: .bfs())'
+    '_ = graph.shortestDistances(from: 0, storingIn: hops, using: .bfs())'
 
 # A lone trailing closure used to filter edges in Swift 5 and vertices in Swift 6.
 check_client '
@@ -238,7 +237,7 @@ fi
 observedDAGCalls=(
     '_ = graph.shortestPath(from: 0, to: 1, using: .dag().observing(.edgeExamined) { _ in })'
     '_ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value).observing(.cases().edgeExamined) { (edge: KeyedEdge<Int>) in _ = edge })'
-    'func rows(_ ordered: Ordered) { _ = ordered.allPairs.distanceRows(using: .dag().observing { if case .edgeExamined = $0 {} }) }'
+    'func rows(_ ordered: Ordered) { _ = ordered.distanceRows(using: .dag().observing { if case .edgeExamined = $0 {} }) }'
     'all(.dag(weight: .value).observing(.edgeExamined) { _ in })'
     'paths(DAGPaths<Network, Int>(weight: .value).observing(.edgeExamined) { _ in })'
 )
@@ -252,15 +251,15 @@ fi
 # A DAG pass over whole rows requires a complete order, even with an observer.
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
     expected_diagnostic='acyclicView()' check_client "$dagClient" \
-        '_ = graph.acyclicView()?.allPairs.distanceRows(using: .dag())' \
-        '_ = graph.allPairs.distanceRows(using: .dag())' \
-        '_ = graph.allPairs.distanceRows(using: .dag(weight: .value).observing { _ in })'
+        '_ = graph.acyclicView()?.distanceRows(using: .dag())' \
+        '_ = graph.distanceRows(using: .dag())' \
+        '_ = graph.distanceRows(using: .dag(weight: .value).observing { _ in })'
     if [[ ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
         for query in 'eccentricity(of: 0, ' 'eccentricities(' 'radius(' 'diameter('; do
             expected_diagnostic='acyclicView()' check_client "$dagClient" \
-                "_ = graph.acyclicView()?.distanceMetrics.${query}using: .dag())" \
-                "_ = graph.distanceMetrics.${query}using: .dag())" \
-                "_ = graph.distanceMetrics.${query}using: .dag(weight: .value).observing { _ in })"
+                "_ = graph.acyclicView()?.${query}using: .dag())" \
+                "_ = graph.${query}using: .dag())" \
+                "_ = graph.${query}using: .dag(weight: .value).observing { _ in })"
         done
     fi
 fi
@@ -275,8 +274,8 @@ if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
         '_ = order.longestPath(in: graph, weight: .value)' \
         '_ = order.transitiveReduction(in: graph)' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dag(weight: .value))' \
-        '_ = graph.allPairs.distanceRows(using: .dag())' \
-        '_ = graph.allPairs.distanceRows(using: .dag(weight: .value))' \
+        '_ = graph.distanceRows(using: .dag())' \
+        '_ = graph.distanceRows(using: .dag(weight: .value))' \
         'paths(.dag())' \
         'paths(.dag(weight: .value))' \
         'shortest(.dag())' \
@@ -431,10 +430,10 @@ _ = selected.bipartition()
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
     expected_diagnostic="$lazyHint" check_client "$lazyClient" '
 let selected = routes.induced(by: [0])
-_ = selected.components.weak()
-_ = selected.components.strong()
+_ = selected.connectedComponents()
+_ = selected.stronglyConnectedComponents()
 _ = selected.topologicalSort()
-' '_ = routes.components.weak()' '_ = routes.components.strong()' '_ = routes.topologicalSort()'
+' '_ = routes.connectedComponents()' '_ = routes.stronglyConnectedComponents()' '_ = routes.topologicalSort()'
 fi
 
 check_client "$lazyClient" '_ = routes.withVertices([0, 1]).bipartition(using: .bfs())' \
@@ -472,7 +471,7 @@ typealias Network = WeightedGraph<Int, Int>
 let network = Network { (0, 1, 1) }
 ' '
 let strategy = Kosaraju<Network>()
-_ = network.components.strong(using: strategy.observing(Kosaraju<Network>.EventCases.componentFinished) { _ in })
+_ = network.stronglyConnectedComponents(using: strategy.observing(Kosaraju<Network>.EventCases.componentFinished) { _ in })
 ' \
         '_ = Kosaraju(on: network)' \
         '_ = KosarajuRun(on: network)' \
@@ -763,8 +762,8 @@ import Graphs
 let routes = WeightedGraph<Int, UInt> { (0, 1, 1) }
 ' '
 _ = routes.search(from: 0, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))
-_ = routes.fromAnyOf([0, 1]).search(using: .dijkstra())
-' '_ = routes.fromAnyOf([0, 1]).search(using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
+_ = routes.search(fromAnyOf: [0, 1], using: .dijkstra())
+' '_ = routes.search(fromAnyOf: [0, 1], using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
 
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)'" check_client '
@@ -778,15 +777,15 @@ _ = graph.shortestPath(from: 0, to: 1, weight: .nonnegative(.value))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord())
 _ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .unit))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord(weight: .value))
-_ = graph.allPairs.shortestPaths(using: .johnson(weight: .value))
+_ = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
 _ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value(\.miles))))
-_ = graph.fromAnyOf([0, 1]).search(using: .dijkstra(weight: .nonnegative(.value)))
-_ = graph.fromAnyOf([0, 1]).search(using: .uniformCostSearch(weight: .nonnegative(.value)))
+_ = graph.search(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+_ = graph.search(fromAnyOf: [0, 1], using: .uniformCostSearch(weight: .nonnegative(.value)))
 ' \
         '_ = graph.shortestPath(from: 0, to: 1, weight: .value)' \
         '_ = graph.shortestDistance(from: 0, to: 1, weight: .value)' \
-        '_ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())' \
-        '_ = graph.fromAnyOf([0, 1]).search(using: .uniformCostSearch(weight: .value))' \
+        '_ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())' \
+        '_ = graph.search(fromAnyOf: [0, 1], using: .uniformCostSearch(weight: .value))' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra())' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))' \
         '_ = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))' \
@@ -823,9 +822,9 @@ let dag = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)]).acyclicVi
 import Graphs
 let graph = InlineGraph(edges: [(0, 1)])
 '
-    expected_diagnostic="Use 'shortestPaths(repeating:)'" check_client "$adapterClient" \
-        '_ = graph.allPairs.shortestPaths(repeating: .dijkstra(weight: .unit))' \
-        '_ = graph.allPairs.shortestPaths(using: .dijkstra(weight: .unit))'
+    expected_diagnostic="Use 'shortestPathsForAllPairs(repeating:)'" check_client "$adapterClient" \
+        '_ = graph.shortestPathsForAllPairs(repeating: .dijkstra(weight: .unit))' \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))'
     expected_diagnostic="Append '.traversal()'" check_client "$adapterClient" \
         '
 _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal())
@@ -863,17 +862,17 @@ typealias Network = InlineGraph<Int, SimpleEdge<Int>>
 let graph = Network(edges: [(0, 1), (1, 0)])
 '
 tourCalls=(
-    '_ = graph.hamiltonian.path(using: .backtracking().observing(.vertexExamined) { _ in })'
-    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased).observing(.edgeExamined) { _ in })'
-    '_ = graph.hamiltonian.cycle(using: .heuristic())'
-    '_ = graph.hamiltonian.cycle(using: .heuristic(.degreeBased))'
-    '_ = graph.hamiltonian.cycle(using: .heuristic(.nearestNeighbor))'
-    '_ = graph.hamiltonian.cycle(using: .heuristic(.random))'
-    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased))'
-    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: <))'
-    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
-    '_ = graph.hamiltonian.path(using: .heuristic(.random))'
-    '_ = graph.hamiltonian.cycle(using: .backtracking().orderingCandidates(by: >))'
+    '_ = graph.hamiltonianPath(using: .backtracking().observing(.vertexExamined) { _ in })'
+    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: .degreeBased).observing(.edgeExamined) { _ in })'
+    '_ = graph.hamiltonianCycle(using: .heuristic())'
+    '_ = graph.hamiltonianCycle(using: .heuristic(.degreeBased))'
+    '_ = graph.hamiltonianCycle(using: .heuristic(.nearestNeighbor))'
+    '_ = graph.hamiltonianCycle(using: .heuristic(.random))'
+    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: .degreeBased))'
+    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: <))'
+    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
+    '_ = graph.hamiltonianPath(using: .heuristic(.random))'
+    '_ = graph.hamiltonianCycle(using: .backtracking().orderingCandidates(by: >))'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Tours" trait' \
@@ -885,25 +884,24 @@ fi
 conditionSetup='
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges()
-let trails = graph.eulerian
-_ = trails.hasPath()
-_ = trails.hasPath(using: .bfs())
-_ = trails.hasCycle()
-_ = trails.hasCycle(using: .dfs())
+_ = graph.hasEulerianPath()
+_ = graph.hasEulerianPath(using: .bfs())
+_ = graph.hasEulerianCycle()
+_ = graph.hasEulerianCycle(using: .dfs())
 '
 conditionCalls=(
-    '_ = trails.cycle(using: .hierholzer().observing(.edgeExamined) { _ in })'
-    '_ = trails.path()'
-    '_ = trails.cycle()'
-    '_ = trails.path(using: .hierholzer())'
-    '_ = trails.cycle(using: .hierholzer())'
-    '_ = graph.hamiltonian.satisfiesDirac()'
-    '_ = graph.hamiltonian.satisfiesDirac(using: .standard())'
-    '_ = graph.hamiltonian.satisfiesOre()'
-    '_ = graph.hamiltonian.satisfiesOre(using: .standard())'
-    '_ = graph.hamiltonian.hasCycle()'
-    '_ = graph.hamiltonian.hasPath(using: .backtracking())'
-    '_ = graph.hamiltonian.hasCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
+    '_ = graph.eulerianCycle(using: .hierholzer().observing(.edgeExamined) { _ in })'
+    '_ = graph.eulerianPath()'
+    '_ = graph.eulerianCycle()'
+    '_ = graph.eulerianPath(using: .hierholzer())'
+    '_ = graph.eulerianCycle(using: .hierholzer())'
+    '_ = graph.satisfiesDirac()'
+    '_ = graph.satisfiesDirac(using: .standard())'
+    '_ = graph.satisfiesOre()'
+    '_ = graph.satisfiesOre(using: .standard())'
+    '_ = graph.hasHamiltonianCycle()'
+    '_ = graph.hasHamiltonianPath(using: .backtracking())'
+    '_ = graph.hasHamiltonianCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Tours" trait' \
@@ -918,7 +916,7 @@ import Graphs
 let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
 ' '_ = binary.search(from: 0, using: .bfs().excluding([1]))' \
     '_ = binary.search(from: 0, using: .dial(maximumEdgeWeight: 1).excluding([1]))' \
-    '_ = binary.fromAnyOf([0]).search(using: .zeroOneBFS().excluding([1]))'
+    '_ = binary.search(fromAnyOf: [0], using: .zeroOneBFS().excluding([1]))'
 
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
@@ -926,10 +924,10 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
 ' '
-_ = graph.fromAnyOf([0, 2]).shortestPath(until: { $0 == 1 })
-_ = graph.fromAnyOf([0, 2]).shortestPath(until: { $0 == 1 }, using: .bfs())
-let _: Int? = graph.fromAnyOf([0, 2]).shortestDistance(until: { $0 == 1 }, using: .bfs())
-_ = graph.fromAnyOf([0, 2]).search(using: .bfs())
+_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 })
+_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
+let _: Int? = graph.shortestDistance(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
+_ = graph.search(fromAnyOf: [0, 2], using: .bfs())
 _ = graph.shortestPathSequence(from: 0, to: 1)
 func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
     _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
@@ -945,15 +943,15 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestPathSequence(from: 0, to: 1, weight: .unit)' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
-        'let _: UInt? = graph.fromAnyOf([0, 2]).shortestDistance(until: { $0 == 1 }, weight: .uniform(UInt(1)))' \
-        '_ = graph.fromAnyOf([0, 2]).shortestPath(until: { $0 == 1 }, weight: .unit)' \
-        'let _: UInt? = graph.fromAnyOf([0, 2]).shortestDistance(to: 1, weight: .uniform(UInt(1)))' \
-        '_ = graph.fromAnyOf([0, 2]).search(using: .dijkstra(weight: .unit))' \
-        '_ = graph.fromAnyOf([0, 2]).search(using: .uniformCostSearch(weight: .unit))' \
-        '_ = graph.fromAnyOf([0, 2]).search(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
+        'let _: UInt? = graph.shortestDistance(fromAnyOf: [0, 2], until: { $0 == 1 }, weight: .uniform(UInt(1)))' \
+        '_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, weight: .unit)' \
+        'let _: UInt? = graph.shortestDistance(fromAnyOf: [0, 2], to: 1, weight: .uniform(UInt(1)))' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
         '_ = binary.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1))' \
-        '_ = binary.fromAnyOf([0]).search(using: .zeroOneBFS())' \
-        '_ = graph.fromAnyOf([0, 2]).search(using: .zeroOneBFS(weight: .uniform(1)))' \
+        '_ = binary.search(fromAnyOf: [0], using: .zeroOneBFS())' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
         '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))' \
@@ -969,10 +967,10 @@ let line = InlineGraph(edges: [(0, 1), (1, 2)])
 _ = line.filterVertices { $0 != 1 }.memoized()
 _ = Pair(0, 1)
 ' \
-        '_ = line.products(with: line).cartesian().edges()' \
-        '_ = line.products(with: line).tensor().shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
-        '_ = line.products(with: line).strong().edgeCount' \
-        '_ = line.products(with: line).lexicographic().vertices()' \
+        '_ = line.cartesianProduct(with: line).edges()' \
+        '_ = line.tensorProduct(with: line).shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
+        '_ = line.strongProduct(with: line).edgeCount' \
+        '_ = line.lexicographicProduct(with: line).vertices()' \
         '_ = line.complement().complement()' \
         '_ = ComplementGraphView(base: line)' \
         '_ = line.expanded(initialState: 0) { steps, _ in steps + 1 }.memoized()'

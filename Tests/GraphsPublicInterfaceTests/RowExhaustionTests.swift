@@ -36,9 +36,9 @@ struct RowExhaustionTests {
         }
 
         if savingPaths {
-            await check(graph.allPairs.shortestPathRows(using: strategy))
+            await check(graph.shortestPathRows(using: strategy))
         } else {
-            await check(graph.allPairs.distanceRows(using: strategy))
+            await check(graph.distanceRows(using: strategy))
         }
     }
 

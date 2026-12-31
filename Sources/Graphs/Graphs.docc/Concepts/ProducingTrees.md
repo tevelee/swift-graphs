@@ -36,7 +36,7 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 | --- | --- | --- |
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
 | A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
-| Several starting vertices | `graph.fromAnyOf(sources).searchForest(using: .bfs())` | Settled vertices grouped by their winning origin |
+| Several starting vertices | `graph.searchForest(fromAnyOf: sources, using: .bfs())` | Settled vertices grouped by their winning origin |
 | Selected parent edges | `IndexedRootedTree(root: s, edges: chosen, in: graph)` | The root and the edges that form a tree from it |
 | A complete single-source result | `saved.bound(to: graph).tree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |
@@ -178,7 +178,7 @@ Use `rooted(at:)` when the entire graph must form the tree.
 
 ## Divide a network among stations
 
-`roads.fromAnyOf(stations).searchForest(using: .dijkstra(weight: .value))`
+`roads.searchForest(fromAnyOf: stations, using: .dijkstra(weight: .value))`
 runs one search and indexes the winning route to each settled vertex.
 Use `forest.tree(containing: stop)?.root` to find the station serving a stop,
 or iterate `forest.trees` to compare the number of stops served by each station.
@@ -187,7 +187,7 @@ The search strategy breaks ties. A budget can leave some stations unsettled.
 A traversal rule that depends on the origin can send a route through a stop
 won by another station. There is no single parent for that stop that preserves
 both routes. The forest query returns `nil` in this case. Use
-`fromAnyOf(sources).search(using:).settledPaths()` to query those routes individually.
+`search(fromAnyOf:using:).settledPaths()` to query those routes individually.
 
 ## Reuse a shortest-path result
 
@@ -205,7 +205,7 @@ twice among the reachable vertices, both operations return `nil`.
 
 For a single-pass vertex list, the built-in strategies keep the original
 order with the saved result. You can build both projections from one
-search. Rows from `allPairs.shortestPathRows(using:)` share that order, as do
+search. Rows from `shortestPathRows(using:)` share that order, as do
 rows you extract from an all-pairs table with `table.shortestPaths(from:)`.
 
 If your own strategy reads the list once, keep the vertices in their original

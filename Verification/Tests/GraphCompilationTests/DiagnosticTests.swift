@@ -73,16 +73,16 @@ struct DiagnosticTests {
                 """
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
-                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())
+                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())
                 }
                 """
             } diagnostics: {
                 """
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
-                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())
-                                                               ˄
-                                                               ╰─ error: 'dijkstra()' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())
+                                                                ˄
+                                                                ╰─ error: 'dijkstra()' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                 }
                 """
             }
@@ -93,16 +93,16 @@ struct DiagnosticTests {
                 """
                 import Graphs
                 func test<W>(_ graph: WeightedGraph<Int, UInt>, cost: CostDefinition<WeightedGraph<Int, UInt>, W>) {
-                    _ = graph.fromAnyOf([0]).shortestPath(to: 1, weight: cost)
+                    _ = graph.shortestPath(fromAnyOf: [0], to: 1, weight: cost)
                 }
                 """
             } diagnostics: {
                 """
                 import Graphs
                 func test<W>(_ graph: WeightedGraph<Int, UInt>, cost: CostDefinition<WeightedGraph<Int, UInt>, W>) {
-                    _ = graph.fromAnyOf([0]).shortestPath(to: 1, weight: cost)
-                                             ˄
-                                             ╰─ error: instance method 'shortestPath(to:weight:)' requires that 'W' conform to 'NonnegativeWeight'
+                    _ = graph.shortestPath(fromAnyOf: [0], to: 1, weight: cost)
+                              ˄
+                              ╰─ error: instance method 'shortestPath(fromAnyOf:to:weight:)' requires that 'W' conform to 'NonnegativeWeight'
                 }
                 """
             }

@@ -36,7 +36,7 @@ struct NearestMappedGoalTests {
         tested.removeAll()
         distances = Hops()
         let starts = AnyIterator([0, 0, 2, 3].lazy.map(read).makeIterator())
-        #expect(gates.fromAnyOf(starts).shortestDistance(until: exit, storingIn: &distances) == 0)
+        #expect(gates.shortestDistance(fromAnyOf: starts, until: exit, storingIn: &distances) == 0)
         #expect(reads == [0, 0, 2])
         #expect(tested == [0, 2])
         #expect(distances.values == [0, nil, 0, nil])
@@ -45,7 +45,7 @@ struct NearestMappedGoalTests {
     @Test func emptySourcesAndUnreachableGoals() {
         let gates = LazyIncidenceGraph { (gate: Gate) in [Gate(index: 1 - gate.index)] }
         var distances = Hops()
-        #expect(gates.fromAnyOf([]).shortestDistance(until: { _ in true }, storingIn: &distances) == nil)
+        #expect(gates.shortestDistance(fromAnyOf: [], until: { _ in true }, storingIn: &distances) == nil)
         #expect(distances.values == [nil, nil, nil, nil])
         #expect(gates.shortestDistance(from: Gate(index: 0), until: { $0.index == 2 }, storingIn: &distances) == nil)
         #expect(distances.values == [0, 1, nil, nil])
@@ -70,7 +70,7 @@ struct NearestMappedGoalTests {
             #expect(throws: CancellationError.self) {
                 try gates.withTaskCancellation { graph in
                     let starts = [Gate(index: 0)]
-                    let distance = graph.fromAnyOf(starts).shortestDistance(until: goal, storingIn: &distances)
+                    let distance = graph.shortestDistance(fromAnyOf: starts, until: goal, storingIn: &distances)
                     #expect(distance == nil)
                 }
             }

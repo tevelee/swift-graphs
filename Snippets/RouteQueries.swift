@@ -41,7 +41,7 @@
     }
 
     // For many drivers, share one search running backwards from every charger.
-    let nearest = roads.reversed().fromAnyOf(chargers).search(using: .dijkstra(weight: .value))
+    let nearest = roads.reversed().search(fromAnyOf: chargers, using: .dijkstra(weight: .value))
         .settledPaths()
     precondition(nearest.origin(of: "Home") == "Cafe")
     precondition(nearest.origin(of: "Office") == "Depot")

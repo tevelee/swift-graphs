@@ -386,123 +386,644 @@
     ]
   },
   {
-    "client": "distanceMetrics",
+    "client": "graphProperties",
     "traits": [
-      "full"
+      "core",
+      "default"
     ],
-    "reason": "Grouping outgoing distance metrics keeps the eight strategy and weight overloads together under a single graph member.",
-    "migration": "Insert distanceMetrics before eccentricity, eccentricities, radius or diameter. For example, use graph.distanceMetrics.radius(using: .bfs()). Tree and saved all-pairs queries keep their spelling.",
+    "reason": "The graph exposes Eulerian eligibility and construction directly. Core keeps both eligibility checks.",
+    "migration": "Call hasEulerianPath and hasEulerianCycle on the graph. Use eulerianPath or eulerianCycle for construction with Tours.",
     "edits": [
       [
-        "DistanceMetricQueries",
+        "BidirectionalGraph",
         "",
-        "extension DistanceMetricQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+        "func hasEulerianCycle() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
       ],
       [
-        "DistanceMetricQueries",
+        "BidirectionalGraph",
         "",
-        "extension DistanceMetricQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+        "func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
       ],
       [
-        "DistanceMetricQueries",
+        "BidirectionalGraph",
         "",
-        "func diameter<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+        "func hasEulerianPath() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
       ],
       [
-        "DistanceMetricQueries",
+        "BidirectionalGraph",
         "",
-        "func diameter<W>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+        "func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
       ],
       [
-        "DistanceMetricQueries",
-        "",
-        "func eccentricities<A>(using strategy: A) -> Eccentricities<Base.VertexDescriptor, A.Distance> where Base == A.Graph, A : ShortestDistancesAlgorithm, A.Distance : Comparable"
+        "BidirectionalGraph",
+        "var eulerian: EulerianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
       ],
       [
-        "DistanceMetricQueries",
-        "",
-        "func eccentricities<W>(weight: CostDefinition<Base, W>) -> Eccentricities<Base.VertexDescriptor, W.Distance> where W : NonnegativeWeight"
+        "EulerianQueries",
+        "extension EulerianQueries : Swift.Sendable where Base : BidirectionalGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable",
+        ""
       ],
       [
-        "DistanceMetricQueries",
-        "",
-        "func eccentricity<D>(of source: Base.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+        "EulerianQueries",
+        "extension EulerianQueries : Swift.SendableMetatype where Base : BidirectionalGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable",
+        ""
       ],
       [
-        "DistanceMetricQueries",
-        "",
-        "func eccentricity<W>(of source: Base.VertexDescriptor, weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+        "EulerianQueries",
+        "func hasCycle() -> Bool",
+        ""
       ],
       [
-        "DistanceMetricQueries",
-        "",
-        "func radius<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable"
+        "EulerianQueries",
+        "func hasCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool",
+        ""
       ],
       [
-        "DistanceMetricQueries",
-        "",
-        "func radius<W>(weight: CostDefinition<Base, W>) -> Cost<W.Distance>? where W : NonnegativeWeight"
+        "EulerianQueries",
+        "func hasPath() -> Bool",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func hasPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool",
+        ""
       ],
       [
         "Graphs",
-        "",
-        "struct DistanceMetricQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "",
-        "var distanceMetrics: DistanceMetricQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "func diameter<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func diameter<W>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func eccentricities<A>(using strategy: A) -> Eccentricities<Self.VertexDescriptor, A.Distance> where Self == A.Graph, A : ShortestDistancesAlgorithm, A.Distance : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func eccentricities<W>(weight: CostDefinition<Self, W>) -> Eccentricities<Self.VertexDescriptor, W.Distance> where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func eccentricity<D>(of source: Self.VertexDescriptor, using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func eccentricity<W>(of source: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func radius<D>(using strategy: some ShortestDistancesAlgorithm) -> Cost<D>? where D : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func radius<W>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? where W : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "struct EulerianQueries<Base> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable",
         ""
       ]
     ],
     "warnings": [
-      "func IncidenceGraph.diameter(using:) has been removed",
-      "func IncidenceGraph.diameter(weight:) has been removed",
-      "func IncidenceGraph.eccentricities(using:) has been removed",
-      "func IncidenceGraph.eccentricities(weight:) has been removed",
-      "func IncidenceGraph.eccentricity(of:using:) has been removed",
-      "func IncidenceGraph.eccentricity(of:weight:) has been removed",
-      "func IncidenceGraph.radius(using:) has been removed",
-      "func IncidenceGraph.radius(weight:) has been removed"
+      "struct EulerianQueries has been removed",
+      "var BidirectionalGraph.eulerian has been removed"
+    ]
+  },
+  {
+    "client": "graphProperties",
+    "traits": [
+      "full"
+    ],
+    "reason": "The graph exposes Eulerian eligibility and construction directly. Core keeps both eligibility checks.",
+    "migration": "Call hasEulerianPath and hasEulerianCycle on the graph. Use eulerianPath or eulerianCycle for construction with Tours.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "func eulerianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func eulerianCycle(using algorithm: some EulerianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func eulerianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func eulerianPath(using algorithm: some EulerianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func hasEulerianCycle() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func hasEulerianPath() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "BidirectionalGraph",
+        "var eulerian: EulerianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "extension EulerianQueries : Swift.Sendable where Base : BidirectionalGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "extension EulerianQueries : Swift.SendableMetatype where Base : BidirectionalGraph, Base : Sendable, Base : VertexListGraph, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func cycle(using algorithm: some EulerianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func hasCycle() -> Bool",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func hasCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func hasPath() -> Bool",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func hasPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "func path(using algorithm: some EulerianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?",
+        ""
+      ],
+      [
+        "Graphs",
+        "struct EulerianQueries<Base> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "struct EulerianQueries has been removed",
+      "var BidirectionalGraph.eulerian has been removed"
+    ]
+  },
+  {
+    "client": "hamiltonianConditions",
+    "traits": [
+      "core",
+      "default"
+    ],
+    "reason": "Hamiltonian searches, eligibility checks and sufficient conditions now use direct graph methods.",
+    "migration": "Use hamiltonianPath or hamiltonianCycle for construction. Call hasHamiltonianPath, hasHamiltonianCycle, satisfiesDirac and satisfiesOre on the graph.",
+    "edits": [
+      [
+        "Graphs",
+        "struct HamiltonianQueries<Base> where Base : IncidenceGraph, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "extension HamiltonianQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "extension HamiltonianQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func cycle(using algorithm: some HamiltonianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasCycle() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasPath() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesDirac() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesOre() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph",
+        ""
+      ]
+    ],
+    "warnings": [
+      "struct HamiltonianQueries has been removed"
+    ]
+  },
+  {
+    "client": "hamiltonianConditions",
+    "traits": [
+      "full"
+    ],
+    "reason": "Hamiltonian searches, eligibility checks and sufficient conditions now use direct graph methods.",
+    "migration": "Use hamiltonianPath or hamiltonianCycle for construction. Call hasHamiltonianPath, hasHamiltonianCycle, satisfiesDirac and satisfiesOre on the graph.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Graphs",
+        "struct HamiltonianQueries<Base> where Base : IncidenceGraph, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "extension HamiltonianQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "extension HamiltonianQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func cycle(using algorithm: some HamiltonianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasCycle() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasPath() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(from source: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func path(using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesDirac() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesOre() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph",
+        ""
+      ],
+      [
+        "HamiltonianQueries",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianCycle(using algorithm: some HamiltonianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianPath(from source: Self.VertexDescriptor) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hamiltonianPath(using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hasHamiltonianCycle() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hasHamiltonianPath() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func satisfiesDirac() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func satisfiesOre() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "struct HamiltonianQueries has been removed",
+      "var BidirectionalGraph.hamiltonian has been removed",
+      "var IncidenceGraph.hamiltonian has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core"
+    ],
+    "reason": "Product views take the other factor directly.",
+    "migration": "Use cartesianProduct(with:), tensorProduct(with:), strongProduct(with:) or lexicographicProduct(with:) on the left graph.",
+    "edits": [
+      [
+        "GraphProducts",
+        "consuming func cartesian() -> DisabledProduct<Left, Right>",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func lexicographic() -> DisabledProduct<Left, Right> where Right : VertexListGraph",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func strong() -> DisabledProduct<Left, Right>",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func tensor() -> DisabledProduct<Left, Right>",
+        ""
+      ],
+      [
+        "Graphs",
+        "struct GraphProducts<Left, Right> where Left : IncidenceGraph, Right : IncidenceGraph, Left.VertexDescriptor : Hashable, Right.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "struct GraphProducts has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Product views take the other factor directly.",
+    "migration": "Use cartesianProduct(with:), tensorProduct(with:), strongProduct(with:) or lexicographicProduct(with:) on the left graph.",
+    "edits": [
+      [
+        "GraphProducts",
+        "extension GraphProducts : Swift.Sendable where Left : IncidenceGraph, Left : Sendable, Left.VertexDescriptor : Hashable, Right : IncidenceGraph, Right : Sendable, Right.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "extension GraphProducts : Swift.SendableMetatype where Left : IncidenceGraph, Left : Sendable, Left.VertexDescriptor : Hashable, Right : IncidenceGraph, Right : Sendable, Right.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func cartesian() -> CartesianProductGraph<Left, Right>",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func lexicographic() -> LexicographicProductGraph<Left, Right> where Right : VertexListGraph",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func strong() -> StrongProductGraph<Left, Right>",
+        ""
+      ],
+      [
+        "GraphProducts",
+        "consuming func tensor() -> TensorProductGraph<Left, Right>",
+        ""
+      ],
+      [
+        "Graphs",
+        "struct GraphProducts<Left, Right> where Left : IncidenceGraph, Right : IncidenceGraph, Left.VertexDescriptor : Hashable, Right.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func cartesianProduct<H>(with h: H) -> CartesianProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func lexicographicProduct<H>(with h: H) -> LexicographicProductGraph<Self, H> where H : IncidenceGraph, H : VertexListGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func products<Other>(with other: Other) -> GraphProducts<Self, Other> where Other : IncidenceGraph, Other.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func strongProduct<H>(with h: H) -> StrongProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func tensorProduct<H>(with h: H) -> TensorProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.products(with:) has been removed",
+      "struct GraphProducts has been removed"
     ]
   },
   {
@@ -510,267 +1031,189 @@
     "traits": [
       "full"
     ],
-    "reason": "Selecting the source and sink once groups the maximum and minimum-cost flow overloads on the same pair of endpoints.",
-    "migration": "Use graph.flow(from: source, to: sink).maximum(using: strategy) or .minimumCost(demand: amount, using: strategy). Keep the capacity, cost and edge map arguments on the operation.",
+    "reason": "Maximum and minimum-cost flows need outgoing rows and a vertex list. The edge list requirement has been lifted.",
+    "migration": "Keep the direct flow calls and the same endpoints, maps and strategies.",
     "edits": [
-      [
-        "FlowQueries",
-        "",
-        "extension FlowQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "extension FlowQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable, Base.VertexDescriptor : Sendable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(capacity: CostDefinition<Base, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func maximum<Flow>(using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Flow>"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func minimumCost<Value>(capacity: CostDefinition<Base, Value>, unitCost: CostDefinition<Base, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric"
-      ],
-      [
-        "FlowQueries",
-        "",
-        "func minimumCost<Value>(demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Base.VertexDescriptor, Base.EdgeDescriptor, Value>"
-      ],
-      [
-        "Graphs",
-        "",
-        "struct FlowQueries<Base> where Base : IncidenceGraph, Base : VertexListGraph, Base.EdgeDescriptor : Hashable, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "",
-        "func flow(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor) -> FlowQueries<Self> where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
-      ],
       [
         "IncidenceGraph",
         "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Flow : AdditiveArithmetic, Flow : Comparable, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
       ],
       [
         "IncidenceGraph",
         "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Flow>, storingEdgeFlowsIn flows: inout some MutablePropertyMap) -> Flow where Flow : AdditiveArithmetic, Flow : Comparable, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
       ],
       [
         "IncidenceGraph",
         "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
       ],
       [
         "IncidenceGraph",
         "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
       ],
       [
         "IncidenceGraph",
         "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Value>, unitCost: CostDefinition<Self, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, capacity: CostDefinition<Self, Value>, unitCost: CostDefinition<Self, Value>, demand: Value? = nil) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Value : Comparable, Value : SignedNumeric, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
       ],
       [
         "IncidenceGraph",
         "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable",
-        ""
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
       ]
     ],
     "warnings": [
-      "func IncidenceGraph.maximumFlow(from:to:capacity:) has been removed",
-      "func IncidenceGraph.maximumFlow(from:to:capacity:storingEdgeFlowsIn:) has been removed",
-      "func IncidenceGraph.maximumFlow(from:to:storingEdgeFlowsIn:using:) has been removed",
-      "func IncidenceGraph.maximumFlow(from:to:using:) has been renamed to func flow(from:to:)",
-      "func IncidenceGraph.maximumFlow(from:to:using:) has generic signature change from <Self, Flow> to <Self where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
-      "func IncidenceGraph.maximumFlow(from:to:using:) has return type change from Graphs.MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> to Graphs.FlowQueries<Self>",
-      "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has been removed",
-      "func IncidenceGraph.minimumCostFlow(from:to:demand:using:) has been removed"
+      "func IncidenceGraph.maximumFlow(from:to:capacity:) has generic signature change from <Self, Flow where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable> to <Self, Flow where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.maximumFlow(from:to:capacity:storingEdgeFlowsIn:) has generic signature change from <Self, Flow where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable> to <Self, Flow where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.minimumCostFlow(from:to:capacity:unitCost:demand:) has generic signature change from <Self, Value where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable> to <Self, Value where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.SignedNumeric, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>"
     ]
   },
   {
-    "client": "strategyEvents",
+    "client": "tourFactories",
     "traits": [
-      "core",
-      "default",
       "full"
     ],
-    "reason": "Selecting weak or strong connectivity explicitly keeps both strategy entry points together, including custom algorithms in Core.",
-    "migration": "Use graph.components.weak(using: strategy) or graph.components.strong(using: strategy). Keep algorithm conformances and observers unchanged.",
+    "reason": "Swift records the graph constraints of Hierholzer on the examined event accessors as well as on the enclosing type.",
+    "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
     "edits": [
       [
-        "ComponentQueries",
-        "",
-        "extension ComponentQueries : Swift.Sendable where Base : IncidenceGraph, Base : Sendable"
+        "Hierholzer.Event",
+        "static func examinedEdge(from event: Hierholzer<Graph>.Event) -> Graph.EdgeDescriptor?",
+        "static func examinedEdge(from event: Hierholzer<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
       ],
       [
-        "ComponentQueries",
-        "",
-        "extension ComponentQueries : Swift.SendableMetatype where Base : IncidenceGraph, Base : Sendable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func strong(using algorithm: some StronglyConnectedComponentsAlgorithm<Base>) -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func weak(using algorithm: some ConnectedComponentsAlgorithm<Base>) -> ConnectedComponentsResult<Base.VertexDescriptor> where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "Graphs",
-        "",
-        "struct ComponentQueries<Base> where Base : IncidenceGraph"
-      ],
-      [
-        "IncidenceGraph",
-        "",
-        "var components: ComponentQueries<Self> { get } where Self.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "func connectedComponents(using algorithm: some ConnectedComponentsAlgorithm<Self>) -> ConnectedComponentsResult<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func stronglyConnectedComponents(using algorithm: some StronglyConnectedComponentsAlgorithm<Self>) -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable",
-        ""
+        "Hierholzer.Event",
+        "static func examinedVertex(from event: Hierholzer<Graph>.Event) -> Graph.VertexDescriptor?",
+        "static func examinedVertex(from event: Hierholzer<Graph>.Event) -> Graph.VertexDescriptor? where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
       ]
     ],
+    "warnings": []
+  },
+  {
+    "client": "tourFactories",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift records the graph constraints of BacktrackingHamiltonianPath on the examined event accessors as well as on the enclosing type.",
+    "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
+    "edits": [
+      [
+        "BacktrackingHamiltonianPath.Event",
+        "static func examinedEdge(from event: BacktrackingHamiltonianPath<Graph>.Event) -> Graph.EdgeDescriptor?",
+        "static func examinedEdge(from event: BacktrackingHamiltonianPath<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "BacktrackingHamiltonianPath.Event",
+        "static func examinedVertex(from event: BacktrackingHamiltonianPath<Graph>.Event) -> Graph.VertexDescriptor?",
+        "static func examinedVertex(from event: BacktrackingHamiltonianPath<Graph>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "tourFactories",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift records the graph constraints of HeuristicHamiltonianPath on the examined event accessors as well as on the enclosing type.",
+    "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
+    "edits": [
+      [
+        "HeuristicHamiltonianPath.Event",
+        "static func examinedEdge(from event: HeuristicHamiltonianPath<Graph>.Event) -> Graph.EdgeDescriptor?",
+        "static func examinedEdge(from event: HeuristicHamiltonianPath<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "HeuristicHamiltonianPath.Event",
+        "static func examinedVertex(from event: HeuristicHamiltonianPath<Graph>.Event) -> Graph.VertexDescriptor?",
+        "static func examinedVertex(from event: HeuristicHamiltonianPath<Graph>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift records the graph constraints of VF2 on the examined event accessors as well as on the enclosing type.",
+    "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
+    "edits": [
+      [
+        "VF2.Event",
+        "static func examinedVertex(from event: VF2<Graph>.Event) -> Graph.VertexDescriptor?",
+        "static func examinedVertex(from event: VF2<Graph>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift records the graph constraints of WeisfeilerLehman on the examined event accessors as well as on the enclosing type.",
+    "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
+    "edits": [
+      [
+        "WeisfeilerLehman.Event",
+        "static func examinedEdge(from event: WeisfeilerLehman<Graph>.Event) -> Graph.EdgeDescriptor?",
+        "static func examinedEdge(from event: WeisfeilerLehman<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "WeisfeilerLehman.Event",
+        "static func examinedVertex(from event: WeisfeilerLehman<Graph>.Event) -> Graph.VertexDescriptor?",
+        "static func examinedVertex(from event: WeisfeilerLehman<Graph>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift records the graph constraints of EnhancedWeisfeilerLehman on the examined event accessors as well as on the enclosing type.",
+    "migration": "Keep the same event handlers. The accessors work on every graph supported by the strategy.",
+    "edits": [
+      [
+        "EnhancedWeisfeilerLehman.Event",
+        "static func examinedEdge(from event: EnhancedWeisfeilerLehman<Graph>.Event) -> Graph.EdgeDescriptor?",
+        "static func examinedEdge(from event: EnhancedWeisfeilerLehman<Graph>.Event) -> Graph.EdgeDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EnhancedWeisfeilerLehman.Event",
+        "static func examinedVertex(from event: EnhancedWeisfeilerLehman<Graph>.Event) -> Graph.VertexDescriptor?",
+        "static func examinedVertex(from event: EnhancedWeisfeilerLehman<Graph>.Event) -> Graph.VertexDescriptor? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "strategyNames",
+    "traits": [
+      "core"
+    ],
+    "reason": "The compiler reports the inferred Graph witness differently as the disabled strategies change their constraints.",
+    "migration": "Use the graph type of the selected strategy. Enabled strategy names are unchanged.",
+    "edits": [],
     "warnings": [
-      "func IncidenceGraph.connectedComponents(using:) has been removed",
-      "func IncidenceGraph.stronglyConnectedComponents(using:) has been removed"
+      "typealias DisabledAlgorithm.Graph has generic signature change from <Graph, Value where Graph : Graphs.BidirectionalGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Value : Swift.AdditiveArithmetic, Value : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>"
     ]
   },
   {
-    "client": "strategyEvents",
+    "client": "strategyNames",
     "traits": [
-      "default",
-      "full"
+      "default"
     ],
-    "reason": "The Connectivity trait adds default strategies, streaming groups, weak labels and condensation to the component query.",
-    "migration": "Choose weak() or strong() on graph.components. Use weakSequence(), strongSequence(), weak(storingLabelsIn:) or condensation() on the same query.",
-    "edits": [
-      [
-        "BidirectionalGraph",
-        "",
-        "var components: ComponentQueries<Self> { get } where Self : VertexListGraph"
-      ],
-      [
-        "BidirectionalGraph",
-        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph",
-        ""
-      ],
-      [
-        "BidirectionalGraph",
-        "func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func condensation() -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func condensation(using algorithm: some StronglyConnectedComponentsAlgorithm<Base>) -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func strong() -> StronglyConnectedComponentsResult<Base.VertexDescriptor> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func strongSequence() -> AlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func weak() -> ConnectedComponentsResult<Base.VertexDescriptor> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : VertexListGraph"
-      ],
-      [
-        "ComponentQueries",
-        "",
-        "func weakSequence() -> AlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "IncidenceGraph",
-        "func condensation() -> KeyedGraph<Int, [Self.VertexDescriptor], [Self.EdgeDescriptor]> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func condensation(using algorithm: some StronglyConnectedComponentsAlgorithm<Self>) -> KeyedGraph<Int, [Self.VertexDescriptor], [Self.EdgeDescriptor]> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func connectedComponents() -> ConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<Self.VertexDescriptor, Optional<Int>>) -> Int where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func strongComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "IncidenceGraph",
-        "func weakComponentSequence() -> AlgorithmResults<[Self.VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        ""
-      ]
-    ],
+    "reason": "The compiler reports the inferred Graph witness differently as the disabled strategies change their constraints.",
+    "migration": "Use the graph type of the selected strategy. Enabled strategy names are unchanged.",
+    "edits": [],
     "warnings": [
-      "func BidirectionalGraph.labelWeaklyConnectedComponents(storingIn:) has been removed",
-      "func BidirectionalGraph.stronglyConnectedComponents() has been removed",
-      "func IncidenceGraph.condensation() has been removed",
-      "func IncidenceGraph.condensation(using:) has been removed",
-      "func IncidenceGraph.connectedComponents() has been removed",
-      "func IncidenceGraph.labelWeaklyConnectedComponents(storingIn:) has been removed",
-      "func IncidenceGraph.strongComponentSequence() has been removed",
-      "func IncidenceGraph.stronglyConnectedComponents() has been removed",
-      "func IncidenceGraph.weakComponentSequence() has been removed"
+      "typealias DisabledAlgorithm.Graph has been removed"
     ]
   },
   {
@@ -863,26 +1306,6 @@
         "IncidenceGraph",
         "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: inout Map) where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
         ""
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func shortestDistance(to destination: Base.VertexDescriptor) -> Int? where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func shortestDistance<Map>(to destination: Base.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Base.VertexDescriptor : Equatable, Sources.Element == Map.Key, Map.Value == Int?"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func shortestDistances() -> [Base.VertexDescriptor : Int] where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func shortestDistances<Map>(storingIn distances: inout Map) where Map : MutablePropertyMap, Sources.Element == Map.Key, Map.Value == Int?"
       ]
     ],
     "warnings": [

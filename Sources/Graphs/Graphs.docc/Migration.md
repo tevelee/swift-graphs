@@ -139,93 +139,32 @@ Built-in searches still save one predecessor by default. Append `recordingAllPre
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
 
-### Select several starting vertices
+### Call tour and product operations directly
 
-Keep the starting vertices on the operation or select them once with ``IncidenceGraph/from(_:)`` or ``IncidenceGraph/fromAnyOf(_:)``. Both forms run the same search.
-
-| Direct | Grouped |
-| --- | --- |
-| `graph.shortestPath(from: start, to: end)` | `graph.from(start).shortestPath(to: end)` |
-| `graph.shortestPath(fromAnyOf: starts, to: end)` | `graph.fromAnyOf(starts).shortestPath(to: end)` |
-| `graph.search(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).search(using: strategy)` |
-| `graph.reachableVertices(fromAnyOf: starts)` | `graph.fromAnyOf(starts).reachableVertices()` |
-| `graph.searchForest(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).searchForest(using: strategy)` |
-
-Both styles also support distance queries. Each operation runs a fresh search. A query holds the source sequence. Use a collection when you plan to run several operations.
-
-The in-place `shortestDistances(storingIn:using:)` writer returns a completion flag. Statements can ignore it. A saved method reference binds the sources and returns `Bool`. The direct method still accepts the sources and supports stored references returning `Void`.
-
-```swift
-let graph = InlineGraph(edges: [(0, 1), (2, 1)])
-let write: ([Int], inout [Int: Int]) -> Void = { starts, distances in
-    graph.fromAnyOf(starts).shortestDistances(storingIn: &distances.propertyMap, using: .bfs())
-}
-```
-
-### Find the radius and diameter
-
-With Analysis enabled, select ``IncidenceGraph/distanceMetrics`` before calling `eccentricity`, `eccentricities`, `radius` or `diameter`. Keep the same strategy or weight.
+Use the graph as the receiver. Keep the same arguments and strategies. Core includes Eulerian eligibility checks. Enable Tours for built-in tour construction and Hamiltonian checks, and DerivedGraphs for products.
 
 | 0.14 | Replacement |
 | --- | --- |
-| `graph.eccentricity(of: depot, using: .bfs())` | `graph.distanceMetrics.eccentricity(of: depot, using: .bfs())` |
-| `graph.eccentricities(weight: .value)` | `graph.distanceMetrics.eccentricities(weight: .value)` |
-| `graph.radius(using: .bfs())` | `graph.distanceMetrics.radius(using: .bfs())` |
-| `graph.diameter(weight: .value)` | `graph.distanceMetrics.diameter(weight: .value)` |
+| `graph.eulerian.hasPath()` | `graph.hasEulerianPath()` |
+| `graph.eulerian.hasCycle(using: .dfs())` | `graph.hasEulerianCycle(using: .dfs())` |
+| `graph.eulerian.path()` | `graph.eulerianPath()` |
+| `graph.eulerian.cycle(using: .hierholzer())` | `graph.eulerianCycle(using: .hierholzer())` |
+| `graph.hamiltonian.path(from: a, to: b)` | `graph.hamiltonianPath(from: a, to: b)` |
+| `graph.hamiltonian.cycle()` | `graph.hamiltonianCycle()` |
+| `graph.hamiltonian.hasPath()` | `graph.hasHamiltonianPath()` |
+| `graph.hamiltonian.hasCycle(using: search)` | `graph.hasHamiltonianCycle(using: search)` |
+| `graph.hamiltonian.satisfiesDirac()` | `graph.satisfiesDirac()` |
+| `graph.hamiltonian.satisfiesOre()` | `graph.satisfiesOre()` |
+| `left.products(with: right).cartesian()` | `left.cartesianProduct(with: right)` |
+| `left.products(with: right).tensor()` | `left.tensorProduct(with: right)` |
+| `left.products(with: right).strong()` | `left.strongProduct(with: right)` |
+| `left.products(with: right).lexicographic()` | `left.lexicographicProduct(with: right)` |
 
-Each call runs its own searches. To read both extrema, save the result of `graph.distanceMetrics.eccentricities(using: .bfs())` and read its `radius` and `diameter` properties. Keep using `tree.eccentricities()` for a tree and `table.eccentricities()` for a saved all-pairs table.
+If you stored a query, keep the graph or the two factors instead. To save a method reference, supply the function type, as in `let check: () -> Bool = graph.hasEulerianPath`.
 
-### Choose the source and sink for a flow
-
-With Optimization enabled, select the endpoints once with ``IncidenceGraph/flow(from:to:)``. Each call on the query computes a new flow. You can compare strategies or try a different demand without changing the graph.
-
-| 0.14 | Replacement |
-| --- | --- |
-| `pipes.maximumFlow(from: a, to: b, capacity: capacity)` | `pipes.flow(from: a, to: b).maximum(capacity: capacity)` |
-| `pipes.maximumFlow(from: a, to: b, storingEdgeFlowsIn: &loads, using: strategy)` | `pipes.flow(from: a, to: b).maximum(storingEdgeFlowsIn: &loads, using: strategy)` |
-| `pipes.minimumCostFlow(from: a, to: b, demand: 5, using: strategy)` | `pipes.flow(from: a, to: b).minimumCost(demand: 5, using: strategy)` |
-
-Keep the same `capacity:`, `unitCost:`, `demand:` and `using:` arguments. The global `graph.minimumCut(weight:)` has no endpoints and keeps its spelling. Read the cut separating the selected endpoints from the maximum flow result's `minimumCut`. Custom strategies keep their method signatures.
+### Solve flows from outgoing rows
 
 Both flow strategy protocols now require a vertex list and outgoing rows with hashable descriptors. A helper generic over `A: MaximumFlowAlgorithm` or `A: MinimumCostFlowAlgorithm` that calls `graph.edges()` must add `where A.Graph: EdgeListGraph`. A helper that just solves the flow needs no additional constraint.
-
-### Choose weak or strong components
-
-Start with `graph.components`. For one edge A → B, `weak()` puts both vertices
-in one group and `strong()` gives two groups. Keep using `graph.isConnected()`
-to ask whether the whole graph is connected when ignoring edge direction.
-
-| 0.14 | Replacement |
-| --- | --- |
-| `graph.connectedComponents()` | `graph.components.weak()` |
-| `graph.stronglyConnectedComponents(using: .tarjan())` | `graph.components.strong(using: .tarjan())` |
-| `graph.weakComponentSequence()` | `graph.components.weakSequence()` |
-| `graph.strongComponentSequence()` | `graph.components.strongSequence()` |
-| `graph.labelWeaklyConnectedComponents(storingIn: &labels)` | `graph.components.weak(storingLabelsIn: &labels)` |
-| `graph.condensation()` | `graph.components.condensation()` |
-
-Keep the same `using:` arguments and observers. Custom strategies keep their
-existing protocol methods. The query stores the graph and runs each operation
-independently. To reuse a saved strong partition, call
-`result.condensation(in: graph)` as before.
-
-### Choose a table or rows for all pairs
-
-You can keep existing table and row queries or group them under `graph.allPairs`.
-
-| Direct | Grouped |
-| --- | --- |
-| `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` | `graph.allPairs.shortestPaths(using: .johnson(weight: cost))` |
-| `graph.shortestPathsForAllPairs(weight: cost)` | `graph.allPairs.shortestPaths(weight: cost)` |
-| `graph.shortestPathsForAllPairs(using: search.allPairs())` | `graph.allPairs.shortestPaths(repeating: search)` |
-| `graph.distanceRows(using: search)` | `graph.allPairs.distanceRows(using: search)` |
-| `graph.shortestPathRows(using: search)` | `graph.allPairs.shortestPathRows(using: search)` |
-
-Pass an existing all-pairs algorithm, including one built with `search.allPairs()`,
-to `shortestPaths(using:)`. Use `repeating:` for a single-source strategy.
-Rows still run on demand. A saved table stores all pairs, including entries
-for unreachable destinations. A custom algorithm keeps its
-`shortestPathsForAllPairs(in:observation:)` implementation.
 
 ### Name the computed property
 
@@ -244,7 +183,7 @@ Direct multi-source calls still accept a seed map. To update a map in place, cre
 | --- | --- |
 | `let hops = graph.unweightedDistances(from: a, storingIn: empty)` | `var hops = empty` then `graph.shortestDistances(from: a, storingIn: &hops)` |
 | `graph.unweightedDistance(from: a, to: b, storingIn: scratch)` | `graph.shortestDistance(from: a, to: b, storingIn: &scratch)` |
-| `let costs = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: search)` | `var costs = empty` then `graph.fromAnyOf(starts).shortestDistances(storingIn: &costs, using: search)` |
+| `let costs = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: search)` | `var costs = empty` then `graph.shortestDistances(fromAnyOf: starts, storingIn: &costs, using: search)` |
 
 For hashable vertices, omit `storingIn:` to get a dictionary of distances or a single distance without managing storage.
 
@@ -259,7 +198,7 @@ With no strategy or weight, each edge counts as one step, even on a weighted gra
 | `graph.unweightedDistance(fromAnyOf: starts, to: b)` | `graph.shortestDistance(fromAnyOf: starts, to: b)` |
 | `graph.unweightedDistances(fromAnyOf: starts)` | `graph.shortestDistances(fromAnyOf: starts)` |
 
-Use `graph.shortestDistance(fromAnyOf: starts, until: isGoal)` for the nearest match. This counts the same hops as `graph.fromAnyOf(starts).shortestDistance(until: isGoal)`. Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
+Use `graph.shortestDistance(fromAnyOf: starts, until: isGoal)` for the nearest match. Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
 
 ### Use one factory name per search strategy
 
@@ -399,19 +338,6 @@ key `P`. See <doc:PropertiesAndPropertyMaps#Sharing-property-values-across-actor
 
 Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
 
-### Choose a graph product
-
-Pair the factors once with `let products = left.products(with: right)`. Choose a view according to how each step changes the two coordinates.
-
-| Previous call | Replacement | Step |
-| --- | --- | --- |
-| `left.cartesianProduct(with: right)` | `products.cartesian()` | Follow one factor edge. |
-| `left.tensorProduct(with: right)` | `products.tensor()` | Follow both factor edges together. |
-| `left.strongProduct(with: right)` | `products.strong()` | Follow either edge or both together. |
-| `left.lexicographicProduct(with: right)` | `products.lexicographic()` | Follow a right edge or move along a left edge to any right vertex. |
-
-Only `lexicographic()` needs a right factor that can list vertices. It saves those vertices when you call it. If you also support earlier versions, the four initializers such as `CartesianProductGraph(left: left, right: right)` work across versions.
-
 ### Read neighbors through a view
 
 Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.
@@ -432,34 +358,6 @@ If you saved `Price.nonnegativeValue` as a function, keep its function type and 
 ### Find parallel edges
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
-
-### Group Eulerian queries
-
-Move graph calls to ``EulerianQueries``. Keep the same arguments and strategies. Core includes the eligibility checks. Building a trail requires the Tours trait.
-
-| In 0.13 | Now |
-| --- | --- |
-| `graph.hasEulerianPath()` | `graph.eulerian.hasPath()` |
-| `graph.hasEulerianCycle(using: .dfs())` | `graph.eulerian.hasCycle(using: .dfs())` |
-| `graph.eulerianPath()` | `graph.eulerian.path()` |
-| `graph.eulerianCycle(using: .hierholzer())` | `graph.eulerian.cycle(using: .hierholzer())` |
-
-For a saved method reference, replace `graph.hasEulerianPath` with `graph.eulerian.hasPath`. Strategy implementations and direct calls such as `strategy.eulerianPath(in: graph)` stay the same.
-
-### Group Hamiltonian queries
-
-With the Tours trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.
-
-| In 0.13 | Now |
-| --- | --- |
-| `graph.hamiltonianPath(from: start, using: search)` | `graph.hamiltonian.path(from: start, using: search)` |
-| `graph.hamiltonianCycle()` | `graph.hamiltonian.cycle()` |
-| `graph.hasHamiltonianPath()` | `graph.hamiltonian.hasPath()` |
-| `graph.hasHamiltonianCycle(using: search)` | `graph.hamiltonian.hasCycle(using: search)` |
-| `graph.satisfiesDirac()` | `graph.hamiltonian.satisfiesDirac()` |
-| `graph.satisfiesOre()` | `graph.hamiltonian.satisfiesOre()` |
-
-When you know both endpoints, `graph.hamiltonian.path(from: start, to: end)` uses backtracking. You can still supply your own search with `using:`. The strategy protocols and calls on strategies themselves are unchanged.
 
 ### Add edges by vertex label
 
@@ -816,7 +714,7 @@ On Swift 6.2 and later, replace `"Advanced"` in your package dependency with the
 + traits: [.defaults, "Tours", "Cliques", "Isomorphism"]
 ```
 
-If you disabled the defaults, continue to omit `.defaults`. Clients using just the defaults, `Full` or an earlier Swift manifest need no change. Checking `graph.eulerian.hasPath()` or `graph.eulerian.hasCycle()` still works in Core.
+If you disabled the defaults, continue to omit `.defaults`. Clients using just the defaults, `Full` or an earlier Swift manifest need no change. Checking `graph.hasEulerianPath()` or `graph.hasEulerianCycle()` still works in Core.
 
 ### Choose package traits
 

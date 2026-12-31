@@ -9,6 +9,13 @@ func composedViews() {
         (0, 2, 1)
         (0, 3, 3)
     }
+    #if !CORE
+        let line = InlineGraph(edges: [(0, 1)])
+        precondition(line.cartesianProduct(with: line).outDegree(of: Pair(0, 0)) == 2)
+        precondition(line.tensorProduct(with: line).outDegree(of: Pair(0, 0)) == 1)
+        precondition(line.strongProduct(with: line).outDegree(of: Pair(0, 0)) == 3)
+        precondition(line.lexicographicProduct(with: line).outDegree(of: Pair(0, 0)) == 3)
+    #endif
     typealias Select = (@escaping (Int) -> Bool, @escaping (Roads.EdgeDescriptor) -> Bool) -> FilteredGraphView<Roads>
     let select: Select = roads.filtered
     let visible = select({ $0 != 3 }, { roads[$0] < 5 })

@@ -94,11 +94,10 @@ struct FilteredEndpointTests {
                 }
             }
 
-            let products = left.products(with: right)
-            check(products.cartesian(), degree: 2)
-            check(products.tensor(), degree: 1)
-            check(products.strong(), degree: 3)
-            check(products.lexicographic(), degree: 3)
+            check(left.cartesianProduct(with: right), degree: 2)
+            check(left.tensorProduct(with: right), degree: 1)
+            check(left.strongProduct(with: right), degree: 3)
+            check(left.lexicographicProduct(with: right), degree: 3)
         }
     #endif
 }

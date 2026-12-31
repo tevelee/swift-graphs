@@ -16,7 +16,8 @@ struct WinningOriginProperties {
             let roots = picks.map { $0 % spec.vertexCount }
             let graph = SinglePassGraph(spec)
             // Only odd roots can use edges marked 1.
-            let distances = graph.fromAnyOf(roots).shortestDistances(
+            let distances = graph.shortestDistances(
+                fromAnyOf: roots,
                 using: .bfs().allowingTraversal { step in
                     step.context.origin % 2 == 1 || spec.arcs[step.via].weight == 0
                 }
@@ -65,9 +66,9 @@ struct WinningOriginProperties {
         let spec = built.spec
         let rows = Set(roots).map { (root: $0, costs: spec.distances(from: $0)) }
         let sources = roots.map { built.vertices[$0] }
-        let paths = built.graph.fromAnyOf(sources).search(using: strategy).settledPaths()
+        let paths = built.graph.search(fromAnyOf: sources, using: strategy).settledPaths()
         var distances: [AdjacencyList.VertexDescriptor: Int] = [:]
-        let complete = built.graph.fromAnyOf(sources).shortestDistances(storingIn: &distances.propertyMap, using: strategy)
+        let complete = built.graph.shortestDistances(fromAnyOf: sources, storingIn: &distances.propertyMap, using: strategy)
         #expect(complete)
         for target in spec.vertices {
             let vertex = built.vertices[target]

@@ -20,7 +20,7 @@
             #expect(view.outgoingEdges(of: start).isEmpty == optedIn)
             #expect(view.incomingEdges(of: end).isEmpty == optedIn)
             #expect(view.reversed().search(from: end, using: .bfs()).settledPaths().distance(to: start) == distance)
-            let nested = view.products(with: InlineGraph(edges: [(0, 1)])).cartesian()
+            let nested = view.cartesianProduct(with: InlineGraph(edges: [(0, 1)]))
             let outer = nested.search(from: .init(start, 0), using: .bfs()).settledPaths()
             #expect(outer.distance(to: .init(start, 1)) == (optedIn ? nil : 1))
         }
@@ -30,11 +30,10 @@
             _ right: R,
             optedIn: Bool
         ) where L.VertexDescriptor == Int, R.VertexDescriptor == Int {
-            let products = left.products(with: right)
-            check(products.cartesian(), steps: 2, optedIn: optedIn)
-            check(products.strong(), steps: 1, optedIn: optedIn)
-            check(products.tensor(), steps: 1, optedIn: optedIn)
-            check(products.lexicographic(), steps: 1, optedIn: optedIn)
+            check(left.cartesianProduct(with: right), steps: 2, optedIn: optedIn)
+            check(left.strongProduct(with: right), steps: 1, optedIn: optedIn)
+            check(left.tensorProduct(with: right), steps: 1, optedIn: optedIn)
+            check(left.lexicographicProduct(with: right), steps: 1, optedIn: optedIn)
         }
 
         @Test func eitherFactorOptsTheProductIntoCancellation() async {
@@ -62,7 +61,7 @@
                         if reads == 2 { withUnsafeCurrentTask { $0?.cancel() } }
                         return Self.start
                     }
-                    let visits = graph.products(with: view).cartesian().fromAnyOf(roots).search(using: .bfs())
+                    let visits = graph.cartesianProduct(with: view).search(fromAnyOf: roots, using: .bfs())
                     return Array(visits).count
                 }
                 #expect(count == nil)
@@ -103,12 +102,11 @@
             left: L,
             right: R
         ) where L.VertexDescriptor == Int, R.VertexDescriptor == Int {
-            let products = left.products(with: right)
             switch kind {
-                case .cartesian: interrupt(products.cartesian(), after: 1)
-                case .tensor: interrupt(products.tensor(), after: 2)
-                case .strong: interrupt(products.strong(), after: 4)
-                case .lexicographic: interrupt(products.lexicographic(), after: 1)
+                case .cartesian: interrupt(left.cartesianProduct(with: right), after: 1)
+                case .tensor: interrupt(left.tensorProduct(with: right), after: 2)
+                case .strong: interrupt(left.strongProduct(with: right), after: 4)
+                case .lexicographic: interrupt(left.lexicographicProduct(with: right), after: 1)
             }
         }
 
@@ -142,14 +140,14 @@
                 }
                 let completed = try? graph.withTaskCancellation { view in
                     switch (kind, left) {
-                        case (.cartesian, true): _ = view.products(with: ordinary).cartesian().vertices()
-                        case (.cartesian, false): _ = ordinary.products(with: view).cartesian().vertices()
-                        case (.tensor, true): _ = view.products(with: ordinary).tensor().vertices()
-                        case (.tensor, false): _ = ordinary.products(with: view).tensor().vertices()
-                        case (.strong, true): _ = view.products(with: ordinary).strong().vertices()
-                        case (.strong, false): _ = ordinary.products(with: view).strong().vertices()
-                        case (.lexicographic, true): _ = view.products(with: ordinary).lexicographic().vertices()
-                        case (.lexicographic, false): _ = ordinary.products(with: view).lexicographic().vertices()
+                        case (.cartesian, true): _ = view.cartesianProduct(with: ordinary).vertices()
+                        case (.cartesian, false): _ = ordinary.cartesianProduct(with: view).vertices()
+                        case (.tensor, true): _ = view.tensorProduct(with: ordinary).vertices()
+                        case (.tensor, false): _ = ordinary.tensorProduct(with: view).vertices()
+                        case (.strong, true): _ = view.strongProduct(with: ordinary).vertices()
+                        case (.strong, false): _ = ordinary.strongProduct(with: view).vertices()
+                        case (.lexicographic, true): _ = view.lexicographicProduct(with: ordinary).vertices()
+                        case (.lexicographic, false): _ = ordinary.lexicographicProduct(with: view).vertices()
                     }
                     return true
                 }
@@ -204,12 +202,11 @@
                 _ a: L,
                 _ b: R
             ) async where L.VertexDescriptor == Int, R.VertexDescriptor == Int {
-                let products = a.products(with: b)
                 switch kind {
-                    case .cartesian: await verify(products.cartesian())
-                    case .tensor: await verify(products.tensor())
-                    case .strong: await verify(products.strong())
-                    case .lexicographic: await verify(products.lexicographic())
+                    case .cartesian: await verify(a.cartesianProduct(with: b))
+                    case .tensor: await verify(a.tensorProduct(with: b))
+                    case .strong: await verify(a.strongProduct(with: b))
+                    case .lexicographic: await verify(a.lexicographicProduct(with: b))
                 }
             }
 

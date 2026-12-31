@@ -11,8 +11,8 @@
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
                 let expected = spec.strongComponents
-                let tarjan = built.graph.components.strong(using: .tarjan()).components
-                let kosaraju = built.graph.components.strong(using: .kosaraju()).components
+                let tarjan = built.graph.stronglyConnectedComponents(using: .tarjan()).components
+                let kosaraju = built.graph.stronglyConnectedComponents(using: .kosaraju()).components
                 for (name, components) in [("Tarjan", tarjan), ("Kosaraju", kosaraju)] {
                     let groups = components.map { $0.map(built.id) }
                     #expect(groups.map(\.count).reduce(0, +) == spec.vertexCount, "\(name) covers each vertex once")
@@ -26,8 +26,8 @@
                 let built = Built(spec)
                 let undirected = built.graph.undirected()
                 let expected = spec.weakComponents
-                let dfs = undirected.components.weak(using: .dfs()).components
-                let unionFind = undirected.components.weak(using: .unionFind()).components
+                let dfs = undirected.connectedComponents(using: .dfs()).components
+                let unionFind = undirected.connectedComponents(using: .unionFind()).components
                 for (name, components) in [("DFS", dfs), ("union–find", unionFind)] {
                     let groups = components.map { $0.map(built.id) }
                     #expect(groups.map(\.count).reduce(0, +) == spec.vertexCount, "\(name) covers each vertex once")

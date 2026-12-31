@@ -46,11 +46,11 @@ struct GraphViewCompositionTests {
         #expect(!cached.isCyclic())
         #expect(!named.reversed().isCyclic())
         #expect(named.isTree(using: .singlePass()))
-        #expect(!named.eulerian.hasCycle())
+        #expect(!named.hasEulerianCycle())
 
         roads.addEdge(from: a, to: b)
         #expect(roads.undirected().memoized().isCyclic())
-        #expect(roads.undirected().memoized().eulerian.hasCycle())
+        #expect(roads.undirected().memoized().hasEulerianCycle())
     }
 
     @Test func loopsAndReciprocalEdgesKeepTheirStoredIdentity() {
@@ -58,12 +58,12 @@ struct GraphViewCompositionTests {
         let a = roads.addVertex()
         let b = roads.addVertex()
         roads.addEdge(from: a, to: a)
-        #expect(roads.undirected().memoized().eulerian.hasCycle())
+        #expect(roads.undirected().memoized().hasEulerianCycle())
         roads.addEdge(from: a, to: b)
         roads.addEdge(from: b, to: a)
         let trail = roads.undirected().memoized()
         #expect(trail.edgeCount == 3)
-        #expect(trail.eulerian.hasCycle())
+        #expect(trail.hasEulerianCycle())
         #expect(trail.isCyclic())
     }
 
@@ -74,7 +74,7 @@ struct GraphViewCompositionTests {
             func expectOneWayRoad<G: UndirectedIncidenceGraph & BidirectionalGraph & VertexListGraph>(_ roads: G, _ name: String)
             where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
                 let components = [
-                    roads.components.weak(using: .dfs()).components.count, roads.components.weak(using: .unionFind()).components.count,
+                    roads.connectedComponents(using: .dfs()).components.count, roads.connectedComponents(using: .unionFind()).components.count,
                 ]
                 let colors = [roads.coloring(using: .dsatur()).colorCount, roads.coloring(using: .welshPowell()).colorCount]
                 #expect(!roads.exposesBothIncidences, "\(name)")
@@ -110,9 +110,9 @@ struct GraphViewCompositionTests {
         let detour = try #require(detourEdge)
         let oneWay = roads.undirected().filterEdges { !$0.flipped }
 
-        #expect(oneWay.filterEdges { $0.base != detour }.eulerian.hasCycle())
-        #expect(!oneWay.eulerian.hasCycle())
-        #expect(oneWay.eulerian.hasPath())
+        #expect(oneWay.filterEdges { $0.base != detour }.hasEulerianCycle())
+        #expect(!oneWay.hasEulerianCycle())
+        #expect(oneWay.hasEulerianPath())
     }
 
     @Test func filtersThatTreatBothIncidencesAlikeStayUndirected() throws {

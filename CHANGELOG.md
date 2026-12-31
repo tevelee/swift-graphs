@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
 - Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. The previous multi-source `unweightedDistance` and `unweightedDistances` names are deprecated. Keep any `storingIn:` argument when renaming them.
 - The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
 - Swift 6.2 and later now offer separate `Tours`, `Cliques` and `Isomorphism` traits. [Replace `Advanced`](Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) with the families you use. The defaults and `Full` are unchanged.
@@ -32,15 +33,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - After chaining vertex and edge filters, `successors(of:)` and `predecessors(of:)` reuse the endpoint found while checking each edge, including when you call `withTaskCancellation` between filters or after them.
 - `filtered(includeVertex:includeEdge:)` requires both arguments so that a lone trailing closure cannot change meaning between Swift language modes. Use `filterVertices` or `filterEdges` for one rule. Replace `filtered()` with the original graph or `filterVertices { _ in true }` when you need the view.
 - `adjacentVertices(of:)` now offers only the graph’s own neighbor sequence. On graphs with lazy rows, use `Array(graph.adjacentVertices(of: start))` to collect the whole row or `first(where:)` to stop at a match.
-- Pass a saved component query to a generic helper and label weak components with `query.weak(storingLabelsIn: &zones)`. The helper only needs a vertex list and outgoing rows. The query keeps the labeling strategy selected at `graph.components`. Cancelling while reading successors skips the incoming row.
 - Choose breadth-first and depth-first strategies with `.bfs()` and `.dfs()`. The concrete types keep their full names.
 - Use `shortestDistance` and `shortestDistances` for hop counts as well as costs. Like `shortestPath`, they count edges unless you pass `weight:` or choose a strategy with `using:`.
-- Pass `storingIn: &map` to distance queries on a graph or on `graph.fromAnyOf(starts)`. Read the labels from that map.
 - Name the key when computing a property with `withVertexProperty(for:_:)` or `withEdgeProperty(for:_:)`, even when the result type supplies it.
 - When a `.dag()` query observes edges, the compiler now names the missing Connectivity trait even with a typed event handler.
-- Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
-- Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
-- Find the radius, diameter and eccentricities under `graph.distanceMetrics` with Analysis enabled. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#find-the-radius-and-diameter).
 - Read a custom shortest-path visit with `recordedPath(to:in:)` when the vertices conform to `Equatable`. Checking for cycles no longer needs a set of visited vertices.
 - Build a predecessor tree or mutable graph from a saved shortest-path row even when the bound graph cannot list vertices. Supply `vertexOrder:` when saving the row.
 - Add a fallback to switches over `VerificationError`. Compilers that support `@nonexhaustive` require one so new checks can report additional failures.
@@ -57,7 +53,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
-- Select a source with `graph.from(a)`, several sources with `graph.fromAnyOf(starts)`, or every source with `graph.allPairs`. Keep using direct calls such as `graph.shortestPath(from: a, to: b)`, `graph.shortestPath(fromAnyOf: starts, to: b)` and `graph.shortestPathsForAllPairs(using:)`.
 - Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
 - Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
@@ -73,8 +68,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Check Euler’s planar edge bound from a vertex list and outgoing rows with `satisfiesPlanarEdgeBound()`. The count-only shortcut still requires an edge list.
 - Fill a fresh property map in one expression with `map.updating { ... }`. The closure receives mutable access and can throw.
 - Use `GridGraph.Directions` to name a grid’s allowed moves or to iterate a preset such as `GridGraph.Directions.orthogonal`.
-- Count hops to the nearest match with `shortestDistance(from:until:storingIn:)` or `fromAnyOf(_:).shortestDistance(until:storingIn:)`. A caller-owned map supports vertices without equality or hashing.
-- Count hops to the nearest matching vertex with `shortestDistance(from:until:)` or `fromAnyOf(_:).shortestDistance(until:)`. Both stop at the first match, even on a graph with stored weights.
+- Count hops to the nearest match with `shortestDistance(from:until:storingIn:)` or `shortestDistance(fromAnyOf:until:storingIn:)`. A caller-owned map supports vertices without equality or hashing.
+- Count hops to the nearest matching vertex with `shortestDistance(from:until:)` or `shortestDistance(fromAnyOf:until:)`. Both stop at the first match, even on a graph with stored weights.
 - Read a saved coloring’s `orderedVertices` to list every vertex in result order, including those left without a color.
 - Check that a saved path still uses live edges with `try path.verify(in: graph)` in Core. A missing step throws `VerificationError.invalidPath`.
 - Check a saved coloring against updated conflicts in Core with `coloring.verify(in:)`. Each vertex needs a color and each edge must join different colors.
@@ -110,7 +105,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When a coloring map or result uses a custom palette, the compiler now points from the integer shorthand to the matching strategy initializer, such as `DSatur()`.
 - On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(vertex:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
 - A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
-- When labeling weak components with `graph.components.weak(storingLabelsIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
+- When labeling weak components with `graph.labelWeaklyConnectedComponents(storingIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
 - Parallel edges with the same label now print in a consistent order in flow results. Distance tables also break ties between identical vertex labels.
 - Printing a `GraphColoring` groups vertices in one pass. Distinct colors with the same label now print in a consistent order.
 - When checking a saved bipartite matching, reject offers with a missing source or in the wrong outgoing row before reading their destination.

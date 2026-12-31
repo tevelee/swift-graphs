@@ -1,24 +1,27 @@
-extension HamiltonianQueries where Base: VertexListGraph {
+#if GRAPHS_USES_TRAITS && !GRAPHS_TOURS
+    @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
+#endif
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Finds a Hamiltonian path using the specified algorithm.
     ///
     /// - Parameter algorithm: The Hamiltonian path algorithm to use
-    /// - Returns: The path found by the strategy, or `nil` if it found none.
+    /// - Returns: A Hamiltonian path if one exists, nil otherwise
     @inlinable
-    public func path(
-        using algorithm: some HamiltonianPathAlgorithm<Base>
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        algorithm.hamiltonianPath(in: graph, observation: nil)
+    public func hamiltonianPath(
+        using algorithm: some HamiltonianPathAlgorithm<Self>
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.hamiltonianPath(in: self, observation: nil)
     }
 
     /// Finds a Hamiltonian cycle using the specified algorithm.
     ///
     /// - Parameter algorithm: The Hamiltonian cycle algorithm to use
-    /// - Returns: The cycle found by the strategy, or `nil` if it found none.
+    /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
     @inlinable
-    public func cycle(
-        using algorithm: some HamiltonianCycleAlgorithm<Base>
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        algorithm.hamiltonianCycle(in: graph, observation: nil)
+    public func hamiltonianCycle(
+        using algorithm: some HamiltonianCycleAlgorithm<Self>
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.hamiltonianCycle(in: self, observation: nil)
     }
 
     /// Finds a Hamiltonian path from a specific source using the specified algorithm.
@@ -26,13 +29,13 @@ extension HamiltonianQueries where Base: VertexListGraph {
     /// - Parameters:
     ///   - source: The starting vertex
     ///   - algorithm: The Hamiltonian path algorithm to use
-    /// - Returns: The path found by the strategy, or `nil` if it found none.
+    /// - Returns: A Hamiltonian path if one exists, nil otherwise
     @inlinable
-    public func path(
-        from source: Base.VertexDescriptor,
-        using algorithm: some HamiltonianPathAlgorithm<Base>
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        algorithm.hamiltonianPath(from: source, in: graph, observation: nil)
+    public func hamiltonianPath(
+        from source: VertexDescriptor,
+        using algorithm: some HamiltonianPathAlgorithm<Self>
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.hamiltonianPath(from: source, in: self, observation: nil)
     }
 
     /// Finds a Hamiltonian path between two specific vertices using the specified algorithm.
@@ -41,50 +44,52 @@ extension HamiltonianQueries where Base: VertexListGraph {
     ///   - source: The starting vertex
     ///   - destination: The ending vertex
     ///   - algorithm: The Hamiltonian path algorithm to use
-    /// - Returns: The path found by the strategy, or `nil` if it found none.
+    /// - Returns: A Hamiltonian path if one exists, nil otherwise
     @inlinable
-    public func path(
-        from source: Base.VertexDescriptor,
-        to destination: Base.VertexDescriptor,
-        using algorithm: some HamiltonianPathAlgorithm<Base>
-    ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        algorithm.hamiltonianPath(from: source, to: destination, in: graph, observation: nil)
+    public func hamiltonianPath(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using algorithm: some HamiltonianPathAlgorithm<Self>
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.hamiltonianPath(from: source, to: destination, in: self, observation: nil)
     }
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
-    extension HamiltonianQueries where Base: VertexListGraph {
-        /// Finds a path through every vertex using exhaustive backtracking.
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        /// Finds a Hamiltonian path using backtracking algorithm as the default.
+        /// This is a general-purpose algorithm that works for most graphs.
         ///
-        /// - Returns: The path found by the strategy, or `nil` if it found none.
+        /// - Returns: A Hamiltonian path if one exists, nil otherwise
         @inlinable
-        public func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            path(using: .backtracking())
+        public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            hamiltonianPath(using: .backtracking())
         }
 
-        /// Finds a cycle through every vertex using exhaustive backtracking.
+        /// Finds a Hamiltonian cycle using backtracking algorithm as the default.
+        /// This is a general-purpose algorithm that works for most graphs.
         ///
-        /// - Returns: The cycle found by the strategy, or `nil` if it found none.
+        /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
         @inlinable
-        public func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            cycle(using: .backtracking())
+        public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            hamiltonianCycle(using: .backtracking())
         }
 
-        /// Finds a path through every vertex from the given start using backtracking.
+        /// Finds a Hamiltonian path from a specific source using backtracking algorithm as the default.
         ///
         /// - Parameter source: The starting vertex
-        /// - Returns: The path found by the strategy, or `nil` if it found none.
+        /// - Returns: A Hamiltonian path if one exists, nil otherwise
         @inlinable
-        public func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            path(from: source, using: .backtracking())
+        public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            hamiltonianPath(from: source, using: .backtracking())
         }
 
-        /// Finds a path through every vertex from the given start to the given end using backtracking.
+        /// Finds a Hamiltonian path between two specific vertices using backtracking algorithm as the default.
         @inlinable
-        public func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            path(from: source, to: destination, using: .backtracking())
+        public func hamiltonianPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            hamiltonianPath(from: source, to: destination, using: .backtracking())
         }
     }
 #endif

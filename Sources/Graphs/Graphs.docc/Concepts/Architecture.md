@@ -166,7 +166,7 @@ Core accepts a custom strategy for the operations below. If you type a dot after
 | `graph.allPaths(from: a, to: b, using: mine)` | Pathfinding | `.dfs()`, `.yen(weight: cost)` |
 | `graph.kShortestPaths(from: a, to: b, k: 3, using: mine)` | Pathfinding | `.yen(weight: cost)` |
 | `graph.topologicalSort(using: mine)` | Connectivity | `.dfs()`, `.kahn()` |
-| `graph.components.strong(using: mine)` | Connectivity | `.tarjan()`, `.kosaraju()` |
+| `graph.stronglyConnectedComponents(using: mine)` | Connectivity | `.tarjan()`, `.kosaraju()` |
 | `graph.isPlanar(using: mine)` | Planarity | `.leftRight()`, `.eulerFormula()` |
 
 Graph operations for Analysis, Optimization, Tours, Cliques and Isomorphism require their trait even when the caller provides the algorithm. Eulerian eligibility checks remain in Core. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.

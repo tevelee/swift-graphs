@@ -47,7 +47,7 @@ struct SearchRowReplayTests {
 
     private func checkSparseRows(_ strategy: some ShortestDistancesAlgorithm<Input, Int>) {
         let sparse = Input()
-        var iterator = sparse.allPairs.distanceRows(using: strategy).makeIterator()
+        var iterator = sparse.distanceRows(using: strategy).makeIterator()
         #expect(sparse.listings == 0)
         #expect(iterator.next()?.distances == [0: 0, 1: 1, 2: 2, 3: 2])
         #expect(sparse.sources == [0])
@@ -65,7 +65,7 @@ struct SearchRowReplayTests {
         checkSparseRows(strategy.observing { _ in }.distancesOnly().observing { _ in })
 
         let saved = Input()
-        let paths = Array(saved.allPairs.shortestPathRows(using: strategy))
+        let paths = Array(saved.shortestPathRows(using: strategy))
         #expect(paths.compactMap(\.source) == [0, 1, 2, 3, 4])
         // Every row keeps the full listing, even when only the source is reachable.
         #expect(paths.first?.distances == [0: .finite(0), 1: .finite(1), 2: .finite(2), 3: .finite(2), 4: .infinite])
@@ -75,7 +75,7 @@ struct SearchRowReplayTests {
         #expect(paths.dropFirst().first?.path(to: 0, in: saved)?.edges == [1, 4])
 
         let all = Input()
-        let table = all.allPairs.shortestPaths(using: strategy.allPairs())
+        let table = all.shortestPathsForAllPairs(using: strategy.allPairs())
         #expect(table.distance(from: 1, to: 0) == .finite(2))
         #expect(table.distance(from: 4, to: 1) == .infinite)
         for graph in [saved, all] {
@@ -93,7 +93,7 @@ struct SearchRowReplayTests {
     @Test func allPairsStopsPullingSourcesAfterAnIncompleteRow() {
         let graph = Input()
         let strategy = BreadthFirstSearch<Input>().stoppingAfterExpanding(1)
-        let table = graph.allPairs.shortestPaths(using: strategy.allPairs())
+        let table = graph.shortestPathsForAllPairs(using: strategy.allPairs())
         #expect(table.distances.isEmpty && table.predecessors.isEmpty)
         #expect(graph.sources == [0])
         #expect(graph.opened == [0])
@@ -104,7 +104,7 @@ struct SearchRowReplayTests {
         let strategy = BreadthFirstSearch<Input>().allowingTraversal { step in
             step.to != 3 || (step.context.origin == 1 && step.via == 3)
         }
-        let path = graph.fromAnyOf([0, 1, 0]).shortestPath(to: 3, using: strategy)
+        let path = graph.shortestPath(fromAnyOf: [0, 1, 0], to: 3, using: strategy)
         #expect(path?.vertices == [1, 2, 3])
         #expect(path?.edges == [1, 3])
         #expect(graph.opened == [0, 1, 2])
@@ -121,7 +121,7 @@ struct SearchRowReplayTests {
             .observing { event in
                 if case .edgeExamined(let edge) = event { examined.append(edge) }
             }
-        let visits = graph.fromAnyOf([0, 1]).search(using: strategy)
+        let visits = graph.search(fromAnyOf: [0, 1], using: strategy)
         #expect(graph.opened.isEmpty)
         let paths = visits.settledPaths()
         #expect(paths.path(to: 4)?.vertices == [0, 2, 4])
@@ -134,7 +134,7 @@ struct SearchRowReplayTests {
     @Test func filtersKeepTheReplayRequirementsOfTheirBase() {
         let input = Input()
         let filtered = input.filterEdges { $0 != 1 }
-        let paths = Array(filtered.allPairs.shortestPathRows(using: .bfs()))
+        let paths = Array(filtered.shortestPathRows(using: .bfs()))
         #expect(paths.first?.path(to: 2, in: filtered)?.edges == [0, 2])
         #expect(paths.dropFirst().first?.path(to: 2, in: filtered)?.edges == [2])
         #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
@@ -145,7 +145,7 @@ struct SearchRowReplayTests {
     // From 1 the very same edges are within budget.
     private func checkReachability(_ strategy: some TraversalAlgorithm<Input>) {
         let input = Input([(0, 1), (1, 2), (1, 2), (2, 3)])
-        let reached = input.fromAnyOf([0, 1, 0]).reachableVertices(using: strategy)
+        let reached = input.reachableVertices(fromAnyOf: [0, 1, 0], using: strategy)
         #expect(reached == [0, 1, 2])
         #expect(input.opened.sorted() == [0, 1, 2])
         #expect(input.pulled.sorted() == [0, 1, 2, 3])
@@ -167,7 +167,7 @@ struct SearchRowReplayTests {
                 .stoppingAfterDiscovering(3)
                 .observing(.edgeExamined) { examined.append($0) }
         )
-        let reached = input.fromAnyOf([0, 0, 1]).reachableVertices(using: strategy.traversal())
+        let reached = input.reachableVertices(fromAnyOf: [0, 0, 1], using: strategy.traversal())
         #expect(reached == [0, 1, 2, 3, 4])
         #expect(examined == [0, 1, 1, 2, 3])
         #expect(input.opened == [0, 1])
@@ -179,7 +179,8 @@ struct SearchRowReplayTests {
             let input = Input([(0, 1), (1, 2)])
             var examined: [Int] = []
             let completed: Void? = try? input.withTaskCancellation { graph in
-                let reached = graph.fromAnyOf([0, 1, 3]).reachableVertices(
+                let reached = graph.reachableVertices(
+                    fromAnyOf: [0, 1, 3],
                     using: .dfs().withinDepth(1).observing(.edgeExamined) { edge in
                         examined.append(edge)
                         if examined.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
@@ -198,7 +199,8 @@ struct SearchRowReplayTests {
         @Test func bestFirstExaminesSharedEdgesForEachRoot() {
             let input = Input([(0, 1), (1, 2)])
             var examined: [Int] = []
-            let reached = input.fromAnyOf([0, 1]).reachableVertices(
+            let reached = input.reachableVertices(
+                fromAnyOf: [0, 1],
                 using: .bestFirst(heuristic: .uniform(0)).observing(.edgeExamined) { examined.append($0) }
             )
             #expect(reached == [0, 1, 2])
@@ -222,7 +224,7 @@ struct SearchRowReplayTests {
     @Test func limitedSearchResumesAnUnfinishedRowFromTheStart() {
         let graph = Input()
         let strategy = BreadthFirstSearch<Input>().stoppingAfterDiscovering(3)
-        var rows = graph.allPairs.shortestPathRows(using: strategy).makeIterator()
+        var rows = graph.shortestPathRows(using: strategy).makeIterator()
         #expect(rows.next()?.isComplete == false)
         #expect(graph.pulled == [0, 1])
         #expect(rows.next()?.distance(to: 3) == .finite(1))
@@ -245,9 +247,9 @@ struct SearchRowReplayTests {
                     }
                 }
                 if saved {
-                    #expect(view.allPairs.shortestPathRows(using: strategy).compactMap(\.source) == [0])
+                    #expect(view.shortestPathRows(using: strategy).compactMap(\.source) == [0])
                 } else {
-                    #expect(view.allPairs.distanceRows(using: strategy).map(\.source) == [0])
+                    #expect(view.distanceRows(using: strategy).map(\.source) == [0])
                 }
             }
             #expect(completed == nil)
@@ -278,7 +280,7 @@ struct SearchRowReplayTests {
                     return Nonnegative(1)
                 }
             ).observing(.edgeExamined) { examined.append($0) }
-            var rows = graph.allPairs.distanceRows(using: strategy).makeIterator()
+            var rows = graph.distanceRows(using: strategy).makeIterator()
             #expect(rows.next()?.distances[2] == 2)
             #expect(rows.next()?.distances[0] == 2)
             #expect(examined == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0])
@@ -292,7 +294,7 @@ struct SearchRowReplayTests {
             var free = 2
             let costs = CostDefinition<Input, Int>.edge { $0 == free ? 0 : 1 }
             let strategy: Dial<Input> = deque ? .zeroOneBFS(weight: costs) : .dial(maximumEdgeWeight: 1, weight: costs)
-            var rows = graph.allPairs.shortestPathRows(using: strategy).makeIterator()
+            var rows = graph.shortestPathRows(using: strategy).makeIterator()
             #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
             free = 1
             #expect(rows.next()?.path(to: 2, in: graph)?.edges == [1])
@@ -315,11 +317,11 @@ struct SearchRowReplayTests {
                         let strategy = UniformCostSearch<CancellableGraphView<Input>, Nonnegative<Int>>(
                             weight: .edge { Nonnegative(cost($0)) }
                         ).observing { _ in if Task.isCancelled { lateEvents += 1 } }
-                        #expect(view.allPairs.shortestPathRows(using: strategy).compactMap(\.source) == [0])
+                        #expect(view.shortestPathRows(using: strategy).compactMap(\.source) == [0])
                     } else {
                         let strategy = Dial<CancellableGraphView<Input>>.zeroOneBFS(weight: .edge(cost))
                             .observing { _ in if Task.isCancelled { lateEvents += 1 } }
-                        #expect(view.allPairs.distanceRows(using: strategy).map(\.source) == [0])
+                        #expect(view.distanceRows(using: strategy).map(\.source) == [0])
                     }
                 }
                 #expect(completed == nil)
@@ -339,7 +341,7 @@ struct SearchRowReplayTests {
             var events: [Int] = []
             let strategy = Dijkstra<Input, Nonnegative<Int>>(weight: .edge { Nonnegative(weights[$0]) })
                 .observing(.edgeExamined) { events.append($0) }
-            var rows = graph.allPairs.shortestPathRows(using: strategy).makeIterator()
+            var rows = graph.shortestPathRows(using: strategy).makeIterator()
             #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
             weights[1] = 1
             #expect(rows.next()?.path(to: 2, in: graph)?.edges == [1])

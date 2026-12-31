@@ -7,14 +7,14 @@ import Testing
     @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
     struct DAGQueryTests {
         @Test func distanceQueriesOfferOneOfEachDAGFactory() async throws {
-            let rows = ["allPairs.distanceRows("]
+            let rows = ["distanceRows("]
             #if FULL_COMPLETIONS
                 let queries =
                     rows + [
-                        "distanceMetrics.eccentricity(of: 0, ",
-                        "distanceMetrics.eccentricities(",
-                        "distanceMetrics.radius(",
-                        "distanceMetrics.diameter(",
+                        "eccentricity(of: 0, ",
+                        "eccentricities(",
+                        "radius(",
+                        "diameter(",
                     ]
             #else
                 let queries = rows

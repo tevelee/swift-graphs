@@ -18,21 +18,21 @@
             let source = graph.addVertex()
             graph.addEdge(from: source, to: sink)
 
-            #expect(graph.components.weak().components.map(Set.init) == [Set([source, sink])])
+            #expect(graph.connectedComponents().components.map(Set.init) == [Set([source, sink])])
         }
 
         @Test func componentVisitsAgreeWithLabelsAcrossIncomingAndParallelEdges() {
             typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
             let graph = Roads(vertices: 0 ..< 5) { vertex in [[Int](), [0, 0], [1], [], [4]][vertex] }
             var labels = DictionaryPropertyMap<Int, Int?>(defaultValue: 99)
-            let count = graph.components.weak(storingLabelsIn: &labels)
+            let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
             var examined: [SimpleEdge<Int>] = []
             var completed: [[Int]] = []
             typealias Cases = DepthFirstConnectedComponents<Roads>.EventCases
             let dfs = DepthFirstConnectedComponents<Roads>()
                 .observing(Cases.edgeExamined) { examined.append($0) }
                 .observing(Cases.componentFinished) { completed.append($0) }
-            let result = graph.components.weak(using: dfs)
+            let result = graph.connectedComponents(using: dfs)
             #expect(count == 3)
             #expect(result.components == [[0, 1, 2], [3], [4]])
             #expect(completed == result.components)
@@ -57,7 +57,7 @@
             var ballast: [Set<Int>] = []
             for size in 1 ... 10 {
                 ballast.append(Set(0 ..< size % 13 + 1))
-                #expect(graph.components.weak(using: .unionFind()).components == expected)
+                #expect(graph.connectedComponents(using: .unionFind()).components == expected)
             }
             #expect(ballast.count == 10)
         }
@@ -119,12 +119,12 @@
                         let dfs = DepthFirstConnectedComponentsRun(on: graph)
                         direct = dfs.connectedComponents(observation: nil)
                         repeated = dfs.connectedComponents(observation: nil)
-                        result = graph.components.weak(using: .dfs())
+                        result = graph.connectedComponents(using: .dfs())
                     case .unionFind:
                         let unionFind = UnionFindConnectedComponentsRun(on: graph)
                         direct = unionFind.connectedComponents(observation: nil)
                         repeated = unionFind.connectedComponents(observation: nil)
-                        result = graph.components.weak(using: .unionFind())
+                        result = graph.connectedComponents(using: .unionFind())
                 }
 
                 // Compare membership independently of traversal order. Also check
@@ -185,7 +185,7 @@
                 .observing(Cases.vertexDiscovered) { _ in discovered2 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
                 .observing(Cases.componentFinished) { _ in components2 += 1 }
-            _ = graph.components.weak(using: observed)
+            _ = graph.connectedComponents(using: observed)
 
             #expect(discovered1 == 2, "vertexDiscovered fires for both A and B")
             #expect(discovered2 == 2)
@@ -220,7 +220,7 @@
                 .observing(Cases.vertexDiscovered) { _ in discovered2 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
                 .observing(Cases.componentFinished) { _ in components2 += 1 }
-            _ = graph.components.weak(using: observed)
+            _ = graph.connectedComponents(using: observed)
 
             #expect(discovered1 == 2, "vertexDiscovered fires for both A and B")
             #expect(discovered2 == 2)
@@ -242,7 +242,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let result = graph.components.weak()  // no algorithm parameter — exercises the default
+            let result = graph.connectedComponents()  // no algorithm parameter — exercises the default
             #expect(result.componentCount == 2, "graph has 2 components: {a,b} and {c}")
             #expect(result.areInSameComponent(a, b))
             #expect(!result.areInSameComponent(a, c))
@@ -256,14 +256,14 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let r1 = graph.components.weak(using: .dfs())
-            let r2 = graph.components.weak(using: .dfs())
+            let r1 = graph.connectedComponents(using: .dfs())
+            let r2 = graph.connectedComponents(using: .dfs())
             #expect(r1 == r2, "Two DFS runs on the same graph must produce equal results")
             // Also verify inequality when graphs differ
             var graph2 = AdjacencyList()
             _ = graph2.addVertex()
             _ = graph2.addVertex()
-            let r3 = graph2.components.weak(using: .dfs())
+            let r3 = graph2.connectedComponents(using: .dfs())
             #expect(r1 != r3, "Results from different graphs must differ")
         }
 
@@ -275,7 +275,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let result = graph.components.weak(using: .dfs())
+            let result = graph.connectedComponents(using: .dfs())
             var seen: Set<ConnectedComponentsResult<AdjacencyList.VertexDescriptor>> = []
             seen.insert(result)
             seen.insert(result)

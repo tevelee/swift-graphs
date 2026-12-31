@@ -4,14 +4,13 @@ import Testing
 struct QuerySyntaxTests {
     @Test func oneSource() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
-        let start = graph.from(0)
-        #expect(start.shortestPath(to: 2)?.vertices == graph.shortestPath(from: 0, to: 2)?.vertices)
-        #expect(start.shortestPath(to: 3) == nil)
-        #expect(start.shortestPath(until: { $0 == 1 })?.vertices == [0, 1])
-        #expect(start.shortestDistances() == graph.shortestDistances(from: 0))
-        #expect(start.reachableVertices() == [0, 1, 2])
+        #expect(graph.shortestPath(from: 0, to: 2)?.vertices == [0, 1, 2])
+        #expect(graph.shortestPath(from: 0, to: 3) == nil)
+        #expect(graph.shortestPath(from: 0, until: { $0 == 1 })?.vertices == [0, 1])
+        #expect(graph.shortestDistances(from: 0) == [0: 0, 1: 1, 2: 2])
+        #expect(graph.reachableVertices(from: 0) == [0, 1, 2])
         var observed: [Int] = []
-        let route = start.shortestPath(to: 2, using: .bfs().observing(.vertexExamined) { observed.append($0) })
+        let route = graph.shortestPath(from: 0, to: 2, using: .bfs().observing(.vertexExamined) { observed.append($0) })
         #expect(route?.vertices == [0, 1, 2])
         #expect(!observed.isEmpty)
     }
@@ -19,16 +18,14 @@ struct QuerySyntaxTests {
     @Test func severalSources() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
         let starts = [0, 3, 3]
-        let nearest = graph.fromAnyOf(starts)
-        #expect(graph.shortestPath(fromAnyOf: starts, to: 2)?.vertices == nearest.shortestPath(to: 2)?.vertices)
+        #expect(graph.shortestPath(fromAnyOf: starts, to: 2)?.vertices == [3, 2])
         #expect(graph.shortestPath(fromAnyOf: starts, until: { $0 == 2 }, using: .bfs())?.vertices == [3, 2])
         #expect(graph.shortestPath(fromAnyOf: [], to: 2) == nil)
         #expect(graph.shortestDistance(fromAnyOf: starts, to: 2, using: .bfs()) == 1)
-        #expect(graph.shortestDistances(fromAnyOf: starts) == nearest.shortestDistances())
-        #expect(graph.reachableVertices(fromAnyOf: starts) == nearest.reachableVertices())
+        #expect(graph.shortestDistances(fromAnyOf: starts) == [0: 0, 1: 1, 2: 1, 3: 0])
+        #expect(graph.reachableVertices(fromAnyOf: starts) == [0, 1, 2, 3])
         let singlePass = AnyIterator(starts.makeIterator())
-        let query = graph.fromAnyOf(singlePass)
-        #expect(query.shortestDistances(using: .bfs()) == [0: 0, 1: 1, 2: 1, 3: 0])
+        #expect(graph.shortestDistances(fromAnyOf: singlePass, using: .bfs()) == [0: 0, 1: 1, 2: 1, 3: 0])
     }
 
     @Test func savedWriterTypes() {
@@ -47,34 +44,36 @@ struct QuerySyntaxTests {
     @Test func tablesAndRows() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         let table = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
-        #expect(table.distances == graph.allPairs.shortestPaths(repeating: .bfs()).distances)
+        #expect(table.distances == graph.shortestPathsForAllPairs(repeating: .bfs()).distances)
         let rows = graph.distanceRows(using: .bfs()).map(\.distances)
-        #expect(rows == graph.allPairs.distanceRows(using: .bfs()).map(\.distances))
+        #expect(rows.count == 3)
         let paths = graph.shortestPathRows(using: .bfs()).map(\.distances)
-        #expect(paths == graph.allPairs.shortestPathRows(using: .bfs()).map(\.distances))
+        #expect(paths.count == rows.count)
+        for (row, path) in zip(rows, paths) {
+            for (vertex, distance) in row { #expect(path[vertex] == .finite(distance)) }
+        }
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-        @Test func weightsSurviveForwarding() {
+        @Test func explicitWeightsSelectCheaperRoutes() {
             let graph = WeightedGraph<Int, UInt> {
                 (0, 2, 9)
                 (0, 1, 1)
                 (1, 2, 2)
             }
-            #expect(graph.from(0).shortestPath(to: 2)?.vertices == [0, 2])
-            #expect(graph.from(0).shortestPath(to: 2, weight: .value)?.vertices == [0, 1, 2])
-            #expect(graph.from(0).shortestDistance(to: 2, weight: .value) == 3)
+            #expect(graph.shortestPath(from: 0, to: 2)?.vertices == [0, 2])
+            #expect(graph.shortestPath(from: 0, to: 2, weight: .value)?.vertices == [0, 1, 2])
+            #expect(graph.shortestDistance(from: 0, to: 2, weight: .value) == 3)
             #expect(graph.shortestPath(fromAnyOf: [0], to: 2, weight: .value)?.vertices == [0, 1, 2])
             #expect(graph.shortestDistances(fromAnyOf: [0], weight: .value)[2] == 3)
-            let start = graph.from(0)
-            #expect(start.shortestPath(until: { $0 == 2 }, weight: .value)?.vertices == [0, 1, 2])
-            #expect(start.shortestDistance(until: { $0 == 2 }, weight: .value) == 3)
-            #expect(start.shortestDistances(weight: .value)[2] == 3)
-            #expect(start.shortestPaths(weight: .value).distances[2] == 3)
+            #expect(graph.shortestPath(from: 0, until: { $0 == 2 }, weight: .value)?.vertices == [0, 1, 2])
+            #expect(graph.shortestDistance(from: 0, until: { $0 == 2 }, weight: .value) == 3)
+            #expect(graph.shortestDistances(from: 0, weight: .value)[2] == 3)
+            #expect(graph.shortestPaths(from: 0, weight: .value).distances[2] == 3)
             #expect(graph.shortestPath(fromAnyOf: [0, 1], until: { $0 == 2 }, weight: .value)?.vertices == [1, 2])
             #expect(graph.shortestDistance(fromAnyOf: [0, 1], to: 2, weight: .value) == 2)
             #expect(graph.shortestDistance(fromAnyOf: [0, 1], until: { $0 == 2 }, weight: .value) == 2)
-            #expect(graph.shortestPathsForAllPairs(weight: .value).distances == graph.allPairs.shortestPaths(weight: .value).distances)
+            #expect(graph.shortestPathsForAllPairs(weight: .value).distances[0]?[2] == .finite(3))
         }
     #endif
 }
@@ -82,43 +81,41 @@ struct QuerySyntaxTests {
 extension QuerySyntaxTests {
     @Test func explicitGoalsOverrideTheSavedGoal() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
-        let start = graph.from(0)
         let first = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().until { $0 == 1 }
-        #expect(start.shortestPath(using: first)?.vertices == [0, 1])
-        #expect(start.shortestDistance(using: first) == 1)
-        #expect(start.shortestPath(until: { $0 == 2 }, using: first)?.vertices == [0, 1, 2])
-        #expect(start.shortestDistance(until: { $0 == 2 }, using: first) == 2)
-        #expect(start.shortestDistance(to: 2, using: first) == 2)
-        #expect(start.shortestDistance(to: 3) == nil)
-        #expect(start.shortestDistance(until: { $0 == 0 }) == 0)
-        #expect(!start.hasPath(to: 3))
+        #expect(graph.shortestPath(from: 0, using: first)?.vertices == [0, 1])
+        #expect(graph.shortestDistance(from: 0, using: first) == 1)
+        #expect(graph.shortestPath(from: 0, until: { $0 == 2 }, using: first)?.vertices == [0, 1, 2])
+        #expect(graph.shortestDistance(from: 0, until: { $0 == 2 }, using: first) == 2)
+        #expect(graph.shortestDistance(from: 0, to: 2, using: first) == 2)
+        #expect(graph.shortestDistance(from: 0, to: 3) == nil)
+        #expect(graph.shortestDistance(from: 0, until: { $0 == 0 }) == 0)
+        #expect(!graph.hasPath(from: 0, to: 3))
     }
 
     @Test func searchesAndSavedRowsStartAtTheSelectedVertex() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
-        let start = graph.from(1)
-        #expect(start.search().map(\.currentVertex) == graph.search(from: 1).map(\.currentVertex))
-        #expect(start.search(using: .bfs()).map(\.currentVertex) == [1, 2])
-        #expect(start.reachableVertices(using: .dfs()) == [1, 2])
-        #expect(start.shortestDistances(using: .bfs()) == [1: 0, 2: 1])
-        #expect(start.shortestPaths().distances == [0: .infinite, 1: .finite(0), 2: .finite(1), 3: .infinite])
-        #expect(start.shortestPaths(using: .bfs()).distances == graph.shortestPaths(from: 1, using: .bfs()).distances)
+        #expect(graph.search(from: 1).map(\.currentVertex) == [2, 1])
+        #expect(graph.search(from: 1, using: .bfs()).map(\.currentVertex) == [1, 2])
+        #expect(graph.reachableVertices(from: 1, using: .dfs()) == [1, 2])
+        #expect(graph.shortestDistances(from: 1, using: .bfs()) == [1: 0, 2: 1])
+        #expect(graph.shortestPaths(from: 1).distances == [0: .infinite, 1: .finite(0), 2: .finite(1), 3: .infinite])
+        #expect(graph.shortestPaths(from: 1, using: .bfs()).distances == graph.shortestPaths(from: 1).distances)
     }
 
     @Test func oneSourceWritesTheSuppliedMap() {
         typealias Hops = DictionaryPropertyMap<Int, Int?>
-        let start = InlineGraph(edges: [(0, 1), (1, 2)]).from(0)
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         var row = Hops(defaultValue: nil)
-        start.shortestDistances(storingIn: &row)
+        graph.shortestDistances(from: 0, storingIn: &row)
         #expect(row[2] == 2)
         var explicit = Hops(defaultValue: nil)
-        let complete = start.shortestDistances(storingIn: &explicit, using: .bfs())
+        let complete = graph.shortestDistances(from: 0, storingIn: &explicit, using: .bfs())
         #expect(complete && explicit[2] == 2)
         var point = Hops(defaultValue: nil)
-        let distance = start.shortestDistance(to: 2, storingIn: &point)
+        let distance = graph.shortestDistance(from: 0, to: 2, storingIn: &point)
         #expect(distance == 2 && point[2] == 2)
         var goal = Hops(defaultValue: nil)
-        let found = start.shortestDistance(until: { $0 == 1 }, storingIn: &goal)
+        let found = graph.shortestDistance(from: 0, until: { $0 == 1 }, storingIn: &goal)
         #expect(found == 1 && goal[1] == 1)
     }
 
@@ -142,9 +139,8 @@ extension QuerySyntaxTests {
             (3, 2, 9)
         }
         let starts = [0, 3, 3]
-        let nearest = graph.fromAnyOf(starts)
         #expect(graph.shortestDistance(fromAnyOf: starts, to: 2) == 1)
-        #expect(graph.shortestDistance(fromAnyOf: starts, until: { $0 == 2 }) == nearest.shortestDistance(until: { $0 == 2 }))
+        #expect(graph.shortestDistance(fromAnyOf: starts, until: { $0 == 2 }) == 1)
         #expect(graph.shortestDistances(fromAnyOf: starts) == [0: 0, 1: 1, 2: 1, 3: 0])
         #expect(graph.shortestDistance(fromAnyOf: [], to: 2) == nil)
         #expect(graph.shortestDistance(fromAnyOf: [3], until: { $0 == 0 }) == nil)

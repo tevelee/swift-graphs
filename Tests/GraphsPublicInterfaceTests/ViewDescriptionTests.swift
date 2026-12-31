@@ -35,7 +35,7 @@ struct ViewDescriptionTests {
             #expect("\(roads.complement())" == "Island → A, B, C\nA → Island, C\nB → Island, A\nC → Island, A, B")
             let links = InlineGraph(edges: [("A", "B")])
             let steps = InlineGraph(edges: [(1, 2)])
-            #expect("\(links.products(with: steps).cartesian())" == "(A, 1) → (B, 1), (A, 2)\n(A, 2) → (B, 2)\n(B, 1) → (B, 2)\n(B, 2)")
+            #expect("\(links.cartesianProduct(with: steps))" == "(A, 1) → (B, 1), (A, 2)\n(A, 2) → (B, 2)\n(B, 1) → (B, 2)\n(B, 2)")
         }
     #endif
 

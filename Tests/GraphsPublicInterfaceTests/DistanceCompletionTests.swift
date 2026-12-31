@@ -82,13 +82,13 @@ struct DistanceCompletionTests {
         }
 
         @Test func emptyAndDisconnectedGraphsHaveCompleteEccentricities() {
-            let empty = InlineGraph<Int, SimpleEdge<Int>>().distanceMetrics.eccentricities(using: .bfs())
+            let empty = InlineGraph<Int, SimpleEdge<Int>>().eccentricities(using: .bfs())
             #expect(empty.isComplete)
             #expect(empty.values.isEmpty)
             #expect(empty.radius == nil)
             #expect(empty.diameter == nil)
 
-            let disconnected = InlineGraph(edges: [(0, 1)]).distanceMetrics.eccentricities(using: .bfs())
+            let disconnected = InlineGraph(edges: [(0, 1)]).eccentricities(using: .bfs())
             #expect(disconnected.isComplete)
             #expect(disconnected.radius == .finite(1))
             #expect(disconnected.diameter == .infinite)
@@ -97,19 +97,19 @@ struct DistanceCompletionTests {
         @Test func interruptedRowsInvalidateGlobalMetricsIncludingEarlierScores() {
             let graph = InlineGraph(edges: [(0, 0), (1, 2), (2, 3)])
             let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
-            #expect(graph.distanceMetrics.eccentricity(of: 0, using: bfs) == .infinite)
-            #expect(graph.distanceMetrics.eccentricity(of: 1, using: bfs) == nil)
-            let interrupted = graph.distanceMetrics.eccentricities(using: bfs)
+            #expect(graph.eccentricity(of: 0, using: bfs) == .infinite)
+            #expect(graph.eccentricity(of: 1, using: bfs) == nil)
+            let interrupted = graph.eccentricities(using: bfs)
             #expect(!interrupted.isComplete)
             #expect(interrupted.values.isEmpty)
             #expect(interrupted.radius == nil)
             #expect(interrupted.diameter == nil)
-            #expect(graph.distanceMetrics.radius(using: bfs) == nil)
-            #expect(graph.distanceMetrics.diameter(using: bfs.distancesOnly()) == nil)
+            #expect(graph.radius(using: bfs) == nil)
+            #expect(graph.diameter(using: bfs.distancesOnly()) == nil)
             #expect(graph.centrality(using: .closeness(using: bfs)).values.isEmpty)
             #expect(graph.centrality(using: .harmonic(using: bfs.distancesOnly())).values.isEmpty)
-            #expect(graph.distanceMetrics.eccentricity(of: 1, using: .bfs().stoppingAfterDiscovering(2)) == nil)
-            let complete = graph.distanceMetrics.eccentricities(using: .bfs().stoppingAfterExpanding(3))
+            #expect(graph.eccentricity(of: 1, using: .bfs().stoppingAfterDiscovering(2)) == nil)
+            let complete = graph.eccentricities(using: .bfs().stoppingAfterExpanding(3))
             #expect(complete.isComplete)
             #expect(complete.values.count == 4)
         }
@@ -123,11 +123,11 @@ struct DistanceCompletionTests {
                 }
                 let dijkstra = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value)
                 let capped = dijkstra.stoppingAfterExpanding(2).observing(.vertexExamined) { _ in }
-                #expect(graph.distanceMetrics.eccentricity(of: 0, using: capped) == nil)
-                #expect(graph.distanceMetrics.diameter(using: capped) == nil)
-                #expect(graph.distanceMetrics.radius(using: dijkstra.stoppingAfterExpanding(2).skippingSettledDestinations()) == nil)
-                #expect(graph.distanceMetrics.eccentricity(of: 0, using: dijkstra.stoppingAfterExpanding(3)) == .finite(2))
-                #expect(graph.distanceMetrics.radius(using: dijkstra.stoppingAfterExpanding(3).skippingSettledDestinations()) == .finite(2))
+                #expect(graph.eccentricity(of: 0, using: capped) == nil)
+                #expect(graph.diameter(using: capped) == nil)
+                #expect(graph.radius(using: dijkstra.stoppingAfterExpanding(2).skippingSettledDestinations()) == nil)
+                #expect(graph.eccentricity(of: 0, using: dijkstra.stoppingAfterExpanding(3)) == .finite(2))
+                #expect(graph.radius(using: dijkstra.stoppingAfterExpanding(3).skippingSettledDestinations()) == .finite(2))
             }
         #endif
     #endif

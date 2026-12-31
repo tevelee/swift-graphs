@@ -62,14 +62,14 @@ struct ProductGraphTests {
         @Test func cartesianProductVertexCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             #expect(product.vertexCount == 4)
         }
 
         @Test func cartesianProductEdgeCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             // G.edgeCount(1) × H.vertexCount(2) + H.edgeCount(1) × G.vertexCount(2) = 4
             #expect(product.edgeCount == 4)
         }
@@ -77,7 +77,7 @@ struct ProductGraphTests {
         @Test func cartesianProductOutDegree() {
             let (g, gv0, _) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             // (gv0, hv0): outgoing to (gv1, hv0) and (gv0, hv1) → degree 2
             #expect(product.outDegree(of: Pair(gv0, hv0)) == 2)
             // (gv1, hv1): no outgoing in G or H → degree 0
@@ -90,7 +90,7 @@ struct ProductGraphTests {
         @Test func cartesianProductOutgoingEdges() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             let dests = Set(product.outgoingEdges(of: Pair(gv0, hv0)).compactMap { product.destination(of: $0) })
             #expect(dests == [Pair(gv1, hv0), Pair(gv0, hv1)])
         }
@@ -98,7 +98,7 @@ struct ProductGraphTests {
         @Test func cartesianProductVertices() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             let verts = Set(product.vertices())
             #expect(verts == [Pair(gv0, hv0), Pair(gv0, hv1), Pair(gv1, hv0), Pair(gv1, hv1)])
         }
@@ -106,7 +106,7 @@ struct ProductGraphTests {
         @Test func cartesianProductEdgeList() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             // Represent each edge as a Pair of Pairs so it is Hashable
             let edges = Set(product.edges().map { Pair($0.source, $0.destination) })
             let expected:
@@ -127,7 +127,7 @@ struct ProductGraphTests {
         @Test func cartesianProductBidirectional() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             // (gv1, hv1) has incoming from (gv0, hv1) and (gv1, hv0)
             let srcs = Set(product.incomingEdges(of: Pair(gv1, hv1)).compactMap { product.source(of: $0) })
             #expect(srcs == [Pair(gv0, hv1), Pair(gv1, hv0)])
@@ -137,7 +137,7 @@ struct ProductGraphTests {
         @Test func cartesianProductEmptyRightFactor() {
             let (g, _, _) = makeP2()
             let emptyGraph = AdjacencyList()
-            let product = g.products(with: emptyGraph).cartesian()
+            let product = g.cartesianProduct(with: emptyGraph)
             #expect(product.vertexCount == 0)
             #expect(Array(product.vertices()).isEmpty)
             #expect(product.edgeCount == 0)
@@ -148,20 +148,20 @@ struct ProductGraphTests {
         @Test func tensorProductVertexCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
-            #expect(g.products(with: h).tensor().vertexCount == 4)
+            #expect(g.tensorProduct(with: h).vertexCount == 4)
         }
 
         @Test func tensorProductEdgeCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
             // G.edgeCount(1) × H.edgeCount(1) = 1
-            #expect(g.products(with: h).tensor().edgeCount == 1)
+            #expect(g.tensorProduct(with: h).edgeCount == 1)
         }
 
         @Test func tensorProductOutgoingEdges() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).tensor()
+            let product = g.tensorProduct(with: h)
             // (gv0, hv0): both can move → destination (gv1, hv1)
             let dests00 = Set(product.outgoingEdges(of: Pair(gv0, hv0)).compactMap { product.destination(of: $0) })
             #expect(dests00 == [Pair(gv1, hv1)])
@@ -176,7 +176,7 @@ struct ProductGraphTests {
         @Test func tensorProductBidirectional() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).tensor()
+            let product = g.tensorProduct(with: h)
             let srcs = Set(product.incomingEdges(of: Pair(gv1, hv1)).compactMap { product.source(of: $0) })
             #expect(srcs == [Pair(gv0, hv0)])
         }
@@ -184,7 +184,7 @@ struct ProductGraphTests {
         @Test func tensorProductOutDegree() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).tensor()
+            let product = g.tensorProduct(with: h)
             // outDegree = G.outDegree × H.outDegree
             #expect(product.outDegree(of: Pair(gv0, hv0)) == 1)  // 1×1
             #expect(product.outDegree(of: Pair(gv0, hv1)) == 0)  // 1×0
@@ -195,7 +195,7 @@ struct ProductGraphTests {
         @Test func tensorProductInDegree() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).tensor()
+            let product = g.tensorProduct(with: h)
             // inDegree = G.inDegree × H.inDegree
             #expect(product.inDegree(of: Pair(gv1, hv1)) == 1)  // 1×1
             #expect(product.inDegree(of: Pair(gv0, hv0)) == 0)  // 0×0
@@ -206,7 +206,7 @@ struct ProductGraphTests {
         @Test func tensorProductEdgeList() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).tensor()
+            let product = g.tensorProduct(with: h)
             let edges = product.edges().map { Pair($0.source, $0.destination) }
             // Only one edge: (gv0,hv0) → (gv1,hv1)
             #expect(edges == [Pair(Pair(gv0, hv0), Pair(gv1, hv1))])
@@ -215,7 +215,7 @@ struct ProductGraphTests {
         @Test func tensorProductEmptyFactor() {
             let (g, _, _) = makeP2()
             let emptyGraph = AdjacencyList()
-            let product = g.products(with: emptyGraph).tensor()
+            let product = g.tensorProduct(with: emptyGraph)
             #expect(product.vertexCount == 0)
             #expect(Array(product.vertices()).isEmpty)
             #expect(product.edgeCount == 0)
@@ -226,20 +226,20 @@ struct ProductGraphTests {
         @Test func strongProductVertexCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
-            #expect(g.products(with: h).strong().vertexCount == 4)
+            #expect(g.strongProduct(with: h).vertexCount == 4)
         }
 
         @Test func strongProductEdgeCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
             // 1×2 + 1×2 + 1×1 = 5
-            #expect(g.products(with: h).strong().edgeCount == 5)
+            #expect(g.strongProduct(with: h).edgeCount == 5)
         }
 
         @Test func strongProductOutgoingEdgesFromOrigin() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             // (gv0, hv0) should reach (gv1,hv0), (gv0,hv1), (gv1,hv1)
             let dests = Set(product.outgoingEdges(of: Pair(gv0, hv0)).compactMap { product.destination(of: $0) })
             #expect(dests == [Pair(gv1, hv0), Pair(gv0, hv1), Pair(gv1, hv1)])
@@ -248,7 +248,7 @@ struct ProductGraphTests {
         @Test func strongProductOutDegree() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             #expect(product.outDegree(of: Pair(gv0, hv0)) == 3)  // 1+1+1
             #expect(product.outDegree(of: Pair(gv1, hv1)) == 0)  // 0+0+0
             #expect(product.outDegree(of: Pair(gv0, hv1)) == 1)  // 1+0+0 (only Cartesian-G)
@@ -258,7 +258,7 @@ struct ProductGraphTests {
         @Test func strongProductVertices() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             let verts = Set(product.vertices())
             #expect(verts == [Pair(gv0, hv0), Pair(gv0, hv1), Pair(gv1, hv0), Pair(gv1, hv1)])
         }
@@ -266,7 +266,7 @@ struct ProductGraphTests {
         @Test func strongProductEdgeList() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             let edges = Set(product.edges().map { Pair($0.source, $0.destination) })
             let expected:
                 Set<
@@ -287,7 +287,7 @@ struct ProductGraphTests {
         @Test func strongProductEmptyFactor() {
             let (g, _, _) = makeP2()
             let emptyGraph = AdjacencyList()
-            let product = g.products(with: emptyGraph).strong()
+            let product = g.strongProduct(with: emptyGraph)
             #expect(product.vertexCount == 0)
             #expect(Array(product.vertices()).isEmpty)
             #expect(product.edgeCount == 0)
@@ -296,7 +296,7 @@ struct ProductGraphTests {
         @Test func strongProductBidirectional() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             // (gv1, hv1) has incoming from: (gv0,hv1) [Cartesian-G], (gv1,hv0) [Cartesian-H], (gv0,hv0) [Tensor]
             let srcs = Set(product.incomingEdges(of: Pair(gv1, hv1)).compactMap { product.source(of: $0) })
             #expect(srcs == [Pair(gv0, hv1), Pair(gv1, hv0), Pair(gv0, hv0)])
@@ -309,20 +309,20 @@ struct ProductGraphTests {
         @Test func lexicographicProductVertexCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
-            #expect(g.products(with: h).lexicographic().vertexCount == 4)
+            #expect(g.lexicographicProduct(with: h).vertexCount == 4)
         }
 
         @Test func lexicographicProductEdgeCount() {
             let (g, _, _) = makeP2()
             let (h, _, _) = makeP2()
             // G.edgeCount(1) × H.vertexCount²(4) + G.vertexCount(2) × H.edgeCount(1) = 6
-            #expect(g.products(with: h).lexicographic().edgeCount == 6)
+            #expect(g.lexicographicProduct(with: h).edgeCount == 6)
         }
 
         @Test func lexicographicProductOutgoingEdgesGMove() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).lexicographic()
+            let product = g.lexicographicProduct(with: h)
             // (gv0, hv0): G moves (gv0→gv1 fans to all H-vertices) + H moves (h0→h1)
             let dests = Set(product.outgoingEdges(of: Pair(gv0, hv0)).compactMap { product.destination(of: $0) })
             #expect(dests == [Pair(gv1, hv0), Pair(gv1, hv1), Pair(gv0, hv1)])
@@ -331,7 +331,7 @@ struct ProductGraphTests {
         @Test func lexicographicProductOutgoingEdgesNoGMove() {
             let (g, _, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).lexicographic()
+            let product = g.lexicographicProduct(with: h)
             // (gv1, hv0): gv1 has no outgoing in G, so only H-edge: (gv1,hv0)→(gv1,hv1)
             let dests = Set(product.outgoingEdges(of: Pair(gv1, hv0)).compactMap { product.destination(of: $0) })
             #expect(dests == [Pair(gv1, hv1)])
@@ -340,7 +340,7 @@ struct ProductGraphTests {
         @Test func lexicographicProductOutDegree() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).lexicographic()
+            let product = g.lexicographicProduct(with: h)
             // outDegree = G.outDegree × H.vertexCount + H.outDegree
             #expect(product.outDegree(of: Pair(gv0, hv0)) == 1 * 2 + 1)  // 3
             #expect(product.outDegree(of: Pair(gv0, hv1)) == 1 * 2 + 0)  // 2
@@ -351,7 +351,7 @@ struct ProductGraphTests {
         @Test func lexicographicProductEdgeList() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).lexicographic()
+            let product = g.lexicographicProduct(with: h)
             let edges = Set(product.edges().map { Pair($0.source, $0.destination) })
             let expected:
                 Set<
@@ -373,7 +373,7 @@ struct ProductGraphTests {
         @Test func lexicographicProductBidirectional() {
             let (g, gv0, gv1) = makeP2()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).lexicographic()
+            let product = g.lexicographicProduct(with: h)
             // Incoming to (gv1, hv1):
             //   Phase 1 (G-incoming gv0→gv1, all H-vertices): (gv0,hv0)→(gv1,hv1) and (gv0,hv1)→(gv1,hv1)
             //   Phase 2 (H-incoming hv0→hv1, G stays gv1): (gv1,hv0)→(gv1,hv1)
@@ -386,7 +386,7 @@ struct ProductGraphTests {
         @Test func lexicographicProductEmptyFactor() {
             let (g, _, _) = makeP2()
             let emptyGraph = AdjacencyList()
-            let product = g.products(with: emptyGraph).lexicographic()
+            let product = g.lexicographicProduct(with: emptyGraph)
             #expect(product.vertexCount == 0)
             #expect(Array(product.vertices()).isEmpty)
             #expect(product.edgeCount == 0)
@@ -399,7 +399,7 @@ struct ProductGraphTests {
         @Test func cartesianProductAllGMovesEmittedWhenMultipleOutgoing() {
             let (g, gv0, gv1, gv2) = makeFan()
             let (h, hv0, _) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             // (gv0, hv0) has G-moves to (gv1,hv0) and (gv2,hv0), plus H-move to (gv0,hv1)
             let dests = Set(product.outgoingEdges(of: Pair(gv0, hv0)).compactMap { product.destination(of: $0) })
             #expect(dests.count == 3)
@@ -410,7 +410,7 @@ struct ProductGraphTests {
         @Test func cartesianProductAllIncomingEmittedWhenMultipleSources() {
             let (g, gv0, gv1, gv2) = makeFan()
             let (h, _, hv1) = makeP2()
-            let product = g.products(with: h).cartesian()
+            let product = g.cartesianProduct(with: h)
             // (gv1, hv1) has G-incoming from (gv0,hv1); (gv2, hv1) has G-incoming from (gv0,hv1)
             // Let's check that both (gv1,hv0) and (gv2,hv0) have in-degree 1 from G-moves
             let srcs1 = Set(product.incomingEdges(of: Pair(gv1, hv1)).compactMap { product.source(of: $0) })
@@ -424,7 +424,7 @@ struct ProductGraphTests {
         @Test func strongProductAllPhasesEmittedWhenMultipleOutgoing() {
             let (g, gv0, gv1, gv2) = makeFan()
             let (h, hv0, hv1) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             // From (gv0, hv0):
             //   Cartesian-G: (gv0,hv0)→(gv1,hv0) and (gv0,hv0)→(gv2,hv0)
             //   Cartesian-H: (gv0,hv0)→(gv0,hv1)
@@ -442,7 +442,7 @@ struct ProductGraphTests {
         @Test func strongProductEdgeCountWithFanGraph() {
             let (g, _, _, _) = makeFan()
             let (h, _, _) = makeP2()
-            let product = g.products(with: h).strong()
+            let product = g.strongProduct(with: h)
             // g: 3 vertices, 2 edges; h: 2 vertices, 1 edge
             // Cartesian: 2×2 + 1×3 = 7; Tensor: 2×1 = 2; total = 9
             #expect(product.edgeCount == 9)
@@ -474,17 +474,16 @@ struct ProductGraphTests {
                 #expect(afterEnd == nil)
             }
 
-            let products = g.products(with: g)
-            check(products.cartesian())
-            check(products.tensor())
-            check(products.strong())
-            check(products.lexicographic())
+            check(g.cartesianProduct(with: g))
+            check(g.tensorProduct(with: g))
+            check(g.strongProduct(with: g))
+            check(g.lexicographicProduct(with: g))
         }
 
         @Test func explicitProductIteratorsRespectCallerSuppliedVertexOrderAndRepetitions() {
             let (g, a, b) = makeP2()
             let pairs = [Pair(b, a), Pair(a, b), Pair(b, a)]
-            let product = g.products(with: g).cartesian()
+            let product = g.cartesianProduct(with: g)
             let expected = pairs.flatMap { product.outgoingEdges(of: $0) }
             typealias Edges = CartesianProductGraph<AdjacencyList, AdjacencyList>.Edges
             #expect(Array(Edges(allVertices: pairs, left: g, right: g)) == expected)
@@ -526,7 +525,7 @@ struct ProductGraphTests {
                 for i in 0 ..< 3 { p4.addEdge(from: row[i], to: row[i + 1]) }
 
                 // P₄ □ P₄ = directed 4×4 grid (moves right or down only)
-                let grid = p4.products(with: p4).cartesian()
+                let grid = p4.cartesianProduct(with: p4)
                 let src = Pair(row[0], row[0])  // top-left corner
                 let dst = Pair(row[3], row[3])  // bottom-right corner
 
@@ -545,8 +544,8 @@ struct ProductGraphTests {
                 // K₂ = CompleteGraph(vertexCount: 2): 2 vertices, 2 directed edges (0→1 and 1→0)
                 let k2 = CompleteGraph(vertexCount: 2)
                 // Each Cartesian step: vertexCount doubles, edgeCount = prev×2 + 2×prev
-                let q2 = k2.products(with: k2).cartesian()  // 4 vertices, 8 edges
-                let q3 = q2.products(with: k2).cartesian()  // 8 vertices, 24 edges
+                let q2 = k2.cartesianProduct(with: k2)  // 4 vertices, 8 edges
+                let q3 = q2.cartesianProduct(with: k2)  // 8 vertices, 24 edges
 
                 #expect(q3.vertexCount == 8)
                 // Each of 8 vertices has out-degree 3 (one per dimension, bidirectional)

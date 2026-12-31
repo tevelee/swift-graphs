@@ -121,7 +121,7 @@ struct ResultDescriptionTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         @Test func eccentricitiesListEveryVertex() {
             let line = InlineGraph(edges: [(1, 2), (2, 3), (2, 1), (3, 2)])
-            #expect("\(line.distanceMetrics.eccentricities(using: .bfs()))" == "1 (2)\n2 (1)\n3 (2)\nradius: 1, diameter: 2")
+            #expect("\(line.eccentricities(using: .bfs()))" == "1 (2)\n2 (1)\n3 (2)\nradius: 1, diameter: 2")
         }
     #endif
 }

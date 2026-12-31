@@ -71,7 +71,7 @@ extension BidirectionalGraph {
         toward destinations: some Sequence<VertexDescriptor>,
         using strategy: A
     ) -> FlowField<MultiSourceVisits<A.SearchSequence, A.Distance>> where A.Graph == ReversedGraphView<Self> {
-        let routes = ReversedGraphView(base: self).fromAnyOf(destinations).search(using: strategy).settledPaths()
+        let routes = ReversedGraphView(base: self).search(fromAnyOf: destinations, using: strategy).settledPaths()
         return FlowField(routes: routes, next: { self.indexedValue(self.destination(of: $0), or: nil) })
     }
 }

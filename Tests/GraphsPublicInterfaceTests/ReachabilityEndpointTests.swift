@@ -90,7 +90,7 @@ struct ReachabilityEndpointTests {
             let start = input.stops[0]
             let reached =
                 multiple
-                ? graph.fromAnyOf([start]).reachableVertices(using: .bfs())
+                ? graph.reachableVertices(fromAnyOf: [start], using: .bfs())
                 : graph.reachableVertices(from: start, using: .bfs())
             #expect(reached.count == (limit > 3 ? 3 : 0))
             #expect(input.reads == Array([0, 1, 2].prefix(limit)))

@@ -42,8 +42,8 @@ import Testing
         let graph = WeightedGraph<Int, Int>(vertices: [0, 1]) {}
         var backtracking: [Int] = []
         var heuristic: [Int] = []
-        let first = graph.hamiltonian.cycle(using: .backtracking().observing(.vertexExamined) { backtracking.append($0) })
-        let second = graph.hamiltonian.cycle(using: .heuristic().observing(.vertexExamined) { heuristic.append($0) })
+        let first = graph.hamiltonianCycle(using: .backtracking().observing(.vertexExamined) { backtracking.append($0) })
+        let second = graph.hamiltonianCycle(using: .heuristic().observing(.vertexExamined) { heuristic.append($0) })
         #expect(first == nil)
         #expect(second == nil)
         #expect(Set(backtracking) == [0, 1])
@@ -53,7 +53,7 @@ import Testing
     @Test func backtrackingReportsTheEdgesOfTheChosenCandidate() {
         let graph = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
         var examined: [SimpleEdge<Int>] = []
-        let path = graph.hamiltonian.path(
+        let path = graph.hamiltonianPath(
             from: 0,
             using: .backtracking().orderingCandidates(by: <).observing { event in
                 if case .edgeExamined(let edge) = event { examined.append(edge) }
@@ -79,7 +79,7 @@ import Testing
     @Test func oreStillChecksTheMissingDirectionOfAOneWayPair() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)]).indexingIncomingEdges()
         var adjacent: [Bool] = []
-        let satisfies = graph.hamiltonian.satisfiesOre(
+        let satisfies = graph.satisfiesOre(
             using: .standard().observing { event in
                 if case .vertexPairChecked(_, _, let bothDirections) = event { adjacent.append(bothDirections) }
             }

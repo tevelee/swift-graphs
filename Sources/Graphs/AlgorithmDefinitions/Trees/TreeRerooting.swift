@@ -106,7 +106,7 @@ extension RootedTree where Self: TopologicallyOrderedGraph, VertexDescriptor: Ha
     /// Measures the greatest distance in hops from each vertex, following tree edges either way.
     ///
     /// The radius and diameter are both zero for a singleton. On a subtree only
-    /// vertices in that branch participate. Use `distanceMetrics.eccentricities(using:)` with
+    /// vertices in that branch participate. Use `eccentricities(using:)` with
     /// the Analysis trait to follow the directed edges instead.
     /// - Complexity: O(V) expected time and space.
     @inlinable

@@ -88,11 +88,11 @@ let routes = WeightedGraph<String, Int> {
     ("A", "C", 4)
 }
 if let ordered = routes.acyclicView() {
-    let rows = ordered.allPairs.distanceRows(using: .dag())
+    let rows = ordered.distanceRows(using: .dag())
     let fromA = rows.first { $0.source == "A" }
     precondition(fromA?["C"] == -2)
 
-    let reach = ordered.distanceMetrics.eccentricities(using: .dag())
+    let reach = ordered.eccentricities(using: .dag())
     precondition(reach.radius == .finite(3))
     precondition(reach.diameter == .infinite)
 }

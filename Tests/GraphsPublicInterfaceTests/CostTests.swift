@@ -51,7 +51,7 @@ struct CostTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         @Test func hopCountsCompareWithLiterals() {
             let trails = InlineGraph(edges: [("a", "b"), ("b", "c")]).indexingIncomingEdges().undirected()
-            #expect(trails.distanceMetrics.diameter(using: .bfs()) == 2)
+            #expect(trails.diameter(using: .bfs()) == 2)
         }
     #endif
 

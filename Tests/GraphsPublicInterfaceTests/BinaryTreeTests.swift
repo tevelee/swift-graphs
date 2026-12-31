@@ -45,7 +45,7 @@ struct BinaryTreeTests {
         let strategy = OrderedDepthFirstSearch<SinglePassSlots>(order: .inorder)
             .withinDepth(1)
             .observing(.edgeExamined) { examined.append($0) }
-        let reached = graph.fromAnyOf([0, 1, 2]).reachableVertices(using: strategy)
+        let reached = graph.reachableVertices(fromAnyOf: [0, 1, 2], using: strategy)
         #expect(reached == [0, 1, 2, 3])
         #expect(graph.opened == [0, 1, 2, 3])
         #expect(examined == [0, 2, 3, 2, 3])

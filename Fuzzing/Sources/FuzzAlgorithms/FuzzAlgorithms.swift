@@ -35,8 +35,8 @@ private func exercise(_ input: GraphInput) {
     let dijkstra = graph.shortestDistances(from: s, using: .dijkstra(weight: .nonnegative(weight)))
     let bellman = graph.shortestPaths(from: s, using: .bellmanFord(weight: weight))
     let spfa = graph.shortestPaths(from: s, using: .spfa(weight: weight))
-    let floyd = graph.allPairs.shortestPaths(using: .floydWarshall(weight: weight))
-    let johnson = graph.allPairs.shortestPaths(using: .johnson(weight: weight))
+    let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+    let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
     let hierarchy = graph.contractionHierarchy(weight: .nonnegative(weight))
     for (index, v) in vertices.enumerated() {
         let expected = reference[index].map(Double.init)
@@ -92,11 +92,10 @@ private func exercise(_ input: GraphInput) {
 
     // Flows: the three maximum-flow strategies must agree.
     if s != t {
-        let transfer = graph.flow(from: s, to: t)
         let values = [
-            transfer.maximum(using: .fordFulkerson(capacity: capacity)).flowValue,
-            transfer.maximum(using: .edmondsKarp(capacity: capacity)).flowValue,
-            transfer.maximum(using: .dinic(capacity: capacity)).flowValue,
+            graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacity: capacity)).flowValue,
+            graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacity: capacity)).flowValue,
+            graph.maximumFlow(from: s, to: t, using: .dinic(capacity: capacity)).flowValue,
         ]
         precondition(Set(values).count == 1, "maximum-flow strategies disagree: \(values)")
         if spec.vertexCount <= 7 {
@@ -106,15 +105,15 @@ private func exercise(_ input: GraphInput) {
         // Total cost is flow times route cost. With 48 edges, 2^30 capacities and 2^20 unit costs it stays below 2^62.
         let smallCapacity = CostDefinition<AdjacencyList, Int> { edge, _ in min(spec.arcs[edgeIDs[edge]!].capacity, 1 << 30) }
         let unit = CostDefinition<AdjacencyList, Int> { edge, _ in min(spec.arcs[edgeIDs[edge]!].capacity, 1 << 20) }
-        _ = transfer.minimumCost(capacity: smallCapacity, unitCost: unit, demand: nil)
+        _ = graph.minimumCostFlow(from: s, to: t, capacity: smallCapacity, unitCost: unit, demand: nil)
     }
 
     // Structure and analysis: no traps, no hangs.
     let undirected = graph.undirected()
-    _ = graph.components.strong(using: .tarjan())
-    _ = graph.components.strong(using: .kosaraju())
+    _ = graph.stronglyConnectedComponents(using: .tarjan())
+    _ = graph.stronglyConnectedComponents(using: .kosaraju())
     _ = graph.topologicalSort(using: .kahn())
-    _ = undirected.components.weak(using: .unionFind())
+    _ = undirected.connectedComponents(using: .unionFind())
     let bridges = undirected.articulationPoints()
     let bridgeIDs = Set(spec.bridges)
     precondition(bridges.bridges.map { edgeIDs[$0.base]! }.sorted() == bridgeIDs.sorted(), "incorrect bridge list")
@@ -148,10 +147,10 @@ private func exercise(_ input: GraphInput) {
     _ = graph.centrality(using: .betweenness(normalized: false))
     _ = graph.centrality(using: .closeness())
     _ = graph.centrality(using: .pageRank(maxIterations: 200, tolerance: 1e-9))
-    _ = graph.eulerian.path()
+    _ = graph.eulerianPath()
     _ = graph.planarEmbedding()
     precondition(graph.findIsomorphism(to: graph, using: .vf2()) != nil, "VF2 finds no automorphism")
-    if spec.vertexCount <= 9 { _ = graph.hamiltonian.path(using: .backtracking()) }
+    if spec.vertexCount <= 9 { _ = graph.hamiltonianPath(using: .backtracking()) }
 }
 
 @main

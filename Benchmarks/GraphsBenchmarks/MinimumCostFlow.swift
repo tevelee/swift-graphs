@@ -24,7 +24,7 @@ func registerMinimumCostFlowBenchmarks() {
 
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let assignment = graph.flow(from: source, to: sink).minimumCost(capacity: .uniform(1.0), unitCost: .property(\.weight))
+            let assignment = graph.minimumCostFlow(from: source, to: sink, capacity: .uniform(1.0), unitCost: .property(\.weight))
             blackHole(assignment)
         }
     }
@@ -101,9 +101,9 @@ private func registerFlowDemandBenchmarks() {
                 let observed = algorithm.observing { event in
                     if case .pathAugmentationStarted(let path) = event, path.edges.contains(nil) { reversals += 1 }
                 }
-                result = graph.flow(from: 0, to: 1).minimumCost(using: observed)
+                result = graph.minimumCostFlow(from: 0, to: 1, using: observed)
             } else {
-                result = graph.flow(from: 0, to: 1).minimumCost(demand: shape.demand, using: algorithm)
+                result = graph.minimumCostFlow(from: 0, to: 1, demand: shape.demand, using: algorithm)
             }
             benchmark.stopMeasurement()
             shape.check(result, in: graph)

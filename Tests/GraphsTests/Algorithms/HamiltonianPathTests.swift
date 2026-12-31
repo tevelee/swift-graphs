@@ -57,7 +57,7 @@
         @Test func findsHamiltonianPath() throws {
             let graph = createCompleteGraph()
 
-            let path = try #require(graph.hamiltonian.path(using: BacktrackingHamiltonianPath()))
+            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonianPath()))
 
             #expect(path.source != path.destination)
 
@@ -81,7 +81,7 @@
             let graph = createCompleteGraph()
             let a = graph.findVertex(labeled: "A")!
 
-            let path = try #require(graph.hamiltonian.path(from: a, using: BacktrackingHamiltonianPath()))
+            let path = try #require(graph.hamiltonianPath(from: a, using: BacktrackingHamiltonianPath()))
 
             #expect(path.source == a)
             #expect(path.vertices.first == a)
@@ -99,7 +99,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let path = try #require(graph.hamiltonian.path(from: a, to: d, using: BacktrackingHamiltonianPath()))
+            let path = try #require(graph.hamiltonianPath(from: a, to: d, using: BacktrackingHamiltonianPath()))
 
             #expect(path.source == a)
             #expect(path.destination == d)
@@ -118,7 +118,7 @@
         @Test func findsHamiltonianCycle() throws {
             let graph = createCompleteGraph()
 
-            let cycle = try #require(graph.hamiltonian.cycle(using: BacktrackingHamiltonianPath()))
+            let cycle = try #require(graph.hamiltonianCycle(using: BacktrackingHamiltonianPath()))
 
             #expect(cycle.source == cycle.destination)
             #expect(cycle.vertices.first == cycle.vertices.last)
@@ -153,19 +153,19 @@
             graph.addEdge(from: c, to: a)
 
             // hamiltonian.path() — no args, uses backtracking by default
-            let path = try #require(graph.hamiltonian.path(), "K3 has a Hamiltonian path")
+            let path = try #require(graph.hamiltonianPath(), "K3 has a Hamiltonian path")
             #expect(path.vertices.count == 3)
 
             // hamiltonian.cycle() — no args, uses backtracking by default
-            let cycle = try #require(graph.hamiltonian.cycle(), "K3 has a Hamiltonian cycle")
+            let cycle = try #require(graph.hamiltonianCycle(), "K3 has a Hamiltonian cycle")
             #expect(cycle.vertices.count >= 3)
 
             // hamiltonian.path(from:) — starts from specific vertex, uses backtracking by default
-            let pathFrom = try #require(graph.hamiltonian.path(from: a))
+            let pathFrom = try #require(graph.hamiltonianPath(from: a))
             #expect(pathFrom.vertices.first == a)
 
             // hamiltonian.path(from:to:) — source to destination, uses backtracking by default
-            let pathTo = try #require(graph.hamiltonian.path(from: a, to: c))
+            let pathTo = try #require(graph.hamiltonianPath(from: a, to: c))
             #expect(pathTo.vertices.first == a)
             #expect(pathTo.vertices.last == c)
         }
@@ -175,7 +175,7 @@
         @Test func heuristicHamiltonianPath() throws {
             let graph = createCompleteGraph()
 
-            let path = try #require(graph.hamiltonian.path(using: HeuristicHamiltonianPath(heuristic: .degreeBased)))
+            let path = try #require(graph.hamiltonianPath(using: HeuristicHamiltonianPath(heuristic: .degreeBased)))
 
             #expect(path.source != path.destination)
 
@@ -224,17 +224,17 @@
         @Test func noHamiltonianPath() {
             let graph = createDisconnectedGraph()
 
-            let path = graph.hamiltonian.path(using: BacktrackingHamiltonianPath())
+            let path = graph.hamiltonianPath(using: BacktrackingHamiltonianPath())
             #expect(path == nil)
 
-            let cycle = graph.hamiltonian.cycle(using: BacktrackingHamiltonianPath())
+            let cycle = graph.hamiltonianCycle(using: BacktrackingHamiltonianPath())
             #expect(cycle == nil)
         }
 
         @Test func singleVertex() throws {
             let graph = createSingleVertexGraph()
 
-            let path = try #require(graph.hamiltonian.path(using: BacktrackingHamiltonianPath()))
+            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonianPath()))
             let a = graph.findVertex(labeled: "A")!
 
             #expect(path.vertices == [a])
@@ -245,7 +245,7 @@
         @Test func twoVertices() throws {
             let graph = createTwoVertexGraph()
 
-            let path = try #require(graph.hamiltonian.path(using: BacktrackingHamiltonianPath()))
+            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonianPath()))
             let a = graph.findVertex(labeled: "A")!
             let b = graph.findVertex(labeled: "B")!
 
@@ -257,10 +257,10 @@
         @Test func emptyGraph() {
             let graph = AdjacencyList()
 
-            let path = graph.hamiltonian.path(using: BacktrackingHamiltonianPath())
+            let path = graph.hamiltonianPath(using: BacktrackingHamiltonianPath())
             #expect(path == nil)
 
-            let cycle = graph.hamiltonian.cycle(using: BacktrackingHamiltonianPath())
+            let cycle = graph.hamiltonianCycle(using: BacktrackingHamiltonianPath())
             #expect(cycle == nil)
         }
 
@@ -311,7 +311,7 @@
                         default: break
                     }
                 }
-            _ = graph.hamiltonian.path(using: algorithm)
+            _ = graph.hamiltonianPath(using: algorithm)
 
             // The Hamiltonian path visits all 4 vertices, so addToPath fires at least 4 times
             #expect(added1 >= 4, "addToPath must fire at least once per vertex in the path")
@@ -371,7 +371,7 @@
             graph.addEdge(from: c, to: a)
 
             // `.heuristic()` factory method (covered by calling it through the protocol)
-            let pathViaFactory = try #require(graph.hamiltonian.path(using: .heuristic()))
+            let pathViaFactory = try #require(graph.hamiltonianPath(using: .heuristic()))
             #expect(pathViaFactory.vertices.count == 3)
 
             let algo = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .degreeBased)
@@ -412,7 +412,7 @@
             #expect(cycle.vertices.count >= 3)
 
             // hamiltonianCycle via graph API with .heuristic() factory
-            let cycleViaGraph = try #require(graph.hamiltonian.cycle(using: .heuristic()))
+            let cycleViaGraph = try #require(graph.hamiltonianCycle(using: .heuristic()))
             #expect(cycleViaGraph.vertices.count >= 3)
         }
 
@@ -426,7 +426,7 @@
             graph.addEdge(from: first, to: last)
             var added: [AdjacencyList.VertexDescriptor] = []
             var removed: [AdjacencyList.VertexDescriptor] = []
-            let path = graph.hamiltonian.path(
+            let path = graph.hamiltonianPath(
                 using: .backtracking().observing { event in
                     switch event {
                         case .vertexAddedToPath(let vertex): added.append(vertex)
@@ -501,7 +501,7 @@
                         case .vertexBacktracked: backtrack2 += 1
                     }
                 }
-            _ = graph.hamiltonian.path(using: algorithm)
+            _ = graph.hamiltonianPath(using: algorithm)
 
             // The heuristic examines start vertices and explores the graph
             #expect(examined1 >= 1, "examineVertex fires for each start candidate and explored vertex")

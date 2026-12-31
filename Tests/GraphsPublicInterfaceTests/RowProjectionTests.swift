@@ -3,7 +3,7 @@ import Testing
 
 @Test func repeatedBFSExposesReusableRows() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-    let pairs = graph.allPairs.shortestPaths(repeating: .bfs())
+    let pairs = graph.shortestPathsForAllPairs(repeating: .bfs())
     #expect(pairs.shortestPaths(from: 1)?.bound(to: graph).path(to: 2)?.vertices == [1, 2])
     #expect(pairs.shortestPaths(from: 2)?.distance(to: 0) == .infinite)
     #expect(pairs.shortestPaths(from: 4) == nil)
@@ -23,10 +23,10 @@ import Testing
         #expect(graph.shortestPath(from: 0, until: goal, using: .bellmanFord(weight: .value))?.vertices == [0, 2, 3])
         #expect(graph.shortestPath(from: 0, until: goal, using: .spfa(weight: .value))?.vertices == [0, 2, 3])
         let tables = [
-            graph.allPairs.shortestPaths(repeating: .bellmanFord(weight: .value)),
-            graph.allPairs.shortestPaths(repeating: .spfa(weight: .value)),
-            graph.allPairs.shortestPaths(using: .johnson(weight: .value)),
-            graph.allPairs.shortestPaths(using: .floydWarshall(weight: .value)),
+            graph.shortestPathsForAllPairs(repeating: .bellmanFord(weight: .value)),
+            graph.shortestPathsForAllPairs(repeating: .spfa(weight: .value)),
+            graph.shortestPathsForAllPairs(using: .johnson(weight: .value)),
+            graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value)),
         ]
         for table in tables {
             let row = table.shortestPaths(from: 0)

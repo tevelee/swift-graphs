@@ -17,11 +17,10 @@
                 #expect(Array(neighbors(product, of: start)) == expected)
                 #expect(Array(neighbors(product.filterVertices { _ in true }, of: start)) == expected)
             }
-            let products = left.products(with: right)
-            check(products.cartesian())
-            check(products.tensor())
-            check(products.strong())
-            check(products.lexicographic())
+            check(left.cartesianProduct(with: right))
+            check(left.tensorProduct(with: right))
+            check(left.strongProduct(with: right))
+            check(left.lexicographicProduct(with: right))
         }
 
         @Test func stateTransitionsRunOnlyThroughTheRequestedNeighbor() {
