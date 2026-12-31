@@ -161,9 +161,10 @@
                 let path = routes[agent]
                 return path[min(time, path.count - 1)]
             }
-            for time in 0 ..< (routes.map(\.count).max() ?? 0) {
+            for time in 0 ..< (routes.lazy.map(\.count).max() ?? 0) {
                 var occupants: [Vertex: Int] = [:]
                 for agent in routes.indices {
+                    guard !cancellation.hasRunOut else { return nil }
                     let v = position(agent, time)
                     if let other = occupants.updateValue(agent, forKey: v) {
                         let ban = Ban.occupy(State(vertex: v, time: time))
@@ -172,9 +173,10 @@
                 }
                 guard time > 0 else { continue }
                 for agent in routes.indices {
+                    guard !cancellation.hasRunOut else { return nil }
                     let a = position(agent, time - 1)
                     let b = position(agent, time)
-                    if a != b, let other = occupants[a], position(other, time - 1) == b {
+                    if a != b, !cancellation.hasRunOut, let other = occupants[a], !cancellation.hasRunOut, position(other, time - 1) == b {
                         return [(agent, .move(a, State(vertex: b, time: time))), (other, .move(b, State(vertex: a, time: time)))]
                     }
                 }
@@ -185,7 +187,14 @@
         /// Splits each conflict into two restrictions, repairing only the affected agent via BFS.
         @inlinable
         public func agentSchedules(for trips: [(from: Vertex, to: Vertex)], in graph: G, observation: AlgorithmObservation<Event>?) -> [[Vertex]]? {
-            guard Set(trips.map(\.from)).count == trips.count, Set(trips.map(\.to)).count == trips.count else { return nil }
+            func distinct(_ endpoint: ((from: Vertex, to: Vertex)) -> Vertex) -> Bool {
+                var seen: Set<Vertex> = []
+                for trip in trips {
+                    guard !cancellation.hasRunOut, seen.insert(endpoint(trip)).inserted else { return false }
+                }
+                return !cancellation.hasRunOut
+            }
+            guard distinct({ $0.from }), distinct({ $0.to }) else { return nil }
             // Ticks, agents and repaired plans share edges, but each checks its own moves.
             let rows = SearchRows<G>.forReopening()
             var root = Plan(routes: [], bans: Array(repeating: [], count: trips.count))
@@ -204,7 +213,9 @@
                     guard !cancellation.hasRunOut else { return nil }
                     var child = plan
                     child.bans[agent].insert(ban)
+                    guard !cancellation.hasRunOut else { return nil }
                     guard visited.insert(child.bans).inserted else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
                     observation?.receive(.planning(agent: agent))
                     guard let path = route(trips[agent], agent: agent, in: graph, rows: rows, bans: child.bans[agent]) else { continue }
                     child.routes[agent] = path
