@@ -93,6 +93,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With `withTaskCancellation`, VF2 and Weisfeiler–Lehman discard interrupted vertex mappings and label tables before returning them or notifying observers.
 - With `withTaskCancellation`, backtracking Dijkstra now discards the paths if hashing the destination cancels the task during the final cost lookup.
 - Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
+- Hungarian assignment now compares the exact sums of finite `Float` and `Double` edge costs. Large differences in magnitude or an overflowing intermediate cost could select a more expensive matching or a lower total score.
 - In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 - Inside `withTaskCancellation`, greedy and sequential coloring no longer hash or compare a color when reading it from your map cancels the task.
