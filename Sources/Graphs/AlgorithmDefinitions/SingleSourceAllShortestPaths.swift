@@ -10,6 +10,18 @@ where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
     ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>
 }
 
+extension SingleSourceAllShortestPathsAlgorithm {
+    /// Saves all optimal predecessors using this strategy and its configured observers.
+    /// Read the saved row to count or enumerate tied routes without repeating the search.
+    @inlinable
+    public func shortestPaths(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph
+    ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
+        shortestPaths(from: source, in: graph, observation: nil)
+    }
+}
+
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Runs one complete search. Use `recordingAllPredecessors()` to retain ties.
     @inlinable
@@ -17,7 +29,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         from source: VertexDescriptor,
         using algorithm: some SingleSourceAllShortestPathsAlgorithm<Self, W>
     ) -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W> {
-        algorithm.shortestPaths(from: source, in: self, observation: nil)
+        algorithm.shortestPaths(from: source, in: self)
     }
 }
 

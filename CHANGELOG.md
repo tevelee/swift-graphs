@@ -53,6 +53,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
+- Call `search.shortestPathCount(from:to:in:)` or `search.recordingAllPredecessors().shortestPaths(from:in:)` directly on a configured breadth-first search. Both calls keep any observers attached to the strategy.
 - Use `UInt128` weights directly with Dijkstra and other nonnegative searches where Swift 6 provides the type. For `Int128` costs known to be nonnegative, use `.nonnegative(.value)`.
 - Generate scale-free graphs with any `MutableGraph` with hashable vertices. Preferential attachment now counts the edges it adds without querying the graph for degrees.
 - Prepare and restore contraction hierarchies from a vertex list and outgoing edges. `InlineGraph` and `LazyIncidenceGraph.withVertices(_:)` can now answer repeated shortest-path queries without a separate incoming edge index.
