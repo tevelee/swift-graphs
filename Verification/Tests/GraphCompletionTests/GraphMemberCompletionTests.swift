@@ -169,6 +169,7 @@ struct GraphMemberCompletionTests {
             kShortestPaths(from: Int, to: Int, k: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [GraphPath<Int, KeyedEdge<Int>>]
             landmarks(count: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             landmarks(landmarks: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
+            lazy → LazyGraphQueries<WeightedGraph<Int, UInt>>
             lexicographicProduct(with: IncidenceGraph & VertexListGraph) → LexicographicProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph & VertexListGraph>
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?

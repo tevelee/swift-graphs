@@ -755,6 +755,16 @@
             public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
         }
     #endif
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func allShortestPaths<Weight: NonnegativeWeight>(
+            from source: Base.VertexDescriptor,
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, Weight>
+        ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, Never> { disabledTrait() }
+    }
 #endif
 
 #if GRAPHS_USES_TRAITS && (!GRAPHS_PATHFINDING || !GRAPHS_GRID_GRAPH)

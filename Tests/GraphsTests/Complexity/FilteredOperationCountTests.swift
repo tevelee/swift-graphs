@@ -109,6 +109,26 @@ struct FilteredOperationCountTests {
 }
 
 extension FilteredOperationCountTests {
+    @Test func undirectedDegreeReusesRowsRetainedBySymmetryChecks() {
+        let roads = Roads([(0, 1), (0, 1), (0, 2)])
+        var tested: [Int] = []
+        let view = roads.filterEdges { edge in
+            tested.append(edge)
+            return edge < 4
+        }
+        #expect(view.outDegree(of: 0) == 2)
+        #expect(tested == [0, 2, 4])
+        #expect(roads.graph.rows == [0])
+
+        #expect(view.exposesBothIncidences)
+        #expect(view.outDegree(of: 0) == 2)
+        let reads = roads.graph.rows
+        tested.removeAll()
+        #expect(view.outDegree(of: 0) == 2)
+        #expect(tested == [0, 2, 4])
+        #expect(roads.graph.rows == reads)
+    }
+
     @Test(arguments: [false, true])
     func degreeChecksEachIncidenceOnceInRowOrder(incoming: Bool) {
         let arcs = [1, 2, 1, 0].map { incoming ? ($0, 0) : (0, $0) }

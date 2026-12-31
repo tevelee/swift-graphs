@@ -539,6 +539,8 @@ Use `connectedComponents(using:)` or `stronglyConnectedComponents(using:)`
 with a custom strategy that supplies its own vertex domain. With
 ``VertexListGraph`` and Connectivity you can also use the default strategies
 or stream groups with `connectedComponentSequence()` and `stronglyConnectedComponentSequence()`.
+For lazy filtering, use `graph.lazy.connectedComponents()` or
+`graph.lazy.stronglyConnectedComponents()`. See <doc:LazyQueries> for component order.
 
 A vertex list also makes `shortestPathsForAllPairs(repeating: .bfs())`
 available. It saves a table of hop counts and predecessors. For just the

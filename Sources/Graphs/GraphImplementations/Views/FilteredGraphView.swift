@@ -287,7 +287,7 @@ extension FilteredGraphView: IncidenceGraph {
         @inlinable
         var visibleCount: Int {
             guard includesSource else { return 0 }
-            guard inputs == nil, !nestedSelection, !cancellation.enabled else { return count }
+            guard inputs?.retainsRows != true, !nestedSelection, !cancellation.enabled else { return count }
             var result = 0
             for edge in base.outgoingEdges(of: vertex) {
                 if Self.accepts(edge, in: base, edgeOk: edgeOk, vertexOk: vertexOk, cancellation: cancellation) {
@@ -507,7 +507,7 @@ extension FilteredGraphView: SelectedEndpoints {
 
 extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
     fileprivate func retainRows() {
-        guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return }
+        guard inputs?.retainsRows != true else { return }
         if usesSelectedRows && retainSelectedRows() { return }
         if let rows = base.pairedRows() {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
@@ -747,7 +747,7 @@ extension FilteredGraphView: PropertyGraph where Base: VertexPropertyGraph & Edg
 
 extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
+        if inputs?.retainsRows != true {
             inputs?.paired = base.sharedRows()
         }
         // An inner filter can split a pair. Evaluate it separately in each direction.
@@ -761,7 +761,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
     // A cache entry needs one vertex. A saved search shares prefixes
     // across reached vertices, including both directions of a split pair.
     func sharingPairedRows(at vertex: VertexDescriptor? = nil) -> Self {
-        guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return self }
+        guard inputs?.retainsRows != true else { return self }
         var view = self
         view.inputs = Inputs()
         if Base.self is any ReversibleIncidenceRows.Type {
