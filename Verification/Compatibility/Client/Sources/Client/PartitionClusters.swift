@@ -17,6 +17,7 @@ func partitionClusters() {
         let diagram = GraphDiagram(graph, layout: .grid(columns: 3, spacing: 52))
         _ = diagram.graphClusters(by: groups, padding: 18) { _ in Color.clear }
         _ = diagram.graphClusters(by: graph.vertexMap { groups.groupIndex(for: $0) }) { _ in Color.clear }
+        print("Verified swiftUIClusters()")
     #endif
     print("Verified \(#function)")
 }

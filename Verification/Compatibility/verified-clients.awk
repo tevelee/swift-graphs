@@ -10,6 +10,7 @@ BEGIN {
     if (trait != "core") required = required " factoryReferences"
     required = required " graphInputs graphSequences"
     if (trait == "full") required = required " assignmentObjectives tourFactories observedFlows scaleFreeGraphs randomModels graphFamilies distanceMetrics"
+    if (ENVIRON["REQUIRE_DIAGRAMS"] == "1") required = required " swiftUIArrowheads swiftUIClusters"
     split(required, names)
     for (i in names) checks[names[i]] = 1
 }

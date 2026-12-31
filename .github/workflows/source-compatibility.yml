@@ -129,6 +129,14 @@ jobs:
           pattern: compatibility-clients-${{ needs.published.outputs.revision }}-*
           merge-multiple: true
           path: client-results
+      # Linux cannot exercise SwiftUI. Replace just the default pair for this comparison.
+      - name: Run both diagram clients with default traits
+        if: runner.os == 'macOS'
+        env:
+          RELEASE_TAG: ${{ needs.published.outputs.tag }}
+          CLIENT_RESULTS: client-results
+          REQUIRE_DIAGRAMS: "1"
+        run: Verification/Compatibility/check-clients .published . default
       - name: Identify the release snapshots
         id: snapshots
         shell: bash
