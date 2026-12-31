@@ -89,7 +89,7 @@ extension Fixture {
                 return vertices.map { a in
                     vertices.map { b -> DistanceAndPath in
                         let cost: Double? = if case .finite(let d) = result.distance(from: a, to: b) { d } else { nil }
-                        return DistanceAndPath(distance: cost, path: result.path(from: a, to: b, in: graph).map(route))
+                        return DistanceAndPath(distance: cost, path: result.path(from: a, to: b).map(route))
                     }
                 }
             case ("paths", "all"):
