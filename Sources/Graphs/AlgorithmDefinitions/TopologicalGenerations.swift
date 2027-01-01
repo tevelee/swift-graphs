@@ -42,6 +42,43 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         }
     }
 
+    // A supplied order has no saved plan. Validate it as we consume each row
+    // so callers can use a graph with a single-pass listing and outgoing rows.
+    @usableFromInline
+    struct TopologicalOrderScan<Vertex: Hashable> {
+        @usableFromInline let index: DescriptorIndex<Vertex>
+        @usableFromInline var scheduled: VertexListing
+        @usableFromInline let cancellation: GraphCancellation
+
+        @inlinable
+        init?<G: VertexListGraph>(_ graph: G, count: Int) where G.VertexDescriptor == Vertex {
+            let cancellation = GraphCancellation(G.self)
+            let index = graph.vertexIndex()
+            guard !cancellation.hasRunOut, index.descriptors.count == count else { return nil }
+            self.index = index
+            scheduled = VertexListing(count: count)
+            self.cancellation = cancellation
+        }
+
+        // Every vertex must appear exactly once. An edge to a scheduled vertex
+        // (including the current one) contradicts the supplied order.
+        @inlinable
+        mutating func scan<G: IncidenceGraph & VertexListGraph>(
+            from vertex: Vertex,
+            in graph: G,
+            _ visit: (Int, G.EdgeDescriptor, Vertex, Int) -> Void
+        ) -> Bool where G.VertexDescriptor == Vertex {
+            guard !cancellation.hasRunOut, let start = index[vertex], !cancellation.hasRunOut, scheduled.record(start) else { return false }
+            for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
+                guard let target = graph.verifiedDestination(of: edge, from: vertex, cancellation: cancellation),
+                    !cancellation.hasRunOut, let end = index[target], !cancellation.hasRunOut, !scheduled.seen[end]
+                else { return false }
+                visit(start, edge, target, end)
+            }
+            return !cancellation.hasRunOut
+        }
+    }
+
     extension TopologicalSortResult {
         /// Groups this order using its original, unchanged graph. A cycle, invalid order or interrupted computation returns nil.
         @inlinable
@@ -89,28 +126,19 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             in graph: G,
             cancellation: GraphCancellation
         ) -> [[Vertex]]? where G.VertexDescriptor == Vertex {
-            let index = graph.vertexIndex()
-            let vertices = index.descriptors
-            guard !cancellation.hasRunOut, vertices.count == sortedVertices.count else { return nil }
-
-            var scheduled = VertexListing(count: vertices.count)
+            guard var scan = TopologicalOrderScan<Vertex>(graph, count: sortedVertices.count) else { return nil }
+            let vertices = scan.index.descriptors
             var levels = Array(repeating: 0, count: vertices.count)
-            var count = 0
+            var count = vertices.isEmpty ? 0 : 1
             for vertex in sortedVertices {
-                guard !cancellation.hasRunOut, let start = index[vertex], !cancellation.hasRunOut, scheduled.record(start) else { return nil }
-                let next = levels[start] + 1
-                count = max(count, next)
-                for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
-                    guard let target = graph.verifiedDestination(of: edge, from: vertex, cancellation: cancellation),
-                        !cancellation.hasRunOut, let end = index[target], !cancellation.hasRunOut, !scheduled.seen[end]
-                    else { return nil }
+                let valid = scan.scan(from: vertex, in: graph) { start, _, _, end in
+                    let next = levels[start] + 1
                     levels[end] = max(levels[end], next)
+                    count = max(count, next + 1)
                 }
+                guard valid else { return nil }
             }
 
-            // Every listed vertex was scheduled exactly once, so each level was
-            // finalized before the corresponding vertex contributed to the count.
-            guard !cancellation.hasRunOut else { return nil }
             var batches = [[Vertex]](repeating: [], count: count)
             cancellation.forEach(zip(vertices, levels)) { vertex, level in batches[level].append(vertex) }
             return batches
