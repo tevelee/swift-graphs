@@ -97,6 +97,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 - Inside `withTaskCancellation`, greedy and sequential coloring no longer hash or compare a color when reading it from your map cancels the task.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.
+- DFS now uses the active path to identify a cycle and union-find uses vertex indexes to recognize loops. Neither calls vertex equality again to report a cycle after finding its closing edge.
 - When checking a bipartition, topological order or cycle, reject an edge whose source is missing or disagrees with its outgoing row before reading the destination.
 - Inside `withTaskCancellation`, restoring a saved bipartite matching stops when indexing partners or unmatched vertices cancels the task.
 - When Analysis is disabled, completing a coloring strategy now shows coloring and observation methods. Naming the strategy or selecting one of its events points to the missing trait.

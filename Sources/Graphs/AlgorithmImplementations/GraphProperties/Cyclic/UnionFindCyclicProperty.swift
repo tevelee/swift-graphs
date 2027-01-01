@@ -162,12 +162,12 @@ extension UnionFindCyclicProperty.Run {
             if rootSource == rootDestination {
                 // Union-find proves a cycle in the undirected projection. A directed
                 // cycle also needs a back edge along the original orientations.
-                if undirected || source == destination {
+                if undirected || start == end {
                     observation?.receive(.cycleDetected(edge))
                     return !cancellation.hasRunOut
                 }
                 // The original vertex sequence may be exhausted. The index keeps its order.
-                let closing: (target: Check.Vertex, edge: Check.Edge)?
+                let closing: (target: Check.Vertex, edge: Check.Edge, depth: Int)?
                 if let selection {
                     closing = selection.traversalAfterListing.firstCycleEdge(roots: vertices, firstIncidence: nil)
                 } else {

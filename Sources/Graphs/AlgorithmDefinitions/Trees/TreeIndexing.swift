@@ -124,7 +124,7 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
                     incidences += 1
                     return false
                 },
-                untilBackEdge: { _, edge in
+                untilBackEdge: { _, edge, _ in
                     onReturn(edge)
                     return false
                 },

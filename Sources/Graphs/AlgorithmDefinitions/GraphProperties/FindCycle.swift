@@ -26,7 +26,8 @@
                     case .finished: active.removeLast()
                 }
             }
-            guard let closing, let start = active.lastIndex(where: { $0.vertex == closing.target }) else { return nil }
+            guard let closing else { return nil }
+            let start = closing.depth
             let length = active.count - start
             var vertices: [VertexDescriptor] = []
             var edges: [EdgeDescriptor] = []
@@ -34,10 +35,11 @@
             edges.reserveCapacity(length)
             vertices.append(active[start].vertex)
             // The edge entering the first vertex belongs to the prefix, not the cycle.
-            for step in active[(start + 1)...] {
+            GraphCancellation(Self.self).forEach(active[(start + 1)...]) { step in
                 vertices.append(step.vertex)
                 if let edge = step.edge { edges.append(edge) }
             }
+            guard !hasRunOut else { return nil }
             vertices.append(closing.target)
             edges.append(closing.edge)
             return GraphPath(source: closing.target, destination: closing.target, vertices: vertices, edges: edges)

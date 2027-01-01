@@ -43,7 +43,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable
     func firstCycleEdge(
         onStep: (DepthFirstSearchVisits<Self>.Forest.Step) -> Void = { _ in }
-    ) -> (target: VertexDescriptor, edge: EdgeDescriptor)? {
+    ) -> (target: VertexDescriptor, edge: EdgeDescriptor, depth: Int)? {
         // Checking opposite incidences may save the only vertex listing.
         // Open the roots after the check so DFS uses the retained copy.
         let firstIncidence = unusedUndirectedEdgeFilter()
@@ -58,18 +58,18 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         roots: some Sequence<VertexDescriptor>,
         firstIncidence: ((EdgeDescriptor) -> Bool)?,
         onStep: (DepthFirstSearchVisits<Self>.Forest.Step) -> Void = { _ in }
-    ) -> (target: VertexDescriptor, edge: EdgeDescriptor)? {
+    ) -> (target: VertexDescriptor, edge: EdgeDescriptor, depth: Int)? {
         var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: nil)
         guard !forest.cancellation.hasRunOut else { return nil }
-        var closing: (VertexDescriptor, EdgeDescriptor)?
+        var closing: (VertexDescriptor, EdgeDescriptor, Int)?
         var iterator = roots.makeIterator()
         while !forest.cancellation.hasRunOut, let root = iterator.next() {
             guard !forest.cancellation.hasRunOut else { return nil }
             guard forest.startTree(at: root) else { continue }
             while let step = forest.advance(
-                untilBackEdge: { target, edge in
+                untilBackEdge: { target, edge, depth in
                     guard firstIncidence?(edge) != false else { return false }
-                    closing = (target, edge)
+                    closing = (target, edge, depth)
                     return true
                 },
                 allowing: { _, _, edge in
