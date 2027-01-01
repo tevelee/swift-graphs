@@ -240,7 +240,7 @@ extension ObservedAlgorithm: MultiSourceSearchAlgorithm where Base: MultiSourceS
 }
 
 /// A nearest-source search. Equal-cost routes retain the first label assigned at that cost.
-public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
+public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch, LazySequenceProtocol {
     public typealias Event = Base.Event
     /// The graph that is searched.
     public typealias Graph = Base.SearchedGraph

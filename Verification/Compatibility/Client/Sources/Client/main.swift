@@ -19,7 +19,7 @@ func searchFactories() {
         (0, 1, 2)
         (1, 2, 3)
     }
-    let visited = graph.search(from: 0, using: .bfs()).map(\.currentVertex)
+    let visited = Array(graph.search(from: 0, using: .bfs()).map(\.currentVertex))
     precondition(visited == [0, 2, 1])
     precondition(graph.shortestPath(from: 0, to: 2, using: .bfs())?.vertices == [0, 2])
     precondition(graph.shortestDistance(from: 0, to: 2, using: .bfs()) == 1)

@@ -180,7 +180,7 @@ struct SearchAlgorithmTests {
             _ = graph.addVertex { $0.label = "c" }  // isolated
             graph.addEdge(from: a, to: b)
 
-            let labels = graph.search(from: a, using: .bfs()).map { graph[$0.currentVertex].label }
+            let labels = graph.search(from: a, using: .bfs()).map { [graph] in graph[$0.currentVertex].label }
             let found = Array(labels)
             #expect(found.count == 2, "[\(backend)] BFS from 'a' reaches 'a' and 'b' only")
             #expect(!found.contains("c"), "[\(backend)] isolated 'c' must not be reached")
@@ -210,7 +210,7 @@ struct SearchAlgorithmTests {
             graph.addEdge(from: a, to: c)
             graph.addEdge(from: b, to: c)  // diamond: multiple paths to c
 
-            let labels = graph.search(from: a, using: .dfs()).map { graph[$0.currentVertex].label }
+            let labels = graph.search(from: a, using: .dfs()).map { [graph] in graph[$0.currentVertex].label }
             let all = Array(labels)
             #expect(all.count == 3, "[\(backend)] each vertex visited exactly once despite multiple paths")
             #expect(Set(all) == ["a", "b", "c"], "[\(backend)] all three vertices discovered")

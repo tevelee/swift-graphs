@@ -72,7 +72,7 @@ extension SettledVisitCancellationTests {
                     }
                 )
                 if cancelBeforeStart { withUnsafeCurrentTask { $0?.cancel() } }
-                let vertices = visits.map(\.currentVertex)
+                let vertices = Array(visits.map(\.currentVertex))
                 #expect(vertices.isEmpty)
                 return vertices
             }

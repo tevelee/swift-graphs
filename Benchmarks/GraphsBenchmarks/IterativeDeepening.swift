@@ -80,7 +80,7 @@ func registerIterativeDeepeningBenchmarks() {
             return vertex + 1 < count ? [vertex + 1] : []
         })
         benchmark.startMeasurement()
-        let vertices = graph.search(from: 0, using: .iterativelyDeepeningDFS()).map(\.currentVertex)
+        let vertices = Array(graph.search(from: 0, using: .iterativelyDeepeningDFS()).map(\.currentVertex))
         benchmark.stopMeasurement()
         precondition(vertices == Array(0 ..< count) && opened == vertices)
     }

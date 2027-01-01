@@ -486,7 +486,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
 
 extension BreadthFirstSearchVisits.Iterator: IteratorProtocol {}
 
-extension BreadthFirstSearchVisits: Sequence {
+extension BreadthFirstSearchVisits: LazySequenceProtocol {
     @inlinable
     public func makeIterator() -> Iterator {
         makeIterator(observation: nil)

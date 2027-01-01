@@ -17,7 +17,7 @@ struct WeightedFactoryTests {
 
         let single = graph.search(from: 0, using: .dijkstra(weight: .value).withinCost(1))
         #expect(single.map(\.currentVertex) == [0, 1])
-        let distances = single.map { visit -> UInt in visit.settledDistance }
+        let distances = Array(single.map { visit -> UInt in visit.settledDistance })
         #expect(distances == [0, 1])
     }
 

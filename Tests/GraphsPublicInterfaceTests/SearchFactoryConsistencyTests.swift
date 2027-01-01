@@ -5,8 +5,8 @@ struct SearchFactoryConsistencyTests {
     private let steps = InlineGraph<Int, SimpleEdge<Int>>(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4)])
 
     @Test func searchesAndTraversalsRespectTheSelectedOrder() {
-        let bfs = steps.search(from: 0, using: .bfs()).map(\.currentVertex)
-        let dfs = steps.search(from: 0, using: .dfs()).map(\.currentVertex)
+        let bfs = Array(steps.search(from: 0, using: .bfs()).map(\.currentVertex))
+        let dfs = Array(steps.search(from: 0, using: .dfs()).map(\.currentVertex))
         let postorder = Array(steps.search(from: 0, using: .dfs(order: .postorder)))
         #expect(bfs == steps.traverse(from: 0, using: .bfs()).vertices)
         #expect(dfs == postorder)

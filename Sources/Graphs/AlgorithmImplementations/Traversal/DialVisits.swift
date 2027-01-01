@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     /// The visits of a ``Dial`` search, nearest first. The search advances as you read them, and each distance is final.
-    public struct DialVisits<G: IncidenceGraph>: SettledSearch where G.VertexDescriptor: Hashable {
+    public struct DialVisits<G: IncidenceGraph>: SettledSearch, LazySequenceProtocol where G.VertexDescriptor: Hashable {
         public typealias Event = Dial<G>.Event
         /// The graph used for path reconstruction.
         public let searchedGraph: G

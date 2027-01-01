@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Mapping and filtering built-in search visits and DFS simple paths now defer work. Use `Array` to retain the results across iterations.
 - Use `AlgorithmResults` for observable streams, including queries on `graph.lazy`. Mapping and filtering now defer work on all of these streams. Collect with `Array` to preserve eager evaluation and reuse across iterations.
 - Replace `graph.readyGenerations()` with `graph.lazy.topologicalGenerations()` to process ready batches as they become available. A cycle can leave a partial schedule. Use `graph.topologicalGenerations()` to validate the entire schedule first.
 - Stream ties, components and maximal cliques with `graph.lazy.allShortestPaths`, `graph.lazy.connectedComponents()`, `graph.lazy.stronglyConnectedComponents()` and `graph.lazy.cliques()`. Write weak component labels with `connectedComponents(storingIn:)`. For individual source rows, use `graph.lazy.shortestDistancesForAllPairs(repeating:)` or `graph.lazy.shortestPathsForAllPairs(repeating:)`.

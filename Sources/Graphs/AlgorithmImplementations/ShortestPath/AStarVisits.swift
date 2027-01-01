@@ -275,7 +275,7 @@
 
     extension AStarVisits.Iterator: IteratorProtocol {}
 
-    extension AStarVisits: Sequence {
+    extension AStarVisits: LazySequenceProtocol {
         @inlinable
         public func makeIterator() -> Iterator {
             makeIterator(observation: nil)

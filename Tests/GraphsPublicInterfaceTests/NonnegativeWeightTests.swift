@@ -106,7 +106,7 @@
             let heuristic = Heuristic<Network, Int> { vertex, _ in vertex == "a" ? 1 : 0 }
             #expect(graph.shortestDistance(from: "s", until: { $0 == "t" }, using: .aStar(weight: weight, heuristic: heuristic)) == 4)
             #expect(graph.shortestPath(from: "s", to: "t", using: .aStar(weight: weight, heuristic: heuristic))?.vertices == ["s", "b", "t"])
-            let order = graph.search(from: "s", using: .aStar(weight: weight, heuristic: heuristic)).map(\.currentVertex)
+            let order = Array(graph.search(from: "s", using: .aStar(weight: weight, heuristic: heuristic)).map(\.currentVertex))
             #expect(order == ["s", "b", "t", "a"])
         }
 

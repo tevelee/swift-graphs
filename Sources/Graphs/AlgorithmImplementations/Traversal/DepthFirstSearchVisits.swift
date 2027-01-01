@@ -595,7 +595,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 extension DepthFirstSearchVisits.Iterator: IteratorProtocol {}
 
-extension DepthFirstSearchVisits: Sequence {
+extension DepthFirstSearchVisits: LazySequenceProtocol {
     @inlinable
     public func makeIterator() -> Iterator {
         makeIterator(observation: nil)

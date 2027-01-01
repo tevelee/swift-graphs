@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Choose when to collect visits and simple paths
+
+Built-in search visits and DFS simple paths defer `map`, `filter` and `compactMap`. For example, `visits.map(\.currentVertex).prefix(2)` requests only two visits. For indexed access or repeated reads, keep `Array(visits.map(\.currentVertex))`. Generic helpers that accept only `Sequence` can still choose eager overloads. Require `LazySequenceProtocol` or use `.lazy` inside the helper to keep transformations incremental.
+
 ### Collect transformed algorithm results when you need an array
 
 Tied paths, components, cliques and ready batches on `graph.lazy` now return `AlgorithmResults`. The old `LazyAlgorithmResults` spelling is deprecated. Update any overloads that distinguished the two types.
