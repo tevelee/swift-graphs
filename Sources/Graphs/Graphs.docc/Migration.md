@@ -4,6 +4,12 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Collect transformed algorithm results when you need an array
+
+Tied paths, components, cliques and ready batches on `graph.lazy` now return `AlgorithmResults`. The old `LazyAlgorithmResults` spelling is deprecated. Update any overloads that distinguished the two types.
+
+For Yen routes, spanning edges, Pareto routes and anytime solutions, `map` and `filter` now defer work. Iterating again can repeat the search and its observers. To retain an array for indexing or reuse, write `let costs = Array(solutions.map(\.cost))`.
+
 ### Stream graph results with `lazy`
 
 Use `graph.lazy` to consume one result at a time. Each new iterator starts fresh work. You can still attach observers before filtering or mapping paths, components and cliques.

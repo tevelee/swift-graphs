@@ -48,15 +48,15 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
     /// Yields weak components in the strategy's discovery order.
     @inlinable public func connectedComponents<A: WeakComponentSequenceAlgorithm<Base>>(
         using strategy: A
-    ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {
-        .init(strategy.weakComponents(in: graph))
+    ) -> AlgorithmResults<[Base.VertexDescriptor], A.Event> {
+        strategy.weakComponents(in: graph)
     }
 
     /// Yields strong components in the strategy's completion order.
     @inlinable public func stronglyConnectedComponents<A: StrongComponentSequenceAlgorithm<Base>>(
         using strategy: A
-    ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {
-        .init(strategy.strongComponents(in: graph))
+    ) -> AlgorithmResults<[Base.VertexDescriptor], A.Event> {
+        strategy.strongComponents(in: graph)
     }
 }
 
@@ -92,13 +92,13 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
     extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         /// DFS indexes incoming edges on first demand, then yields one weak component at a time.
-        @inlinable public func connectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> {
+        @inlinable public func connectedComponents() -> AlgorithmResults<[Base.VertexDescriptor], DepthFirstConnectedComponents<Base>.Event> {
             connectedComponents(using: .dfs())
         }
 
         /// Tarjan yields each component after the components it leads to, even on
         /// bidirectional graphs where the collected default uses Kosaraju's opposite order.
-        @inlinable public func stronglyConnectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> {
+        @inlinable public func stronglyConnectedComponents() -> AlgorithmResults<[Base.VertexDescriptor], TarjanStronglyConnectedComponents<Base>.Event> {
             stronglyConnectedComponents(using: .tarjan())
         }
     }
