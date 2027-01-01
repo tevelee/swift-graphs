@@ -4,7 +4,9 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 Raising a deployment target can break an app even when all declarations are unchanged. The declaration job compares the manifest its compiler selects in each checkout. Raising a minimum or switching between an explicit target and the SDK default needs review for Core, default and Full.
 
-Each Full client job also saves the two manifests its own Swift compiler selected. For example, a change to `Package.swift` can affect Swift 5.9 even when `Package@swift-6.2.swift` is unchanged. The Full report lists additional deployment changes by compiler, such as `Swift 5.9: Minimum deployment target for macos changed from 13.0 to 14.0`. A change already reported by the declaration job needs no second review.
+A client can depend on a library product by name. Removing the `GraphsSwiftUI` product breaks that dependency even if the `GraphsSwiftUI` target still builds. The Full report lists removed library products.
+
+Each Full client job also saves the two manifests its own Swift compiler selected. For example, a change to `Package.swift` can affect Swift 5.9 even when `Package@swift-6.2.swift` is unchanged. The Full report lists additional changes to deployment targets and library products by compiler, such as `Swift 5.9: Minimum deployment target for macos changed from 13.0 to 14.0`. A change already reported by the declaration job needs no second review.
 
 SwiftPM clients can name traits directly. The Full report lists removed trait names and cases where one trait stops enabling another, including through intermediate traits. For example, dropping Pathfinding from Routing can break an app that requests only Routing even when Core, default and Full expose the same declarations as before. The [Advanced migration](../../Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) shows how a client can update its dependency.
 

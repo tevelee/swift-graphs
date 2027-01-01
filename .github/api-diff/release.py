@@ -145,7 +145,16 @@ def deployment_changes(published, candidate):
     return warnings
 
 
-def client_deployment_changes(directory, reported):
+def product_changes(published, candidate):
+    """Clients name library products even when the underlying modules still build."""
+    def libraries(package):
+        return {p["name"] for p in package["products"] if "library" in p["type"]}
+
+    return [f"SwiftPM library product {name} was removed"
+            for name in sorted(libraries(published) - libraries(candidate))]
+
+
+def client_manifest_changes(directory, reported):
     """Check the manifests SwiftPM actually selected on the client compilers."""
     versions = {path.name.split("-")[0] for side in ("release", "candidate")
                 for path in directory.glob(f"*-{side}.json")}
@@ -155,8 +164,8 @@ def client_deployment_changes(directory, reported):
     for version in sorted(versions):
         before = json.loads((directory / f"{version}-release.json").read_text())
         after = json.loads((directory / f"{version}-candidate.json").read_text())
-        warnings.extend(f"Swift {version}: {change}" for change in deployment_changes(before, after)
-                        if change not in reported)
+        changes = deployment_changes(before, after) + product_changes(before, after)
+        warnings.extend(f"Swift {version}: {change}" for change in changes if change not in reported)
     return warnings
 
 
@@ -175,9 +184,9 @@ def compare(published, baselines, key, renames=None, *, client_manifests=None):
     diagrams = sys.platform == "darwin" and (published / "Sources/GraphsSwiftUI").is_dir()
     before, after = manifest(published), manifest(Path.cwd())
     targets = deployment_changes(before, after)
-    full_only = trait_changes(before, after)
+    full_only = trait_changes(before, after) + product_changes(before, after)
     if client_manifests is not None:
-        full_only.extend(client_deployment_changes(client_manifests, targets))
+        full_only.extend(client_manifest_changes(client_manifests, targets + full_only))
     results = {}
     for trait, (name, flags) in CONFIGURATIONS.items():
         edits, warnings, summary = compare_module("Graphs", baselines / trait, flags, (renames or {}).get(trait))
@@ -201,7 +210,7 @@ def main():
     parser.add_argument("--client-results", type=Path,
                         help="Reuse the Swift 6.3 client logs from this workflow run instead of rebuilding")
     parser.add_argument("--client-manifests", type=Path,
-                        help="Also compare the deployment targets recorded by each Full client job")
+                        help="Also compare deployment targets and library products recorded by each Full client job")
     parser.add_argument("--baselines", nargs=2, metavar=("DIRECTORY", "KEY"),
                         help="Save the release's snapshots and reuse those with the same key")
     args = parser.parse_args()
