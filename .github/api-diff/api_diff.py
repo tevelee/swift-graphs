@@ -50,6 +50,86 @@ def snapshot(package, output, traits=None, module="Graphs"):
                     "-minimum-access-level", "public", "-skip-synthesized-members",
                     "-emit-extension-block-symbols", "-output-dir", output], check=True)
     diagnose(flags, "-module", module, "-dump-sdk", "-o", output / "baseline.json")
+    probes = probe_conformances(output, module, flags)
+    (output / "conformances.json").write_text(json.dumps(probes))
+
+
+def os_version(parts):
+    return tuple(parts.get(key, 0) for key in ("major", "minor", "patch"))
+
+
+def display_version(parts):
+    major, minor, patch = parts
+    return f"{major}.{minor}" + (f".{patch}" if patch else "")
+
+
+def probe_conformances(directory, module, flags):
+    """Ask Swift which local conformances a nonisolated client can use."""
+    graph = json.loads((directory / f"{module}.symbols.json").read_text())
+    names = {s["identifier"]["precise"]: ".".join(s["pathComponents"]) for s in graph["symbols"]}
+    types = {s["identifier"]["precise"] for s in graph["symbols"]
+             if s["kind"]["identifier"] in ("swift.struct", "swift.enum", "swift.class", "swift.actor")}
+    probes = {}
+    for relation in graph["relationships"]:
+        if relation["kind"] != "conformsTo" or relation["source"] not in types:
+            continue
+        target = relation.get("targetFallback") or names.get(relation["target"])
+        if not target or target in ("Swift.Copyable", "Swift.Escapable"):
+            continue
+        owner = names[relation["source"]]
+        conditions = constrained("", relation.get("swiftConstraints"))
+        probes[f"extension {owner} : {target}{conditions}"] = owner, target, conditions
+
+    # Extraction uses the SDK's default target. A client at the module's actual
+    # minimum catches conformances that became unavailable on older systems.
+    platform = graph["module"]["platform"]
+    os = platform["operatingSystem"]
+    if os["name"] == "macosx" and "minimumVersion" in os:
+        version = display_version(os_version(os["minimumVersion"]))
+        flags = flags.copy()
+        flags[flags.index("-target") + 1] = f"{platform['architecture']}-apple-macosx{version}"
+
+    # One line per conformance lets a single compiler invocation test the whole
+    # module. An extension supplies Self, including nested and generic types.
+    # A diagram type or its protocol can itself require a newer platform.
+    # Check the conformance as soon as both declarations can be named.
+    introduced = {names[s["identifier"]["precise"]]: os_version(item["introduced"])
+                  for s in graph["symbols"] for item in s.get("availability", [])
+                  if item["domain"] == "macOS" and "introduced" in item}
+    lines = [f"import {module}", "import Foundation"]
+    if module == "GraphsSwiftUI":
+        lines.extend(["import Graphs", "#if canImport(SwiftUI)", "import SwiftUI", "#endif"])
+    declarations = {}
+    for declaration, (owner, target, conditions) in sorted(probes.items()):
+        n = len(lines) + 1
+        declarations[n] = declaration
+        minimum = max(introduced.get(owner, ()), introduced.get(target, ()))
+        guard = f"@available(macOS {display_version(minimum)}, *) " if minimum else ""
+        lines.append(f"{guard}private func require{n}<T: {target}>(_: T.Type) {{}}; "
+                     f"{guard}extension {module}.{owner}{conditions} {{ nonisolated fileprivate static func "
+                     f"probe{n}() {{ require{n}(Self.self) }} }}")
+    result = subprocess.run([*tool("swiftc"), "-swift-version", "6", "-typecheck", "-diagnostic-style", "llvm",
+                             *flags, "-"], text=True, input="\n".join(lines), capture_output=True)
+    failed = set()
+    if result.returncode:
+        for error in re.findall(r"^.*?\berror: .*", result.stderr, re.MULTILINE):
+            match = re.match(r"^<stdin>:(\d+):\d+: error: ", error)
+            if not match or int(match[1]) not in declarations:
+                raise RuntimeError(error)
+            failed.add(int(match[1]))
+        if not failed or result.returncode != 1:
+            raise RuntimeError(result.stderr)
+    return {declaration: line not in failed for line, declaration in declarations.items()}
+
+
+def lost_conformances(base, pr, renames):
+    before = json.loads((base / "conformances.json").read_text())
+    after = json.loads((pr / "conformances.json").read_text())
+    # Removed and re-constrained conformances already have declaration edits.
+    for declaration, usable in before.items():
+        current = rename(declaration, renames) if renames else declaration
+        if usable and after.get(current) is False:
+            yield f"{current} no longer type-checks in a nonisolated client"
 
 
 def diagnose(flags, *options):
@@ -73,6 +153,7 @@ def compare_snapshots(base, pr, locations=None, renames=None, module="Graphs"):
         published = {path(owner, name) for owner, _, name in before}
         before = renamed(before, renames)
         breaks = [message for message in breaks if not follows(message, renames, published)]
+    breaks.extend(lost_conformances(base, pr, renames))
     breaks.extend(availability_changes(published_limits, limits))
     breaks.extend(conditional_defaults(before, published_requirements, requirements, renames, module))
     edits = changes(before, after)
@@ -367,14 +448,6 @@ def availability_changes(before, after):
 
 
 def availability_restrictions(previous, domains):
-    def version(item, field):
-        parts = item.get(field, {})
-        return tuple(parts.get(key, 0) for key in ("major", "minor", "patch"))
-
-    def display(parts):
-        major, minor, patch = parts
-        return f"{major}.{minor}" + (f".{patch}" if patch else "")
-
     for domain, current in sorted(domains.items()):
         old = previous.get(domain, {})
         if old.get("isUnconditionallyUnavailable"):
@@ -382,12 +455,12 @@ def availability_restrictions(previous, domains):
         if current.get("isUnconditionallyUnavailable"):
             yield f"is now unavailable on {domain}"
             continue
-        start = version(current, "introduced")
-        if start > version(old, "introduced"):
-            yield f"now requires {domain} {display(start)}"
-        end = version(current, "obsoleted")
-        if "obsoleted" in current and ("obsoleted" not in old or end < version(old, "obsoleted")):
-            yield f"is now obsolete from {domain} {display(end)}"
+        start = os_version(current.get("introduced", {}))
+        if start > os_version(old.get("introduced", {})):
+            yield f"now requires {domain} {display_version(start)}"
+        end = os_version(current.get("obsoleted", {}))
+        if "obsoleted" in current and ("obsoleted" not in old or end < os_version(old.get("obsoleted", {}))):
+            yield f"is now obsolete from {domain} {display_version(end)}"
 
 
 def surface_changes(previous, current):

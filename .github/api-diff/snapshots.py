@@ -21,7 +21,7 @@ def valid(directory, key, module="Graphs"):
     try:
         manifest = json.loads((directory / "manifest").read_text())
         files = checksums(directory)
-        return ({"baseline.json", f"{module}.symbols.json"} <= files.keys()
+        return ({"baseline.json", "conformances.json", f"{module}.symbols.json"} <= files.keys()
                 and manifest == {"key": key, "files": files})
     except (OSError, ValueError):
         return False

@@ -60,6 +60,7 @@ class LinkTests(unittest.TestCase):
                                  "position": {"line": line - 1}},
                 })
             (root / "baseline.json").write_text(json.dumps({"ABIRoot": {"children": []}}))
+            (root / "conformances.json").write_text("{}")
             (root / "Graphs.symbols.json").write_text(json.dumps({"symbols": symbols, "relationships": []}))
 
         with tempfile.TemporaryDirectory() as tmp:

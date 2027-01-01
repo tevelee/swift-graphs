@@ -228,9 +228,16 @@ For types defined in another module, the comparison reads extension blocks
 to identify the type, the conditions on each conformance and its platform
 availability. For example, raising the minimum macOS version for
 `UInt16: NonnegativeWeight` can break a generic distance query even if the
-query itself stays unchanged. Swift can omit platform and actor restrictions
-on conformances of types defined in the same module. Keep a client call that
-uses the conformance from a nonisolated context on the supported platforms.
+query itself stays unchanged.
+
+Swift can omit platform and actor restrictions on conformances of types
+defined in the same module. For these types, the comparison also type-checks
+a nonisolated Swift 6 client that passes each type to a generic function
+requiring the protocol. On macOS the client targets the module's minimum OS
+version and guards each check for the availability of the type and protocol.
+A conformance that works only on the release side needs review.
+Keep explicit client tests for other platforms and for conformances that
+already require a newer OS or a particular actor.
 
 Swift can omit an availability restriction from its symbol graph. For example,
 adding `@available(*, noasync)` stops an async caller from using a synchronous

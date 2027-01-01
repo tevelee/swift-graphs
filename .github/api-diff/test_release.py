@@ -38,14 +38,17 @@ class ReleaseTests(unittest.TestCase):
                 """.lstrip())
                 original = "public struct Node { public func draw() {} }"
                 (package / "Sources/Graphs/Node.swift").write_text(original)
+                method = "public func draw() {}" if package == base else ""
                 (package / "Sources/GraphsSwiftUI/Node.swift").write_text(
-                    original if package == base else "public struct Node {}")
+                    "public protocol Drawable {}\n" + f"public struct Node: Drawable {{ {method} }}")
 
             # The fixture does not need Apple frameworks, so exercise the macOS path on Linux too.
             with patch("release.sys") as host, patch.object(Path, "cwd", return_value=pr), \
                     patch("release.CONFIGURATIONS", {"default": ("Default", [])}):
                 host.platform = "darwin"
                 edits, warnings, _ = compare(base, root / "cache", "fixture")["Default"]
+            probes = root / "cache/GraphsSwiftUI/default/conformances.json"
+            self.assertTrue(json.loads(probes.read_text())["extension Node : Drawable"])
             self.assertIn(("GraphsSwiftUI.Node", "func draw()", ""), edits)
             self.assertTrue(any("GraphsSwiftUI" in warning and "draw" in warning for warning in warnings))
             self.assertTrue(check("default", edits, warnings, [], set()))
@@ -78,7 +81,7 @@ class ReleaseTests(unittest.TestCase):
         def snapshot(package, directory, flags, module):
             built.append((package.name, module, tuple(flags)))
             directory.mkdir()
-            for name in ("baseline.json", f"{module}.symbols.json"):
+            for name in ("baseline.json", "conformances.json", f"{module}.symbols.json"):
                 (directory / name).write_text("{}")
 
         with TemporaryDirectory() as directory, patch("release.api_diff.snapshot", side_effect=snapshot), \
