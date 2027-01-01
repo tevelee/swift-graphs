@@ -3992,7 +3992,7 @@
       [
         "LazyGraphQueries",
         "",
-        "func topologicalGenerations() -> LazyAlgorithmResults<[Base.VertexDescriptor], Kahn<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+        "func topologicalGenerations() -> AlgorithmResults<[Base.VertexDescriptor], Kahn<Base>.Event> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
       ]
     ],
     "warnings": [
