@@ -103,8 +103,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When Analysis is disabled, ordering vertices, adjusting Louvain communities and choosing a coloring order now point to the missing trait even on graphs that list only outgoing edges.
 - The compiler now points to the `SpecializedStorage` trait when you construct a binary edge store or index a CSR, COO or binary store without enabling it.
 - When you use a saved topological order to group vertices, find the longest path or remove redundant edges, the compiler now tells you if you need to enable `Connectivity`.
-- When a coloring map or result uses a custom palette, the compiler now points from the integer shorthand to the matching strategy initializer, such as `DSatur()`.
 - Reading `edgeCount` on a graph product with no edges now returns zero even when one undirected factor has more than `Int.max` oriented incidences.
+- When a coloring map or result uses a custom palette, the compiler now points from the integer shorthand to the matching strategy initializer, such as `DSatur()`.
 - On filtered undirected views with single-pass rows and vertices that do not conform to `Hashable`, `degree(of:)` and `isLeaf(vertex:)` now count the incidences at the queried vertex even when checking symmetry consumes its row.
 - A computed property or an outgoing edge sort between two filters now preserves weak component labels on single-pass inputs. Both filters must accept the same direction of a link.
 - When labeling weak components with `graph.labelWeaklyConnectedComponents(storingIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
