@@ -1,3 +1,11 @@
+// All contributions are nonnegative. Check the remaining capacity before
+// adding so we can keep supporting arbitrary-precision BinaryInteger types.
+@inlinable
+func addingHops<Count: BinaryInteger>(_ lhs: Count, _ rhs: Count, maximum: Count?) throws -> Count {
+    if let maximum, lhs > maximum - rhs { throw VerificationError.overflow }
+    return lhs + rhs
+}
+
 extension IndexedRootedTree {
     /// Returns the deepest vertex on both root paths, or nil if either vertex
     /// lies outside this tree. A vertex counts as its own common ancestor.
@@ -23,17 +31,20 @@ extension IndexedRootedTree {
     /// and the other V - k vertices one hop farther away. A single preorder
     /// pass therefore suffices after computing the sum at the root.
     ///
-    /// Use a count type that can represent every sum. For example, pass
-    /// `as: Int64.self` for large trees on a platform with 32-bit integers.
+    /// Returns an empty dictionary if any sum exceeds the fixed-width count type.
+    /// Pass `as: Int64.self` for large trees on a platform with 32-bit integers.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
     @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
         let cancellation = GraphCancellation(Self.self)
         let nodes = storage.nodes
+        let maximum = (type as? any FixedWidthInteger.Type)?.max as? Count
         var rootSum: Count = 0
         for i in bounds {
-            guard !cancellation.hasRunOut else { return [:] }
-            rootSum += Count(nodes[i].depth - nodes[bounds.lowerBound].depth)
+            guard !cancellation.hasRunOut, let depth = Count(exactly: nodes[i].depth - nodes[bounds.lowerBound].depth),
+                let total = try? addingHops(rootSum, depth, maximum: maximum)
+            else { return [:] }
+            rootSum = total
         }
         let count = bounds.count
         var result = [root: rootSum]
@@ -42,8 +53,11 @@ extension IndexedRootedTree {
             let size = nodes[i].end - i
             let parent = storage.order[nodes[i].parent]
             guard let parentSum = result[parent], !cancellation.hasRunOut else { return [:] }
-            // Subtract before adding to avoid transient overflow for unsigned counts.
-            result[storage.order[i]] = parentSum - Count(size) + Count(count - size)
+            // The root sum covers at least one hop per non-root vertex, so
+            // both branch sizes fit. Each subtree vertex contributed at least
+            // one hop to the parent sum. Subtract those hops before adding.
+            guard let total = try? addingHops(parentSum - Count(size), Count(count - size), maximum: maximum) else { return [:] }
+            result[storage.order[i]] = total
         }
         return cancellation.hasRunOut ? [:] : result
     }

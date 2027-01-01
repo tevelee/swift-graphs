@@ -86,19 +86,24 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
 
     /// Sums hop distances to the other vertices of each vertex's own tree.
     ///
-    /// Links count in both directions. An isolate has sum zero. Choose a count
-    /// type that can represent every sum. An indexed tree uses its stored
-    /// subtree sizes to specialize this calculation.
+    /// Links count in both directions. An isolate has sum zero. If any sum
+    /// exceeds the fixed-width count type, the entire result is empty.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
     @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
         typealias Summary = (size: Int, sum: Count)
-        let totals: [VertexDescriptor: Summary] = rerootedValues(
+        let maximum = (type as? any FixedWidthInteger.Type)?.max as? Count
+        let totals: [VertexDescriptor: Summary]? = try? rerootedValues(
             initial: { _ in (1, .zero) },
-            combining: { lhs, rhs in (lhs.size + rhs.size, lhs.sum + rhs.sum) },
-            across: { branch, _ in (branch.size, branch.sum + Count(branch.size)) }
+            combining: { lhs, rhs in
+                (lhs.size + rhs.size, try addingHops(lhs.sum, rhs.sum, maximum: maximum))
+            },
+            across: { branch, _ in
+                guard let size = Count(exactly: branch.size) else { throw VerificationError.overflow }
+                return (branch.size, try addingHops(branch.sum, size, maximum: maximum))
+            }
         )
-        return totals.mapValues { $0.sum }
+        return totals?.mapValues { $0.sum } ?? [:]
     }
 }
 
@@ -152,7 +157,10 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph, VertexD
         values.reserveCapacity(components.vertexCount)
         for component in components.trees {
             guard !hasRunOut else { return [:] }
-            for (vertex, value) in try evaluate(component) {
+            let result = try evaluate(component)
+            guard result.count == component.vertexCount else { return [:] }
+            for (vertex, value) in result {
+                guard !hasRunOut else { return [:] }
                 values.updateValue(value, forKey: vertex)
             }
         }
@@ -160,7 +168,8 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph, VertexD
     }
 
     /// Sums hop distances within each undirected component, including zero for an isolate.
-    /// Requires both incidences of every link. A one-way filter gives an empty result.
+    /// Requires both incidences of every link. A one-way filter or a sum that
+    /// exceeds the fixed-width count type gives an empty result for the whole forest.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
     @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {

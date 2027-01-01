@@ -154,8 +154,11 @@ puts p first, so one pass computes the remaining totals.
 | G | 2 | 1 | 0 | 19 |
 
 B minimizes the total. The worst-case sum for a tree of V vertices is
-V(V − 1)/2. Choose a sufficiently wide result type with `distanceSums(as:)`
-if this can exceed the range of `Int`.
+V(V − 1)/2. If any sum exceeds the fixed-width count type, the result
+is empty for the entire tree or forest. For example, on a chain of 24
+vertices each endpoint has a total of 276 hops. This exceeds `UInt8.max`,
+so `distanceSums(as: UInt8.self)` returns an empty dictionary.
+Use `distanceSums(as: Int64.self)` for large trees on a 32-bit platform.
 
 On a rooted forest or an undirected spanning forest, `distanceSums()` and `rerootedValues` work independently
 in each component. Cut the cable to E. Only E and F remain in that branch,

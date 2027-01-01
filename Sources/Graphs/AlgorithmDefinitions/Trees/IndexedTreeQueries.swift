@@ -82,6 +82,7 @@ extension IndexedTree {
     }
 
     /// Sums the hop distances from each vertex to all the others.
+    /// Returns an empty dictionary if any sum exceeds the fixed-width count type.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
     @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
