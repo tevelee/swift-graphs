@@ -1,10 +1,33 @@
+// Counting discoveries proves coverage only when every discovery belongs to
+// the graph. A directed check already verified each child while finding the
+// root. Undirected searches use the saved listing before opening a new row.
+@usableFromInline
+enum TreeVertices<Vertex: Hashable> {
+    case verified(Int)
+    case listed(UniqueElements<Vertex>)
+
+    @inlinable
+    var count: Int {
+        switch self {
+            case .verified(let count): count
+            case .listed(let vertices): vertices.count
+        }
+    }
+
+    @inlinable
+    func restricting<Search: TraversalConfigurable>(_ search: Search) -> Search where Search.Graph.VertexDescriptor == Vertex {
+        guard case .listed(let vertices) = self else { return search }
+        return search.allowing { _, neighbor in vertices.contains(neighbor) }
+    }
+}
+
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     @inlinable
     func checkTree(
         observing: Bool,
         checked: (Int, Int) -> Void,
         mismatch: (Int, Int) -> Void,
-        fromRoot: @escaping (VertexDescriptor, Int, MemoizedGraph<Self>?) -> Bool
+        fromRoot: @escaping (VertexDescriptor, TreeVertices<VertexDescriptor>, MemoizedGraph<Self>?) -> Bool
     ) -> Bool {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
@@ -47,7 +70,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             if seen <= limit { replay.cache.outgoing[parent] = .plain(row) }
         }
         guard accepts(expected, seen / perEdge), seen == limit else { return false }
-        if undirected { return fromRoot(first, listing.count, replay) }
+        if undirected { return fromRoot(first, .listed(listing), replay) }
         let edges = listing.lazy.flatMap { replay.outgoingEdges(of: $0) }
         return search.directed(edges, listing: listing, count: listing.count, selection: replay)
     }
@@ -58,10 +81,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 @usableFromInline
 struct TreeSearch<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
     @usableFromInline let graph: G
-    @usableFromInline let fromRoot: (G.VertexDescriptor, Int, MemoizedGraph<G>?) -> Bool
+    @usableFromInline let fromRoot: (G.VertexDescriptor, TreeVertices<G.VertexDescriptor>, MemoizedGraph<G>?) -> Bool
 
     @inlinable
-    init(graph: G, fromRoot: @escaping (G.VertexDescriptor, Int, MemoizedGraph<G>?) -> Bool) {
+    init(graph: G, fromRoot: @escaping (G.VertexDescriptor, TreeVertices<G.VertexDescriptor>, MemoizedGraph<G>?) -> Bool) {
         self.graph = graph
         self.fromRoot = fromRoot
     }
@@ -91,7 +114,7 @@ struct TreeSearch<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor:
             return nil
         }
         guard let root = listing.map(findRoot) ?? findRoot(graph.vertices()), !cancellation.hasRunOut else { return false }
-        return fromRoot(root, count, selection)
+        return fromRoot(root, .verified(count), selection)
     }
 }
 
@@ -148,7 +171,7 @@ extension TreeSearch: ListedTreeSearch where G: EdgeListGraph {
                 let root = listing?.first ?? graph.vertices().first(where: { _ in true }),
                 !cancellation.hasRunOut
             else { return false }
-            return fromRoot(root, count, selection)
+            return fromRoot(root, listing.map(TreeVertices.listed) ?? .verified(count), selection)
         }
         guard !cancellation.hasRunOut else { return false }
         if let buffered { return directed(buffered, listing: listing, count: count, selection: selection) }

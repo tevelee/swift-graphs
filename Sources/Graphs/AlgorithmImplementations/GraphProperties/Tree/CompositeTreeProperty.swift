@@ -86,11 +86,19 @@ public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph> whe
         case dfs, bfs
 
         @inlinable
-        func reachedCount<G: IncidenceGraph>(in graph: G, from root: G.VertexDescriptor) -> Int where G.VertexDescriptor: Hashable {
-            // Unrestricted DFS and BFS yield each reachable vertex once.
+        func reachesAll<G: IncidenceGraph>(
+            _ vertices: TreeVertices<G.VertexDescriptor>,
+            in graph: G,
+            from root: G.VertexDescriptor
+        ) -> Bool where G.VertexDescriptor: Hashable {
+            // Each search yields every reachable vertex once.
             switch self {
-                case .dfs: graph.search(from: root, using: .dfs()).reduce(0) { count, _ in count + 1 }
-                case .bfs: graph.search(from: root, using: .bfs()).reduce(0) { count, _ in count + 1 }
+                case .dfs:
+                    let visits = graph.search(from: root, using: vertices.restricting(DepthFirstSearch<G>()))
+                    return visits.reduce(0) { count, _ in count + 1 } == vertices.count
+                case .bfs:
+                    let visits = graph.search(from: root, using: vertices.restricting(BreadthFirstSearch<G>()))
+                    return visits.reduce(0) { count, _ in count + 1 } == vertices.count
             }
         }
     }
@@ -136,8 +144,8 @@ public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph> whe
             observing: observation != nil,
             checked: { observation?.receive(.edgeCountChecked(.init(expected: $0, actual: $1))) },
             mismatch: { observation?.receive(.edgeCountMismatchDetected(.init(expected: $0, actual: $1))) },
-            fromRoot: { root, count, selection in
-                isTree(in: graph, selection: selection, from: root, count: count, observation: observation)
+            fromRoot: { root, vertices, selection in
+                isTree(in: graph, selection: selection, from: root, vertices: vertices, observation: observation)
             }
         )
     }
@@ -147,7 +155,7 @@ public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph> whe
         in graph: Graph,
         selection: MemoizedGraph<Graph>?,
         from root: Graph.VertexDescriptor,
-        count: Int,
+        vertices: TreeVertices<Graph.VertexDescriptor>,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         observation?.receive(.connectivityCheckStarted)
@@ -155,8 +163,9 @@ public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph> whe
         let connected: Bool
         switch checks {
             case .rooted(let search):
-                let reached = selection.map { search.reachedCount(in: $0, from: root) } ?? search.reachedCount(in: graph, from: root)
-                connected = reached == count
+                connected =
+                    selection.map { search.reachesAll(vertices, in: $0, from: root) }
+                    ?? search.reachesAll(vertices, in: graph, from: root)
             case .separate(let connectivity, _):
                 connected = graph.isConnected(using: connectivity)
         }

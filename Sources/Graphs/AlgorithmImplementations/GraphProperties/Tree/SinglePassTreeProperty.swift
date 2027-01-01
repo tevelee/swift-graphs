@@ -108,9 +108,9 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph>: S
             observing: observation != nil,
             checked: { observation?.receive(.edgeCountChecked(.init(expected: $0, actual: $1))) },
             mismatch: { observation?.receive(.edgeCountMismatchDetected(.init(expected: $0, actual: $1))) },
-            fromRoot: { root, count, selection in
-                if let selection { return isTree(in: selection, from: root, count: count, observation: observation) }
-                return isTree(in: graph, from: root, count: count, observation: observation)
+            fromRoot: { root, vertices, selection in
+                if let selection { return isTree(in: selection, from: root, vertices: vertices, observation: observation) }
+                return isTree(in: graph, from: root, vertices: vertices, observation: observation)
             }
         )
     }
@@ -119,7 +119,7 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph>: S
     func isTree<Input: IncidenceGraph>(
         in graph: Input,
         from root: Graph.VertexDescriptor,
-        count: Int,
+        vertices: TreeVertices<Graph.VertexDescriptor>,
         observation: AlgorithmObservation<Event>?
     ) -> Bool where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
         // Single DFS pass to check both connectivity and acyclicity
@@ -144,15 +144,15 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph>: S
         }
         guard !graph.hasRunOut else { return false }
 
-        var iterator = DepthFirstSearchVisits(on: graph, from: root)
-            .makeIterator(observation: tracking)
+        let visits = graph.search(from: root, using: vertices.restricting(DepthFirstSearch<Input>()))
+        var iterator = visits.makeIterator(observation: tracking)
         while iterator.next() != nil {}
 
         guard !graph.hasRunOut else { return false }
-        observation?.receive(.connectivityDetermined(verticesVisited == count))
+        observation?.receive(.connectivityDetermined(verticesVisited == vertices.count))
         guard !graph.hasRunOut else { return false }
         observation?.receive(.acyclicityDetermined(!hasCycle))
-        return !graph.hasRunOut && verticesVisited == count && !hasCycle
+        return !graph.hasRunOut && verticesVisited == vertices.count && !hasCycle
     }
 }
 
