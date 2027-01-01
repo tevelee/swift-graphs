@@ -60,7 +60,7 @@
                 let routes = spec.looplessRoutes(from: source, to: target)
                 let ranked = SinglePassGraph(spec)
                 let weight = CostDefinition<SinglePassGraph, UInt>.edge { UInt(spec.arcs[$0].weight) }
-                let result = ranked.allPaths(from: source, to: target, using: .yen(weight: weight)).map(\.edges)
+                let result = Array(ranked.allPaths(from: source, to: target, using: .yen(weight: weight)).map(\.edges))
                 func cost(_ edges: [Int]) -> Int { edges.reduce(0) { $0 + spec.arcs[$1].weight } }
                 #expect(result.map(cost) == routes.map(cost).sorted())
                 #expect(Set(result) == Set(routes))
