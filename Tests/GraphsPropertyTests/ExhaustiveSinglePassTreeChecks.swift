@@ -13,7 +13,8 @@ struct ExhaustiveSinglePassTreeChecks {
             let directedTree = empty || (hasTreeEdgeCount && spec.reaches.contains { $0.allSatisfy { $0 } })
             let undirectedTree = empty || (hasTreeEdgeCount && spec.weakComponents.count == 1)
 
-            for order in [Array(spec.vertices), Array(spec.vertices.reversed())] {
+            let vertices = Array(spec.vertices)
+            for order in [vertices, Array(vertices.reversed()), vertices + vertices] {
                 for undirected in [false, true] {
                     let expected = undirected ? undirectedTree : directedTree
                     for strategy in Strategy.allCases {
@@ -148,17 +149,19 @@ extension ExhaustiveSinglePassTreeChecks {
             let directed = forest && Set(spec.arcs.map(\.target)).count == spec.arcs.count
             let tree = forest && components.count == 1
             let reachable = spec.reaches
-            for order in [Array(spec.vertices), Array(spec.vertices.reversed())] {
-                func input() -> Input { Input(spec, order: order, counting: true) }
+            let vertices = Array(spec.vertices)
+            for listing in [vertices, Array(vertices.reversed()), vertices + vertices] {
+                let order = Array(listing.prefix(vertices.count))
+                func input() -> Input { Input(spec, order: listing, counting: true) }
                 let roots = order.filter { vertex in !spec.arcs.contains { $0.target == vertex } }
                 let source = input()
                 let result = source.rootedForest()
-                guard (result != nil) == directed, source.repeated == nil else { return "directed forest, order \(order)" }
+                guard (result != nil) == directed, source.repeated == nil else { return "directed forest, listing \(listing)" }
                 if let result, Array(result.roots()) != roots { return "expected roots \(roots)" }
 
                 let links = input()
                 let unrooted = links.undirected().forest()
-                guard (unrooted != nil) == forest, links.repeated == nil else { return "undirected forest, order \(order)" }
+                guard (unrooted != nil) == forest, links.repeated == nil else { return "undirected forest, listing \(listing)" }
                 if let unrooted {
                     guard Set(unrooted.trees.map { Set($0.vertices()) }) == components else { return "wrong components" }
                     for (edge, arc) in spec.arcs.enumerated() {
@@ -168,7 +171,7 @@ extension ExhaustiveSinglePassTreeChecks {
                     }
                 }
                 let single = input()
-                guard (single.undirected().tree() != nil) == tree, single.repeated == nil else { return "undirected tree, order \(order)" }
+                guard (single.undirected().tree() != nil) == tree, single.repeated == nil else { return "undirected tree, listing \(listing)" }
                 for root in order {
                     let forward = input()
                     let expected = tree && reachable[root].allSatisfy { $0 }

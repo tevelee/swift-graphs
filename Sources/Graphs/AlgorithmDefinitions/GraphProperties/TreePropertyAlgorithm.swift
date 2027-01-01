@@ -18,7 +18,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// Checks for an undirected tree or a directed tree pointing away from its unique root.
-    /// The empty graph is also accepted.
+    /// The empty graph is also accepted. Repeated vertex descriptors count once.
+    /// Parallel edges count separately.
     ///
     /// With a vertex list and outgoing rows, the built-in checks save each row
     /// for traversal. When an edge list is available, they use its logical count

@@ -4,6 +4,7 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
     /// An undirected tree admits any vertex as root. In a directed graph the
     /// edges must already lead away from the requested root. To select a
     /// spanning tree first, restrict the graph to the chosen edges.
+    /// A repeated vertex in the listing represents the same vertex.
     ///
     /// - Returns: A tree covering every vertex, or nil if the graph is empty,
     ///   the root is absent, any vertex is unreachable, the graph has an extra
@@ -24,17 +25,14 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
             return !hasRunOut && tree.vertexCount == count ? tree : nil
         }
 
-        // A vertex count can consume the only listing. Check membership in the same pass.
-        var count = 0
-        var found = false
-        for vertex in GraphCancellation(Self.self).elements(vertices()) {
-            count += 1
-            if !found, vertex == root { found = true }
-        }
-        guard found, !hasRunOut else { return nil }
+        // A count can consume the only listing. Keep its membership index so
+        // a repeated vertex or an unlisted child cannot stand in for an isolate.
+        let listing = vertexIndex().descriptors
+        guard !hasRunOut, listing.contains(root), !hasRunOut else { return nil }
         var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: nil)
         guard forest.startTree(at: root),
-            let tree = checkedComponent(at: root, in: &forest, undirected: undirected), tree.vertexCount == count
+            let tree = checkedComponent(at: root, in: &forest, undirected: undirected, within: listing),
+            tree.vertexCount == listing.count
         else { return nil }
         return tree
     }
@@ -60,8 +58,8 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
     /// Checks the entire graph and indexes one rooted tree per component, including isolates.
     ///
     /// Undirected components use their first listed vertex as root. Directed edges
-    /// must already point away from one root per component. Trees follow the
-    /// vertex-list order of their roots. An empty graph produces an empty forest.
+    /// must already point away from one root per component. Roots follow
+    /// their order of first appearance. An empty graph produces an empty forest.
     ///
     /// - Returns: Nil for a cycle, multiple parents or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
@@ -76,13 +74,15 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
         // A root may be listed after its descendants. Record children while
         // finding roots, since listing edges can consume the same rows.
         let cancellation = GraphCancellation(Self.self)
-        let listing = cancellation.collected(vertices())
+        let listing = vertexIndex().descriptors
         var children: Set<VertexDescriptor> = []
         var rows = TreeRows<VertexDescriptor, EdgeDescriptor>()
         for parent in listing {
             guard !hasRunOut else { return nil }
             for edge in cancellation.elements(outgoingEdges(of: parent)) {
-                guard let child = destination(of: edge), !hasRunOut, children.insert(child).inserted else { return nil }
+                guard let child = destination(of: edge), !hasRunOut, listing.contains(child), !hasRunOut,
+                    children.insert(child).inserted
+                else { return nil }
                 rows.append(from: parent, to: child, via: edge)
             }
         }
@@ -115,6 +115,7 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
         at root: VertexDescriptor,
         in forest: inout DepthFirstSearchVisits<Self>.Forest,
         undirected: Bool,
+        within listing: UniqueElements<VertexDescriptor>? = nil,
         onReturn: (EdgeDescriptor) -> Void = { _ in }
     ) -> IndexedRootedTree<Self>? {
         var incidences = 0
@@ -128,7 +129,7 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
                     onReturn(edge)
                     return false
                 },
-                allowing: { _, _, _ in true }
+                allowing: { _, child, _ in listing?.contains(child) != false }
             )
         }
         guard !hasRunOut, incidences == tree.edgeCount * (undirected ? 2 : 1) else { return nil }
@@ -148,9 +149,15 @@ extension VertexListGraph where Self: IncidenceGraph, VertexDescriptor: Hashable
         }
         var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: nil)
         var trees: [Component] = []
+        // Preserve early exits on single-pass inputs. A discovery can precede
+        // its listing, so count distinct listed vertices independently of DFS.
+        let unique = Self.self is any IndependentListCounts.Type
+        var seen: Set<VertexDescriptor> = []
         var listed = 0
         var reached = 0
         for vertex in GraphCancellation(Self.self).elements(vertices()) {
+            if !unique && !seen.insert(vertex).inserted { continue }
+            guard !hasRunOut else { return nil }
             listed += 1
             guard forest.startTree(at: vertex) else { continue }
             guard !single || trees.isEmpty else { return nil }

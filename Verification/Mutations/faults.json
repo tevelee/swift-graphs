@@ -420,7 +420,7 @@
     "family": "Trees",
     "file": "AlgorithmDefinitions/Trees/TreeIndexing.swift",
     "before": "for vertex in listing {",
-    "after": "for vertex in (FAULT ? Array(vertices()) : listing) {",
+    "after": "for vertex in (FAULT ? vertexIndex().descriptors : listing) {",
     "tests": ["GraphsPublicInterfaceTests.TreeIndexInputTests/directedForestKeepsRootOrderAndIsolates"]
   },
   {
