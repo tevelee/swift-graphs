@@ -80,7 +80,8 @@
         /// Returns a sequence of all vertices in the strong product.
         @inlinable
         public func vertices() -> Vertices {
-            Vertices(leftVertices: Self.factorVertices(left), rightVertices: Self.factorVertices(right))
+            let lists = vertexLists()
+            return Vertices(leftVertices: lists.left, rightVertices: lists.right)
         }
 
         /// The total number of vertices, equal to |V(G)| × |V(H)|.
