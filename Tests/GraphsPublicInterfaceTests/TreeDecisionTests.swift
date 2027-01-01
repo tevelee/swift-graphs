@@ -10,6 +10,7 @@ struct TreeDecisionTests {
 
         let links: [[Int]]
         let exposesBothIncidences: Bool
+        var listing: [Int]?
         var listings = 0
         var rows: [Int] = []
         var reads = 0
@@ -21,7 +22,7 @@ struct TreeDecisionTests {
 
         func vertices() -> [Int] {
             listings += 1
-            return listings == 1 ? Array(links.indices) : []
+            return listings == 1 ? (listing ?? Array(links.indices)) : []
         }
 
         func outgoingEdges(of v: Int) -> AnyIterator<Link> {
@@ -48,6 +49,14 @@ struct TreeDecisionTests {
             { $0.isTree(using: .singlePass()) },
         ]
         for check in strategies {
+            let repeated = Rows([[], [2], [], [1, 0]])
+            repeated.listing = [1, 1, 0, 3, 2, 0, 3]
+            #expect(check(repeated))
+            #expect(repeated.listings == 1 && repeated.rows == [1, 0, 3, 2])
+            let repeatedLine = Rows([[1], [0, 2], [1]], symmetric: true)
+            repeatedLine.listing = [0, 1, 0, 2]
+            #expect(check(repeatedLine))
+            #expect(repeatedLine.listings == 1 && repeatedLine.rows == [0, 1, 2])
             let lateRoot = Rows([[], [2], [], [1, 0]])
             #expect(check(lateRoot))
             #expect(lateRoot.listings == 1 && lateRoot.rows == [0, 1, 2, 3])

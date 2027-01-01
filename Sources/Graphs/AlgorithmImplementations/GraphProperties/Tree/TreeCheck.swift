@@ -23,7 +23,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
         // A filter can inspect and save a single-pass vertex list while checking symmetry.
         let undirected = isUndirected
-        let listing = cancellation.collected(vertices())
+        let listing = vertexIndex().descriptors
         guard !cancellation.hasRunOut else { return false }
         guard let first = listing.first else { return true }
 
@@ -70,7 +70,7 @@ struct TreeSearch<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor:
     @inlinable
     func directed<S: Sequence>(
         _ edges: S,
-        listing: [G.VertexDescriptor]?,
+        listing: UniqueElements<G.VertexDescriptor>?,
         count: Int,
         selection: MemoizedGraph<G>?
     ) -> Bool where S.Element == G.EdgeDescriptor {
@@ -78,7 +78,8 @@ struct TreeSearch<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor:
         var children: Set<G.VertexDescriptor> = []
         for edge in edges {
             guard !cancellation.hasRunOut, let child = graph.destination(of: edge),
-                !cancellation.hasRunOut, children.insert(child).inserted, !cancellation.hasRunOut
+                !cancellation.hasRunOut, listing?.contains(child) != false, !cancellation.hasRunOut,
+                children.insert(child).inserted, !cancellation.hasRunOut
             else { return false }
         }
         guard !cancellation.hasRunOut else { return false }

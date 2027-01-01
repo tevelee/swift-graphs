@@ -29,13 +29,13 @@ extension UndirectedGraphView: IndependentListCounts where Base: IndependentList
     extension CompleteBipartiteGraph: IndependentListCounts {}
 #endif
 
-extension VertexListGraph {
+extension VertexListGraph where VertexDescriptor: Hashable {
     /// A caller's vertexCount may consume the only listing. Keep it when counting
     /// so the next phase can reuse the same order without asking for it again.
     @inlinable
-    func countedVertices() -> (vertices: [VertexDescriptor]?, count: Int) {
+    func countedVertices() -> (vertices: UniqueElements<VertexDescriptor>?, count: Int) {
         if Self.self is any IndependentListCounts.Type { return (nil, vertexCount) }
-        let listing = GraphCancellation(Self.self).collected(vertices())
+        let listing = vertexIndex().descriptors
         return (listing, listing.count)
     }
 }

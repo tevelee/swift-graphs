@@ -112,6 +112,50 @@ struct TreeIndexInputTests {
         }.value
     }
 
+    @Test func repeatedVerticesCountOnceWithoutReopeningRows() {
+        let listing = [2, 0, 0, 1, 2]
+        let arcs = [(0, 1), (1, 2)]
+        let checks: [(Input) -> Bool] = [
+            { $0.isTree() },
+            { $0.isTree(using: .bfs()) },
+            { $0.isTree(using: .singlePass()) },
+            { $0.rooted(at: 0)?.vertexCount == 3 },
+            { $0.undirected().tree()?.vertexCount == 3 },
+            { $0.undirected().forest()?.vertexCount == 3 },
+            { $0.undirected().rootedForest()?.vertexCount == 3 },
+        ]
+        for check in checks {
+            let input = Input(listing, arcs)
+            #expect(check(input))
+            #expect(input.listings == 1)
+            #expect(input.rows.sorted() == [0, 1, 2])
+            #expect(!check(Input(listing, arcs + [(0, 1)])))
+        }
+    }
+
+    @Test func aRepeatedListingCannotHideAMissingVertex() {
+        func input() -> Input { Input([2, 0, 0], [(0, 1), (1, 2)]) }
+        #expect(!input().isTree())
+        #expect(input().rooted(at: 0) == nil)
+        #expect(input().undirected().tree() == nil)
+        #expect(input().undirected().forest() == nil)
+    }
+
+    @Test func unlistedChildCannotReplaceAnIsolate() {
+        func input() -> Input { Input([0, 1, 2], [(0, 1), (1, 3)]) }
+        #expect(!input().isTree())
+        #expect(input().rooted(at: 0) == nil)
+        #expect(input().rootedForest() == nil)
+    }
+
+    @Test func repeatedRootsAndChildrenKeepTheirFirstPositions() throws {
+        let input = Input([0, 1, 4, 3, 4, 2, 3, 1], [(3, 0), (2, 1)])
+        let forest = try #require(input.rootedForest())
+        #expect(Array(forest.roots()) == [4, 3, 2])
+        #expect(input.listings == 1)
+        #expect(input.rows == [0, 1, 4, 3, 2])
+    }
+
     @Test func directedRootCanComeLastWithoutRecounting() throws {
         let input = Input([0, 1, 2, 3], [(3, 1), (3, 0), (1, 2)])
         let tree = try #require(input.rooted(at: 3))
