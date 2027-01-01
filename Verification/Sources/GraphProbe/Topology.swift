@@ -60,6 +60,7 @@ extension Fixture {
         switch result.generationsResult(in: single) {
             case .generations(let batches): output.schedule.saved = batches
             case .cycle(let cycle): output.schedule.blocking = cycle
+            case .invalidOrder: throw ProbeError.invalidInput
         }
         output.reads = single.reads
 

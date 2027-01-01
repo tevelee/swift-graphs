@@ -24,6 +24,26 @@
     ]
   },
   {
+    "client": "scheduleBatches",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A supplied topological order can violate dependencies even in an acyclic graph. The scheduler needs to distinguish an invalid order from a cycle and from a successful empty schedule.",
+    "migration": "Handle .invalidOrder in exhaustive switches over TopologicalGenerationsResult. Recompute the order before scheduling, or use generations(in:) to return nil on either failure.",
+    "edits": [
+      [
+        "TopologicalGenerationsResult",
+        "",
+        "case invalidOrder"
+      ]
+    ],
+    "warnings": [
+      "enumelement TopologicalGenerationsResult.invalidOrder has been added as a new enum case"
+    ]
+  },
+  {
     "client": "boundRoutes",
     "traits": [
       "core",

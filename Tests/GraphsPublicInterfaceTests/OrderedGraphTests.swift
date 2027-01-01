@@ -31,6 +31,29 @@ struct OrderedGraphTests {
         }
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test(arguments: [[], [0], [1, 0, 2], [2, 1, 0], [0, 1, 2, 2], [0, 1, 2, 3], [0, 1, 3]])
+        func suppliedOrdersCannotScheduleDependentTasksTogether(vertices: [Int]) {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+            let order = TopologicalSortResult(sortedVertices: vertices)
+            #expect(throws: VerificationError.invalidOrder) { try order.verify(in: graph) }
+            #expect(order.generationsResult(in: graph) == .invalidOrder)
+            #expect(order.generations(in: graph) == nil)
+            #expect(graph.topologicalGenerations(using: Order(vertices: vertices)) == nil)
+        }
+
+        @Test func invalidOrderIsDistinctFromACycleAndAnEmptySchedule() {
+            let graph = InlineGraph(edges: [(0, 0)])
+            let order = TopologicalSortResult(sortedVertices: [0])
+            #expect(order.generationsResult(in: graph) == .invalidOrder)
+            #expect(graph.topologicalSort().generationsResult(in: graph) == .cycle([0]))
+
+            let empty = InlineGraph<Int, SimpleEdge<Int>>(edges: [])
+            #expect(TopologicalSortResult<Int>(sortedVertices: []).generationsResult(in: empty) == .generations([]))
+            #expect(order.generationsResult(in: empty) == .invalidOrder)
+        }
+    #endif
+
     @Test func aCycleWitnessRulesOutReusingAnOtherwiseValidOrder() throws {
         let graph = InlineGraph(edges: [(0, 1)])
         let order = TopologicalSortResult(sortedVertices: [0, 1], cycleVertices: [0])
@@ -44,6 +67,7 @@ struct OrderedGraphTests {
         #expect(valid.acyclicView(in: graph)?.topologicalOrder == [0, 1])
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
             #expect(order.generations(in: graph) == nil)
+            #expect(order.generationsResult(in: graph) == .invalidOrder)
             #expect(valid.generations(in: graph) == [[0], [1]])
         #endif
     }
