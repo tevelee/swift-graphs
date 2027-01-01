@@ -22,7 +22,7 @@
         @Test func gridVerticesCanSpanTheFullCoordinateRange() {
             let start = GridGraph.Vertex(x: .min, y: 0)
             let goal = GridGraph.Vertex(x: .max, y: 0)
-            let roads = Roads(edges: [(start, goal, .max)])
+            let roads = Roads(edges: [(start, goal, UInt.max)])
             let steps = Heuristic<Roads, UInt>.manhattanDistance(to: goal)
             let straight = Heuristic<Roads, Double>.euclideanDistance(to: start)
 
@@ -36,7 +36,7 @@
             let start = GridGraph.Vertex(x: .min, y: .min)
             let goal = GridGraph.Vertex(x: 0, y: 0)
             let neighbor = GridGraph.Vertex(x: -1, y: -1)
-            let roads = Roads(edges: [(start, goal, .max), (start, neighbor, .max - 1)])
+            let roads = Roads(edges: [(start, goal, UInt.max), (start, neighbor, UInt.max - 1)])
             typealias Estimate = Heuristic<Roads, UInt>
 
             #expect(Estimate.manhattanDistance(to: goal).estimatedCost(start, roads) == UInt.max)
