@@ -326,3 +326,32 @@ extension SettledPaths {
         label(for: vertex)?.edge
     }
 }
+
+extension LazyGraphQueries {
+    /// Shares a settling search across requests for distances and paths from one source.
+    ///
+    /// The first lookup advances until its destination settles or the search ends.
+    /// Later lookups reuse settled labels and resume the same iterator as needed.
+    /// An unreachable destination can exhaust the reachable graph. On an infinite
+    /// graph such a lookup may never return. Use `hasReached(_:)` to inspect
+    /// the settled prefix without advancing.
+    ///
+    /// Keep the graph and costs stable. Copies share progress in one execution
+    /// context. Each new call creates an independent index. See <doc:ReusingResults>.
+    @inlinable
+    public func shortestPaths<A: SearchAlgorithm<Base>>(
+        from source: Base.VertexDescriptor,
+        using strategy: A
+    ) -> SettledPaths<A.SearchSequence> where A.SearchSequence: SettledSearch, A.SearchSequence.SearchedGraph == Base {
+        graph.search(from: source, using: strategy).settledPaths()
+    }
+}
+
+extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
+    /// Counts hops with one resumable breadth-first search, ignoring stored costs.
+    /// Use `shortestPaths(from:using:)` with Dijkstra to minimize nonnegative costs.
+    @inlinable
+    public func shortestPaths(from source: Base.VertexDescriptor) -> SettledPaths<BreadthFirstSearchVisits<Base>> {
+        shortestPaths(from: source, using: .bfs())
+    }
+}

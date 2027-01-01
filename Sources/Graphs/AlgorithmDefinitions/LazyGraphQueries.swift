@@ -1,5 +1,6 @@
 /// Graph queries that produce results on demand. Keep the graph and its inputs
-/// stable during iteration. Each iterator starts an independent computation.
+/// stable while reading results. Each sequence iterator starts an independent
+/// computation. A shortest-path index shares one search across lookups.
 ///
 /// Choose a result with `graph.lazy`, then configure the algorithm as usual.
 /// For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)`
@@ -17,11 +18,10 @@ public struct LazyGraphQueries<Base: IncidenceGraph> {
 extension LazyGraphQueries: Sendable where Base: Sendable {}
 
 extension IncidenceGraph {
-    /// Selects queries whose results support lazy transformations such as
-    /// `map` and `filter`. Selecting a query reads no graph data.
+    /// Selects on-demand queries. Selecting this view reads no graph data.
     ///
     /// The built-in queries delay their search until the first request. Keep
-    /// the iterator to resume the same search. See <doc:LazyQueries>.
+    /// the iterator or shortest-path index to resume the same search. See <doc:LazyQueries>.
     ///
     /// If this graph also conforms to `Sequence`, an unqualified `graph.lazy`
     /// keeps Swift's sequence view. Chain a graph query to select this view.

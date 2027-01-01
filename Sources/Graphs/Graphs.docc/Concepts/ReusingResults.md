@@ -10,7 +10,7 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | --- | --- | --- |
 | Only the destination, and you need just the costs | `shortestDistances(from:using:)` | A distance per reachable vertex |
 | Most destinations from one origin need routes | `shortestPaths(from:using:)` | Distances and predecessor edges |
-| A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS, Dijkstra or uniform-cost search |
+| A few destinations arrive one at a time | `lazy.shortestPaths(from:using:)` | One resumable BFS, Dijkstra or uniform-cost search |
 | The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
 | Different starts share a set of destinations | `flowField(toward:)` | One reverse breadth-first search for next steps and complete routes |
 | Several origins compete for each destination | `search(fromAnyOf:using:).settledPaths()` | One winning origin and distance per settled vertex |
@@ -76,7 +76,11 @@ Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. 
 
 @Snippet(path: "Graphs/Snippets/ReuseRoutes")
 
-Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh search. A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
+Keep `routes` alive across calls. Copies share progress. Each call to `trains.lazy.shortestPaths(from:using:)` creates an independent search. If you already have a search sequence, use `visits.settledPaths()` to create the same kind of index. It starts a fresh iterator, even if you have consumed some visits separately.
+
+Use `trains.lazy.shortestPaths(from: "Center")` for the fewest hops. The direct train then wins with one hop, even though the connection is faster.
+
+A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
 
 A synchronous observer can inspect earlier results on the same `routes`.
 During `vertexExamined`, the current vertex is still being processed. A nested
