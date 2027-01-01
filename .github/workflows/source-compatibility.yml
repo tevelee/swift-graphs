@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        swift: ["6.2", "6.3"]
+        swift: ["6.2", "6.3", "6.4"]
         traits: [core, default, full]
         # The older manifests expose all algorithms without SwiftPM traits.
         include:
