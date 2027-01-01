@@ -98,7 +98,7 @@ def probe_conformances(directory, module, flags):
                   if item["domain"] == "macOS" and "introduced" in item}
     lines = [f"import {module}", "import Foundation"]
     if module == "GraphsSwiftUI":
-        lines.extend(["import Graphs", "import SwiftUI"])
+        lines.extend(["import Graphs", "#if canImport(SwiftUI)", "import SwiftUI", "#endif"])
     declarations = {}
     for declaration, (owner, target, conditions) in sorted(probes.items()):
         n = len(lines) + 1
