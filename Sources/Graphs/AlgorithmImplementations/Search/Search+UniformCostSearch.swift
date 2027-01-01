@@ -260,7 +260,7 @@
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
-        /// Use `shortestPaths(repeating: .uniformCostSearch(weight: .unit))`. With `using:`, append `.allPairs()`.
+        /// Use `shortestPathsForAllPairs(repeating: .uniformCostSearch(weight: .unit))`. With `using:`, append `.allPairs()`.
         /// For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
@@ -270,7 +270,7 @@
             .init(weight: weight)
         }
 
-        /// Use `shortestPaths(repeating: .uniformCostSearch())`. With `using:`, append `.allPairs()`.
+        /// Use `shortestPathsForAllPairs(repeating: .uniformCostSearch())`. With `using:`, append `.allPairs()`.
         /// To count hops, pass `weight: .unit`.
         ///
         /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.

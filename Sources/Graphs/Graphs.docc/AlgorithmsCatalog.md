@@ -509,7 +509,7 @@ The default counts hops with one BFS per source, even on a weighted graph. For a
 
 For one source at a time, `routes.lazy.shortestDistancesForAllPairs()` yields sparse hop counts and `routes.lazy.shortestPathsForAllPairs()` also keeps predecessors. Both defer mapping and filtering until you request a result.
 
-Use `shortestPaths(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
+Use `shortestPathsForAllPairs(using:)` with an all-pairs algorithm such as Floyd–Warshall or Johnson.
 If you select a single-source search after `using:`, append `.allPairs()` to adapt it.
 For example, `routes.shortestPathsForAllPairs(using: .bfs().allPairs())` builds the same
 hop-count table as `routes.shortestPathsForAllPairs(repeating: .bfs())`.

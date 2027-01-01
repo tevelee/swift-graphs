@@ -89,7 +89,8 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 
 extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
     /// Yields breadth-first predecessor trees in vertex order, counting one hop per edge.
-    /// Each row keeps the graph for `path(to:)` and `tree()`, just as with `repeating: .bfs()`.
+    /// Each row keeps the graph for `path(to:)`, just as with `repeating: .bfs()`.
+    /// With equatable edge descriptors, you can also call `tree()` on the row.
     /// The first request opens the vertex list. Each new iterator starts fresh.
     @inlinable public func shortestPathsForAllPairs()
         -> some LazySequenceProtocol & Sequence<BoundPaths<Base, Int>>

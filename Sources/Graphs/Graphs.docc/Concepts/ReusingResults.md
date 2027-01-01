@@ -340,7 +340,8 @@ A partial schedule can exist even when a cycle prevents other tasks from running
 If callers ask for routes between many pairs of stops, save a table with
 its graph. Use `path(from:to:)` for a single trip. To answer several questions
 about the same origin, select its row with `shortestPaths(from:)`. The row
-already has the graph it needs to reconstruct routes or build a tree.
+already has the graph it needs to reconstruct routes. When edge descriptors
+conform to `Equatable`, the row can also build a tree with `tree()`.
 
 Run `swift run BoundTable` with Core.
 
