@@ -56,6 +56,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Look up destinations as needed with `graph.lazy.shortestPaths(from:)` for hops or `graph.lazy.shortestPaths(from:using:)` for a settling search. The returned `SettledPaths` shares progress across lookups and copies.
+
 - Count hops between all pairs with `shortestPathsForAllPairs()`, `lazy.shortestPathsForAllPairs()` or `lazy.shortestDistancesForAllPairs()`.
 - Build the default depth-first tree with `searchTree(from:)`. Use `searchForest(fromAnyOf:)` or `flowField(toward:)` to find the nearest source or destination by hop count.
 - Use `graph.search(fromAnyOf: starts)` for lazy breadth-first visits with the nearest source and hop count at each vertex.

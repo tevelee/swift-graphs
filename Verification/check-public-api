@@ -50,6 +50,27 @@ $expression" &
     done
 }
 
+# An on-demand distance is final only for a settling search.
+check_client '
+import Graphs
+let routes = InlineGraph(edges: [(0, 1)])
+' '
+_ = routes.lazy.shortestPaths(from: 0)
+_ = routes.lazy.shortestPaths(from: 0, using: .bfs())
+' \
+    '_ = routes.lazy.shortestPaths(from: 0, using: .dfs())'
+
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 && ${CHECK_GRID_TRAITS:-0} == 0 ]]; then
+    check_client '
+import Graphs
+let routes = WeightedGraph<Int, UInt>(edges: [(0, 1, 1)])
+' '
+_ = routes.lazy.shortestPaths(from: 0, using: .dijkstra())
+_ = routes.search(from: 0, using: .aStar(heuristic: .uniform(0)))
+' \
+        '_ = routes.lazy.shortestPaths(from: 0, using: .aStar(heuristic: .uniform(0)))'
+fi
+
 # GridGraph alone makes the grid usable while Pathfinding factories are unavailable.
 if [[ ${CHECK_GRID_TRAITS:-0} == 1 ]]; then
     swiftc -typecheck -warnings-as-errors "${flags[@]}" -DGRAPHS_USES_TRAITS -DGRAPHS_GRID_GRAPH \

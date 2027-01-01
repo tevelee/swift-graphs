@@ -136,6 +136,31 @@ the algorithm has produced it.
 A **maximal** clique cannot grow by adding a vertex. The first maximal clique
 you see can be smaller than the largest clique in the graph.
 
+## Look up one destination at a time
+
+A commuter asks about two stops on the same line. Save the search after answering
+the first request and continue it when the second arrives.
+
+```swift
+import Graphs
+
+let line = InlineGraph(edges: [("Park", "Mill"), ("Mill", "Lake"), ("Lake", "Hill")])
+let trips = line.lazy.shortestPaths(from: "Park")
+precondition(trips["Lake"] == 2)
+precondition(trips.hasReached("Mill"))
+precondition(trips.path(to: "Mill")?.vertices == ["Park", "Mill"])
+precondition(trips["Hill"] == 3)
+```
+
+The subscript reads a distance. Each path request follows saved predecessors.
+Keep the index to share work across requests. A missing destination can exhaust
+the reachable graph. On an infinite graph that request might never return.
+Use `hasReached(_:)` to check a settled distance without advancing.
+
+For weighted routes use `using: .dijkstra(weight: .value)` with nonnegative
+stored costs. To enumerate several equally good routes to one destination, use
+`lazy.allShortestPaths(from:to:)`. See <doc:ReusingResults>.
+
 ## Compare one origin at a time
 
 All-pairs queries take `repeating:` because each source runs its own search.

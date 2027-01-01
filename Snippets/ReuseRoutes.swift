@@ -9,8 +9,7 @@
         ("Junction", "Airport", 15)
     }
 
-    let routes = trains.search(from: "Center", using: .dijkstra(weight: .value))
-        .settledPaths()
+    let routes = trains.lazy.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
 
     precondition(routes.distance(to: "Junction") == 10)
     precondition(!routes.hasReached("Airport"))
