@@ -26,11 +26,13 @@
     extension GraphCancellation {
         /// Each undirected edge contributes two outgoing incidences, including a loop.
         /// Checking whether both are visible can itself invoke a filter.
-        @inlinable func productStepCount<G: EdgeListGraph & IncidenceGraph>(_ factor: G) -> Int? {
+        /// Twice any valid edge count fits in UInt. Keep that range until the
+        /// other factor is known, since it can make the product empty.
+        @inlinable func productStepCount<G: EdgeListGraph & IncidenceGraph>(_ factor: G) -> UInt? {
             guard !hasRunOut else { return nil }
             let paired = factor.isUndirected
             guard let count = readCount(factor.edgeCount) else { return nil }
-            return paired ? 2 * count : count
+            return paired ? 2 * UInt(count) : UInt(count)
         }
     }
 
