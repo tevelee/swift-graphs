@@ -94,6 +94,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With `withTaskCancellation`, backtracking Dijkstra now discards the paths if hashing the destination cancels the task during the final cost lookup.
 - Inside `withTaskCancellation`, Blossom now stops building its vertex and partner indexes when a vertex cancels the task and returns an empty matching.
 - In `withTaskCancellation`, Hopcroft–Karp and Hungarian assignment now stop and return an empty matching if a vertex cancels the task while building the result.
+- Listing vertices or edges of a Cartesian, tensor or strong product with an empty factor no longer buffers the other factor’s entire vertex listing.
 - When a task is cancelled while reading an undirected row or degree, `withTaskCancellation` stops before opening the other direction.
 - Inside `withTaskCancellation`, greedy and sequential coloring no longer hash or compare a color when reading it from your map cancels the task.
 - A saved topological order with a cycle witness now fails `isValid` and cannot produce a DAG view or generations, even if `hasCycle` was left at its default of `false`.

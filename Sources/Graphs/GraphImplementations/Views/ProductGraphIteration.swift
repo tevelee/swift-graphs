@@ -23,6 +23,35 @@
         }
     }
 
+    extension TaskCancellationProduct where Self: Graph, Left: VertexListGraph, Right: VertexListGraph {
+        // A product with either factor empty has no vertices. Check that the
+        // left listing has a first element before buffering the right one.
+        @inlinable
+        func vertexLists() -> (left: [Left.VertexDescriptor], right: [Right.VertexDescriptor]) {
+            func collect<S: Sequence>(_ listing: S) -> ([Left.VertexDescriptor], [Right.VertexDescriptor])
+            where S.Element == Left.VertexDescriptor {
+                // Collections can check emptiness without consuming a vertex.
+                if let collection = listing as? any Collection {
+                    guard !collection.isEmpty else { return ([], []) }
+                    let other = Self.factorVertices(right)
+                    return (other.isEmpty ? [] : Array(listing), other)
+                }
+
+                // Keep the first element and the same iterator for single-pass inputs.
+                var iterator = listing.makeIterator()
+                guard let first = iterator.next() else { return ([], []) }
+                let other = Self.factorVertices(right)
+                guard !other.isEmpty else { return ([], []) }
+                var vertices = [first]
+                while let vertex = iterator.next() { vertices.append(vertex) }
+                return hasRunOut ? ([], []) : (vertices, other)
+            }
+
+            if Self.checksTaskCancellation { return collect(CancellableGraphView(base: left).vertices()) }
+            return collect(left.vertices())
+        }
+    }
+
     extension GraphCancellation {
         /// Each undirected edge contributes two outgoing incidences, including a loop.
         /// Checking whether both are visible can itself invoke a filter.

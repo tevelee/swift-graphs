@@ -324,4 +324,42 @@
             #expect(IteratorSequence(resumed).map(\.destination) == [Pair(1, 1)])
         }
     }
+
+    extension ProductOperationCountTests {
+        @Test func emptyVertexProductsStopBeforeBufferingTheOtherListing() {
+            func check<P: VertexListGraph>(_ build: (CountedGraph, CountedGraph) -> P) where P.VertexDescriptor == Pair<Int, Int> {
+                let left = CountedGraph(vertices: 128, arcs: [])
+                let right = CountedGraph(vertices: 128, arcs: [])
+                let empty = CountedGraph(vertices: 0, arcs: [])
+                #expect(Array(build(empty, right).vertices()).isEmpty)
+                #expect(right.listings.isEmpty)
+                #expect(Array(build(left, empty).vertices()).isEmpty)
+                #expect(left.listings.count == 1)
+                #expect(left.listings.first?.pulls == 1)
+                #expect(left.counts == 0 && right.counts == 0 && empty.counts == 0)
+            }
+            check { $0.cartesianProduct(with: $1) }
+            check { $0.tensorProduct(with: $1) }
+            check { $0.strongProduct(with: $1) }
+        }
+
+        @Test func productListingsKeepTheFirstPairAndConsumeEachFactorOnce() {
+            func check<P: VertexListGraph>(_ build: (CountedGraph, CountedGraph) -> P) where P.VertexDescriptor == Pair<Int, Int> {
+                let left = CountedGraph(vertices: 2, arcs: [])
+                let right = CountedGraph(vertices: 2, arcs: [])
+                let listing = build(left, right).vertices()
+                let expected = [Pair(0, 0), Pair(0, 1), Pair(1, 0), Pair(1, 1)]
+                #expect(Array(listing) == expected)
+                #expect(Array(listing) == expected)
+                for factor in [left, right] {
+                    #expect(factor.listings.count == 1)
+                    #expect(factor.listings.first?.consumedOnce == true)
+                    #expect(factor.counts == 0)
+                }
+            }
+            check { $0.cartesianProduct(with: $1) }
+            check { $0.tensorProduct(with: $1) }
+            check { $0.strongProduct(with: $1) }
+        }
+    }
 #endif
