@@ -13,7 +13,7 @@ struct RowReplayOperationCountTests {
         let destinations = graph.destinations.count
         let rows = graph.rows
         let pulls = graph.edgePulls
-        let selection = try #require(saved.predecessorSubgraph(to: 3 * layers, in: graph))
+        let selection = try #require(saved.predecessorSubgraph(to: 3 * layers))
         let relevant = Array(0 ..< 4 * layers)
         #expect(graph.sources.dropFirst(sources).sorted() == relevant)
         #expect(graph.destinations.dropFirst(destinations).sorted() == relevant)
@@ -26,8 +26,8 @@ struct RowReplayOperationCountTests {
         let input = GraphFamily.chain.make(size: size).graph
         let graph = input.induced(by: 0 ... size)
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        #expect(saved.selectedIncidences == nil)
-        let paths = try #require(saved.predecessorSubgraph(to: size, in: graph))
+        #expect(saved.unbound.selectedIncidences == nil)
+        let paths = try #require(saved.predecessorSubgraph(to: size))
         let rows = input.rows
         let sources = input.sources.count
         let destinations = input.destinations.count
@@ -48,8 +48,8 @@ struct RowReplayOperationCountTests {
         func check<G: VertexListGraph & BidirectionalGraph>(_ graph: G) throws
         where G.VertexDescriptor == Int, G.EdgeDescriptor == UndirectedGraphView<CountedGraph>.EdgeDescriptor {
             let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            #expect(saved.selectedIncidences == nil)
-            let paths = try #require(saved.predecessorSubgraph(to: size, in: graph))
+            #expect(saved.unbound.selectedIncidences == nil)
+            let paths = try #require(saved.predecessorSubgraph(to: size))
             #expect(!paths.isUndirected)
             #expect(paths.reversed().reachableVertices(from: size) == Set(0 ... size))
         }
@@ -65,10 +65,10 @@ struct RowReplayOperationCountTests {
         let input = GraphFamily.dense.make(size: size).graph
         let graph = input.undirected().filterEdges { !$0.flipped }
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let incoming = try #require(saved.incoming)
+        let incoming = try #require(saved.unbound.incoming)
         let retained = incoming.values.reduce(0) { $0 + $1.count }
         #expect(retained == size - 1)
-        let paths = try #require(saved.predecessorSubgraph(to: size - 1, in: graph))
+        let paths = try #require(saved.predecessorSubgraph(to: size - 1))
         #expect(paths.incomingEdges(of: size - 1).map(\.base) == [size - 1])
         #expect(input.rows.count == size)
         #expect(input.incomingRows.count == size)

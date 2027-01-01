@@ -36,7 +36,7 @@
                 let row = reverse.shortestPaths(
                     from: vertices[2],
                     using: .dijkstra(weight: .map(fare)).observing(.vertexExamined) { visits.append($0) }
-                ).bound(to: reverse)
+                )
                 let tree = try #require(row.tree())
                 // Enumerate the only three simple routes without asking the view
                 // for incidences, endpoints or costs. The cheap detour uses vertex 3.

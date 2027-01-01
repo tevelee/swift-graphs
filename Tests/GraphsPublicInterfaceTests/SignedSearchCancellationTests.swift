@@ -43,7 +43,7 @@
                 }
                 start.onHash = { record("start") }
                 end.onHash = { record("end") }
-                let row: SingleSourceShortestPaths<Vertex, Int?, Int>
+                let row: BoundPaths<CancellableGraphView<Line>, Int>
                 switch method {
                     case .bellmanFord:
                         row = view.shortestPaths(
@@ -83,7 +83,7 @@
                 func arm() {
                     end.onHash = { withUnsafeCurrentTask { $0?.cancel() } }
                 }
-                let row: SingleSourceShortestPaths<Vertex, Int?, Int>
+                let row: BoundPaths<CancellableGraphView<Line>, Int>
                 switch method {
                     case .bellmanFord:
                         row = view.shortestPaths(
@@ -103,13 +103,13 @@
                 end.onHash = nil
                 #expect(Task.isCancelled && row.source === start)
                 #expect(row.status == .incomplete && row.distances.isEmpty && row.predecessors.isEmpty)
-                let ordinary: SingleSourceShortestPaths<Vertex, Int?, Int>
+                let ordinary: BoundPaths<Line, Int>
                 switch method {
                     case .bellmanFord: ordinary = graph.shortestPaths(from: start, using: .bellmanFord(weight: .uniform(-1)))
                     case .spfa: ordinary = graph.shortestPaths(from: start, using: .spfa(weight: .uniform(-1)))
                 }
                 #expect(ordinary.distance(to: end) == .finite(-1))
-                #expect(ordinary.path(to: end, in: graph)?.edges == [nil])
+                #expect(ordinary.path(to: end)?.edges == [nil])
             }.value
         }
 
@@ -136,7 +136,7 @@
                 func receive() {
                     if Task.isCancelled { laterEvents += 1 }
                 }
-                let row: SingleSourceShortestPaths<Int, SimpleEdge<Int>, Fare>
+                let row: BoundPaths<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>, Fare>
                 switch method {
                     case .bellmanFord:
                         row = view.shortestPaths(from: 0, using: .bellmanFord(weight: .uniform(fare)).observing { _ in receive() })

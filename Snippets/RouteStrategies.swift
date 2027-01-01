@@ -56,7 +56,7 @@
     let service = field.nextEdge(from: "Home")
     precondition(service.map { trains[$0] } == 5)
     let saved = trains.shortestPaths(from: "Home", using: .dijkstra(weight: .value).recordingAllPredecessors())
-    let optimal = saved.predecessorSubgraph(to: "Office", in: trains)
+    let optimal = saved.predecessorSubgraph(to: "Office")
     precondition(optimal?.edgeCount == 1)
 // snippet.hide
 #endif

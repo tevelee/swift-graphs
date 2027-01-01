@@ -25,7 +25,7 @@
 
     // Keep the search result to explore tied routes to several destinations.
     let saved = roads.shortestPaths(from: "Home", using: .dijkstra(weight: .value).recordingAllPredecessors())
-    let options = saved.paths(to: "Park", in: roads)
+    let options = saved.paths(to: "Park")
     let iterator = options.makeIterator()
     let first = iterator.next()
     let second = iterator.next()

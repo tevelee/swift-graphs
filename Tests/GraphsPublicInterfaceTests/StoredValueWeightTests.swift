@@ -109,7 +109,7 @@ struct StoredValueWeightTests {
             let row: [Int: Int] = graph.shortestDistances(from: 0, using: .zeroOneBFS())
             #expect(row == [0: 0, 1: 0, 2: 1])
             let paths = graph.shortestPaths(from: 0, using: .zeroOneBFS().recordingAllPredecessors())
-            #expect(paths.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+            #expect(paths.path(to: 2)?.vertices == [0, 1, 2])
         }
 
         @Test func storedCostsCanBeNarrowerThanTheirSum() {

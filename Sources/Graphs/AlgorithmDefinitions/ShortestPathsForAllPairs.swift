@@ -167,14 +167,16 @@ extension AllPairsShortestPaths {
 
 extension IncidenceGraph where Self: VertexListGraph {
     /// Builds a shortest-path table with an all-pairs strategy.
+    /// The table and its source rows retain this graph. Keep shared topology and weights
+    /// stable during lookups. Read the table's unbound data to release the graph.
     /// For a single-source search, use `shortestPathsForAllPairs(repeating: .bfs())` or
     /// adapt it first with `shortestPathsForAllPairs(using: .bfs().allPairs())`.
     /// The Pathfinding trait provides `.johnson(weight:)` and `.floydWarshall(weight:)`.
     @inlinable
     public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
         using algorithm: some ShortestPathsForAllPairsAlgorithm<Self, Weight>
-    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
-        algorithm.shortestPathsForAllPairs(in: self, observation: nil)
+    ) -> BoundAllPairsPaths<Self, Weight> {
+        .init(graph: self, table: algorithm.shortestPathsForAllPairs(in: self, observation: nil))
     }
 
     /// Runs a single-source search from each listed vertex to build one table.
@@ -185,7 +187,7 @@ extension IncidenceGraph where Self: VertexListGraph {
     @inlinable
     public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
         repeating strategy: some SingleSourceShortestPathAlgorithm<Self, Weight>
-    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
+    ) -> BoundAllPairsPaths<Self, Weight> {
         shortestPathsForAllPairs(using: strategy.allPairs())
     }
 }
@@ -193,11 +195,12 @@ extension IncidenceGraph where Self: VertexListGraph {
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Builds a shortest-path table by counting hops from every vertex with BFS.
     ///
+    /// Like `repeating: .bfs()`, the table keeps the graph for path lookups.
     /// Edge weights are ignored. Pass `weight:` to minimize a cost instead.
     /// The table takes O(V²) space. Use `lazy.shortestPathsForAllPairs()` to request one
     /// source at a time. An interrupted search invalidates the entire table.
     @inlinable
-    public func shortestPathsForAllPairs() -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Int> {
+    public func shortestPathsForAllPairs() -> BoundAllPairsPaths<Self, Int> {
         shortestPathsForAllPairs(repeating: .bfs())
     }
 }
@@ -214,7 +217,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         @inlinable
         public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
-        ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
+        ) -> BoundAllPairsPaths<Self, Weight> {
             shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
         }
     }

@@ -119,7 +119,7 @@ struct OperationCountTests {
     func tiedPathsFollowOnlyRequestedBranches(layers: Int) throws {
         let graph = GraphFamily.diamonds.make(size: layers).graph
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        let paths = saved.paths(to: 3 * layers, in: graph).makeIterator()
+        let paths = saved.paths(to: 3 * layers).makeIterator()
         #expect(graph.sources.isEmpty)
         let first = try #require(paths.next())
         #expect(first.edges.count == 2 * layers)

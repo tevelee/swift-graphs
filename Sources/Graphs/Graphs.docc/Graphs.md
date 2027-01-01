@@ -275,6 +275,9 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``Nonnegative``
 - ``TraversalResult``
 - ``GraphColoring``
+- ``BoundPaths``
+- ``BoundPathsWithAllPredecessors``
+- ``BoundAllPairsPaths``
 - ``ConnectedComponentsResult``
 - ``MinimumCostFlowResult``
 - ``PlanarEmbedding``

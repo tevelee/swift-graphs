@@ -40,7 +40,7 @@ A cost definition can read a property map, an edge descriptor or an edge value.
 | Which path minimizes its worst leg? | `.minimax(weight:)` | Comparable edge values |
 | Which choices trade time for money? | `paretoPaths(from:to:using:)` (Routing) | Additive objectives or a typed cost with a dominance rule |
 | Which train should each passenger take next? | `flowField(toward:using:)` (Core with BFS) | Incoming and outgoing edges |
-| Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:in:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
+| Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
 | How can many A* queries share preprocessing? | `landmarks(_:weight:)` (Routing) | Incoming and outgoing edges, stable nonnegative costs |
 | Which route remains after an edge closes? | `planner(from:to:using:)` (Routing) | Incoming and outgoing edges with stable, hashable descriptors |
 | How can I use a feasible answer while searching for a better one? | `pathSolutions(from:to:using:)` (Routing) | An admissible estimate and integer distances for anytime A* |
@@ -139,7 +139,7 @@ For the optimal predecessor subgraph, start from the destination and retain ever
 recorded arrival leading back to the source. Strictly positive costs give a DAG.
 The source remains the root and has no incoming predecessor edges.
 Zero-cost cycles elsewhere can retain detours that repeat a vertex. To inspect only simple
-routes, use `paths(to:in:)` on the saved result.
+routes, use `paths(to:)` on the saved result.
 
 ALT uses two Dijkstra maps per landmark, one in each direction. Reuse the index with
 the same graph and costs. `index.heuristic(to: goal)` provides a lower bound for
@@ -329,21 +329,21 @@ A BFS rule can inspect `candidate.context.origin`. For example, only trips from 
 
 For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.
 
-When several destinations matter, pass the same strategy to `shortestPaths(from:using:)`. The ordinary result keeps one predecessor per reached vertex. With `recordingAllPredecessors()`, a ``ShortestPathsWithAllPredecessors`` result keeps an array of incoming edges per reached vertex except the source. It stores O(V + E) data and creates paths only when you request them.
+When several destinations matter, pass the same strategy to `shortestPaths(from:using:)`. The ordinary result keeps one predecessor per reached vertex. With `recordingAllPredecessors()`, a ``BoundPathsWithAllPredecessors`` result keeps an array of incoming edges per reached vertex except the source. It stores O(V + E) data and creates paths only when you request them.
 
 ```swift
 let saved = roads.shortestPaths(from: "East", using: .dijkstra(weight: .value).recordingAllPredecessors())
 let arrivals = saved.predecessors["Park", default: []]
-let trip = saved.path(to: "School", in: roads)
-let alternatives = saved.allPaths(to: "School", in: roads)
+let trip = saved.path(to: "School")
+let alternatives = saved.allPaths(to: "School")
 ```
 
-To find a stop, use `saved.closestVertex(where:)` for its name or `saved.shortestDistance(where:)` for the cost. For one route, `saved.shortestPath(where:in:)` follows the first saved predecessor at each step. If two stops are equally close, either can win. To list every cheapest route to the same stop, use the destination of the path you received.
+To find a stop, use `saved.closestVertex(where:)` for its name or `saved.shortestDistance(where:)` for the cost. For one route, `saved.shortestPath(where:)` follows the first saved predecessor at each step. If two stops are equally close, either can win. To list every cheapest route to the same stop, use the destination of the path you received.
 
 ```swift
 let stops: Set = ["Park", "School"]
-if let trip = saved.shortestPath(where: stops.contains, in: roads) {
-    for route in saved.paths(to: trip.destination, in: roads) {
+if let trip = saved.shortestPath(where: stops.contains) {
+    for route in saved.paths(to: trip.destination) {
         print(route.vertices)
     }
 }
@@ -359,7 +359,7 @@ let firstThree = Array(fastest.prefix(3))
 
 Each iterator starts a search on its first request. The search finishes the optimal level, then reconstructs only the requested routes. To apply traversal rules or a budget, pass the configured strategy to `lazy.allShortestPaths(from:to:using:)` with `recordingAllPredecessors()`.
 
-To inspect the alternatives together, call `saved.predecessorSubgraph(to: "Park", in: roads)`.
+To inspect the alternatives together, call `saved.predecessorSubgraph(to: "Park")`.
 For hashable edge descriptors, built-in searches keep the vertex listing and any
 single-pass outgoing rows for these views. You can query another destination
 without rerunning the search. On an induced subgraph, sorting outgoing edges
@@ -491,9 +491,9 @@ On a graph with a vertex list, use `shortestPaths` when you also need the routes
 
 ```swift
 let fewestRides = routes.shortestPaths(from: depot)
-let stations = fewestRides.path(to: school, in: routes)?.vertices
+let stations = fewestRides.path(to: school)?.vertices
 let saved = routes.shortestPaths(from: depot, weight: .nonnegative(travelTime))
-let route = saved.path(to: school, in: routes)
+let route = saved.path(to: school)
 ```
 
 A saved all-pairs table can supply a single-source tree. Read as many rows as needed while the original graph stays unchanged. A missing row returns `nil`.
@@ -502,7 +502,7 @@ A saved all-pairs table can supply a single-source tree. Read as many rows as ne
 let table = routes.shortestPathsForAllPairs()
 let trips = table.shortestPaths(from: depot)
 let stop = trips?.closestVertex(where: isStation)
-let tree = trips?.bound(to: routes).tree()
+let tree = trips?.tree()
 ```
 
 The default counts hops with one BFS per source, even on a weighted graph. For a different cost, pass `weight:` or choose a single-source strategy with `repeating:`. Reusing the table avoids repeating those searches.
@@ -635,7 +635,7 @@ let result = graph.shortestPaths(
 )
 
 // Reconstruct routes from the saved source without running the search again.
-if let path = result.path(to: destination, in: graph) {
+if let path = result.path(to: destination) {
     print(path.vertices)
 }
 

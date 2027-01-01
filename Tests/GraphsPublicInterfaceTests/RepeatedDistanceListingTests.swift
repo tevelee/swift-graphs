@@ -11,9 +11,9 @@ struct RepeatedDistanceListingTests {
         for saved in [paths, row] {
             #expect(saved.isComplete)
             #expect(saved.distances == [0: .finite(0), 1: .finite(1), 2: .finite(2), 3: .infinite])
-            #expect(saved.path(to: 2, in: graph)?.edges.count == 2)
-            #expect(saved.bound(to: graph).tree() == nil)
-            #expect(saved.bound(to: graph).makePredecessorGraph() == nil)
+            #expect(saved.path(to: 2)?.edges.count == 2)
+            #expect(saved.tree() == nil)
+            #expect(saved.makePredecessorGraph() == nil)
         }
     }
 }
@@ -40,7 +40,7 @@ struct RepeatedDistanceListingTests {
                     #expect(table.distances[source]?[destination] == expected)
                 }
             }
-            #expect(table.path(from: 0, to: 2, in: graph)?.edges.count == 2)
+            #expect(table.path(from: 0, to: 2)?.edges.count == 2)
         }
     }
 #endif

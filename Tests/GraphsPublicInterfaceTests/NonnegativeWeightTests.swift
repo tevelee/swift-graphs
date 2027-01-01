@@ -151,7 +151,7 @@
             let result = graph.shortestPaths(from: "s", using: .bellmanFord(weight: weight))
             #expect(!result.hasNegativeCycle)
             #expect(result.distance(to: "t") == .finite(50))
-            #expect(result.path(to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+            #expect(result.path(to: "t")?.vertices == ["s", "a", "b", "t"])
         }
 
         @Test func spfaDistinguishesUnderflowFromReachableNegativeCycles() {
@@ -161,7 +161,7 @@
             let isolated = graph.shortestPaths(from: "x", using: .spfa(weight: weight))
             #expect(!isolated.hasNegativeCycle)
             #expect(isolated.distance(to: "t") == .finite(-127))
-            #expect(isolated.path(to: "t", in: graph)?.vertices == ["x", "y", "z", "t"])
+            #expect(isolated.path(to: "t")?.vertices == ["x", "y", "z", "t"])
         }
 
         @Test(arguments: [-1, 1])
@@ -170,7 +170,7 @@
             let weight = CostDefinition<Network, Int8>.value { Int8($0) }
             let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
             #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
-            #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+            #expect(result.path(from: "s", to: "t")?.vertices == ["s", "a", "b", "t"])
         }
 
         @Test(arguments: [-1, 1])
@@ -179,7 +179,7 @@
             let weight = CostDefinition<Network, Int8>.value { Int8($0) }
             let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
-            #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+            #expect(result.path(from: "s", to: "t")?.vertices == ["s", "a", "b", "t"])
         }
 
         @Test func unsignedWeightsNeedNoMark() {
@@ -248,7 +248,7 @@
                         let actual = result.distance(from: source, to: target)
                         if case .finite(let distance) = expected {
                             #expect(actual == .finite(Int8(distance)))
-                            let path = result.path(from: source, to: target, in: graph)
+                            let path = result.path(from: source, to: target)
                             #expect(path?.edges.reduce(0) { $0 + graph[$1] } == distance)
                         } else {
                             #expect(actual == .infinite)
@@ -262,7 +262,7 @@
             let graph = Self.network([("a", "b", 5), ("b", "c", -4), ("a", "c", 2)])
             let distances = graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 }))
             #expect(distances.distance(from: "a", to: "c") == .finite(1))
-            #expect(graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 })).path(from: "a", to: "c", in: graph)?.vertices == ["a", "b", "c"])
+            #expect(graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 })).path(from: "a", to: "c")?.vertices == ["a", "b", "c"])
         }
 
         /// These weights are not exact in binary. Adjusting them in another order gives some a value just below zero.

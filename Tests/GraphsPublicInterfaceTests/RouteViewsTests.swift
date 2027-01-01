@@ -4,11 +4,11 @@ import Testing
 @Test func optimalSubgraphSkipsUnrelatedBranches() throws {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (0, 4), (1, 2)])
     let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-    let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+    let view = try #require(saved.predecessorSubgraph(to: 3))
     #expect(Set(view.vertices()) == [0, 1, 2, 3])
     #expect(Array(view.successors(of: 1)) == [3])
-    #expect(saved.predecessorSubgraph(to: 99, in: graph) == nil)
-    #expect(saved.predecessorSubgraph(to: 0, in: graph)?.vertexCount == 1)
+    #expect(saved.predecessorSubgraph(to: 99) == nil)
+    #expect(saved.predecessorSubgraph(to: 0)?.vertexCount == 1)
 }
 
 @Test func flowFieldPointsAlongOriginalEdges() {
@@ -71,7 +71,7 @@ import Testing
         #expect(field.nextStep(from: 2) == 1)
         #expect(field.nextStep(from: 1) == 3)
         let saved = roads.shortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors())
-        let view = try #require(saved.predecessorSubgraph(to: 3, in: roads))
+        let view = try #require(saved.predecessorSubgraph(to: 3))
         #expect(view.edgeCount == 4)
     }
 #endif
@@ -84,7 +84,7 @@ import Testing
             (0, 2, 1)
         }
         let paths = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors())
-        let view = try #require(paths.predecessorSubgraph(to: 2, in: graph))
+        let view = try #require(paths.predecessorSubgraph(to: 2))
         #expect(Set(view.vertices()) == [0, 2])
         #expect(view.edgeCount == 1)
     }

@@ -64,7 +64,7 @@
                 }
                 let table = graph.shortestPathsForAllPairs(using: strategy)
                 #expect(table.distance(from: graph.start, to: graph.end) == .finite(1))
-                #expect(table.path(from: graph.start, to: graph.end, in: graph)?.edges == [count - 1])
+                #expect(table.path(from: graph.start, to: graph.end)?.edges == [count - 1])
                 #expect(table.predecessors[graph.end]?.isEmpty == true)
                 return graph.probe.hashes
             }

@@ -30,8 +30,8 @@ func registerLazyResultsBenchmarks() {
             let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
             mode.measure(
                 b,
-                eager: saved.allPaths(to: 36, in: graph),
-                stream: saved.paths(to: 36, in: graph)
+                eager: saved.allPaths(to: 36),
+                stream: saved.paths(to: 36)
             )
         }
         Benchmark("Results/Ties/12-diamonds/\(mode.rawValue)", configuration: config) { b in
@@ -115,17 +115,17 @@ func registerLazyResultsBenchmarks() {
     Benchmark("Results/FirstPath/2048-diamonds/onePredecessor", configuration: config) { b in
         let graph = diamonds(2048)
         let saved = graph.shortestPaths(from: 0, using: .bfs())
-        precondition(saved.path(to: 6144, in: graph)?.edges.count == 4096)
+        precondition(saved.path(to: 6144)?.edges.count == 4096)
         b.startMeasurement()
-        for _ in b.scaledIterations { blackHole(saved.path(to: 6144, in: graph)) }
+        for _ in b.scaledIterations { blackHole(saved.path(to: 6144)) }
         b.stopMeasurement()
     }
     Benchmark("Results/FirstPath/2048-diamonds/allPredecessors", configuration: config) { b in
         let graph = diamonds(2048)
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        precondition(saved.path(to: 6144, in: graph)?.edges.count == 4096)
+        precondition(saved.path(to: 6144)?.edges.count == 4096)
         b.startMeasurement()
-        for _ in b.scaledIterations { blackHole(saved.path(to: 6144, in: graph)) }
+        for _ in b.scaledIterations { blackHole(saved.path(to: 6144)) }
         b.stopMeasurement()
     }
 

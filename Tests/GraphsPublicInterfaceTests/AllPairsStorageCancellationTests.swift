@@ -40,7 +40,7 @@ struct AllPairsStorageCancellationTests {
         _ method: Method,
         in graph: G,
         ready: @escaping () -> Void
-    ) -> AllPairsShortestPaths<Vertex, G.EdgeDescriptor, Int> where G.VertexDescriptor == Vertex {
+    ) -> BoundAllPairsPaths<G, Int> where G.VertexDescriptor == Vertex {
         switch method {
             case .repeated:
                 return graph.shortestPathsForAllPairs(repeating: Isolate<G>(ready: ready))

@@ -66,7 +66,7 @@
                             let distance = cost.map(Cost.finite) ?? .infinite
                             #expect(result.distance(from: source, to: target) == distance, "\(context)")
                             #expect(result.hasPath(from: source, to: target) == (cost != nil), "\(context)")
-                            let path = result.path(from: source, to: target, in: graph)
+                            let path = result.path(from: source, to: target)
                             let actual = path?.edges.reduce(0.0) { $0 + graph[$1].weight }
                             #expect(actual == cost, "\(context)")
                             if let path {
@@ -103,7 +103,7 @@
             let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
             #expect(johnson.distances == floyd.distances)
             #expect(johnson.distance(from: a, to: d) == 1.0)
-            #expect(johnson.path(from: a, to: d, in: graph)?.edges == [first, second, last])
+            #expect(johnson.path(from: a, to: d)?.edges == [first, second, last])
             #expect(johnson.predecessors[d]?.isEmpty == true)
         }
 
@@ -153,7 +153,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 2 }
 
             let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-            let path = result.path(from: a, to: c, in: graph)
+            let path = result.path(from: a, to: c)
 
             #expect(path != nil, "path(from:to:in:) must return non-nil when a path exists")
             #expect(path?.source == a)
@@ -162,7 +162,7 @@
             #expect(path?.edges.count == 2, "path uses 2 edges")
 
             // Unreachable pair returns nil
-            let noPath = result.path(from: c, to: a, in: graph)
+            let noPath = result.path(from: c, to: a)
             #expect(noPath == nil, "path(from:to:in:) must return nil when c cannot reach a")
         }
 
@@ -172,7 +172,7 @@
             let b = graph.addVertex { $0.label = "B" }
             graph.addEdge(from: a, to: b) { $0.weight = 5 }
 
-            // allPairs.shortestPaths(weight:) is the no-algorithm default — exercises the convenience API
+            // shortestPathsForAllPairs(weight:) is the no-algorithm default — exercises the convenience API
             let result = graph.shortestPathsForAllPairs(weight: .property(\.weight))
             #expect(result.distance(from: a, to: b) == 5.0, "default convenience should find a→b with cost 5")
             #expect(result.distance(from: a, to: a) == 0.0, "self-distance is always 0")
@@ -199,11 +199,11 @@
             for result in [floyd, johnson] {
                 #expect(result.distance(from: source, to: middle) == 2.0)
                 #expect(result.distance(from: source, to: sink) == 1.0)
-                let route = try #require(result.path(from: source, to: sink, in: graph))
+                let route = try #require(result.path(from: source, to: sink))
                 #expect(route.vertices == [source, middle, sink])
                 #expect(route.edges == [first, last])
                 for vertex in graph.vertices() {
-                    let identity = try #require(result.path(from: vertex, to: vertex, in: graph))
+                    let identity = try #require(result.path(from: vertex, to: vertex))
                     #expect(result.hasPath(from: vertex, to: vertex))
                     #expect(result.distance(from: vertex, to: vertex) == 0.0)
                     #expect(identity.vertices == [vertex])
@@ -211,7 +211,7 @@
                 }
                 #expect(!result.hasPath(from: source, to: isolated))
                 #expect(result.distance(from: source, to: isolated) == .infinite)
-                #expect(result.path(from: source, to: isolated, in: graph) == nil)
+                #expect(result.path(from: source, to: isolated) == nil)
             }
         }
 

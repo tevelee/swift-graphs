@@ -7,16 +7,19 @@ import Testing
         (1, 2, 1)
         (0, 2, 20)
     }
-    let table = graph.shortestPathsForAllPairs()
+    let table: BoundAllPairsPaths<WeightedGraph<Int, UInt>, Int> = graph.shortestPathsForAllPairs()
     #expect(table.distance(from: 0, to: 2) == .finite(1))
-    #expect(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 2])
+    #expect(table.path(from: 0, to: 2)?.vertices == [0, 2])
     #expect(table.distance(from: 2, to: 0) == .infinite)
     #expect(table.distances == graph.shortestPathsForAllPairs(repeating: .bfs()).distances)
     let distances = Array(graph.lazy.shortestDistancesForAllPairs())
     #expect(distances == Array(graph.lazy.shortestDistancesForAllPairs(repeating: .bfs())))
     let sink = try #require(distances.first { $0.source == 2 })
     #expect(sink.isComplete && sink.distances == [2: 0])
-    let paths = Array(graph.lazy.shortestPathsForAllPairs())
+    let paths: [BoundPaths<WeightedGraph<Int, UInt>, Int>] = Array(graph.lazy.shortestPathsForAllPairs())
+    let first = try #require(paths.first { $0.source == 0 })
+    #expect(first.path(to: 2)?.vertices == table.path(from: 0, to: 2)?.vertices)
+    #expect(first.tree()?.depth(of: 2) == 1)
     #expect(paths.map(\.distances) == Array(graph.lazy.shortestPathsForAllPairs(repeating: .bfs()).map(\.distances)))
     for row in paths {
         let source = try #require(row.source)
@@ -33,7 +36,7 @@ import Testing
         let strategy = Dijkstra<InlineGraph<Int, SimpleEdge<Int>>, UInt>(weight: .unit)
         var examined: [Int] = []
         let paths = graph.shortestPathsForAllPairs(using: strategy.allPairs().observing(.vertexExamined) { examined.append($0) })
-        #expect(paths.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+        #expect(paths.path(from: 0, to: 2)?.vertices == [0, 1, 2])
         #expect(paths.distance(from: 2, to: 0) == .infinite && examined.count == 6)
     }
 #endif

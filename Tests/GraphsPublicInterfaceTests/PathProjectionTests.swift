@@ -32,7 +32,7 @@ import Testing
         examined.removeAll()
         let path = graph.shortestPath(from: 0, to: 2, using: observed)
         #expect(path?.edges.map { graph[$0] } == [-2, 1])
-        #expect(path?.edges == saved.path(to: 2, in: graph)?.edges)
+        #expect(path?.edges == saved.path(to: 2)?.edges)
         #expect(!expected.isEmpty)
         #expect(examined == expected)
     }

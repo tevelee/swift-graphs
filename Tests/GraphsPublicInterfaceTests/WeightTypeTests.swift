@@ -29,13 +29,13 @@
                 sourceLocation: sourceLocation
             )
             #expect(graph.shortestPath(from: "a", to: "d", using: .bellmanFord(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPaths(from: "a", using: .spfa(weight: weight)).path(to: "d", in: graph)?.vertices == best, sourceLocation: sourceLocation)
+            #expect(graph.shortestPaths(from: "a", using: .spfa(weight: weight)).path(to: "d")?.vertices == best, sourceLocation: sourceLocation)
             #expect(
-                graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
+                graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).path(from: "a", to: "d")?.vertices == best,
                 sourceLocation: sourceLocation
             )
             #expect(
-                graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
+                graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).path(from: "a", to: "d")?.vertices == best,
                 sourceLocation: sourceLocation
             )
             #expect(

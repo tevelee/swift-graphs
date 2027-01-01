@@ -24,7 +24,7 @@ struct GraphConceptExamplesTests {
             let point = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: weight))
             let paths = graph.shortestPaths(from: a, using: .spfa(weight: weight))
             #expect(point?.vertices == [a, b])
-            #expect(paths.path(to: b, in: graph)?.vertices == [a, b])
+            #expect(paths.path(to: b)?.vertices == [a, b])
         }
     #endif
 }

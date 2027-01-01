@@ -82,7 +82,7 @@
                     #expect(result.hasNegativeCycle == row.negativeCycle, "\(backend) source \(i)")
                     for (j, target) in vertices.enumerated() {
                         let context = "\(backend) \(i)→\(j)"
-                        let path = result.path(from: source, to: target, in: graph)
+                        let path = result.path(to: target)
                         if row.negativeCycle {
                             #expect(path == nil, "\(context)")
                             continue

@@ -137,8 +137,8 @@ private func measureTable<G: IncidenceGraph & VertexListGraph>(
     _ graph: G,
     _ method: AllPairsMethod,
     weight: CostDefinition<G, Double>
-) -> AllPairsShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, Double> where G.VertexDescriptor: Hashable {
-    let table: AllPairsShortestPaths<G.VertexDescriptor, G.EdgeDescriptor, Double>
+) -> BoundAllPairsPaths<G, Double> where G.VertexDescriptor: Hashable {
+    let table: BoundAllPairsPaths<G, Double>
     benchmark.startMeasurement()
     switch method {
         case .floydWarshall:
@@ -245,7 +245,7 @@ private func registerRepeatedBFSTables() {
                     precondition(table.distance(from: source, to: target) == expected)
                 }
                 let last = source / size * size + (source + size - 1) % size
-                precondition(table.path(from: source, to: last, in: graph)?.edges.count == size - 1)
+                precondition(table.path(from: source, to: last)?.edges.count == size - 1)
             }
         }
     }

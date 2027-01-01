@@ -11,7 +11,7 @@ import Testing
         predecessors: [1: first, 2: second],
         hasNegativeCycle: false
     )
-    let bound = paths.bound(to: g)
+    let bound = BoundPaths(graph: g, paths: paths)
     #expect(bound.path(to: 2)?.edges == [first, second] && bound.path(to: 3) == nil)
     #expect(bound.source == 0)
     #expect(bound.distance(to: 2) == .finite(3))
@@ -23,6 +23,6 @@ import Testing
     #expect(copy.edges().map { copy[$0] } == [first, second])
     #expect(copy[2] == 3)
     let invalid = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(source: 0, distances: [0: .finite(0)], predecessors: [:], hasNegativeCycle: true)
-    #expect(invalid.bound(to: g).source == 0)
-    #expect(invalid.bound(to: g).tree() == nil)
+    #expect(BoundPaths(graph: g, paths: invalid).source == 0)
+    #expect(BoundPaths(graph: g, paths: invalid).tree() == nil)
 }

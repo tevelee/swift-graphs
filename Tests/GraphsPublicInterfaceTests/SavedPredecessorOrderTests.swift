@@ -22,7 +22,7 @@ struct SavedPredecessorOrderTests {
 
     @Test func aSavedOrderSufficesOnAnIncidenceGraph() throws {
         let roads = Roads()
-        let routes = saved(order: [2, 0, 3, 1]).bound(to: roads)
+        let routes = BoundPaths(graph: roads, paths: saved(order: [2, 0, 3, 1]))
         let tree = try #require(routes.tree())
         #expect(Array(tree.children(of: 0)) == [2, 1])
         let copy = try #require(routes.makePredecessorGraph())
@@ -35,7 +35,7 @@ struct SavedPredecessorOrderTests {
     @Test func bothProjectionsNeedACompleteOrder() {
         let roads = Roads()
         for order in [[0, 1], [1, 2], [0, 1, 1, 2], [0, 0, 1, 2], []] {
-            let routes = saved(order: order).bound(to: roads)
+            let routes = BoundPaths(graph: roads, paths: saved(order: order))
             #expect(routes.tree() == nil)
             #expect(routes.makePredecessorGraph() == nil)
         }
@@ -45,7 +45,7 @@ struct SavedPredecessorOrderTests {
             predecessors: [1: 1],
             hasNegativeCycle: false
         )
-        let unordered = row.bound(to: roads)
+        let unordered = BoundPaths(graph: roads, paths: row)
         #expect(unordered.tree() == nil)
         #expect(unordered.makePredecessorGraph() == nil)
         #expect(unordered.path(to: 1)?.edges == [1])
@@ -71,7 +71,7 @@ struct SavedPredecessorOrderTests {
             distances: [0: .finite(0), 1: .finite(2)],
             predecessors: [1: Road(from: 0, to: 1)]
         )
-        let copy = try #require(row.bound(to: Map()).makePredecessorGraph())
+        let copy = try #require(BoundPaths(graph: Map(), paths: row).makePredecessorGraph())
         let edge = try #require(copy.edge(from: 0, to: 1))
         #expect(copy[edge].to == 1)
         #expect(Array(copy.vertices()) == [1, 0])
@@ -85,7 +85,7 @@ struct SavedPredecessorOrderTests {
                 predecessors: [1: .init(source: 0, destination: 1), 2: .init(source: 0, destination: 2)],
                 hasNegativeCycle: false
             )
-            let routes = row.bound(to: graph)
+            let routes = BoundPaths(graph: graph, paths: row)
             let tree = try #require(routes.tree())
             #expect(Array(tree.children(of: 0)) == [2, 1])
             let copy = try #require(routes.makePredecessorGraph())

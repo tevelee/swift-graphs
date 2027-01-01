@@ -49,13 +49,16 @@ struct IndexedReadCancellationTests {
         let b = Vertex()
         let graph = WeightedGraph<Vertex, Int> { (a, b, 1) }
         let row = graph.shortestPaths(from: a, using: .bfs())
-        let checked = try graph.withTaskCancellation { row.bound(to: $0) }
-        let plain = row.bound(to: graph)
+        let checked = try graph.withTaskCancellation { $0.shortestPaths(from: a) }
+        let plain = row.unbound
+        let ties = try graph.withTaskCancellation { $0.shortestPaths(from: a, using: .bfs().recordingAllPredecessors()) }
         let distances = checked.distanceMap
         let predecessors = checked.predecessorMap
         await check(
             [
                 ("bound distance", { checked.distance(to: b)?.finiteValue ?? 0 }),
+                ("bound tied distance map", { ties.distanceMap[b]?.finiteValue ?? 0 }),
+                ("bound tied predecessor map", { ties.predecessorMap[b]?.count ?? 0 }),
                 ("bound distance map", { distances[b]?.finiteValue ?? 0 }),
                 ("bound predecessor map", { predecessors[b] == nil ? 0 : 1 }),
             ],
@@ -78,13 +81,34 @@ struct IndexedReadCancellationTests {
 
     @MainActor
     @Test(arguments: Stop.allCases)
+    func boundTables(stop: Stop) async throws {
+        let a = Vertex()
+        let b = Vertex()
+        let graph = InlineGraph(edges: [(a, b)])
+        let table = try graph.withTaskCancellation { $0.shortestPathsForAllPairs(repeating: .bfs()) }
+        await check(
+            [
+                ("pair cost", { table.distance(from: a, to: b)?.finiteValue ?? 0 }),
+                ("pair reachability", { table.hasPath(from: a, to: b) ? 1 : 0 }),
+                ("pair path", { table.path(from: a, to: b)?.edges.count ?? 0 }),
+                ("source row", { table.shortestPaths(from: a) == nil ? 0 : 1 }),
+                ("eccentricities", { table.eccentricities().values.count }),
+            ],
+            vertices: [a, b],
+            stop: stop,
+            checked: true
+        )
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
     func boundReachability(stop: Stop) async throws {
         let a = Vertex()
         let b = Vertex()
         let graph = InlineGraph(edges: [(a, b)])
         let row = graph.shortestPaths(from: a)
-        let checked = try graph.withTaskCancellation { row.bound(to: $0) }
-        let plain = row.bound(to: graph)
+        let checked = try graph.withTaskCancellation { $0.shortestPaths(from: a) }
+        let plain = row.unbound
         await check(
             [("bound reachability", { checked.hasPath(to: b) ? 1 : 0 })],
             vertices: [a, b],

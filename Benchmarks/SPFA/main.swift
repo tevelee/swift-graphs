@@ -15,7 +15,7 @@ struct Line: IncidenceGraph, VertexListGraph {
     func source(of edge: Int) -> Int? { edge }
     func destination(of edge: Int) -> Int? { edge + 1 }
 
-    func check(_ row: SingleSourceShortestPaths<Int, Int, Int>) {
+    func check(_ row: BoundPaths<Line, Int>) {
         precondition(row.isComplete && !row.hasNegativeCycle)
         precondition(row.distances.count == count && row.predecessors.count == reached - 1)
         for vertex in vertices() {

@@ -27,7 +27,7 @@
                     let context = "via \(entry) to \(b), exponent \(exponent)"
                     let minimum = expected[b].map(Double.init)
                     #expect(table.distance(from: source, to: target) == (minimum.map(Cost.finite) ?? .infinite), "\(context)")
-                    let path = table.path(from: source, to: target, in: built.graph)
+                    let path = table.path(from: source, to: target)
                     do {
                         try built.spec.validateShortestPath(path.map(built.route), from: start, to: b, optimum: minimum)
                     } catch {

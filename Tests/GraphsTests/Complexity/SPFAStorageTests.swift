@@ -22,7 +22,7 @@
             let row = graph.shortestPaths(from: 0, using: .spfa(weight: .uniform(1)))
             #expect(row.distances.count == graph.count)
             #expect(row.predecessors.count == reached - 1)
-            let path = row.path(to: reached - 1, in: graph)
+            let path = row.path(to: reached - 1)
             #expect(path?.vertices == Array(0 ..< reached))
             #expect(row.distance(to: reached - 1) == .finite(reached - 1))
             if reached < graph.count {

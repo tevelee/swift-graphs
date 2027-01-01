@@ -11,7 +11,7 @@ struct AllPairsCompletionTests {
             _ method: Method,
             in graph: G,
             step: @escaping () -> Void
-        ) -> AllPairsShortestPaths<Int, SimpleEdge<Int>, Int> {
+        ) -> BoundAllPairsPaths<G, Int> {
             let weight = CostDefinition<G, Int>.edge { edge in
                 if method == .floydWarshall { step() }
                 return edge.source == 0 && edge.destination > 1 ? 9 : 1
@@ -58,7 +58,7 @@ struct AllPairsCompletionTests {
                 let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
                 withUnsafeCurrentTask { $0?.cancel() }
                 let table = Self.run(method, in: graph) {}
-                #expect(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+                #expect(table.path(from: 0, to: 2)?.vertices == [0, 1, 2])
                 #expect(table.distance(from: 2, to: 0) == .infinite)
             }.value
         }
@@ -120,7 +120,7 @@ struct AllPairsCompletionTests {
                 let input = Fork()
                 _ = try? input.withTaskCancellation { view in
                     let graph = view.orderingOutgoingEdges { $0 < $1 }
-                    let table: AllPairsShortestPaths<Int, Int, Int>
+                    let table: BoundAllPairsPaths<OrderedIncidences<CancellableGraphView<Fork>>, Int>
                     switch method {
                         case .johnson:
                             table = graph.shortestPathsForAllPairs(

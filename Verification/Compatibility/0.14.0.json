@@ -3758,22 +3758,124 @@
     ]
   },
   {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Graph queries retain the original graph so route and tree lookups always use the descriptors from the search.",
+    "migration": "Use path(to:) or tree() on the result. Drop bound(to:) and append .unbound to keep a SingleSourceShortestPaths value.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPaths(from source: Self.VertexDescriptor) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Int> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func shortestPaths(from source: Self.VertexDescriptor) -> BoundPaths<Self, Int> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func shortestPaths<Weight>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceShortestPathAlgorithm) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "@_disfavoredOverload func shortestPaths<Weight>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceShortestPathAlgorithm) -> BoundPaths<Self, Weight> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "SingleSourceShortestPaths",
+        "func bound<G>(to graph: G) -> BoundPaths<G, Weight> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : IncidenceGraph",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func SingleSourceShortestPaths.bound(to:) has been removed",
+      "func IncidenceGraph.shortestPaths(from:) has return type change from Graphs.SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Swift.Int> to Graphs.BoundPaths<Self, Swift.Int>",
+      "func IncidenceGraph.shortestPaths(from:using:) has return type change from Graphs.SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> to Graphs.BoundPaths<Self, Weight>"
+    ]
+  },
+  {
     "client": "savedTies",
     "traits": [
       "core",
       "default",
       "full"
     ],
-    "reason": "Give completion one set of modifiers when a factory can start either a single-predecessor search or a search that keeps ties.",
-    "migration": "Keep built-in calls unchanged. For a custom strategy supporting both results, specify SingleSourceShortestPaths to keep one predecessor. Without a result type Swift now selects ShortestPathsWithAllPredecessors.",
+    "reason": "Keep the same graph for counting and enumerating tied paths. A strategy that supports both policies defaults to all predecessors.",
+    "migration": "Call paths(to:) directly. Specify BoundPaths to select one predecessor or BoundPathsWithAllPredecessors to retain ties.",
     "edits": [
       [
         "IncidenceGraph",
-        "func shortestPaths<Weight>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceShortestPathAlgorithm) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        "@_disfavoredOverload func shortestPaths<Weight>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceShortestPathAlgorithm) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+        "func shortestPaths<W>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceAllShortestPathsAlgorithm) -> ShortestPathsWithAllPredecessors<Self.VertexDescriptor, Self.EdgeDescriptor, W> where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestPaths<W>(from source: Self.VertexDescriptor, using algorithm: some SingleSourceAllShortestPathsAlgorithm) -> BoundPathsWithAllPredecessors<Self, W> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
       ]
     ],
-    "warnings": []
+    "warnings": [
+      "func IncidenceGraph.shortestPaths(from:using:) has return type change from Graphs.ShortestPathsWithAllPredecessors<Self.VertexDescriptor, Self.EdgeDescriptor, W> to Graphs.BoundPathsWithAllPredecessors<Self, W>"
+    ]
+  },
+  {
+    "client": "savedTies",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The weighted shortcut returns the same saved result as an explicit Dijkstra query.",
+    "migration": "Use path(to:) directly or append .unbound to store just the labels and predecessors.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPaths<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight.Distance> where Weight : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func shortestPaths<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> BoundPaths<Self, Weight.Distance> where Weight : NonnegativeWeight, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPaths(from:weight:) has return type change from Graphs.SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight.Distance> to Graphs.BoundPaths<Self, Weight.Distance>"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The using query retains the original graph so table and row lookups use the same descriptors.",
+    "migration": "Drop the graph argument from path(from:to:) and use table.unbound for the independent AllPairsShortestPaths value.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph",
+        "func shortestPathsForAllPairs<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> BoundAllPairsPaths<Self, Weight> where Self : VertexListGraph"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathsForAllPairs(using:) has return type change from Graphs.AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> to Graphs.BoundAllPairsPaths<Self, Weight>"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The weight query retains the original graph so table and row lookups use the same descriptors.",
+    "migration": "Drop the graph argument from path(from:to:) and use table.unbound for the independent AllPairsShortestPaths value.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(weight: CostDefinition<Self, Weight>) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func shortestPathsForAllPairs<Weight>(weight: CostDefinition<Self, Weight>) -> BoundAllPairsPaths<Self, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathsForAllPairs(weight:) has return type change from Graphs.AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> to Graphs.BoundAllPairsPaths<Self, Weight>"
+    ]
   },
   {
     "client": "vertexQueries",

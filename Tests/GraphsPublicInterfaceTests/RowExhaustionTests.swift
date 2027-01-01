@@ -50,7 +50,7 @@ struct RowExhaustionTests {
         let paths: AnySequence<GraphPath<Int, SimpleEdge<Int>>>
         if saved {
             let result = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            paths = result.paths(to: 3, in: graph)
+            paths = result.paths(to: 3)
         } else {
             paths = AnySequence(graph.lazy.allShortestPaths(from: 0, to: 3, using: .bfs().recordingAllPredecessors()))
         }
