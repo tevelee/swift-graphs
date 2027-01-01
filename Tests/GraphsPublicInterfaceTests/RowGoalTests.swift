@@ -54,9 +54,9 @@ struct RowGoalTests {
         #expect(partial.row.path(to: 1, in: graph)?.edges == [first])
         #expect(partial.row.closestVertex(where: goal) == 1)
         #expect(partial.row.shortestDistance(where: goal) == 5)
-        #expect(partial.row.bound(to: graph).closestVertex(where: goal) == 1)
-        #expect(partial.row.bound(to: graph).shortestDistance(where: goal) == 5)
-        #expect(partial.row.bound(to: graph).shortestPath(where: goal)?.edges == [first])
+        #expect(BoundPaths(graph: graph, paths: partial.row).closestVertex(where: goal) == 1)
+        #expect(BoundPaths(graph: graph, paths: partial.row).shortestDistance(where: goal) == 5)
+        #expect(BoundPaths(graph: graph, paths: partial.row).shortestPath(where: goal)?.edges == [first])
         #expect(graph.shortestDistance(from: 0, until: goal, using: partial) == nil)
         #expect(graph.shortestPath(from: 0, until: goal, using: partial) == nil)
         #expect(graph.shortestDistance(from: 0, until: goal, using: complete) == -1)
@@ -92,7 +92,7 @@ struct RowGoalTests {
             predecessors: [1: 1, 2: 2],
             hasNegativeCycle: false
         )
-        let routes = row.bound(to: graph)
+        let routes = BoundPaths(graph: graph, paths: row)
         var visited: [Int] = []
         func accept(_ vertex: Int) -> Bool {
             visited.append(vertex)
@@ -105,8 +105,8 @@ struct RowGoalTests {
         #expect(routes.shortestDistance { $0 == 3 } == nil)
         let invalid = SingleSourceShortestPaths<Int, Int, Int>(distances: row.distances, predecessors: [:], hasNegativeCycle: true)
         visited = []
-        #expect(invalid.bound(to: graph).closestVertex(where: accept) == nil)
-        #expect(invalid.bound(to: graph).shortestDistance(where: accept) == nil)
+        #expect(BoundPaths(graph: graph, paths: invalid).closestVertex(where: accept) == nil)
+        #expect(BoundPaths(graph: graph, paths: invalid).shortestDistance(where: accept) == nil)
         #expect(visited.isEmpty)
         #expect(graph.reads == 0)
     }
@@ -126,7 +126,7 @@ struct RowGoalTests {
                 (1, 2, -1)
                 (2, 3, 1)
             }
-            let row = graph.shortestPaths(from: 0, using: .bfs())
+            let row = graph.shortestPaths(from: 0, using: .bfs()).unbound
             var calls = 0
             let goal = { (_: Int) in
                 calls += 1
@@ -149,11 +149,11 @@ struct RowGoalTests {
                             #expect(view.shortestDistance(from: 0, until: goal, using: strategy) == nil)
                     #endif
                     case .boundVertex:
-                        #expect(row.bound(to: view).closestVertex(where: goal) == nil)
+                        #expect(BoundPaths(graph: view, paths: row).closestVertex(where: goal) == nil)
                     case .boundDistance:
-                        #expect(row.bound(to: view).shortestDistance(where: goal) == nil)
+                        #expect(BoundPaths(graph: view, paths: row).shortestDistance(where: goal) == nil)
                     case .bound:
-                        #expect(row.bound(to: view).shortestPath(where: goal) == nil)
+                        #expect(BoundPaths(graph: view, paths: row).shortestPath(where: goal) == nil)
                 }
             }
             #expect(result == nil)
@@ -186,7 +186,7 @@ struct RowGoalTests {
             )
             var calls = 0
             let result: Void? = try? graph.withTaskCancellation { view in
-                let nearest = row.bound(to: view).closestVertex { _ in
+                let nearest = BoundPaths(graph: view, paths: row).closestVertex { _ in
                     calls += 1
                     if calls == 2 { withUnsafeCurrentTask { $0?.cancel() } }
                     return true
@@ -201,7 +201,7 @@ struct RowGoalTests {
     @Test func cancelledProjectionsNeverAskForARow() async {
         await Task {
             let graph = Network { (0, 1, 1) }
-            let row = graph.shortestPaths(from: 0, using: .bfs())
+            let row = graph.shortestPaths(from: 0, using: .bfs()).unbound
             var searches = 0
             let result: Void? = try? graph.withTaskCancellation { view in
                 let saved = SavedStrategy<CancellableGraphView<Network>>(row: row, didSearch: { searches += 1 })

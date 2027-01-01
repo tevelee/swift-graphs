@@ -117,7 +117,8 @@ struct SavedRowSetupTests {
                     withUnsafeCurrentTask { $0?.cancel() }
                 }
             }
-            func check<W>(_ row: SingleSourceShortestPaths<Vertex, SimpleEdge<Vertex>, W>) where W: FixedWidthInteger {
+            func check<W>(_ paths: BoundPaths<CancellableGraphView<InlineGraph<Vertex, SimpleEdge<Vertex>>>, W>) where W: FixedWidthInteger {
+                let row = paths.unbound
                 end.onHash = nil
                 #expect(row.isComplete == !interrupt)
                 #expect(row.distance(to: middle) == .finite(1))

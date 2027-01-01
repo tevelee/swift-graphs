@@ -4,7 +4,7 @@ import Testing
 @Test func repeatedBFSExposesReusableRows() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let pairs = graph.shortestPathsForAllPairs(repeating: .bfs())
-    #expect(pairs.shortestPaths(from: 1)?.bound(to: graph).path(to: 2)?.vertices == [1, 2])
+    #expect(pairs.shortestPaths(from: 1)?.path(to: 2)?.vertices == [1, 2])
     #expect(pairs.shortestPaths(from: 2)?.distance(to: 0) == .infinite)
     #expect(pairs.shortestPaths(from: 4) == nil)
 }
@@ -32,13 +32,13 @@ import Testing
             let row = table.shortestPaths(from: 0)
             #expect(row?.closestVertex(where: goal) == 3)
             #expect(row?.shortestDistance(where: goal) == -2)
-            #expect(row?.bound(to: graph).shortestPath(where: goal)?.vertices == [0, 2, 3])
+            #expect(row?.shortestPath(where: goal)?.vertices == [0, 2, 3])
             #expect(row?.closestVertex(where: { _ in false }) == nil)
             for u in graph.vertices() {
                 for v in graph.vertices() {
                     let paths = table.shortestPaths(from: u)
                     #expect(paths?.distance(to: v) == table.distance(from: u, to: v))
-                    #expect(paths?.path(to: v, in: graph)?.vertices == table.path(from: u, to: v, in: graph)?.vertices)
+                    #expect(paths?.path(to: v)?.vertices == table.path(from: u, to: v)?.vertices)
                 }
             }
         }

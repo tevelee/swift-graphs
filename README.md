@@ -259,6 +259,15 @@ For a departures board covering every stop, prefer `shortestPaths(from:using:)` 
 
 When every trip ends at the airport, [index arrivals and search backward](Snippets/AirportShuttles.swift) with `swift run AirportShuttles`. One search finds the fewest rides from every stop that can reach the airport.
 
+Save a search with `trips.shortestPaths(from: "Center", weight: .edge(\.minutes))`.
+Read `path(to:)` and `shortestPath(where:)` from the same result. If you also make `Train` conform to `Equatable`, you can call `tree()` on it.
+[Run the example with one predecessor or every tied route](Snippets/BoundRoutes.swift).
+
+When the origin varies too, [save a table for all origins](Snippets/BoundTable.swift).
+For example, `let table = trips.shortestPathsForAllPairs(repeating: .bfs())`
+saves hop counts and predecessor edges for every origin. Use
+`table.shortestPaths(from: "Center")?.path(to: "Airport")` to read a route without another search.
+
 ### Which station gets you there fastest?
 
 Suppose you can start at Junction or Harbor. For one trip, ask for a path from either station. The path’s `source` tells you where to board.
@@ -429,7 +438,7 @@ For several trips from San Francisco, save the search result and reconstruct eac
 // Reuse a search or preprocess the network
 let fromSF = roads.shortestPaths(from: "SF", weight: miles)
 let distances = roads.shortestDistances(from: "SF", using: .dijkstra())
-if let trip = fromSF.path(to: "Phoenix", in: roads) {
+if let trip = fromSF.path(to: "Phoenix") {
     print(trip.vertices)  // ["SF", "LA", "San Diego", "Phoenix"]
 }
 

@@ -10,7 +10,7 @@
             }
             let table = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
             #expect(table.distance(from: 0, to: 1) == .finite(1))
-            #expect(table.path(from: 0, to: 1, in: graph)?.vertices == [0, 1])
+            #expect(table.path(from: 0, to: 1)?.vertices == [0, 1])
         }
 
         @Test func signedRoutesMatchDirectEnumeration() {
@@ -28,7 +28,7 @@
                         let table = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
                         let expected = min(a + b, direct)
                         #expect(table.distance(from: 0, to: 2) == .finite(expected))
-                        let path = table.path(from: 0, to: 2, in: graph)
+                        let path = table.path(from: 0, to: 2)
                         #expect(path?.edges.reduce(Float.zero) { $0 + graph[$1] } == expected)
                     }
                 }
@@ -48,7 +48,7 @@
             let table = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
             #expect(table.distance(from: 0, to: 1) == .finite(1))
             #expect(table.distance(from: 0, to: 3) == .finite(2))
-            #expect(table.path(from: 0, to: 3, in: graph)?.vertices == [0, 2, 1, 3])
+            #expect(table.path(from: 0, to: 3)?.vertices == [0, 2, 1, 3])
             #expect(table.distance(from: 3, to: 0) == .infinite)
         }
     }

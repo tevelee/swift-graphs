@@ -22,7 +22,7 @@ struct SavedRouteLookupTests {
             let graph = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(root, root)])
             let saved = graph.shortestPaths(from: root, using: .bfs().recordingAllPredecessors())
             let view = try graph.withTaskCancellation { $0 }
-            let iterator = saved.paths(to: root, in: view).makeIterator()
+            let iterator = saved.unbound.paths(to: root, in: view).makeIterator()
             var reads = 0
             root.onRead = {
                 reads += 1
@@ -31,7 +31,7 @@ struct SavedRouteLookupTests {
             #expect(iterator.next() == nil)
             #expect(Task.isCancelled && reads == 1)
             root.onRead = nil
-            #expect(saved.paths(to: root, in: graph).map(\.vertices) == [[root]])
+            #expect(saved.paths(to: root).map(\.vertices) == [[root]])
         }.value
     }
 
@@ -45,7 +45,7 @@ struct SavedRouteLookupTests {
         // Measure the actual key callbacks, including the final membership check.
         var reads = 0
         root.onRead = { reads += 1 }
-        _ = try #require(saved.predecessorSubgraph(to: root, in: view))
+        _ = try #require(saved.unbound.predecessorSubgraph(to: root, in: view))
         let total = reads
         try #require(total > 0)
         for limit in 1 ... total {
@@ -55,13 +55,13 @@ struct SavedRouteLookupTests {
                     count += 1
                     if count == limit { withUnsafeCurrentTask { $0?.cancel() } }
                 }
-                let selected = saved.predecessorSubgraph(to: root, in: view)
+                let selected = saved.unbound.predecessorSubgraph(to: root, in: view)
                 root.onRead = nil
                 #expect(Task.isCancelled)
                 #expect(selected == nil, "Cancelled at key callback \(limit) of \(total)")
             }.value
         }
-        let fresh = try #require(saved.predecessorSubgraph(to: root, in: view))
+        let fresh = try #require(saved.unbound.predecessorSubgraph(to: root, in: view))
         #expect(Array(fresh.vertices()) == [root])
     }
 
@@ -85,7 +85,7 @@ struct SavedRouteLookupTests {
             var lateReads = 0
             identity.onRead = { withUnsafeCurrentTask { $0?.cancel() } }
             root.onRead = { if Task.isCancelled { lateReads += 1 } }
-            let selected = saved.predecessorSubgraph(to: end, in: view)
+            let selected = saved.unbound.predecessorSubgraph(to: end, in: view)
             #expect(Task.isCancelled && selected == nil)
             #expect(lateReads == 0)
         }.value
@@ -100,22 +100,22 @@ struct SavedRouteLookupTests {
             let saved = graph.shortestPaths(from: root, using: .bfs().recordingAllPredecessors())
             let pairs = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
             let view = try graph.withTaskCancellation { $0 }
-            let routes = saved.paths(to: end, in: view)
+            let routes = saved.unbound.paths(to: end, in: view)
             var reads = 0
             root.onRead = { reads += 1 }
             end.onRead = { reads += 1 }
             withUnsafeCurrentTask { $0?.cancel() }
-            #expect(single.path(to: end, in: view) == nil)
-            #expect(saved.path(to: end, in: view) == nil)
-            #expect(saved.predecessorSubgraph(to: end, in: view) == nil)
-            #expect(saved.allPaths(to: end, in: view).isEmpty)
-            #expect(saved.paths(to: end, in: view).makeIterator().next() == nil)
+            #expect(single.unbound.path(to: end, in: view) == nil)
+            #expect(saved.unbound.path(to: end, in: view) == nil)
+            #expect(saved.unbound.predecessorSubgraph(to: end, in: view) == nil)
+            #expect(saved.unbound.allPaths(to: end, in: view).isEmpty)
+            #expect(saved.unbound.paths(to: end, in: view).makeIterator().next() == nil)
             #expect(routes.makeIterator().next() == nil)
-            #expect(pairs.path(from: root, to: end, in: view) == nil)
+            #expect(pairs.unbound.path(from: root, to: end, in: view) == nil)
             #expect(reads == 0)
-            #expect(single.path(to: end, in: graph)?.edges.count == 1)
-            #expect(saved.allPaths(to: end, in: graph).count == 1)
-            #expect(pairs.path(from: root, to: end, in: graph)?.edges.count == 1)
+            #expect(single.path(to: end)?.edges.count == 1)
+            #expect(saved.allPaths(to: end).count == 1)
+            #expect(pairs.path(from: root, to: end)?.edges.count == 1)
         }.value
     }
 }

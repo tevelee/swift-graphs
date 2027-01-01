@@ -27,7 +27,7 @@ import Testing
             hasNegativeCycle: status == .negativeCycle,
             isComplete: status != .incomplete
         )
-        let bound = saved.bound(to: graph)
+        let bound = BoundPaths(graph: graph, paths: saved)
         #expect(values(bound.distanceMap) == values(saved.distanceMap))
         #expect(values(bound.predecessorMap) == values(saved.predecessorMap))
     }
@@ -52,7 +52,7 @@ private func sharedValue<Key: Sendable, Value: Sendable>(
     }
 
     let row = SingleSourceShortestPaths<Int, Road, Int>(distances: [0: .finite(0)], predecessors: [:], hasNegativeCycle: false)
-    let bound = row.bound(to: Roads())
+    let bound = BoundPaths(graph: Roads(), paths: row)
     #expect(await sharedValue(row.distanceMap, at: 0) == .finite(0))
     #expect(await sharedValue(bound.distanceMap, at: 0) == .finite(0))
     #expect(bound.predecessorMap[0] == nil)
@@ -63,7 +63,7 @@ private func sharedValue<Key: Sendable, Value: Sendable>(
     let row = graph.shortestPaths(from: 0)
     let edge = graph.edges()[0]
     let saved = row.predecessorMap
-    let checked = try graph.withTaskCancellation { row.bound(to: $0) }
+    let checked = try graph.withTaskCancellation { $0.shortestPaths(from: 0) }
     let costs = checked.distanceMap
     let arrivals = checked.predecessorMap
 

@@ -39,7 +39,7 @@ struct RepeatedSourceProperties {
         }
     }
 
-    private func check(_ table: AllPairsShortestPaths<Int, Int, Int>, in graph: SinglePassGraph, expected: (Int) -> [Int?]) {
+    private func check(_ table: BoundAllPairsPaths<SinglePassGraph, Int>, in graph: SinglePassGraph, expected: (Int) -> [Int?]) {
         let spec = graph.spec
         #expect(table.distances.count == spec.vertexCount)
         for source in spec.vertices {
@@ -51,8 +51,8 @@ struct RepeatedSourceProperties {
                 let cost = distances[target].map(Cost.finite) ?? .infinite
                 #expect(table.distance(from: source, to: target) == cost)
                 #expect(row?.distance(to: target) == cost)
-                let path = table.path(from: source, to: target, in: graph)
-                #expect(row?.path(to: target, in: graph)?.edges == path?.edges)
+                let path = table.path(from: source, to: target)
+                #expect(row?.path(to: target)?.edges == path?.edges)
                 let route = path.map { Route(source: $0.source, destination: $0.destination, vertices: $0.vertices, edges: $0.edges) }
                 do {
                     try spec.validateShortestPath(route, from: source, to: target, optimum: distances[target].map(Double.init))

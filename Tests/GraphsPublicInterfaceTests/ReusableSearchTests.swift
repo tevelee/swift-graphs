@@ -45,7 +45,7 @@ import Testing
         let capped = strategy.stoppingAfterExpanding(3).observing(.vertexExamined) { examined.append($0) }
         let paths = graph.shortestPaths(from: 0, using: capped)
         #expect(examined == [0, 1, 2])
-        #expect(paths.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+        #expect(paths.path(to: 2)?.vertices == [0, 1, 2])
         #expect(paths.distance(to: 3) == .infinite)
         #expect(!paths.predecessors.keys.contains(3))
         #expect(graph.shortestDistances(from: 0, using: capped) == [0: 0, 1: 1, 2: 2])

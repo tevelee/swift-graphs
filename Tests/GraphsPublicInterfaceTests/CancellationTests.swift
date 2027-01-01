@@ -555,7 +555,7 @@ struct CancellationTests {
             .init(name: "minimax") { _ = $0.shortestPath(from: 0, to: 5, using: .minimax(weight: one)) },
             .init(name: "flowField") { _ = $0.flowField(toward: [4, 5], using: .bfs()).nextStep(from: 0) },
             .init(name: "predecessorSubgraph") {
-                _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).predecessorSubgraph(to: 5, in: $0)
+                _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).predecessorSubgraph(to: 5)
             },
             .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: .nonnegative(real))) },
             .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: .nonnegative(one), heuristic: .uniform(0))) },
@@ -580,7 +580,7 @@ struct CancellationTests {
             .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },
             .init(name: "transitiveReduction") { _ = $0.transitiveReduction().map { Array($0.edges()) } },
             .init(name: "BFS path count") { _ = $0.shortestPathCount(from: 0, to: 5, using: .bfs()) },
-            .init(name: "BFS predecessors") { _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).allPaths(to: 5, in: $0) },
+            .init(name: "BFS predecessors") { _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).allPaths(to: 5) },
             .init(name: "Dial predecessors") { _ = $0.shortestPaths(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one).recordingAllPredecessors()) },
             .init(name: "Dijkstra predecessors") { _ = $0.shortestPaths(from: 0, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },
             .init(name: "eccentricities") { _ = $0.eccentricities(using: .bfs()) },

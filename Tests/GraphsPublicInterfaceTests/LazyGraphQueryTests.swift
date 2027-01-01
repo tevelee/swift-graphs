@@ -55,7 +55,7 @@ struct LazyGraphQueryTests {
         #expect(seen == [0, 1, 2])
 
         let paths = graph.lazy.shortestPathsForAllPairs(repeating: .bfs().observing(.vertexExamined) { seen.append($0) })
-        let routes = paths.map { $0.path(to: 2, in: graph)?.vertices }
+        let routes = paths.map { $0.path(to: 2)?.vertices }
         #expect(Array(routes.prefix(1)) == [[0, 1, 2]])
         #expect(seen == [0, 1, 2, 0, 1, 2])
         let limited = graph.lazy.shortestDistancesForAllPairs(repeating: .bfs().stoppingAfterExpanding(1))

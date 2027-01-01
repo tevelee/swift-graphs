@@ -38,12 +38,13 @@ struct AllPairsSelectionTests {
 
         for (name, call) in factories {
             let help = try #require(choices.first { $0.name == name }?.documentation, "\(name)")
-            #expect(help.contains("shortestPaths(repeating: .\(call))") && help.contains(".allPairs()"), "\(name)")
+            let example = "shortestPathsForAllPairs(repeating: .\(call))"
+            #expect(help.contains(example) && help.contains(".allPairs()"), "\(name)")
             await assertCompilation(message: name) {
                 client(
                     """
-                    _ = roads.shortestPathsForAllPairs(repeating: .\(call))
-                    _ = roads.shortestPathsForAllPairs(using: .\(call).allPairs())
+                    _ = roads.\(example).shortestPaths(from: 0)?.path(to: 1)
+                    _ = roads.shortestPathsForAllPairs(using: .\(call).allPairs()).path(from: 0, to: 1)
                     """
                 )
             } diagnostics: {

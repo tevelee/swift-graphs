@@ -300,7 +300,7 @@
                     #expect(distances == reference, "\(name) distances")
                     #expect(!result.hasNegativeCycle, "\(name) negative cycle")
                     for v in spec.vertices {
-                        let path = result.path(from: source, to: built.vertices[v], in: built.graph)
+                        let path = result.path(to: built.vertices[v])
                         let reachable = expected[v] != nil
                         #expect((path != nil) == reachable, "\(name) path to \(v)")
                         if let path {
@@ -382,7 +382,7 @@
                     #expect(actual == expected, "\(name) distances")
                     for a in spec.vertices {
                         for b in spec.vertices {
-                            let path = result.path(from: built.vertices[a], to: built.vertices[b], in: built.graph)
+                            let path = result.path(from: built.vertices[a], to: built.vertices[b])
                             #expect((path != nil) == (expected[a][b] != nil), "\(name) path \(a)→\(b) existence")
                             if let path {
                                 let problem = built.walkProblem(path, from: a, to: b)

@@ -125,8 +125,8 @@ import Testing
                 graph.shortestPaths(from: 0, using: .uniformCostSearch(weight: .nonnegative(.value)).recordingAllPredecessors()),
             ]
             for row in saved {
-                #expect(Set(row.allPaths(to: 2, in: graph).map(\.vertices)) == routes)
-                #expect(row.path(to: 2, in: graph).map { routes.contains($0.vertices) } ?? routes.isEmpty)
+                #expect(Set(row.allPaths(to: 2).map(\.vertices)) == routes)
+                #expect(row.path(to: 2).map { routes.contains($0.vertices) } ?? routes.isEmpty)
                 for v in [1, 2] {
                     let parents = vertices.filter { u in
                         u != v && expected[v] < 3 && expected[u] + cost[u][v] == expected[v]

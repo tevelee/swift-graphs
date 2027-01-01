@@ -10,6 +10,6 @@ import Testing
         }
         let row = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))
         #expect(row.distance(to: 2) == .finite(3))
-        #expect(row.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+        #expect(row.path(to: 2)?.vertices == [0, 1, 2])
     }
 #endif

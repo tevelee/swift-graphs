@@ -61,14 +61,22 @@ extension AllPairsShortestPaths {
     /// - Complexity: O(V²) expected time and O(V) additional space.
     @inlinable
     public func eccentricities() -> Eccentricities<Vertex, Weight> {
+        eccentricities(cancellation: GraphCancellation(enabled: false))
+    }
+
+    @inlinable
+    func eccentricities(cancellation: GraphCancellation) -> Eccentricities<Vertex, Weight> {
         let incomplete = Eccentricities<Vertex, Weight>(values: [:], isComplete: false)
-        guard status == .complete else { return incomplete }
+        guard status == .complete, !cancellation.hasRunOut else { return incomplete }
         var values = [Vertex: Cost<Weight>](minimumCapacity: distances.count)
         for (source, row) in distances {
-            guard row.count == distances.count, row.keys.allSatisfy({ distances[$0] != nil }),
-                let maximum = row.values.max()
+            guard row.count == distances.count,
+                row.keys.allSatisfy({ !cancellation.hasRunOut && distances[$0] != nil })
             else { return incomplete }
+            let maximum = cancellation.enabled ? cancellation.elements(row.values).max() : row.values.max()
+            guard let maximum, !cancellation.hasRunOut else { return incomplete }
             values[source] = maximum
+            guard !cancellation.hasRunOut else { return incomplete }
         }
         return .init(values: values, isComplete: true)
     }

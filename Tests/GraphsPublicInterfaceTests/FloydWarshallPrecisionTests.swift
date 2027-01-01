@@ -15,7 +15,7 @@
                 if direct { (0, 5, prefix + 2) }
             }
             let table = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value))
-            let route = table.path(from: 0, to: 5, in: graph)
+            let route = table.path(from: 0, to: 5)
             #expect(table.distance(from: 0, to: 5) == .finite(prefix))
             #expect(route?.vertices == Array(0 ... 5))
             #expect(route?.edges.reduce(0.0) { $0 + graph[$1] } == prefix)
@@ -45,7 +45,7 @@
             // Each addition of three rounds up to four when performed in travel order.
             #expect(updates.last == .finite(prefix + 8))
             #expect(table.distance(from: 0, to: 3) == .finite(prefix + 8))
-            #expect(table.path(from: 0, to: 3, in: graph)?.edges.map { graph[$0] } == [prefix, 3, 3])
+            #expect(table.path(from: 0, to: 3)?.edges.map { graph[$0] } == [prefix, 3, 3])
             #expect(reads == 4)
         }
 

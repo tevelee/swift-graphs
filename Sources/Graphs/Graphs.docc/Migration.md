@@ -4,6 +4,37 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Read paths directly from a saved search
+
+Keep `let routes = graph.shortestPaths(from: start)`. Remove `.bound(to: graph)`
+and change `routes.path(to: end, in: graph)` to `routes.path(to: end)`.
+Use `routes.tree()` directly. With `recordingAllPredecessors()`, drop `in: graph`
+from `paths`, `allPaths`, `pathCount` and `predecessorSubgraph` too.
+
+Single-source queries now return `BoundPaths<G, Weight>` or
+`BoundPathsWithAllPredecessors<G, Weight>`. Rows from `graph.lazy.shortestPathsForAllPairs(repeating:)` also retain their graph. Keep shared storage and weights stable while using them.
+For a stored `SingleSourceShortestPaths` or `ShortestPathsWithAllPredecessors`,
+append `.unbound` to the query. This also lets you send the saved data across
+tasks independently of the graph. Strategy requirements still return these data
+types. On a cancellable graph, a cancelled lookup now returns no route or
+distance. Use `routes.unbound.distance(to: end)` to inspect previously recorded
+labels even after cancellation. For a manually created row, replace `row.bound(to: graph)` with
+`BoundPaths(graph: graph, paths: row)` or `BoundPathsWithAllPredecessors(graph: graph, saved: row)`.
+
+### Read a route from an all-pairs table
+
+Keep `let table = graph.shortestPathsForAllPairs(repeating: .bfs())`. Change
+`table.path(from: a, to: b, in: graph)` to `table.path(from: a, to: b)`.
+Select a source with `table.shortestPaths(from: a)` and use `path(to:)` or
+`tree()` directly on that row.
+
+The default query and `repeating: .bfs()` both return `BoundAllPairsPaths<G, Int>`.
+The `using:`, `repeating:` and `weight:` forms keep the strategy’s distance type.
+Use `table.unbound` when storing an `AllPairsShortestPaths` value or passing
+it to a helper that only needs the saved data. As with single-source results,
+the graph's cancellation policy applies to lookups. Custom strategies still
+produce `AllPairsShortestPaths`.
+
 ### Stream graph results with `lazy`
 
 Use `graph.lazy` to consume one result at a time. Each new iterator starts fresh work. You can still attach observers before filtering or mapping paths, components and cliques.

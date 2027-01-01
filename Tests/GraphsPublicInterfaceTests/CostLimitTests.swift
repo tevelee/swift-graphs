@@ -106,7 +106,7 @@ import Testing
         #expect(graph.shortestDistances(from: 0, using: limited) == [0: 0, 1: 3, 2: 3])
         let paths = graph.shortestPaths(from: 0, using: limited)
         #expect(paths.distance(to: 3) == .infinite && paths.distance(to: 4) == .infinite)
-        #expect(paths.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+        #expect(paths.path(to: 2)?.vertices == [0, 1, 2])
         #expect(graph.shortestDistance(from: 0, to: 4, using: limited) == nil)
         #expect(graph.shortestDistance(from: 0, to: 4, using: base) == 4)
     }

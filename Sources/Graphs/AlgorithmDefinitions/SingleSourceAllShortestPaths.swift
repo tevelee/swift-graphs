@@ -28,8 +28,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     public func shortestPaths<W: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         using algorithm: some SingleSourceAllShortestPathsAlgorithm<Self, W>
-    ) -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W> {
-        algorithm.shortestPaths(from: source, in: self)
+    ) -> BoundPathsWithAllPredecessors<Self, W> {
+        .init(graph: self, saved: algorithm.shortestPaths(from: source, in: self))
     }
 }
 

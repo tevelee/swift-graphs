@@ -135,7 +135,7 @@ precondition(Array(direct.map(\.source)) == ["Hub"])
 
 let paths = shuttles.lazy.shortestPathsForAllPairs()
 let twoRides = paths.first { $0.status == .complete && $0.distance(to: "Pier") == .finite(2) }
-precondition(twoRides?.path(to: "Pier", in: shuttles)?.vertices == ["Hill", "Hub", "Pier"])
+precondition(twoRides?.path(to: "Pier")?.vertices == ["Hill", "Hub", "Pier"])
 ```
 
 Rows follow vertex order. Finding the first match runs one search per

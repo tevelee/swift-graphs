@@ -22,7 +22,8 @@ struct SavedSearchCompletionTests {
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
                     let saved = graph.shortestPaths(from: 0, using: .\(strategy)1️⃣)
-                    _ = saved.predecessors[1]
+                    _ = saved.predecessorMap[1]
+                    _ = saved.path(to: 1)
                 }
                 """
             let choices = try completions(in: client.replacingOccurrences(of: "1️⃣", with: ".1️⃣"))
@@ -45,11 +46,9 @@ struct SavedSearchCompletionTests {
             func save<S: SingleSourceShortestPathAlgorithm & SingleSourceAllShortestPathsAlgorithm>(
                 _ strategy: S, in graph: S.Graph, from start: S.Graph.VertexDescriptor
             ) {
-                typealias Vertex = S.Graph.VertexDescriptor
-                typealias Edge = S.Graph.EdgeDescriptor
                 let inferred = graph.shortestPaths(from: start, using: strategy)
-                let _: ShortestPathsWithAllPredecessors<Vertex, Edge, S.Weight> = inferred
-                let _: SingleSourceShortestPaths<Vertex, Edge, S.Weight> = graph.shortestPaths(from: start, using: strategy)
+                let _: BoundPathsWithAllPredecessors<S.Graph, S.Weight> = inferred
+                let _: BoundPaths<S.Graph, S.Weight> = graph.shortestPaths(from: start, using: strategy)
             }
             """
         } diagnostics: {

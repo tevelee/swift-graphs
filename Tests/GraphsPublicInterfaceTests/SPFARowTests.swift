@@ -52,7 +52,7 @@
             let result = graph.shortestPaths(from: 0, using: .spfa(weight: .edge { weights[$0] }))
             #expect(!result.hasNegativeCycle)
             #expect(result.distance(to: 3) == .finite(3))
-            #expect(result.path(to: 3, in: graph)?.edges == [1, 3, 4])
+            #expect(result.path(to: 3)?.edges == [1, 3, 4])
             #expect(graph.listings == 1)
             #expect(graph.opened == [0, 1, 2, 3])
         }
