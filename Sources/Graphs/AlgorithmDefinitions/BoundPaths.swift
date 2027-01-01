@@ -5,11 +5,25 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     @usableFromInline let graph: Base
     @usableFromInline let paths: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>
 
+    /// Creates a result from a manually constructed row and its original graph.
+    /// Graph queries already return this type. Keep shared topology and costs stable.
     @inlinable
-    init(graph: Base, paths: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>) {
+    public init(graph: Base, paths: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>) {
         self.graph = graph
         self.paths = paths
     }
+
+    /// The saved data without the graph. Use this to retain just the labels and predecessors.
+    @inlinable public var unbound: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight> { paths }
+
+    /// The recorded costs, including infinite labels for listed unreachable vertices.
+    @inlinable public var distances: [Base.VertexDescriptor: Cost<Weight>] { paths.distances }
+
+    /// The original predecessor edges, sharing storage with the saved row.
+    @inlinable public var predecessors: [Base.VertexDescriptor: Base.EdgeDescriptor?] { paths.predecessors }
+
+    /// Whether a reachable negative cycle invalidates the saved distances.
+    @inlinable public var hasNegativeCycle: Bool { paths.hasNegativeCycle }
 
     /// The saved starting vertex, or nil if the result was constructed without a source.
     /// The source remains available after an interrupted search or a negative cycle.
@@ -140,15 +154,6 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
 }
 
 extension BoundPaths: Sendable where Base: Sendable, Base.VertexDescriptor: Sendable, Base.EdgeDescriptor: Sendable, Weight: Sendable {}
-
-extension SingleSourceShortestPaths {
-    /// Binds the result to its original, unchanged graph. Shared storage must stay stable for the lifetime of the view.
-    /// Tasks can share the bound paths when both the graph and the saved result are `Sendable`.
-    @inlinable
-    public func bound<G: IncidenceGraph<Vertex, Edge>>(to graph: G) -> BoundPaths<G, Weight> {
-        .init(graph: graph, paths: self)
-    }
-}
 
 extension BoundPaths {
     /// A closest finite match among the saved labels, with ties in any order.

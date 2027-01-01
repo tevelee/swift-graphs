@@ -172,7 +172,7 @@
             let b = graph.addVertex { $0.label = "B" }
             graph.addEdge(from: a, to: b) { $0.weight = 5 }
 
-            // allPairs.shortestPaths(weight:) is the no-algorithm default — exercises the convenience API
+            // shortestPathsForAllPairs(weight:) is the no-algorithm default — exercises the convenience API
             let result = graph.shortestPathsForAllPairs(weight: .property(\.weight))
             #expect(result.distance(from: a, to: b) == 5.0, "default convenience should find a→b with cost 5")
             #expect(result.distance(from: a, to: a) == 0.0, "self-distance is always 0")

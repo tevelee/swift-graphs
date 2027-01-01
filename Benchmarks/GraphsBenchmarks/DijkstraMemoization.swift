@@ -36,7 +36,7 @@ func registerDijkstraMemoizationBenchmarks() {
 private struct DijkstraPaths: PropertyMap {
     let graph: BenchGraph
 
-    subscript(source: BenchVertex) -> SingleSourceShortestPaths<BenchVertex, BenchGraph.EdgeDescriptor, Double> {
+    subscript(source: BenchVertex) -> BoundPaths<BenchGraph, Double> {
         graph.shortestPaths(from: source, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
     }
 }

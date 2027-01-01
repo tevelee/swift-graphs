@@ -10,8 +10,8 @@ struct SavedRowCompletionTests {
             #expect(row.distance(to: 1) == nil)
             #expect(row.distanceMap[1] == nil)
             #expect(row.predecessorMap[1] == nil)
-            #expect(row.bound(to: graph).status == .negativeCycle)
-            #expect(row.bound(to: graph).distance(to: 1) == nil)
+            #expect(row.unbound.status == .negativeCycle)
+            #expect(row.unbound.distance(to: 1) == nil)
             #expect(graph.shortestPaths(from: 2, using: .bellmanFord()).status == .complete)
             let tables = [
                 graph.shortestPathsForAllPairs(weight: .value),
@@ -49,15 +49,14 @@ struct SavedRowCompletionTests {
         #expect(!row.isComplete)
         #expect(row.distance(to: 2) == .infinite)
         #expect(row.distance(to: 3) == .infinite)
-        let routes = row.bound(to: graph)
-        #expect(!routes.isComplete)
+        #expect(!row.unbound.isComplete)
+        #expect(row.unbound.status == .incomplete)
+        #expect(row.source == 0)
         #expect(row.status == .incomplete)
-        #expect(routes.source == 0)
-        #expect(routes.status == .incomplete)
-        #expect(routes.distance(to: 1) == .finite(1))
+        #expect(row.distance(to: 1) == .finite(1))
         #expect(graph.shortestPathsForAllPairs(repeating: capped).status == .incomplete)
-        #expect(routes.path(to: 1)?.vertices == [0, 1])
-        #expect(routes.tree() == nil)
+        #expect(row.path(to: 1)?.vertices == [0, 1])
+        #expect(row.tree() == nil)
         #expect(graph.shortestPathsForAllPairs(repeating: capped).distances.isEmpty)
         #expect(graph.shortestPathRows(using: capped).first { $0.source == 0 }?.isComplete == false)
         #expect(graph.shortestPaths(from: 0, using: bfs.stoppingAfterExpanding(3)).isComplete)
@@ -87,7 +86,8 @@ struct SavedRowCompletionTests {
                     }
                 )
                 #expect(!paths.isComplete)
-                #expect(paths.distance(to: 0) == .finite(0))
+                #expect(paths.distance(to: 0) == nil)
+                #expect(paths.unbound.distance(to: 0) == .finite(0))
             }
             #expect(Task.isCancelled)
             #expect(graph.shortestPaths(from: 0, using: .bfs()).isComplete)
@@ -122,7 +122,7 @@ struct SavedRowCompletionTests {
                     #expect(row.isComplete == (budget >= 3))
                     #expect(row.distance(to: 2) == (budget >= 3 ? .finite(2) : .infinite))
                     #expect(row.predecessors.keys.contains(2) == (budget >= 3))
-                    if budget >= 2 { #expect(row.path(to: 1, in: graph)?.vertices == [0, 1]) }
+                    if budget >= 2 { #expect(row.path(to: 1)?.vertices == [0, 1]) }
                 }
             }
         }
@@ -161,8 +161,9 @@ struct SavedRowCompletionTests {
                 #expect(Task.isCancelled == cancelDuringSave)
                 #expect(row.isComplete == !cancelDuringSave)
                 #expect(finished == (cancelDuringSave ? [start] : [start, end]))
-                #expect(row.distance(to: end) == .finite(1))
-                #expect(row.path(to: end, in: graph)?.vertices == [start, end])
+                #expect(row.distance(to: end) == (cancelDuringSave ? nil : .finite(1)))
+                #expect(row.unbound.distance(to: end) == .finite(1))
+                #expect(row.unbound.path(to: end, in: graph)?.vertices == [start, end])
             }.value
         }
 
@@ -177,8 +178,9 @@ struct SavedRowCompletionTests {
                         }
                     )
                     #expect(!row.isComplete)
-                    #expect(row.distance(to: 0) == .finite(0))
-                    #expect(row.distance(to: 1) == .infinite)
+                    #expect(row.distance(to: 0) == nil)
+                    #expect(row.unbound.distance(to: 0) == .finite(0))
+                    #expect(row.unbound.distance(to: 1) == .infinite)
                     #expect(!row.predecessors.keys.contains(1))
                 }
                 #expect(Task.isCancelled)

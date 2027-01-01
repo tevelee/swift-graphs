@@ -3,14 +3,19 @@ import Graphs
 func boundRoutes() throws {
     func check<G: IncidenceGraph & VertexListGraph>(_ graph: G)
     where G.VertexDescriptor == Int, G.EdgeDescriptor: Equatable {
-        let saved: SingleSourceShortestPaths<Int, G.EdgeDescriptor, Int> = graph.shortestPaths(from: 0, using: .bfs())
+        #if RELEASED_0_12_0 || RELEASED_0_13_0 || RELEASED_0_14_0
+            let saved: SingleSourceShortestPaths<Int, G.EdgeDescriptor, Int> = graph.shortestPaths(from: 0, using: .bfs())
+            let bound: BoundPaths<G, Int> = saved.bound(to: graph)
+        #else
+            let bound: BoundPaths<G, Int> = graph.shortestPaths(from: 0, using: .bfs())
+            let saved: SingleSourceShortestPaths<Int, G.EdgeDescriptor, Int> = bound.unbound
+        #endif
         let distances = \SingleSourceShortestPaths<Int, G.EdgeDescriptor, Int>.distanceMap
         let arrivals = \SingleSourceShortestPaths<Int, G.EdgeDescriptor, Int>.predecessorMap
         func read<Value>(_ map: some PropertyMap<Int, Value>, at vertex: Int) -> Value { map[vertex] }
         precondition(read(saved[keyPath: distances], at: 2) == .finite(2))
         precondition(read(saved[keyPath: distances], at: 4) == nil)
         precondition(read(saved[keyPath: arrivals], at: 0) == nil)
-        let bound: BoundPaths<G, Int> = saved.bound(to: graph)
         guard let route = bound.path(to: 2), let tree: IndexedRootedTree<G> = bound.tree(),
             var copy: KeyedGraph<Int, Int, G.EdgeDescriptor> = bound.makePredecessorGraph()
         else { preconditionFailure("Missing predecessor projection") }

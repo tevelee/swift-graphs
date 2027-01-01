@@ -30,9 +30,8 @@ struct PredecessorListingTests {
             let rows = Array(shared.shortestPathRows(using: strategy.observing { _ in }))
             #expect(rows.map(\.source) == order.map(Optional.some))
             let row = try #require(rows.first { $0.source == 0 })
-            for (graph, paths) in [(single, saved), (shared, row)] {
+            for (graph, bound) in [(single, saved), (shared, row)] {
                 let before = graph.rows
-                let bound = paths.bound(to: graph)
                 #expect(bound.distance(to: 1) == .finite(1))
                 #expect(bound.distance(to: 3) == .infinite)
                 let tree = bound.tree()
@@ -71,7 +70,7 @@ struct PredecessorListingTests {
             let graph = Input(order)
             let table = graph.shortestPathsForAllPairs(using: strategy.observing { _ in })
             let before = graph.rows
-            let star = try #require(table.shortestPaths(from: 0)).bound(to: graph)
+            let star = BoundPaths(graph: graph, paths: try #require(table.shortestPaths(from: 0)))
             if order.count == 4 {
                 #expect(star.tree().map { Array($0.outgoingEdges(of: 0)) } == [2, 1])
                 #expect(star.makePredecessorGraph().map { Array($0.vertices()) } == [2, 0, 1])
@@ -80,7 +79,7 @@ struct PredecessorListingTests {
                 #expect(star.makePredecessorGraph() == nil)
             }
             // The duplicate is unreachable from the isolate, so this row is valid.
-            let isolate = try #require(table.shortestPaths(from: 3)).bound(to: graph)
+            let isolate = BoundPaths(graph: graph, paths: try #require(table.shortestPaths(from: 3)))
             #expect(isolate.tree()?.root == 3)
             #expect(isolate.makePredecessorGraph()?.vertexCount == 1)
             #expect(graph.listings == 1)
@@ -126,8 +125,7 @@ struct PredecessorListingTests {
         try checkTable(Custom())
         for order in [[2, 0, 3, 1], [2, 0, 3, 1, 2], [2, 0, 3]] {
             let graph = Input(order)
-            let saved = graph.shortestPaths(from: 0, using: Custom().observing { _ in })
-            let bound = saved.bound(to: graph)
+            let bound = graph.shortestPaths(from: 0, using: Custom().observing { _ in })
             #expect(bound.tree().map { Array($0.outgoingEdges(of: 0)) } == (order.count == 4 ? [2, 1] : nil))
             #expect(bound.makePredecessorGraph().map { Array($0.vertices()) } == (order.count == 4 ? [2, 0, 1] : nil))
             #expect(graph.listings == 1)

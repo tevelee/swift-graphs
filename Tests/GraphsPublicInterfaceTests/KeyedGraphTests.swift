@@ -443,7 +443,7 @@ struct KeyedGraphTests {
             var modules = sample()
             let edge = try #require(modules.edge(from: "UI", to: "Core"))
             let saved = modules.shortestPaths(from: "UI", using: .spfa(weight: .value(\.cost)))
-            #expect(saved.path(to: "Core", in: modules)?.vertices == ["UI", "Core"])
+            #expect(saved.path(to: "Core")?.vertices == ["UI", "Core"])
 
             modules.remove(edge: edge)
             modules.addEdge(from: "UI", to: "Core", value: Dependency(cost: 7))
@@ -451,7 +451,8 @@ struct KeyedGraphTests {
             #expect(modules.destination(of: edge) == nil)
             #expect(edge.source == "UI")
             #expect(edge.destination == "Core")
-            #expect(saved.path(to: "Core", in: modules) == nil)
+            #expect(saved.unbound.path(to: "Core", in: modules) == nil)
+            #expect(saved.path(to: "Core")?.edges == [edge])
         }
 
         @Test func weightedSearchReadsEdgeValues() {

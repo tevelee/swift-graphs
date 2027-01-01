@@ -23,15 +23,14 @@
     precondition(paths["Island"] == nil)
 
     let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
-    let schedule = saved.bound(to: trains)
-    precondition(schedule.distance(to: "Airport") == .finite(25))
-    precondition(schedule.path(to: "Airport")?.vertices == paths["Airport"]?.vertices)
-    precondition(schedule.tree()?.vertexCount == 3)
+    precondition(saved.distance(to: "Airport") == .finite(25))
+    precondition(saved.path(to: "Airport")?.vertices == paths["Airport"]?.vertices)
+    precondition(saved.tree()?.vertexCount == 3)
     precondition(saved.distanceMap["Island"] == .infinite)
     precondition(saved.distanceMap["Unknown"] == nil)
     precondition(saved.predecessorMap["Center"] == nil)
-    let times = schedule.distanceMap
-    let arrivals = schedule.predecessorMap
+    let times = saved.distanceMap
+    let arrivals = saved.predecessorMap
     precondition(times["Island"] == .infinite)
     precondition(times["Museum"] == nil)
     precondition(arrivals["Airport"].flatMap { trains.source(of: $0) } == "Junction")

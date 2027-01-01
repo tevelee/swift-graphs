@@ -11,8 +11,8 @@
         }
 
         private static func routes(from source: Int, in graph: Roads, using method: Method) -> (Int) -> (path: Route, distance: Cost<Double>?)? {
-            func row(_ row: SingleSourceShortestPaths<Int, KeyedEdge<Int>, Double>) -> (Int) -> (Route, Cost<Double>?)? {
-                { stop in row.path(to: stop, in: graph).map { ($0, row.distance(to: stop)) } }
+            func row(_ row: BoundPaths<Roads, Double>) -> (Int) -> (Route, Cost<Double>?)? {
+                { stop in row.path(to: stop).map { ($0, row.distance(to: stop)) } }
             }
             func table(_ table: AllPairsShortestPaths<Int, KeyedEdge<Int>, Double>) -> (Int) -> (Route, Cost<Double>?)? {
                 { stop in table.path(from: source, to: stop, in: graph).map { ($0, table.distance(from: source, to: stop)) } }
@@ -88,12 +88,12 @@
                         from: 0,
                         using: .bellmanFord(weight: .value).observing { if case .negativeCycleDetected = $0 { reported += 1 } }
                     )
-                    #expect(slow.hasNegativeCycle && slow.path(to: size - 1, in: graph) == nil)
+                    #expect(slow.hasNegativeCycle && slow.path(to: size - 1) == nil)
                     let fast = graph.shortestPaths(
                         from: 0,
                         using: .spfa(weight: .value).observing { if case .negativeCycleDetected = $0 { reported += 1 } }
                     )
-                    #expect(fast.hasNegativeCycle && fast.path(to: size - 1, in: graph) == nil)
+                    #expect(fast.hasNegativeCycle && fast.path(to: size - 1) == nil)
                     let sparse = graph.shortestPathsForAllPairs(
                         using: .johnson(weight: .value).observing { if case .negativeCycleDetected = $0 { reported += 1 } }
                     )
@@ -164,7 +164,7 @@
             let graph = Stream([(0, 1), (1, 0), (1, 2), (2, 1), (2, 3), (3, 2), (1, 4), (4, 1)])
             let row = graph.shortestPaths(from: 0, using: .spfa(weight: .edge { climbs[$0] }))
             #expect(!row.hasNegativeCycle)
-            #expect(row.path(to: 3, in: graph)?.vertices == [0, 1, 2, 3])
+            #expect(row.path(to: 3)?.vertices == [0, 1, 2, 3])
             #expect(graph.reads == [0: 1, 1: 1, 2: 1, 3: 1, 4: 1])
         }
 
@@ -181,7 +181,7 @@
                     slowly
                     ? graph.shortestPaths(from: 0, using: .bellmanFord(weight: .edge(cost)).observing { _ in step() })
                     : graph.shortestPaths(from: 0, using: .spfa(weight: .edge(cost)).observing { _ in step() })
-                return row.isComplete && row.path(to: 3, in: graph)?.vertices == [0, 1, 2, 3]
+                return row.isComplete && row.path(to: 3)?.vertices == [0, 1, 2, 3]
             }
             for slowly in [false, true] {
                 var count = 0

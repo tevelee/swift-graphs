@@ -46,7 +46,7 @@ extension IncidenceGraph {
         /// - Important: The weight type cannot hold negative values. Mark weights of a signed type with
         ///   ``CostDefinition/nonnegative(_:)``. For negative edges, use `.bellmanFord(weight:)` on a graph
         ///   with vertex and edge lists. For single-source queries, use
-        ///   `graph.shortestPaths(from: a, using: .spfa(weight: weight)).path(to: b, in: graph)`.
+        ///   `graph.shortestPaths(from: a, using: .spfa(weight: weight)).path(to: b)`.
         ///
         /// - Parameters:
         ///   - source: The starting vertex

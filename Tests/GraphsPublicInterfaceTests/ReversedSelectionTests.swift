@@ -57,7 +57,7 @@ struct ReversedSelectionTests {
         let input = Input()
         let graph = input.reversedSelection()
         let paths = graph.shortestPaths(from: 3, using: .bfs().recordingAllPredecessors())
-        let result = try #require(paths.predecessorSubgraph(to: 0, in: graph))
+        let result = try #require(paths.predecessorSubgraph(to: 0))
         check(result, input: input)
     }
 

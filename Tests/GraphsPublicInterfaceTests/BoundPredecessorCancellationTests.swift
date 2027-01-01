@@ -59,7 +59,7 @@ struct BoundPredecessorCancellationTests {
                 predecessors: [stops[1]: 0, stops[2]: 1],
                 hasNegativeCycle: false
             )
-            let bound = saved.bound(to: try input.withTaskCancellation { $0 })
+            let bound = BoundPaths(graph: try input.withTaskCancellation { $0 }, paths: saved)
             input.limit = limit
             if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
             let count: Int?

@@ -7,6 +7,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Changed
 
 - Call tour checks, paths, cycles and graph products directly on the graph. For example, replace `graph.eulerian.hasCycle()` with `graph.hasEulerianCycle()`, `graph.hamiltonian.path()` with `graph.hamiltonianPath()` and `left.products(with: right).cartesian()` with `left.cartesianProduct(with: right)`. See [the migration guide](Sources/Graphs/Graphs.docc/Migration.md#call-tour-and-product-operations-directly).
+- `graph.shortestPaths(from:)`, `shortestPathRows(using:)` and `graph.lazy.shortestPathsForAllPairs(repeating:)` now retain the graph. Call `path(to:)`, `tree()` or `paths(to:)` directly on saved results. Drop `.bound(to:)` and use `.unbound` when storing the previous graph-independent result types.
 - Count hops with `shortestDistance(fromAnyOf:to:)`, `shortestDistance(fromAnyOf:until:)` and `shortestDistances(fromAnyOf:)`. The previous multi-source `unweightedDistance` and `unweightedDistances` names are deprecated. Keep any `storingIn:` argument when renaming them.
 - The compiler now names the missing trait when you observe a tour strategy or customize and observe a graph comparison.
 - Swift 6.2 and later now offer separate `Tours`, `Cliques` and `Isomorphism` traits. [Replace `Advanced`](Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) with the families you use. The defaults and `Full` are unchanged.
@@ -53,12 +54,11 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
-- Choose a closest destination on bound tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
+- Choose a closest destination on saved tied routes with `closestVertex(where:)`, `shortestDistance(where:)` or `shortestPath(where:)`. Inspect the alternatives with `predecessorSubgraph(to:)`.
 - Use `graph.lazy` to filter and map tied shortest paths, components, maximal cliques and all-pairs rows on demand. For example, `graph.lazy.allShortestPaths(from: a, to: b).filter(isOpen).prefix(2)` stops after the second match.
 - Count minimum-cost routes with `shortestPathCount(from:to:using: .backtrackingDijkstra())` or pass a configured Dijkstra search with `recordingAllPredecessors()`.
 - Report a saved shortest-path row’s outcome with `SingleSourceShortestPaths(source:distances:predecessors:status:)`. Check `row.status` to distinguish a negative cycle from an interrupted search.
 - Check whether a root reaches every vertex along outgoing edges with `graph.canReachAll(from: root)` or supply a traversal with `using:`.
-- Bind saved tied routes to the original graph with `saved.bound(to: roads)` to count and enumerate alternatives without passing the graph again.
 - Call `search.shortestPathCount(from:to:in:)` or `search.recordingAllPredecessors().shortestPaths(from:in:)` directly on a configured breadth-first search. Both calls keep any observers attached to the strategy.
 - Use `UInt128` weights directly with Dijkstra and other nonnegative searches where Swift 6 provides the type. For `Int128` costs known to be nonnegative, use `.nonnegative(.value)`.
 - Generate scale-free graphs with any `MutableGraph` with hashable vertices. Preferential attachment now counts the edges it adds without querying the graph for degrees.

@@ -151,7 +151,7 @@
             let result = graph.shortestPaths(from: "s", using: .bellmanFord(weight: weight))
             #expect(!result.hasNegativeCycle)
             #expect(result.distance(to: "t") == .finite(50))
-            #expect(result.path(to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+            #expect(result.path(to: "t")?.vertices == ["s", "a", "b", "t"])
         }
 
         @Test func spfaDistinguishesUnderflowFromReachableNegativeCycles() {
@@ -161,7 +161,7 @@
             let isolated = graph.shortestPaths(from: "x", using: .spfa(weight: weight))
             #expect(!isolated.hasNegativeCycle)
             #expect(isolated.distance(to: "t") == .finite(-127))
-            #expect(isolated.path(to: "t", in: graph)?.vertices == ["x", "y", "z", "t"])
+            #expect(isolated.path(to: "t")?.vertices == ["x", "y", "z", "t"])
         }
 
         @Test(arguments: [-1, 1])

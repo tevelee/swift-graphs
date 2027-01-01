@@ -137,11 +137,30 @@ Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each r
 
 An unreachable destination exhausts a finite search and returns `nil`. On an infinite graph the lookup can run forever. Use `stoppingAfterExpanding(_:)` for a finite work budget when each vertex has finitely many outgoing edges. With a limit, `nil` can also mean the destination fell outside the search.
 
+## Keep the graph with the search
+
+A saved shortest-path query keeps the graph you searched. Ask the same result
+for distances, paths or an indexed tree. A filtered graph expression runs
+once, so every path uses the same view.
+
+Run `swift run BoundRoutes` with Core. The first search saves one predecessor
+per reached stop. The second keeps both ways to reach the Pier.
+
+@Snippet(path: "Graphs/Snippets/BoundRoutes")
+
+Each search runs once. Reading a distance uses the saved labels. Reconstructing a
+route follows its predecessor edges in the original graph. Keep reference-backed
+storage and captured inputs stable. Run a fresh query after changing topology or costs.
+
+Use `routes.unbound` to keep the saved data independently of the graph. This
+shares storage and preserves the original search outcome. A result can cross
+tasks when its graph and saved data are `Sendable`. The detached row only
+requires its vertex, edge and weight types to be `Sendable`.
+
 ## Save a complete result
 
 A departure board needs most destinations at once. When the graph lists
-its vertices, one search can answer several questions. Bind the result to
-the timetable to list reachable stops, find the nearest transfer and
+its vertices, one search can answer several questions. Use the result to list reachable stops, find the nearest transfer and
 reconstruct the trip to the airport.
 
 ```swift
@@ -153,20 +172,19 @@ let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
     ("Junction", "Airport", 15)
 }
 let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
-let schedule = saved.bound(to: trains)
 
 let stops = ["Junction", "Island", "Airport"]
-let reachable = stops.filter(schedule.hasPath(to:))
+let reachable = stops.filter(saved.hasPath(to:))
 precondition(reachable == ["Junction", "Airport"])
 
 let transfers = Set(stops)
-precondition(schedule.closestVertex(where: transfers.contains) == "Junction")
-precondition(schedule.shortestDistance(where: transfers.contains) == 10)
+precondition(saved.closestVertex(where: transfers.contains) == "Junction")
+precondition(saved.shortestDistance(where: transfers.contains) == 10)
 
-let trip = schedule.path(to: "Airport")
-precondition(saved.status == .complete && schedule.source == "Center")
-precondition(schedule.tree()?.vertexCount == 3)
-precondition(schedule.distance(to: "Airport")?.finiteValue == 25)
+let trip = saved.path(to: "Airport")
+precondition(saved.status == .complete && saved.source == "Center")
+precondition(saved.tree()?.vertexCount == 3)
+precondition(saved.distance(to: "Airport")?.finiteValue == 25)
 precondition(trip?.vertices == ["Center", "Junction", "Airport"])
 precondition(trip?.total(using: trains.costs(.value)) == 25)
 ```
@@ -176,7 +194,7 @@ reconstructing paths. The same `hasPath(to:)` predicate works on `saved`
 and on a result that records all optimal predecessors. If the search stopped
 early, a stop outside the saved results could be a closer transfer.
 
-For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values.
+Use `saved.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values.
 
 Read a route in travel order with `trip?.steps`. Each step includes its
 source, edge and destination. Pass a different edge map to `total(using:)`
@@ -186,8 +204,8 @@ they visit the same stops.
 
 ### Look up individual labels
 
-Both `saved` and `schedule` expose the labels as read-only property maps.
-The bound maps also respect the graph’s task cancellation setting.
+Read the labels through `saved.distanceMap` and `saved.predecessorMap`.
+These maps respect the graph’s task cancellation setting.
 Include Island in the graph to distinguish a known, unreachable stop from
 a stop missing from the timetable.
 
@@ -199,9 +217,8 @@ let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
     ("Junction", "Airport", 15)
 }
 let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
-let schedule = saved.bound(to: trains)
-let times = schedule.distanceMap
-let arrivals = schedule.predecessorMap
+let times = saved.distanceMap
+let arrivals = saved.predecessorMap
 
 precondition(times["Airport"] == .finite(25))
 precondition(times["Island"] == .infinite)
@@ -212,17 +229,17 @@ precondition(arrivals["Center"] == nil)
 
 A ``SavedPathMap`` keeps only the requested table. You can send `times` to another task if the vertex and weight are `Sendable`, even when the graph or edge descriptors are local to the original task. For `arrivals`, the vertex and edge descriptors must be `Sendable`. A cancellation-aware map checks the task reading it, so a cancelled lookup leaves the labels available for other readers.
 
-Use `schedule.tree()` for an indexed tree with the original edge descriptors. For example, `schedule.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
+Use `saved.tree()` for an indexed tree with the original edge descriptors. For example, `saved.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
 
 ### Tell an unfinished search from an unreachable stop
 
-For a saved row, check `saved.status` or `schedule.status`. Only `.complete` guarantees a valid, finished row. A search that detects a reachable negative cycle can finish with `isComplete == true` and `status == .negativeCycle`. A distance-only row reports `isComplete == false` in that case because it has no usable distances.
+For a saved row, check `saved.status`. Only `.complete` guarantees a valid, finished row. A search that detects a reachable negative cycle can finish with `isComplete == true` and `status == .negativeCycle`. A distance-only row reports `isComplete == false` in that case because it has no usable distances.
 
 An `.incomplete` row can still contain useful labels. If you
 stop after expanding Center and Junction, the cost to Junction is final.
 Airport and Island both show `.infinite` because neither has a settled
 distance. Only a completed search can tell you that Island is unreachable.
-The bound result’s `tree()` returns `nil` for an incomplete search, and
+`saved.tree()` returns `nil` for an incomplete search, and
 `shortestPathsForAllPairs(repeating:)` discards the table if any row is incomplete.
 
 For costs alone, pass an empty property map by reference. With a budget of
@@ -259,15 +276,15 @@ For one trip, read the starting station from the path’s `source`. For a series
 
 ### Keep tied routes from one station
 
-Both four-minute routes reach School over the same final edge. Keeping both incoming edges at Park lets `saved.allPaths(to:in:)` recover the two alternatives. Ask for `saved.path(to:in:)` when you only need one. Enumerating all tied routes can take exponential time.
+Both four-minute routes reach School over the same final edge. Keeping both incoming edges at Park lets `saved.allPaths(to:)` recover the two alternatives. Ask for `saved.path(to:)` when you only need one. Enumerating all tied routes can take exponential time.
 
-For repeated lookups, pair the result with the original graph. `let trips = saved.bound(to: roads)` reads no edges. `trips.pathCount(to: "School")` counts both alternatives and `trips.paths(to: "School").prefix(1)` follows just the first route. Binding retains the graph. Repeat the search after editing the graph or its weights.
+Use `saved.paths(to: "School").prefix(1)` to stop after the first route.
 
-Park is three minutes from East and School is four. The example uses `trips.closestVertex(where: stops.contains)` to choose Park, then counts two fastest routes and finds the three edges they use. Select the destination once so the count and the map refer to the same stop even if several stops tie.
+Park is three minutes from East and School is four. The example uses `saved.closestVertex(where: stops.contains)` to choose Park, then counts two fastest routes and finds the three edges they use. Select the destination once so the count and the map refer to the same stop even if several stops tie.
 
-Use `trips.shortestDistance(where: stops.contains)` for the travel time alone or `trips.shortestPath(where: stops.contains)` for one trip.
+Use `saved.shortestDistance(where: stops.contains)` for the travel time alone or `saved.shortestPath(where: stops.contains)` for one trip.
 
-Use `saved.pathCount(to: "School", in: roads)` to count both four-minute routes without building either path. For an acyclic set of predecessors, the count reuses the total at Park each time a route passes through it. Zero-cost cycles can make counting exponential because a path cannot visit the same stop twice. Parallel edges count separately.
+Use `saved.pathCount(to: "School")` to count both four-minute routes without building either path. For an acyclic set of predecessors, the count reuses the total at Park each time a route passes through it. Zero-cost cycles can make counting exponential because a path cannot visit the same stop twice. Parallel edges count separately.
 
 To count the fastest routes to School alone, call `roads.shortestPathCount(from: "East", to: "School", using: .backtrackingDijkstra())`. With a configured strategy, pass `fastest.recordingAllPredecessors()` instead. The search finishes the destination’s cost level, including zero-cost ties, then counts from predecessor edges without constructing the trips. The count is zero for an unreachable stop and `nil` for interruption or integer overflow.
 
@@ -287,11 +304,11 @@ import Graphs
 
 let roads = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
 let saved = roads.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-let routes = saved.paths(to: 3, in: roads).makeIterator()
+let routes = saved.paths(to: 3).makeIterator()
 let first = routes.next()
 let second = routes.next()
 precondition(first != nil && second != nil && routes.next() == nil)
-precondition(saved.path(to: 1, in: roads)?.vertices == [0, 1])
+precondition(saved.path(to: 1)?.vertices == [0, 1])
 ```
 
 For one destination, `roads.lazy.allShortestPaths(from: 0, to: 3)` handles
@@ -304,7 +321,7 @@ Some operations already produce a sequence directly.
 | Query | One element | Work before the first result |
 | --- | --- | --- |
 | `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
-| `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
+| `saved.paths(to:)` | One tied route | Follow the saved predecessor chain |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Directed graphs without stored incidence rows first index all edges. Kruskal sorts all edges first. Borůvka scans all edges to choose the cheapest link per component in each round |
 
@@ -312,7 +329,7 @@ Yen uses Pathfinding, ready batches use Connectivity, and spanning edges use
 Optimization. Pass `.prim(weight: cost).startingAt(depot)` to
 `spanningTreeEdges(using:)` to restrict the stream to the depot’s component.
 
-Check `status` on a saved row, its bound view or an all-pairs table. A completed search on an empty graph returns a `.complete` table. A budget can leave an `.incomplete` row with usable settled distances. An incomplete all-pairs search discards every row.
+Check `status` on a saved row or an all-pairs table. A completed search on an empty graph returns a `.complete` table. A budget can leave an `.incomplete` row with usable settled distances. An incomplete all-pairs search discards every row.
 
 A reachable negative cycle gives a row the status `.negativeCycle`. Distance and path lookups return `nil`, even if the algorithm finished. The raw dictionaries can still contain tentative labels. For all-pairs queries a negative cycle in any component invalidates the whole table.
 

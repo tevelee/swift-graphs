@@ -79,7 +79,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// cancellation ends iteration and discards the row in progress.
     @inlinable public func shortestPathRows<W: AdditiveArithmetic & Comparable>(
         using strategy: some SingleSourceShortestPathAlgorithm<Self, W>
-    ) -> some Sequence<SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, W>> {
+    ) -> some Sequence<BoundPaths<Self, W>> {
         RowSources(self, using: strategy) { self.shortestPaths(from: $1, using: $0) }
     }
 }

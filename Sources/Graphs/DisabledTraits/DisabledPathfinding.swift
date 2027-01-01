@@ -709,7 +709,7 @@
         public func shortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight.Distance> { disabledTrait() }
+        ) -> BoundPaths<Self, Weight.Distance> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")

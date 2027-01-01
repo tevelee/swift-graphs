@@ -66,7 +66,7 @@ private struct OnlyDistances: ShortestDistancesAlgorithm {
     #expect(seen == [0, 1, 2, 1, 2])
     let paths = graph.shortestPathRows(using: bfs)
     #expect(paths.map(\.source) == [0, 1, 2])
-    #expect(paths.first(where: { _ in true })?.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+    #expect(paths.first(where: { _ in true })?.path(to: 2)?.vertices == [0, 1, 2])
 }
 
 private struct SinglePassVertices: IncidenceGraph, VertexListGraph {

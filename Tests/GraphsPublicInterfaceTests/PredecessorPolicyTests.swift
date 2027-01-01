@@ -85,7 +85,7 @@ func contextualBFSFollowsOnePathAndEndpointRulesRetainTies(reversed: Bool) {
     }.excluding([5])
     let expected = reversed ? nil : [0, 1, 3, 4]
     #expect(graph.shortestPath(from: 0, to: 4, using: bfs)?.vertices == expected)
-    #expect(graph.shortestPaths(from: 0, using: bfs).path(to: 4, in: graph)?.vertices == expected)
+    #expect(graph.shortestPaths(from: 0, using: bfs).path(to: 4)?.vertices == expected)
     #expect(graph.shortestDistance(from: 0, to: 4, using: bfs) == (reversed ? nil : 3))
     let limited = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
     #expect(graph.shortestPathCount(from: 0, to: 4, using: limited) == 2)
@@ -114,5 +114,5 @@ func contextualBFSFollowsOnePathAndEndpointRulesRetainTies(reversed: Bool) {
     #expect(map[1] == 1 && map[2] == nil)
     #expect(graph.shortestPath(from: 0, to: 2, using: strategy.stoppingAfterDiscovering(2)) == nil)
     let tree = graph.shortestPaths(from: 0, using: .bfs().allowingTraversal { $0.from != 0 || $0.to != 2 })
-    #expect(tree.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+    #expect(tree.path(to: 2)?.vertices == [0, 1, 2])
 }

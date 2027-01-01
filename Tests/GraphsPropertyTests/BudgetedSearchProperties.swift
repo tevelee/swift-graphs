@@ -86,10 +86,10 @@
 
                 #expect(row.isComplete == complete, context)
                 #expect(labels.compactMap { $0 }.sorted() == expected, context)
-                #expect(row.bound(to: graph).tree()?.vertexCount == (complete ? costs.count : nil), context)
+                #expect(row.tree()?.vertexCount == (complete ? costs.count : nil), context)
                 for target in built.spec.vertices {
                     let vertex = built.vertices[target]
-                    let path = row.path(to: vertex, in: graph)
+                    let path = row.path(to: vertex)
                     #expect(row.distance(to: vertex) != nil, context)
                     if let cost = labels[target] {
                         #expect(cost == optimum[target], context)

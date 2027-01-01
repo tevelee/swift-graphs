@@ -14,7 +14,8 @@ extension Fixture {
                     strategy == "savedSPFA"
                     ? graph.shortestPaths(from: source, using: .spfa(weight: weight))
                     : graph.shortestPaths(from: source, using: .bellmanFord(weight: weight))
-                return vertices.map { saved.path(from: $0, to: target, in: graph).map(route) }
+                // Query the unbound row with every start to check that it rejects other sources.
+                return vertices.map { saved.unbound.path(from: $0, to: target, in: graph).map(route) }
             case ("path", "dijkstra"):
                 return graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(weight))).map(route)
             case ("path", "bidirectional"):
@@ -78,7 +79,7 @@ extension Fixture {
                     : graph.shortestPaths(from: source, using: .bellmanFord(weight: weight))
                 return vertices.map { descriptor -> DistanceAndPath in
                     let cost: Double? = if case .finite(let d) = result.distance(to: descriptor) { d } else { nil }
-                    return DistanceAndPath(distance: cost, path: result.path(from: source, to: descriptor, in: graph).map(route))
+                    return DistanceAndPath(distance: cost, path: result.path(to: descriptor).map(route))
                 }
             case ("distance", "floydWarshall"), ("distance", "johnson"):
                 let result =

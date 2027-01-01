@@ -69,3 +69,16 @@ extension BoundPaths {
         SavedPathMap(storage: paths.predecessorMap.storage, cancellation: GraphCancellation(Base.self))
     }
 }
+
+extension BoundPathsWithAllPredecessors {
+    /// Reads saved costs without reconstructing a route. Missing or cancelled reads return nil.
+    public var distanceMap: SavedPathMap<Base.VertexDescriptor, Cost<Weight>> {
+        SavedPathMap(storage: saved.distanceMap.storage, cancellation: GraphCancellation(Base.self))
+    }
+
+    /// Reads all optimal incoming edges, preserving parallel edges and discovery order.
+    /// Missing or cancelled reads return nil.
+    public var predecessorMap: SavedPathMap<Base.VertexDescriptor, [Base.EdgeDescriptor]> {
+        SavedPathMap(storage: saved.predecessorMap.storage, cancellation: GraphCancellation(Base.self))
+    }
+}

@@ -84,7 +84,7 @@ extension SinglePassLookupProperties {
                             if !first.isEmpty && !last.isEmpty { expected = first + last }
                         }
                     }
-                    let paths = saved.predecessorSubgraph(to: source, in: graph)
+                    let paths = saved.predecessorSubgraph(to: source)
                     if source != target && expected.isEmpty {
                         if paths != nil { Issue.record("Unexpected route for \(context)") }
                         continue
@@ -94,7 +94,7 @@ extension SinglePassLookupProperties {
                         return
                     }
                     let back = reverse.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
-                    guard let result = back.predecessorSubgraph(to: target, in: reverse), !input.reopened else {
+                    guard let result = back.predecessorSubgraph(to: target), !input.reopened else {
                         Issue.record("Could not replay \(context), reopened \(input.reopened)")
                         return
                     }
@@ -124,7 +124,7 @@ extension SinglePassLookupProperties {
             let graph = input.undirected().filterEdges { keep(id($0)) }
                 .induced(by: 0 ..< 3).orderingOutgoingEdges { id($0) > id($1) }
             let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            let paths = saved.predecessorSubgraph(to: 1, in: graph)
+            let paths = saved.predecessorSubgraph(to: 1)
             if expected.isEmpty {
                 #expect(paths == nil && !input.reopened, "mask \(mask)")
                 continue
@@ -135,7 +135,7 @@ extension SinglePassLookupProperties {
             }
             let view = paths.orderingOutgoingEdges { id($0) > id($1) }.filterEdges { keep(id($0)) }
             let again = view.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-            guard let result = again.predecessorSubgraph(to: 1, in: view),
+            guard let result = again.predecessorSubgraph(to: 1),
                 result.outgoingEdges(of: 0).map(id) == expected.sorted(by: >),
                 result.edges().map(id) == expected, !input.reopened
             else {

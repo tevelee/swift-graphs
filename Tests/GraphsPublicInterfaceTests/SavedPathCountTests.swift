@@ -5,12 +5,12 @@ struct SavedPathCountTests {
     @Test func aMissingLabelDiffersFromAnUnreachableVertex() {
         let graph = InlineGraph(vertices: [0, 1, 2], edges: [(0, 1)])
         let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
-        #expect(saved.pathCount(to: 0, in: graph) == 1)
-        #expect(saved.pathCount(to: 1, in: graph) == 1)
-        #expect(saved.pathCount(to: 2, in: graph) == 0)
-        #expect(saved.pathCount(to: 3, in: graph) == nil)
+        #expect(saved.pathCount(to: 0) == 1)
+        #expect(saved.pathCount(to: 1) == 1)
+        #expect(saved.pathCount(to: 2) == 0)
+        #expect(saved.pathCount(to: 3) == nil)
         let interrupted = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterExpanding(1).recordingAllPredecessors())
-        #expect(interrupted.pathCount(to: 0, in: graph) == nil)
+        #expect(interrupted.pathCount(to: 0) == nil)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -28,9 +28,9 @@ struct SavedPathCountTests {
             }
             let saved = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors())
             #expect(graph.shortestPathCount(from: 0, to: 3) == 1)
-            #expect(saved.pathCount(to: 3, in: graph) == 6)
+            #expect(saved.pathCount(to: 3) == 6)
             for vertex in 0 ... 3 {
-                #expect(saved.pathCount(to: vertex, in: graph) == saved.allPaths(to: vertex, in: graph).count)
+                #expect(saved.pathCount(to: vertex) == saved.allPaths(to: vertex).count)
             }
         }
     #endif
