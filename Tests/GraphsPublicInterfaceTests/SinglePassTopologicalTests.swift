@@ -153,6 +153,24 @@
             #expect(graph.listings == 1)
         }
 
+        @Test func suppliedOrderChecksAndSchedulesInOnePass() {
+            let graph = Input(listing: [2, 4, 0, 2, 3, 1])
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4])
+            #expect(order.generationsResult(in: graph) == .generations([[4, 0], [2, 1], [3]]))
+            #expect(graph.listings == 1)
+            #expect(graph.opened == order.sortedVertices)
+            #expect(graph.destinations == [0, 1, 2, 4, 3])
+        }
+
+        @Test func suppliedOrderRequiresLiveEndpoints() {
+            let graph = Input()
+            graph.missingDestination = 0
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4])
+            #expect(order.generationsResult(in: graph) == .invalidOrder)
+            #expect(graph.opened == [0])
+            #expect(graph.destinations == [0])
+        }
+
         @Test(arguments: [false, true])
         func savedGenerationsNeverReopenInputs(priority: Bool) {
             let graph = Input()

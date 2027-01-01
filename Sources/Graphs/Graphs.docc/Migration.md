@@ -12,6 +12,19 @@ When writing a strategy, pass `status: .complete`, `status: .incomplete` or `sta
 
 Keep `graph.isConnected()` for weak connectivity. Write `graph.canReachAll(from: root)` for `graph.isConnected(using: .bfs().startingAt(root))`. For `.traversing(using: traversal, startingVertex: root)`, pass the traversal directly to `graph.canReachAll(from: root, using: traversal)`. Both earlier forms still work.
 
+### Handle an invalid order when scheduling tasks
+
+If you switch over `order.generationsResult(in: graph)`, add a
+`case .invalidOrder` branch. A supplied order can omit a task or place
+a task before one of its prerequisites even when the graph has no cycle.
+Recompute the order with `graph.topologicalSort()` before scheduling work.
+Reserve `.cycle` for a cycle reported by the sort.
+
+When you only need the batches, `order.generations(in: graph)` returns
+`nil` for either failure. For example, on the chain `0 → 1 → 2`,
+the order `[1, 0, 2]` used to group dependent tasks 1 and 2 together.
+It now fails the check.
+
 ### Check a tree from outgoing rows
 
 Keep existing calls to `isTree()` and `isTree(using:)`. The built-in checks need all vertices and outgoing rows. With a custom strategy, the graph only needs to supply outgoing edges and hashable vertices. If a generic helper reads `edges()` or `edgeCount` through a `TreePropertyAlgorithm` named `A`, add `where A.Graph: EdgeListGraph` to that helper.

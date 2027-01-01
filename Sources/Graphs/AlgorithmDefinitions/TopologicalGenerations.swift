@@ -1,9 +1,11 @@
-/// The earliest parallel batches of a directed graph or a cycle that prevents scheduling.
+/// The earliest parallel batches of a directed graph or the reason scheduling failed.
 public enum TopologicalGenerationsResult<Vertex> {
     /// Every vertex in its earliest possible generation, in vertex order within each batch.
     case generations([[Vertex]])
     /// Vertices of one blocking cycle. The last vertex points back to the first.
     case cycle([Vertex])
+    /// The supplied order omits, repeats or adds vertices, contradicts an edge, or reports success with a cycle witness.
+    case invalidOrder
 }
 
 extension TopologicalGenerationsResult: Equatable where Vertex: Equatable {}
@@ -32,6 +34,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         }
 
         /// Groups vertices in their earliest generation using the chosen sort.
+        /// Returns nil for a cycle, an invalid order or cancellation.
         @inlinable
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? {
             guard !hasRunOut else { return nil }
@@ -40,7 +43,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
     }
 
     extension TopologicalSortResult {
-        /// Groups this order using its original, unchanged graph. A cycle or interrupted computation returns nil.
+        /// Groups this order using its original, unchanged graph. A cycle, invalid order or interrupted computation returns nil.
         @inlinable
         public func generations<G: IncidenceGraph & VertexListGraph>(in graph: G) -> [[Vertex]]? where G.VertexDescriptor == Vertex {
             guard case .generations(let batches) = generationsResult(in: graph), !graph.hasRunOut else { return nil }
@@ -49,13 +52,17 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
 
         /// Reuses the cycle witness or generation information saved by the built-in sorts.
         /// DFS and both Kahn orders preserve the original vertex order without rereading the graph.
-        /// Other valid orders determine earliest generations with one pass over the edges.
+        /// For a caller-supplied order, the graph must still list its vertices and outgoing edges.
+        /// Each distinct vertex must appear once in the order and all edges must point forward.
+        /// A single pass checks these conditions and computes the generations. A failed check
+        /// returns `.invalidOrder` without claiming that the graph has a cycle.
         /// If grouping is interrupted inside `withTaskCancellation`, the batches are
         /// discarded and the enclosing call throws `CancellationError`.
         @inlinable
         public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
         where G.VertexDescriptor == Vertex {
-            guard isValid else { return .cycle(cycleVertices) }
+            if hasCycle { return .cycle(cycleVertices) }
+            guard cycleVertices.isEmpty else { return .invalidOrder }
             let cancellation = GraphCancellation(G.self)
             guard !cancellation.hasRunOut else { return .generations([]) }
             switch generationPlan {
@@ -68,24 +75,45 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
                 case .fifo(let vertices, let ends):
                     return .generations(fifoGenerations(vertices: vertices, ends: ends, cancellation: cancellation))
                 case nil:
-                    var generation = DictionaryPropertyMap<Vertex, Int>(
-                        Dictionary(minimumCapacity: cancellation.enabled ? sortedVertices.count : 0),
-                        defaultValue: 0
-                    )
-                    var count = 0
-                    cancellation.forEach(sortedVertices) { vertex in
-                        guard let current = cancellation.checkedRead(generation[vertex]) else { return }
-                        count = max(count, current + 1)
-                        graph.forEachDestination(from: vertex, cancellation: cancellation) { _, successor in
-                            guard let previous = cancellation.checkedRead(generation[successor]) else { return }
-                            generation[successor] = max(previous, current + 1)
-                        }
-                    }
+                    let batches = checkedGenerations(in: graph, cancellation: cancellation)
                     guard !cancellation.hasRunOut else { return .generations([]) }
-                    var generations = [[Vertex]](repeating: [], count: count)
-                    cancellation.forEach(graph.vertexIndex().descriptors) { generations[generation[$0]].append($0) }
-                    return .generations(cancellation.hasRunOut ? [] : generations)
+                    guard let batches else { return .invalidOrder }
+                    return .generations(batches)
             }
+        }
+
+        // Verify while assigning levels. A separate verification pass could consume
+        // the only vertex listing and outgoing rows available to this query.
+        @inlinable
+        func checkedGenerations<G: IncidenceGraph & VertexListGraph>(
+            in graph: G,
+            cancellation: GraphCancellation
+        ) -> [[Vertex]]? where G.VertexDescriptor == Vertex {
+            let index = graph.vertexIndex()
+            let vertices = index.descriptors
+            guard !cancellation.hasRunOut, vertices.count == sortedVertices.count else { return nil }
+
+            var scheduled = VertexListing(count: vertices.count)
+            var levels = Array(repeating: 0, count: vertices.count)
+            var count = 0
+            for vertex in sortedVertices {
+                guard !cancellation.hasRunOut, let start = index[vertex], !cancellation.hasRunOut, scheduled.record(start) else { return nil }
+                let next = levels[start] + 1
+                count = max(count, next)
+                for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
+                    guard let target = graph.verifiedDestination(of: edge, from: vertex, cancellation: cancellation),
+                        !cancellation.hasRunOut, let end = index[target], !cancellation.hasRunOut, !scheduled.seen[end]
+                    else { return nil }
+                    levels[end] = max(levels[end], next)
+                }
+            }
+
+            // Every listed vertex was scheduled exactly once, so each level was
+            // finalized before the corresponding vertex contributed to the count.
+            guard !cancellation.hasRunOut else { return nil }
+            var batches = [[Vertex]](repeating: [], count: count)
+            cancellation.forEach(zip(vertices, levels)) { vertex, level in batches[level].append(vertex) }
+            return batches
         }
 
         @inlinable

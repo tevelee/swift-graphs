@@ -14,6 +14,8 @@
             for batch in batches { print(batch.joined(separator: " + ")) }
         case .cycle(let vertices):
             print("Dependency cycle", vertices.joined(separator: " → "))
+        case .invalidOrder:
+            print("Invalid task order")
     }
 
     let essential = order.transitiveReduction(in: build)
