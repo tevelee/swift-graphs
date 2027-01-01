@@ -111,6 +111,14 @@ struct GraphCancellation: Sendable {
         }
     }
 
+    // The last comparison can cancel even when every input was read.
+    @inlinable
+    func extremum<D>(in costs: some Sequence<D>, by precedes: (D, D) -> Bool) -> D? {
+        guard enabled else { return costs.max(by: precedes) }
+        let result = elements(costs).max(by: precedes)
+        return hasRunOut ? nil : result
+    }
+
     /// A buffered sort can keep comparing after the original iterator ends.
     /// Throw out of the comparator so cancellation never changes its ordering.
     @inlinable func sorted<S: Sequence>(

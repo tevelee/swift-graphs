@@ -20,8 +20,12 @@
             }
 
             @inlinable
-            func distance(to vertex: Vertex) -> Cost<Distance> {
-                min(forward[vertex].map(Cost.finite) ?? .infinite, backward[vertex].map(Cost.finite) ?? .infinite)
+            func nearestDistance(to vertex: Vertex, including current: Cost<Distance>, cancellation: GraphCancellation) -> Cost<Distance>? {
+                guard let outward = cancellation.checkedRead(forward[vertex]),
+                    let inward = cancellation.checkedRead(backward[vertex])
+                else { return nil }
+                let distance = min(outward.map(Cost.finite) ?? .infinite, inward.map(Cost.finite) ?? .infinite)
+                return cancellation.checkedRead(min(current, distance))
             }
         }
         @usableFromInline let tables: [Table]
@@ -68,15 +72,17 @@
                 _ graph: Input,
                 weight: CostDefinition<Input, W>
             ) -> (VertexDescriptor) -> LandmarkIndex<Self, W.Distance>.Table? where Input.VertexDescriptor == VertexDescriptor {
+                let cancellation = GraphCancellation(Input.self)
                 let reverse = ReversedGraphView(base: graph)
                 let reverseWeight: CostDefinition<ReversedGraphView<Input>, W> = weight.lifted(through: \.base)
                 return { landmark in
-                    guard !graph.hasRunOut else { return nil }
+                    guard !cancellation.hasRunOut else { return nil }
                     let forward = graph.shortestDistances(from: landmark, using: .dijkstra(weight: weight))
-                    guard !graph.hasRunOut else { return nil }
+                    guard !cancellation.hasRunOut else { return nil }
                     let backward = reverse.shortestDistances(from: landmark, using: .dijkstra(weight: reverseWeight))
-                    guard !graph.hasRunOut else { return nil }
-                    return .init(landmark: landmark, forward: forward, backward: backward, ceiling: backward.values.max() ?? .zero)
+                    // The reverse search always includes the landmark at distance zero.
+                    guard let ceiling = cancellation.extremum(in: backward.values, by: <) else { return nil }
+                    return .init(landmark: landmark, forward: forward, backward: backward, ceiling: ceiling)
                 }
             }
 
@@ -126,9 +132,12 @@
                 var best = 0
                 if let latest = tables.last {
                     for i in candidates.indices {
-                        guard !cancellation.hasRunOut else { return nil }
-                        candidates[i].nearest = min(candidates[i].nearest, latest.distance(to: candidates[i].vertex))
-                        if candidates[i].nearest > candidates[best].nearest { best = i }
+                        let candidate = candidates[i]
+                        guard let nearest = latest.nearestDistance(to: candidate.vertex, including: candidate.nearest, cancellation: cancellation) else {
+                            return nil
+                        }
+                        candidates[i].nearest = nearest
+                        if nearest > candidates[best].nearest { best = i }
                     }
                 }
                 // The first uncovered vertex wins every tie. Leave the suffix for the next round.
@@ -136,8 +145,8 @@
                     guard seen.insert(vertex).inserted else { continue }
                     var nearest = Cost<W.Distance>.infinite
                     for table in tables {
-                        guard !cancellation.hasRunOut else { return nil }
-                        nearest = min(nearest, table.distance(to: vertex))
+                        guard let updated = table.nearestDistance(to: vertex, including: nearest, cancellation: cancellation) else { return nil }
+                        nearest = updated
                     }
                     if nearest == .infinite { return vertex }
                     if candidates.isEmpty || nearest > candidates[best].nearest { best = candidates.count }

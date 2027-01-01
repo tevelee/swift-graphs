@@ -1,13 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension GraphCancellation {
-        // The last comparison can cancel even when every search finished.
-        @inlinable
-        func extremum<D>(in costs: some Sequence<D>, by precedes: (D, D) -> Bool) -> D? {
-            guard enabled else { return costs.max(by: precedes) }
-            let result = elements(costs).max(by: precedes)
-            return hasRunOut ? nil : result
-        }
-
         @inlinable
         func maximumDistance<Vertex, D: Comparable>(in row: [Vertex: D], vertexCount: Int) -> Cost<D>? {
             guard !hasRunOut else { return nil }
