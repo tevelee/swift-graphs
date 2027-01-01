@@ -22,7 +22,7 @@ extension DistanceAlgorithm {
     public static func euclidean<Vector: SIMD>(_ coordinate: @escaping (Coordinate) -> Vector) -> Self
     where Vector.Scalar: FloatingPoint, Distance == Vector.Scalar {
         .init { a, b in
-            (coordinate(a) - coordinate(b)).squared().sum().squareRoot()
+            (coordinate(a) - coordinate(b)).euclideanLength()
         }
     }
 
@@ -48,8 +48,7 @@ extension DistanceAlgorithm where Distance == Double {
     @inlinable
     public static func euclidean(_ coordinate: @escaping (Coordinate) -> SIMD2<Double>) -> Self {
         .init { a, b in
-            let d = coordinate(a) - coordinate(b)
-            return (d.x * d.x + d.y * d.y).squareRoot()
+            (coordinate(a) - coordinate(b)).euclideanLength()
         }
     }
 
@@ -67,8 +66,29 @@ extension DistanceAlgorithm where Distance == Double {
 }
 
 extension SIMD where Scalar: FloatingPoint {
-    @usableFromInline
+    @inlinable
     func squared() -> Self {
         self * self
+    }
+
+    @inlinable
+    func euclideanLength() -> Scalar {
+        let sum = squared().sum()
+        if sum >= .leastNormalMagnitude, sum < .infinity { return sum.squareRoot() }
+        return scaledEuclideanLength(sum)
+    }
+
+    // Keep rescaling out of the common path through the heuristic.
+    @inlinable @inline(never)
+    func scaledEuclideanLength(_ sum: Scalar) -> Scalar {
+        if sum.isNaN { return sum }
+
+        // Squaring can overflow or lose precision even when the length fits.
+        // Scale by a power of two so the largest component lies in [1, 2).
+        let largest = pointwiseMax(self, -self).max()
+        guard largest.isFinite, largest > 0 else { return largest.magnitude }
+        let scale = Scalar(sign: .plus, exponent: largest.exponent, significand: 1)
+        let scaled = self / scale
+        return scaled.squared().sum().squareRoot() * scale
     }
 }

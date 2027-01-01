@@ -126,7 +126,7 @@
             #expect(algo.calculateDistance(SIMD2(1, 2), SIMD2(4, 6)) == 7.0)
         }
 
-        /// `DistanceAlgorithm.euclidean(_: SIMD)` (generic SIMD overload) uses `squared().sum().squareRoot()`.
+        /// The generic Euclidean distance accepts vectors with more than two coordinates.
         @Test func distanceAlgorithmEuclideanGenericSIMD() {
             // Use SIMD4<Float> to exercise the generic overload (distinct from SIMD2<Double>)
             let algo = DistanceAlgorithm<SIMD4<Float>, Float>.euclidean { $0 }
