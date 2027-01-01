@@ -55,8 +55,8 @@
                 } else {
                     #expect(updates == [64, 0, 1, 130])
                     #expect(completed == Array(0 ... 131))
-                    #expect(table.path(from: 100, to: 0, in: graph)?.vertices == [100, 64, 1, 0])
-                    #expect(table.path(from: 100, to: 130, in: graph)?.vertices == [100, 64, 1, 130])
+                    #expect(table.path(from: 100, to: 0)?.vertices == [100, 64, 1, 0])
+                    #expect(table.path(from: 100, to: 130)?.vertices == [100, 64, 1, 130])
                     #expect(table.distance(from: 100, to: 65) == .infinite)
                 }
             }.value

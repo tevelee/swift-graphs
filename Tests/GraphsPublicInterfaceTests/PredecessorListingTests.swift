@@ -70,7 +70,7 @@ struct PredecessorListingTests {
             let graph = Input(order)
             let table = graph.shortestPathsForAllPairs(using: strategy.observing { _ in })
             let before = graph.rows
-            let star = BoundPaths(graph: graph, paths: try #require(table.shortestPaths(from: 0)))
+            let star = try #require(table.shortestPaths(from: 0))
             if order.count == 4 {
                 #expect(star.tree().map { Array($0.outgoingEdges(of: 0)) } == [2, 1])
                 #expect(star.makePredecessorGraph().map { Array($0.vertices()) } == [2, 0, 1])
@@ -79,7 +79,7 @@ struct PredecessorListingTests {
                 #expect(star.makePredecessorGraph() == nil)
             }
             // The duplicate is unreachable from the isolate, so this row is valid.
-            let isolate = BoundPaths(graph: graph, paths: try #require(table.shortestPaths(from: 3)))
+            let isolate = try #require(table.shortestPaths(from: 3))
             #expect(isolate.tree()?.root == 3)
             #expect(isolate.makePredecessorGraph()?.vertexCount == 1)
             #expect(graph.listings == 1)

@@ -103,9 +103,9 @@
             let costs = [7, -2, 5, 1]
             let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .edge { costs[$0] }))
             #expect(result.distance(from: 2, to: 0) == .finite(-1))
-            #expect(result.path(from: 2, to: 0, in: graph)?.edges == [3, 1])
+            #expect(result.path(from: 2, to: 0)?.edges == [3, 1])
             #expect(result.distance(from: 0, to: 2) == .finite(12))
-            #expect(result.path(from: 0, to: 2, in: graph)?.edges == [0, 2])
+            #expect(result.path(from: 0, to: 2)?.edges == [0, 2])
             #expect(result.distance(from: 0, to: 3) == .infinite)
             #expect(graph.listing.consumedOnce)
             for row in graph.rows { #expect(row.consumedOnce) }
@@ -117,7 +117,7 @@
             let weight = graph.weight { $0 == 4 ? 8 : cost }
             let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             #expect(result.distance(from: 2, to: 0) == .finite(cost * 2))
-            #expect(result.path(from: 2, to: 0, in: graph)?.edges == [0, 2])
+            #expect(result.path(from: 2, to: 0)?.edges == [0, 2])
             #expect(graph.listings.count == 1 && graph.counts == 0)
             #expect(graph.rows == [0, 1, 2, 3])
             #expect(graph.costs == [2, 3, 0, 1, 4])

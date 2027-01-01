@@ -40,7 +40,7 @@ struct RepeatedDistanceListingTests {
                     #expect(table.distances[source]?[destination] == expected)
                 }
             }
-            #expect(table.path(from: 0, to: 2, in: graph)?.edges.count == 2)
+            #expect(table.path(from: 0, to: 2)?.edges.count == 2)
         }
     }
 #endif

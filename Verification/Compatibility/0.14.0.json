@@ -3792,5 +3792,44 @@
     "warnings": [
       "func IncidenceGraph.shortestPaths(from:weight:) has return type change from Graphs.SingleSourceShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight.Distance> to Graphs.BoundPaths<Self, Weight.Distance>"
     ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The using query retains the original graph so table and row lookups use the same descriptors.",
+    "migration": "Drop the graph argument from path(from:to:) and use table.unbound for the independent AllPairsShortestPaths value.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Self : VertexListGraph",
+        "func shortestPathsForAllPairs<Weight>(using algorithm: some ShortestPathsForAllPairsAlgorithm) -> BoundAllPairsPaths<Self, Weight> where Self : VertexListGraph"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathsForAllPairs(using:) has return type change from Graphs.AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> to Graphs.BoundAllPairsPaths<Self, Weight>"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The weight query retains the original graph so table and row lookups use the same descriptors.",
+    "migration": "Drop the graph argument from path(from:to:) and use table.unbound for the independent AllPairsShortestPaths value.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestPathsForAllPairs<Weight>(weight: CostDefinition<Self, Weight>) -> AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func shortestPathsForAllPairs<Weight>(weight: CostDefinition<Self, Weight>) -> BoundAllPairsPaths<Self, Weight> where Weight : AdditiveArithmetic, Weight : Comparable, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestPathsForAllPairs(weight:) has return type change from Graphs.AllPairsShortestPaths<Self.VertexDescriptor, Self.EdgeDescriptor, Weight> to Graphs.BoundAllPairsPaths<Self, Weight>"
+    ]
   }
 ]

@@ -81,6 +81,27 @@ struct IndexedReadCancellationTests {
 
     @MainActor
     @Test(arguments: Stop.allCases)
+    func boundTables(stop: Stop) async throws {
+        let a = Vertex()
+        let b = Vertex()
+        let graph = InlineGraph(edges: [(a, b)])
+        let table = try graph.withTaskCancellation { $0.shortestPathsForAllPairs(repeating: .bfs()) }
+        await check(
+            [
+                ("pair cost", { table.distance(from: a, to: b)?.finiteValue ?? 0 }),
+                ("pair reachability", { table.hasPath(from: a, to: b) ? 1 : 0 }),
+                ("pair path", { table.path(from: a, to: b)?.edges.count ?? 0 }),
+                ("source row", { table.shortestPaths(from: a) == nil ? 0 : 1 }),
+                ("eccentricities", { table.eccentricities().values.count }),
+            ],
+            vertices: [a, b],
+            stop: stop,
+            checked: true
+        )
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
     func boundReachability(stop: Stop) async throws {
         let a = Vertex()
         let b = Vertex()

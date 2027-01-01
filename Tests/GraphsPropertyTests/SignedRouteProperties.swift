@@ -40,7 +40,7 @@
                         let expected = minimum.map(Cost.finite) ?? .infinite
                         let context = "\(a)→\(b), order \(order), exponent \(exponent)"
                         #expect(table.distance(from: source, to: target) == expected, "\(context)")
-                        let path = table.path(from: source, to: target, in: built.graph)
+                        let path = table.path(from: source, to: target)
                         #expect((path != nil) == (minimum != nil), "\(context)")
                         guard let path else { continue }
                         if let problem = built.walkProblem(path, from: a, to: b) {

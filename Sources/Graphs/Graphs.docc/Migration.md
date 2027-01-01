@@ -22,6 +22,20 @@ distance. Use `routes.unbound.distance(to: end)` to inspect previously recorded
 labels even after cancellation. For a manually created row, replace `row.bound(to: graph)` with
 `BoundPaths(graph: graph, paths: row)` or `BoundPathsWithAllPredecessors(graph: graph, saved: row)`.
 
+### Read a route from an all-pairs table
+
+Keep `let table = graph.shortestPathsForAllPairs(repeating: .bfs())`. Change
+`table.path(from: a, to: b, in: graph)` to `table.path(from: a, to: b)`.
+Select a source with `table.shortestPaths(from: a)` and use `path(to:)` or
+`tree()` directly on that row.
+
+The `using:`, `repeating:` and `weight:` forms of
+`graph.shortestPathsForAllPairs` return `BoundAllPairsPaths<G, Weight>`.
+Use `table.unbound` when storing an `AllPairsShortestPaths` value or passing
+it to a helper that only needs the saved data. As with single-source results,
+the graph's cancellation policy applies to lookups. Custom strategies still
+produce `AllPairsShortestPaths`.
+
 ### Report the outcome of a saved search
 
 When writing a strategy, pass `status: .complete`, `status: .incomplete` or `status: .negativeCycle` to `SingleSourceShortestPaths`. The initializers with separate flags still accept earlier calls. Use `row.status == .complete` to require a valid finished result. Keep `row.isComplete` only when asking whether the search finished, including when it detected a negative cycle.

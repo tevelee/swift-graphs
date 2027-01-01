@@ -382,7 +382,7 @@
                     #expect(actual == expected, "\(name) distances")
                     for a in spec.vertices {
                         for b in spec.vertices {
-                            let path = result.path(from: built.vertices[a], to: built.vertices[b], in: built.graph)
+                            let path = result.path(from: built.vertices[a], to: built.vertices[b])
                             #expect((path != nil) == (expected[a][b] != nil), "\(name) path \(a)→\(b) existence")
                             if let path {
                                 let problem = built.walkProblem(path, from: a, to: b)

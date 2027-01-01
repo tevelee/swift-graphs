@@ -111,11 +111,11 @@ struct SavedRouteLookupTests {
             #expect(saved.unbound.allPaths(to: end, in: view).isEmpty)
             #expect(saved.unbound.paths(to: end, in: view).makeIterator().next() == nil)
             #expect(routes.makeIterator().next() == nil)
-            #expect(pairs.path(from: root, to: end, in: view) == nil)
+            #expect(pairs.unbound.path(from: root, to: end, in: view) == nil)
             #expect(reads == 0)
             #expect(single.path(to: end)?.edges.count == 1)
             #expect(saved.allPaths(to: end).count == 1)
-            #expect(pairs.path(from: root, to: end, in: graph)?.edges.count == 1)
+            #expect(pairs.path(from: root, to: end)?.edges.count == 1)
         }.value
     }
 }

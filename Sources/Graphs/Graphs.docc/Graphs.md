@@ -277,6 +277,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``GraphColoring``
 - ``BoundPaths``
 - ``BoundPathsWithAllPredecessors``
+- ``BoundAllPairsPaths``
 - ``ConnectedComponentsResult``
 - ``MinimumCostFlowResult``
 - ``PlanarEmbedding``

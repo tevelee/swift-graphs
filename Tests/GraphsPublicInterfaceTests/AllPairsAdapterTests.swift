@@ -7,7 +7,7 @@ import Testing
         let strategy = Dijkstra<InlineGraph<Int, SimpleEdge<Int>>, UInt>(weight: .unit)
         var examined: [Int] = []
         let paths = graph.shortestPathsForAllPairs(using: strategy.allPairs().observing(.vertexExamined) { examined.append($0) })
-        #expect(paths.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+        #expect(paths.path(from: 0, to: 2)?.vertices == [0, 1, 2])
         #expect(paths.distance(from: 2, to: 0) == .infinite && examined.count == 6)
     }
 #endif

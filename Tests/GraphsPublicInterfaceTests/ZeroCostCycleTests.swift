@@ -14,8 +14,8 @@
             func row(_ row: BoundPaths<Roads, Double>) -> (Int) -> (Route, Cost<Double>?)? {
                 { stop in row.path(to: stop).map { ($0, row.distance(to: stop)) } }
             }
-            func table(_ table: AllPairsShortestPaths<Int, KeyedEdge<Int>, Double>) -> (Int) -> (Route, Cost<Double>?)? {
-                { stop in table.path(from: source, to: stop, in: graph).map { ($0, table.distance(from: source, to: stop)) } }
+            func table(_ table: BoundAllPairsPaths<Roads, Double>) -> (Int) -> (Route, Cost<Double>?)? {
+                { stop in table.path(from: source, to: stop).map { ($0, table.distance(from: source, to: stop)) } }
             }
             return switch method {
                 case .bellmanFord: row(graph.shortestPaths(from: source, using: .bellmanFord(weight: .value)))
