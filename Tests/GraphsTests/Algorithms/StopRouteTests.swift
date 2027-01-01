@@ -14,6 +14,54 @@
             #expect(route.isOptimal)
         }
 
+        private final class SinglePassRoads: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = SimpleEdge<Int>
+
+            let neighbors: [[Int]]
+            let rows: [AnyIterator<EdgeDescriptor>]
+            var opened: [Int] = []
+
+            init(_ neighbors: [[Int]]) {
+                self.neighbors = neighbors
+                rows = neighbors.enumerated().map { source, targets in
+                    AnyIterator(targets.map { EdgeDescriptor(source: source, destination: $0) }.makeIterator())
+                }
+            }
+
+            func source(of edge: EdgeDescriptor) -> Int? { edge.source }
+            func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
+            func outDegree(of vertex: Int) -> Int { neighbors[vertex].count }
+            func outgoingEdges(of vertex: Int) -> AnyIterator<EdgeDescriptor> {
+                opened.append(vertex)
+                return rows[vertex]
+            }
+        }
+
+        @Test func roundTripsShareSinglePassEdgesAcrossLegs() throws {
+            let graph = SinglePassRoads([[1], [0]])
+            let round = try #require(graph.shortestRoute(from: 0, to: 0, visiting: [1]))
+            #expect(round.path.vertices == [0, 1, 0])
+            #expect(round.cost == 2)
+            #expect(graph.opened.sorted() == [0, 1])
+        }
+
+        @Test func comparingStopOrdersKeepsTheCheaperLegOnSinglePassRows() {
+            // Going to 1 first costs 8 + 9. Going to 2 first costs 6 + 5.
+            let prices: [[UInt]] = [[0, 8, 6], [0, 0, 9], [0, 5, 0]]
+            let weight = CostDefinition<SinglePassRoads, UInt> { edge, _ in prices[edge.source][edge.destination] }
+            for exact in [true, false] {
+                let graph = SinglePassRoads([[1, 2], [2], [1]])
+                let route =
+                    exact
+                    ? graph.shortestRoute(from: 0, visiting: [1, 2], weight: weight)
+                    : graph.shortestRoute(from: 0, visiting: [1, 2], using: .twoOpt(weight: weight))
+                #expect(route?.path.vertices == [0, 2, 1])
+                #expect(route?.cost == 11)
+                #expect(graph.opened.sorted() == [0, 1, 2])
+            }
+        }
+
         @Test func theRouteCanReturnToItsStart() throws {
             let route = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"]))
             #expect(route.cost == 6)
