@@ -209,6 +209,23 @@
             #expect(path?.edges == [1, 2])
         }
 
+        @Test func suppliedOrderChecksAndWeighsEachRowOnce() {
+            let graph = Input(listing: [2, 4, 0, 2, 3, 1])
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4])
+            let path = order.longestPath(in: graph, weight: .uniform(1))
+            #expect(path?.edges.count == 2)
+            #expect(graph.listings == 1)
+            #expect(graph.opened == order.sortedVertices)
+            #expect(graph.destinations == [0, 1, 2, 4, 3])
+        }
+
+        @Test func consumedRowsCannotProduceATrivialCriticalPath() {
+            let graph = Input()
+            let order = graph.topologicalSort()
+            #expect(order.longestPath(in: graph, weight: .uniform(1)) == nil)
+            #expect(graph.listings == 1)
+        }
+
         @Test func criticalPathUsesTheOriginalEdgesInReadyOrder() {
             // Restart after a negative prefix. Two routes tie, and 2 becomes ready before 1.
             let graph = Input([(0, 2), (0, 2), (0, 1), (2, 3), (1, 3), (4, 0)])

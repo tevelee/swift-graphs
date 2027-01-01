@@ -12,6 +12,26 @@ import Testing
             #expect(order.longestPath(in: graph, weight: .value) == nil)
         }
 
+        @Test func invalidOrderCannotPublishAPartialCriticalPath() {
+            let graph = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 2, 1)])
+            for vertices in [[0], [1, 0, 2], [0, 1, 2, 2], [0, 1, 2, 3], [0, 1, 1]] {
+                let order = TopologicalSortResult(sortedVertices: vertices)
+                #expect(order.longestPath(in: graph, weight: .value) == nil)
+            }
+        }
+
+        @Test func criticalPathMustAccountForDisconnectedComponents() {
+            let graph = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (2, 3, 7)])
+            let partial = TopologicalSortResult(sortedVertices: [0, 1])
+            #expect(partial.longestPath(in: graph, weight: .value) == nil)
+            let complete = TopologicalSortResult(sortedVertices: [2, 0, 1, 3])
+            #expect(complete.longestPath(in: graph, weight: .value)?.vertices == [2, 3])
+
+            let cyclic = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (2, 2, 0)])
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2])
+            #expect(order.longestPath(in: cyclic, weight: .value) == nil)
+        }
+
         @Test func reconstructionCanUseEverySavedPredecessor() {
             let vertices = Array(0 ... 256)
             let graph = WeightedGraph<Int, Int> {

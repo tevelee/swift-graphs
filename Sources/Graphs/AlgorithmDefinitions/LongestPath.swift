@@ -87,11 +87,12 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
             while schedule.advance() != nil {}
             guard !schedule.incomplete else { return nil }
             return criticalPath(in: schedule.order, weight: weight) { vertex, visit in
-                guard let range = schedule.rows.ranges[vertex] else { return }
+                guard let range = schedule.rows.ranges[vertex] else { return true }
                 for index in range {
-                    guard !schedule.cancellation.hasRunOut else { return }
+                    guard !schedule.cancellation.hasRunOut else { return false }
                     if let target = schedule.rows.targets[index] { visit(schedule.rows.edges[index], target) }
                 }
+                return true
             }
         }
 
@@ -99,7 +100,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         func criticalPath<Weight: AdditiveArithmetic & Comparable>(
             in order: [VertexDescriptor],
             weight: CostDefinition<Self, Weight>,
-            forEachSuccessor: (VertexDescriptor, (EdgeDescriptor, VertexDescriptor) -> Void) -> Void
+            forEachSuccessor: (VertexDescriptor, (EdgeDescriptor, VertexDescriptor) -> Void) -> Bool
         ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             let cancellation = GraphCancellation(Self.self)
             guard var end = order.first else { return nil }
@@ -110,11 +111,12 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
                 search.restartIfNegative(at: vertex)
                 if search.total(at: vertex) > search.total(at: end) { end = vertex }
                 guard !cancellation.hasRunOut else { return nil }
-                forEachSuccessor(vertex) { edge, next in
+                let valid = forEachSuccessor(vertex) { edge, next in
                     let cost = weight.costToExplore(edge, self)
                     guard !cancellation.hasRunOut else { return }
                     search.relax(edge, from: vertex, to: next, weight: cost, preferring: { $0 > $1 })
                 }
+                guard valid, !cancellation.hasRunOut else { return nil }
             }
             return search.path(to: end, cancellation: cancellation)
         }
@@ -124,20 +126,37 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         /// Computes the critical path in the original, unchanged graph without sorting again.
         /// This reads the outgoing edges in the saved order. For single-pass rows, call
         /// `graph.longestPath(weight:)` directly so the sort and path search share the input.
-        /// Returns nil for an empty or cyclic order, or if the total does not fit the weight type.
+        /// For an order you construct yourself, this also reads the vertex listing once and checks
+        /// each edge as it goes. Weights can be evaluated before an invalid order is detected.
+        /// Returns nil for an empty graph, an invalid order, exhausted rows from a previous sort,
+        /// or a total that does not fit the weight type.
         @inlinable
         public func longestPath<G: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             in graph: G,
             weight: CostDefinition<G, Weight>
         ) -> GraphPath<Vertex, G.EdgeDescriptor>? where G.VertexDescriptor == Vertex {
-            guard isValid else { return nil }
-            return graph.criticalPath(in: sortedVertices, weight: weight) { vertex, visit in
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let next = graph.destination(of: edge) else { continue }
-                    guard !graph.hasRunOut else { return }
-                    visit(edge, next)
+            guard isValid, !sortedVertices.isEmpty, !graph.hasRunOut else { return nil }
+            guard let expected = scannedIncidences else {
+                guard var scan = TopologicalOrderScan<Vertex>(graph, count: sortedVertices.count) else { return nil }
+                return graph.criticalPath(in: sortedVertices, weight: weight) { vertex, visit in
+                    scan.scan(from: vertex, in: graph) { _, edge, next, _ in visit(edge, next) }
                 }
             }
+
+            // A built-in sort already checked the order. Reuse it without reopening
+            // the listing, but do not mistake consumed rows for isolated vertices.
+            var scanned = 0
+            let path = graph.criticalPath(in: sortedVertices, weight: weight) { vertex, visit in
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard !graph.hasRunOut else { return false }
+                    scanned += 1
+                    let next = graph.destination(of: edge)
+                    guard !graph.hasRunOut else { return false }
+                    if let next { visit(edge, next) }
+                }
+                return true
+            }
+            return scanned == expected ? path : nil
         }
     }
 #endif
