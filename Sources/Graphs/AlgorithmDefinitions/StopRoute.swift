@@ -51,6 +51,9 @@ extension StopLeg: Hashable where Vertex: Hashable, Distance: Hashable {}
 /// a place more than once on the way.
 ///
 /// ``HeldKarp`` finds the best order of a few stops. ``TwoOpt`` finds a good order of many.
+/// With breadth-first search or Dijkstra’s algorithm, both strategies share single-pass outgoing
+/// edges across searches. Keep the graph stable during the query. Retaining those edges can take
+/// O(V + E) additional space.
 public protocol StopRouteAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable

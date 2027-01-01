@@ -61,10 +61,12 @@
             places = distinctStops(stops, from: source, to: destination, cancellation: cancellation)
             guard !cancellation.hasRunOut else { return nil }
             let count = places.count
+            // Share only the outgoing edges. Each leg search keeps its own costs, limits and observations.
+            let strategy = count > 0 && SearchRows<Search.Graph>.needsReplay ? sharingIncidences(of: search) ?? search : search
             var rows: [SettledPaths<Search.SearchSequence>] = []
             rows.reserveCapacity(count + 1)
             for place in places + [source] {
-                rows.append(search.search(from: place, in: graph).settledPaths())
+                rows.append(strategy.search(from: place, in: graph).settledPaths())
                 guard !cancellation.hasRunOut else { return nil }
             }
             searches = rows
