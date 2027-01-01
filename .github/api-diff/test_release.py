@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import release
 from client_fixture import client_log
 from release import COMPATIBILITY, check, compare, completed_clients, main, renames_for, reviews_for, trait_changes
 
@@ -132,6 +133,66 @@ class ReleaseTests(unittest.TestCase):
             review = dict(self.group, traits=["default"], edits=[], warnings=warnings)
             self.assertFalse(check("default", edits, warnings, [review], {"paths"}))
 
+    def compare_manifests(self, results, published, candidate):
+        with patch("release.manifest", side_effect=[published, candidate]), \
+                patch("release.snapshots.valid", return_value=True), patch("release.api_diff.snapshot"), \
+                patch("release.api_diff.compare_snapshots", return_value=([], [], {})):
+            return compare(results / "base", results / "cache", "fixture", client_manifests=results)
+
+    def test_removed_library_products_include_the_manifest_selected_by_each_compiler(self):
+        def package(*libraries):
+            products = [{"name": name, "type": {"library": ["automatic"]}} for name in libraries]
+            return {"platforms": [], "products": products, "traits": []}
+
+        with TemporaryDirectory() as directory:
+            results = Path(directory)
+            base = package("Graphs", "GraphsSwiftUI")
+            candidate = package("Graphs", "NewLibrary")
+            candidate["products"].append({"name": "GraphsSwiftUI", "type": {"executable": None}})
+            (results / "6.2-release.json").write_text(json.dumps(base))
+            (results / "6.2-candidate.json").write_text(json.dumps(candidate))
+            report = self.compare_manifests(results, base, base)
+            warning = "SwiftPM library product GraphsSwiftUI was removed"
+            self.assertEqual(report["All"][1], [f"Swift 6.2: {warning}"])
+            self.assertEqual(report["Default"][1], [])
+            self.assertEqual(report["Core"][1], [])
+            report = self.compare_manifests(results, base, candidate)
+            self.assertEqual(report["All"][1], [warning])
+
+    def test_full_report_catches_a_minimum_raised_only_for_an_older_compiler(self):
+        def macos(version):
+            return {"platforms": [{"platformName": "macos", "version": version}], "products": [], "traits": []}
+
+        with TemporaryDirectory() as directory:
+            results = Path(directory)
+            for compiler, minimum in [("5.9", "14.0"), ("6.0", "12.0"), ("6.3", "13.0")]:
+                (results / f"{compiler}-release.json").write_text(json.dumps(macos("13.0")))
+                (results / f"{compiler}-candidate.json").write_text(json.dumps(macos(minimum)))
+            report = self.compare_manifests(results, macos("13.0"), macos("13.0"))
+            warning = "Swift 5.9: Minimum deployment target for macos changed from 13.0 to 14.0"
+            self.assertEqual(report["All"][1], [warning])
+            self.assertEqual(report["Default"][1], [])
+            self.assertEqual(report["Core"][1], [])
+            self.assertTrue(check("full", [], [warning], [], set()))
+            review = dict(self.group, traits=["full"], edits=[], warnings=[warning])
+            self.assertEqual(check("full", [], [warning], [review], {"paths"}), [])
+
+    def test_client_manifests_require_both_packages_and_skip_already_reported_changes(self):
+        with TemporaryDirectory() as directory:
+            results = Path(directory)
+            with self.assertRaises(ValueError):
+                release.client_manifest_changes(results, [])
+            (results / "6.2-release.json").write_text('{"platforms": [], "products": []}')
+            with self.assertRaises(FileNotFoundError):
+                release.client_manifest_changes(results, [])
+            (results / "6.2-candidate.json").write_text(
+                '{"platforms": [{"platformName": "ios", "version": "16.0"}], "products": []}')
+            reported = ["Minimum deployment target for ios changed from implicit to 16.0"]
+            self.assertEqual(release.client_manifest_changes(results, reported), [])
+            (results / "6.2-release.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                release.client_manifest_changes(results, [])
+
     @patch("release.compare")
     def test_core_only_removal_fails_the_published_comparison(self, compare):
         removed = ("Graph", "func neighbors()", "")
@@ -153,7 +214,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(set(results), {"core", "default", "full"})
             self.assertIn("neighbors()", results["core"]["problems"][0])
 
-    @patch("release.manifest", return_value={"platforms": [], "traits": []})
+    @patch("release.manifest", return_value={"platforms": [], "products": [], "traits": []})
     @patch("release.api_diff.compare_snapshots", return_value=([], [], {}))
     def test_only_the_requested_release_snapshots_are_rebuilt(self, _, manifest):
         built = []

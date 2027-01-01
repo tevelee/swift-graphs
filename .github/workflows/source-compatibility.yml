@@ -79,6 +79,19 @@ jobs:
           RELEASE_TAG: ${{ needs.published.outputs.tag }}
           CLIENT_RESULTS: client-results
           SAVED_RELEASE_LOG: release-results/client.log
+      # Every compiler runs Full. Its selected Package.swift can differ from Swift 6.3's.
+      - name: Record both manifests for this compiler
+        if: matrix.traits == 'full'
+        run: |
+          swift package --package-path .published dump-package > "client-results/${{ matrix.swift }}-release.json"
+          swift package dump-package > "client-results/${{ matrix.swift }}-candidate.json"
+      - uses: actions/upload-artifact@v7
+        if: matrix.traits == 'full'
+        with:
+          name: compatibility-clients-${{ needs.published.outputs.revision }}-manifests-${{ matrix.swift }}
+          path: client-results/*.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: matrix.swift == '6.3'
         with:
@@ -149,7 +162,7 @@ jobs:
           SNAPSHOTS: ${{ steps.snapshots.outputs.key }}
         run: |
           python3 -B .github/api-diff/release.py "$RELEASE" .published \
-            --client-results client-results \
+            --client-results client-results --client-manifests client-results \
             --baselines release-snapshots "$SNAPSHOTS" \
             --report changes.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
