@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    @testable import Graphs
+    import Graphs
     import Testing
 
     @Test func reopensAnExpandedVertexWhenAnAdmissibleHeuristicIsInconsistent() {
@@ -92,7 +92,7 @@
                 to: d,
                 using: .aStar(
                     weight: .nonnegative(.property(\.weight)),
-                    heuristic: .euclideanDistance(of: \.coordinates)
+                    heuristic: .euclideanDistance(to: d, of: \.coordinates)
                 )
             )
             #expect(path?.vertices == [a, c, d])
@@ -159,7 +159,7 @@
             let path = graph.shortestPath(
                 from: a,
                 to: d,
-                using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .manhattanDistance(of: \.coordinates))
+                using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .manhattanDistance(to: d, of: \.coordinates))
             )
             #expect(path?.vertices == [a, b, d], "Manhattan heuristic prefers a→b→d (cost 2) over a→c→d (cost 6)")
         }

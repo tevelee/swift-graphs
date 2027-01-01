@@ -48,6 +48,28 @@ struct SharedSearchFactoryTests {
             compare(.aStar(heuristic: .uniform(UInt.zero), calculateTotalCost: +))
         }
 
+        @Test func aStarVisitsTheSameVerticesForAnEndpointAndAMatchingPredicate() {
+            let goal = 1
+            let estimate = Heuristic<Network, UInt>.distance(to: goal, using: .init { ($0 - $1).magnitude })
+            let strategy = AStar<Network, UInt, UInt, UInt>.aStar(heuristic: estimate, calculateTotalCost: +)
+            var pointVisits: [Int] = []
+            var goalVisits: [Int] = []
+            let path = graph.shortestPath(
+                from: 0,
+                to: goal,
+                using: strategy.observing(.vertexExamined) { pointVisits.append($0) }
+            )
+            let other = graph.shortestPath(
+                from: 0,
+                until: { $0 == goal },
+                using: strategy.observing(.vertexExamined) { goalVisits.append($0) }
+            )
+            #expect(pointVisits == [0, 2, 1])
+            #expect(pointVisits == goalVisits)
+            #expect(path?.vertices == [0, 2, 1])
+            #expect(path?.edges == other?.edges)
+        }
+
         @Test func customAStarScoreWithTraversalRuleAndGoal() {
             let path = graph.shortestPath(
                 from: 0,
