@@ -7,7 +7,7 @@
         @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let maximum: Int
         @usableFromInline var buckets: [[Vertex]]
-        @usableFromInline var binary = Deque<(Vertex, Int)>()
+        @usableFromInline var binary: Deque<(Vertex, Int)> = emptyQueue()
         @usableFromInline var pending = 0
         @usableFromInline var current = 0
 

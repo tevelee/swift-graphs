@@ -159,7 +159,7 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
     onNextLevelEdge: (Vertex, Vertex) -> Bool = { _, _ in true },
     until reachedDestination: (Vertex) -> Bool = { _ in false }
 ) -> Int? {
-    var frontier = Deque<(Vertex, Int)>()
+    var frontier: Deque<(Vertex, Int)> = emptyQueue()
     for source in sources {
         if cancellation.hasRunOut { return nil }
         guard distances[source] == nil else { continue }
