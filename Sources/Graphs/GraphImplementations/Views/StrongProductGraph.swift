@@ -391,7 +391,7 @@
                 let gv = cancellation.readCount(left.vertexCount),
                 let hv = cancellation.readCount(right.vertexCount)
             else { return 0 }
-            return ge * hv + he * gv + ge * he
+            return Int(ge * UInt(hv) + he * UInt(gv) + ge * he)
         }
     }
 

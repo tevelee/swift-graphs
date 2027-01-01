@@ -367,7 +367,7 @@
             guard let ge = cancellation.productStepCount(left),
                 let he = cancellation.productStepCount(right)
             else { return 0 }
-            return ge * he
+            return Int(ge * he)
         }
     }
 

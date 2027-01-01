@@ -489,7 +489,7 @@
                 let gv = cancellation.readCount(left.vertexCount),
                 let he = cancellation.productStepCount(right)
             else { return 0 }
-            return ge * hv * hv + gv * he
+            return Int(ge * UInt(hv) * UInt(hv) + UInt(gv) * he)
         }
     }
 
