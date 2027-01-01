@@ -148,6 +148,24 @@ struct TreeIndexInputTests {
         #expect(input().rootedForest() == nil)
     }
 
+    @Test func anUnlistedNeighborCannotStandInForAnIsolate() {
+        let checks: [(Input) -> Bool] = [
+            { $0.undirected().isTree() },
+            { $0.undirected().isTree(using: .bfs()) },
+            { $0.undirected().isTree(using: .singlePass()) },
+        ]
+        for check in checks {
+            for link in [(1, 3), (3, 1)] {
+                let input = Input([0, 1, 2, 2], [(0, 1), link])
+                #expect(!check(input))
+                #expect(input.listings == 1)
+                #expect(input.rows == [0, 1])
+                // DFS can defer a reverse row until it returns from a child.
+                #expect(input.incoming.sorted() == [0, 1])
+            }
+        }
+    }
+
     @Test func repeatedRootsAndChildrenKeepTheirFirstPositions() throws {
         let input = Input([0, 1, 4, 3, 4, 2, 3, 1], [(3, 0), (2, 1)])
         let forest = try #require(input.rootedForest())

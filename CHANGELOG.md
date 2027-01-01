@@ -116,6 +116,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Checking a saved maximum flow now throws `VerificationError.invalidFlow` if one undirected edge carries positive flow in both directions. Distinct parallel edges can still carry flow in opposite directions.
 - When checking a saved matching, stop the cover search on task cancellation inside `withTaskCancellation` or as soon as an augmenting path proves the matching can grow.
 - When a saved endpoint lookup cancels a task inside `withTaskCancellation`, `matching.verify(in:)` stops before comparing the offer.
+- The built-in undirected tree checks no longer visit an unlisted neighbor in place of an isolated vertex. They now agree with `tree()` when a link leads outside the vertex listing.
 - When a vertex appears more than once, `isTree()`, `rooted(at:)`, `rootedForest()`, `tree()` and `forest()` now count it once in order of first appearance. Parallel edges still count separately.
 
 ### Performance
