@@ -14,14 +14,14 @@ extension EventIterableSearch {
     /// its row and the edge event precedes reading its weight. An input may
     /// itself prepare a whole row at once. Keep the graph stable while iterating.
     /// Iterating visits separately starts another search.
-    public func events() -> some LazySequenceProtocol & Sequence<Event> {
+    @inlinable public func events() -> some LazySequenceProtocol & Sequence<Event> {
         AnySequence { self.makeEventIterator(observation: nil) }.lazy
     }
 }
 
 extension ObservedAlgorithm: EventIterableSearch where Base: EventIterableSearch {
     /// Runs strategy observers before observers attached to the search.
-    public func makeEventIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<Event> {
+    @inlinable public func makeEventIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<Event> {
         base.makeEventIterator(observation: combinedObservation(observation))
     }
 }
