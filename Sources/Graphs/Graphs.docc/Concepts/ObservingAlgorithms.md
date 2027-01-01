@@ -37,6 +37,32 @@ edges into settled vertices without reporting a relaxation outcome. Bidirectiona
 Dijkstra includes the search direction with the edge. Custom event streams
 can support the selector by conforming to ``EdgeNotRelaxedEvent``.
 
+## Pause between events
+
+With Pathfinding, Dijkstra and uniform-cost searches let you request a single
+event at a time. This is useful when stepping through a relaxation. The
+ordinary visit iterator finishes the vertex’s outgoing row before it yields.
+
+```swift
+import Graphs
+
+let roads = WeightedGraph<Int, UInt> { (0, 1, 4) }
+let search = roads.search(from: 0, using: .dijkstra())
+var events = search.events().makeIterator()
+let source = events.next()       // vertexExamined(0)
+let edge = events.next()         // edgeExamined, before reading its cost
+let improvement = events.next()  // edgeRelaxed, new cost 4
+```
+
+A request may skip stale queue entries or an edge with no relaxation event.
+A graph view can also build a whole row when the search opens it. Keep the
+iterator to resume the search. Iterating the visits or creating another event
+iterator starts a separate run. Attached observers receive each event before
+the iterator returns it. For custom searches, adopt ``EventIterableSearch``
+only if the search can pause between individual events.
+
+## Observe completion order
+
 A depth-first search finishes each vertex after its descendants. Use
 `.vertexFinished` to collect that order as the search runs.
 
