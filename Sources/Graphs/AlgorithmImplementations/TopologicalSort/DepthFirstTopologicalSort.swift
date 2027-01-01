@@ -168,9 +168,11 @@
                 guard forest.startTree(at: root) else { continue }
                 while !cancellation.hasRunOut,
                     let step = forest.advance(
-                        onBackEdge: { destination, path in
-                            guard cycle.isEmpty, let start = path.lastIndex(where: { $0.vertex == destination }) else { return }
-                            cycle = path[start...].map(\.vertex)
+                        onBackEdge: { start, path in
+                            guard cycle.isEmpty else { return }
+                            cycle.reserveCapacity(path.count - start)
+                            cancellation.forEach(path[start...]) { cycle.append($0.vertex) }
+                            if cancellation.hasRunOut { cycle = [] }
                         },
                         onCrossEdge: { time in
                             pendingTargets.append(Int(time))

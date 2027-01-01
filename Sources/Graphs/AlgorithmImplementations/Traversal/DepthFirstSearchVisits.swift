@@ -234,7 +234,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
     struct Forest {
         @usableFromInline
         enum Visit {
-            case active
+            case active(depth: Int)
             case finished(discoveryTime: UInt)
         }
 
@@ -307,7 +307,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
             frame.discoveryTime = time
             stack.append(frame)
             // Vertex hashing and equality can run caller code during a map access.
-            visits[vertex] = .active
+            visits[vertex] = .active(depth: depth)
             guard !cancellation.hasRunOut else { return nil }
             // Once a deeper vertex exists, even a depth-one visit may update it.
             if let deepestRecorded = depthBound?.deepestRecorded, depth > 1 || deepestRecorded > 1 {
@@ -415,7 +415,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
         @inlinable
         mutating func advance(
             classifyEdges: Bool = true,
-            onBackEdge: (Vertex, [DepthFirstFrame]) -> Void = { _, _ in },
+            onBackEdge: (Int, [DepthFirstFrame]) -> Void = { _, _ in },
             // A cross edge leads to a completed subtree. Pass the target discovery time.
             onCrossEdge: (UInt) -> Void = { _ in },
             onIncidence: (Vertex, Edge) -> Void = { _, _ in },
@@ -423,7 +423,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
             // Some consumers must reject a missing endpoint and retain every
             // resolved incidence, including edges to previously visited vertices.
             untilEndpoint: (Vertex, Edge, Vertex?) -> Bool = { _, _, _ in false },
-            untilBackEdge: (Vertex, Edge) -> Bool = { _, _ in false },
+            untilBackEdge: (Vertex, Edge, Int) -> Bool = { _, _, _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
             if let root = pendingRoot {
@@ -455,9 +455,10 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
                         guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
                         observation?.receive(.treeEdgeTraversed(edge))
                         return discover(destination, via: edge)
-                    case .active:
-                        if untilBackEdge(destination, edge) { return nil }
-                        onBackEdge(destination, stack)
+                    case .active(let depth):
+                        // The target stays at its discovery depth until its frame is popped.
+                        if untilBackEdge(destination, edge, depth) { return nil }
+                        onBackEdge(depth, stack)
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
