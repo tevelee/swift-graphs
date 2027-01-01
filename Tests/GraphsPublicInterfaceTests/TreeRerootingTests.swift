@@ -2,6 +2,38 @@ import Graphs
 import Testing
 
 struct TreeRerootingTests {
+    @Test func distanceSumsKeepAnExactMaximumAndRejectOverflowAwayFromTheRoot() {
+        // Each leaf is one hop from the root and two hops from every other leaf.
+        let star = LazyTree(root: 0) { $0 == 0 ? 1 ..< 130 : 0 ..< 0 }.indexed(throughDepth: 1)
+        let exact = star.filterVertices { $0 <= 128 }
+        let totals = exact.distanceSums(as: UInt8.self)
+        #expect(totals.count == 129)
+        #expect(totals[0] == 128)
+        #expect(totals[1] == .max)
+        #expect(star.distanceSums(as: UInt8.self).isEmpty)
+        #expect(star.filterEdges { _ in true }.distanceSums(as: UInt8.self).isEmpty)
+        #expect(star.distanceSums(as: UInt16.self)[1] == 257)
+    }
+
+    @Test func distanceSumsDiscardEveryComponentWhenOneTotalDoesNotFit() throws {
+        // The isolate comes first. The last vertex of the path is 16 hops from its root.
+        let links = WeightedGraph<Int, Int>(vertices: Array(0 ... 17)) {
+            for vertex in 1 ..< 17 { (vertex, vertex + 1, 1) }
+        }.undirected()
+        let forest = try #require(links.forest())
+        let tree = try #require(forest.tree(containing: 1))
+        let rooted = try #require(tree.rooted(at: 1))
+        #expect(rooted.distanceSums(as: Int8.self).isEmpty)
+        #expect(tree.distanceSums(as: Int8.self).isEmpty)
+        #expect(forest.distanceSums(as: Int8.self).isEmpty)
+        #expect(rooted.filterEdges { _ in true }.distanceSums(as: Int8.self).isEmpty)
+        let totals = forest.distanceSums(as: UInt8.self)
+        #expect(totals.count == 18)
+        #expect(totals[0] == 0)
+        #expect(totals[1] == 136)
+        #expect(totals[17] == 136)
+    }
+
     @Test func indexedDistanceSumsDiscardCancellationDuringResultHashing() async throws {
         final class Vertex: Hashable {
             var cancel = false
