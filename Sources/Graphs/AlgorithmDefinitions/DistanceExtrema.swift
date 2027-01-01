@@ -44,14 +44,22 @@
             return .init(values: values, isComplete: complete)
         }
 
-        /// The minimum outgoing eccentricity of the graph.
+        /// Returns the minimum outgoing eccentricity.
+        ///
+        /// The radius is infinite if no vertex can reach every other vertex.
+        /// An empty graph or incomplete search yields `nil`. For both radius
+        /// and diameter, share one call to `eccentricities(using:)`.
         @inlinable
         public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             let costs = eccentricities(using: strategy).values.values
             return GraphCancellation(Self.self).extremum(in: costs) { $1 < $0 }
         }
 
-        /// The maximum outgoing eccentricity of the graph.
+        /// Returns the maximum outgoing eccentricity.
+        ///
+        /// The diameter is infinite if any ordered pair is unreachable.
+        /// An empty graph or incomplete search yields `nil`. For both radius
+        /// and diameter, share one call to `eccentricities(using:)`.
         @inlinable
         public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             let costs = eccentricities(using: strategy).values.values
@@ -76,13 +84,21 @@
                 eccentricities(using: .dijkstra(weight: weight))
             }
 
-            /// The minimum outgoing eccentricity of the graph using Dijkstra.
+            /// Returns the minimum outgoing eccentricity using Dijkstra.
+            ///
+            /// The radius is infinite if no vertex can reach every other vertex.
+            /// An empty graph or incomplete search yields `nil`. For both radius
+            /// and diameter, share one call to `eccentricities(weight:)`.
             @inlinable
             public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
                 radius(using: .dijkstra(weight: weight))
             }
 
-            /// The maximum outgoing eccentricity of the graph using Dijkstra.
+            /// Returns the maximum outgoing eccentricity using Dijkstra.
+            ///
+            /// The diameter is infinite if any ordered pair is unreachable.
+            /// An empty graph or incomplete search yields `nil`. For both radius
+            /// and diameter, share one call to `eccentricities(weight:)`.
             @inlinable
             public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
                 diameter(using: .dijkstra(weight: weight))

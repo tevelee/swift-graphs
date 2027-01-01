@@ -2,10 +2,9 @@
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
 extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Finds an Eulerian path using the specified algorithm.
+    /// Finds a trail that uses every edge exactly once, or returns `nil` if none exists.
     ///
-    /// - Parameter algorithm: The algorithm to use for finding the path.
-    /// - Returns: An Eulerian path, if one exists.
+    /// Vertices may repeat. The Tours trait supplies `.hierholzer()`.
     @inlinable
     public func eulerianPath(
         using algorithm: some EulerianPathAlgorithm<Self>
@@ -13,10 +12,9 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         algorithm.eulerianPath(in: self, observation: nil)
     }
 
-    /// Finds an Eulerian cycle using the specified algorithm.
+    /// Finds a closed trail that uses every edge exactly once, or returns `nil` if none exists.
     ///
-    /// - Parameter algorithm: The algorithm to use for finding the cycle.
-    /// - Returns: An Eulerian cycle, if one exists.
+    /// The Tours trait supplies `.hierholzer()`.
     @inlinable
     public func eulerianCycle(
         using algorithm: some EulerianCycleAlgorithm<Self>
@@ -30,19 +28,20 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds an Eulerian path using Hierholzer's algorithm as the default.
-        /// This is the most efficient algorithm for finding Eulerian paths.
+        /// Uses Hierholzer’s algorithm to traverse every edge exactly once.
         ///
-        /// - Returns: An Eulerian path, if one exists.
+        /// The trail can revisit vertices and skip isolated vertices. It may end
+        /// where it started. Use `eulerianCycle()` to require a return to the start.
+        /// The result is `nil` if no such trail exists.
         @inlinable
         public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             eulerianPath(using: .hierholzer())
         }
 
-        /// Finds an Eulerian cycle using Hierholzer's algorithm as the default.
-        /// This is the most efficient algorithm for finding Eulerian cycles.
+        /// Uses Hierholzer’s algorithm to traverse every edge once and return to the start.
         ///
-        /// - Returns: An Eulerian cycle, if one exists.
+        /// Returns `nil` if there is no closed trail covering all edges. For a
+        /// Boolean answer without constructing a route, use `hasEulerianCycle()` in Core.
         @inlinable
         public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             eulerianCycle(using: .hierholzer())

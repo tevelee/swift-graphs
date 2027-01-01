@@ -8,6 +8,31 @@
 ///
 /// See <doc:LazyQueries> for available strategies and <doc:UnderstandingLaziness>
 /// for the work required before each result.
+///
+/// ## Topics
+///
+/// ### Reconstruct tied shortest paths
+///
+/// - ``allShortestPaths(from:to:)``
+/// - ``allShortestPaths(from:to:weight:)``
+/// - ``allShortestPaths(from:to:using:)``
+///
+/// ### Visit components
+///
+/// - ``connectedComponents()``
+/// - ``connectedComponents(using:)``
+/// - ``stronglyConnectedComponents()``
+/// - ``stronglyConnectedComponents(using:)``
+///
+/// ### Find maximal cliques
+///
+/// - ``cliques()``
+/// - ``cliques(using:)``
+///
+/// ### Search one source at a time
+///
+/// - ``shortestPathsForAllPairs(repeating:)``
+/// - ``shortestDistancesForAllPairs(repeating:)``
 public struct LazyGraphQueries<Base: IncidenceGraph> {
     @usableFromInline let graph: Base
 
@@ -54,7 +79,12 @@ extension ObservedAlgorithm: LazySequenceProtocol where Base: AlgorithmObservati
 
 extension LazyGraphQueries {
     /// Reconstructs one tied shortest path at a time using a streaming strategy.
-    /// The search must certify the optimal level before yielding the first path.
+    ///
+    /// To limit the search itself, pass a configured strategy such as
+    /// `.bfs().withinHops(3).recordingAllPredecessors()`. A subsequent
+    /// `prefix(2)` limits the number of paths consumed. If a work budget
+    /// interrupts the built-in search before it can establish all optimal
+    /// predecessors, the sequence is empty. See <doc:UnderstandingLaziness>.
     @inlinable public func allShortestPaths<A: ShortestPathSequenceAlgorithm<Base, W>, W>(
         from source: Base.VertexDescriptor,
         to destination: Base.VertexDescriptor,
@@ -65,8 +95,12 @@ extension LazyGraphQueries {
 }
 
 extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
-    /// Finishes the destination's BFS level on first demand, then yields one
-    /// minimum-hop path at a time. Parallel edges count separately.
+    /// Yields paths with the fewest edges, even when edges store weights.
+    ///
+    /// On first demand, breadth-first search finds all optimal predecessors
+    /// of the destination. Each subsequent request resumes reconstruction.
+    /// Parallel edges can produce paths with the same vertices. Compare
+    /// `path.edges` to distinguish them. An unreachable destination yields no paths.
     @inlinable public func allShortestPaths(
         from source: Base.VertexDescriptor,
         to destination: Base.VertexDescriptor
@@ -75,8 +109,12 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-        /// Finishes the destination's cost level with Dijkstra, including zero-cost
-        /// ties, then yields one minimum-cost simple path at a time.
+        /// Yields minimum-cost simple paths using Dijkstra with nonnegative weights.
+        ///
+        /// The first request finishes the destination's cost level so that
+        /// zero-cost edges can contribute ties. Filtering these paths can
+        /// discard every match. To consider more expensive alternatives,
+        /// use `allPaths(from:to:using:)` with Yen. See <doc:LazyQueries>.
         @inlinable public func allShortestPaths<Weight: NonnegativeWeight>(
             from source: Base.VertexDescriptor,
             to destination: Base.VertexDescriptor,
@@ -88,7 +126,14 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
 }
 
 extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
-    /// Runs one search per requested source. Check each row's `status` before using its paths.
+    /// Yields distances and predecessor edges for one source at a time.
+    ///
+    /// Use `repeating: .bfs()` to count hops. Check that the row's `status`
+    /// is `.complete` before calling `row.path(to: destination)`. Each row
+    /// retains the graph it searched. Use `row.unbound` for the saved data alone.
+    /// A row can report `.negativeCycle` or `.incomplete` independently of
+    /// other sources. For one status covering every source, call
+    /// `graph.shortestPathsForAllPairs(repeating:)` directly.
     ///
     /// The first request opens the vertex list. Rows follow vertex order. An iterator can
     /// retain O(V + E) storage for single-pass edges. Within `withTaskCancellation`,
@@ -99,8 +144,12 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
         graph.shortestPathRows(using: strategy).lazy
     }
 
-    /// Runs one distance search per requested source. Check `isComplete` before
-    /// treating a missing distance as unreachable.
+    /// Yields distances from one source at a time without saving predecessor edges.
+    ///
+    /// Read `row.source` and `row[destination]`. Check `row.isComplete`
+    /// before treating a missing distance as unreachable.
+    /// Use ``shortestPathsForAllPairs(repeating:)`` to reconstruct routes or
+    /// distinguish a negative cycle from an interrupted search.
     ///
     /// The first request opens the vertex list. Rows follow vertex order. An iterator can
     /// retain O(V + E) storage for single-pass edges. Within `withTaskCancellation`,

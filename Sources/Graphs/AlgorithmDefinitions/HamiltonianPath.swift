@@ -2,10 +2,9 @@
     @available(*, unavailable, message: "Enable the \"Tours\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Finds a Hamiltonian path using the specified algorithm.
+    /// Finds a path visiting every vertex exactly once, with both endpoints unrestricted.
     ///
-    /// - Parameter algorithm: The Hamiltonian path algorithm to use
-    /// - Returns: A Hamiltonian path if one exists, nil otherwise
+    /// The Tours trait supplies `.backtracking()`. Returns `nil` if no path exists.
     @inlinable
     public func hamiltonianPath(
         using algorithm: some HamiltonianPathAlgorithm<Self>
@@ -13,10 +12,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         algorithm.hamiltonianPath(in: self, observation: nil)
     }
 
-    /// Finds a Hamiltonian cycle using the specified algorithm.
+    /// Finds a cycle visiting every vertex once before returning to the start.
     ///
-    /// - Parameter algorithm: The Hamiltonian cycle algorithm to use
-    /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
+    /// The Tours trait supplies `.backtracking()`. Returns `nil` if no cycle covers all vertices.
     @inlinable
     public func hamiltonianCycle(
         using algorithm: some HamiltonianCycleAlgorithm<Self>
@@ -24,12 +22,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         algorithm.hamiltonianCycle(in: self, observation: nil)
     }
 
-    /// Finds a Hamiltonian path from a specific source using the specified algorithm.
+    /// Finds a path from `source` that visits every vertex exactly once.
     ///
-    /// - Parameters:
-    ///   - source: The starting vertex
-    ///   - algorithm: The Hamiltonian path algorithm to use
-    /// - Returns: A Hamiltonian path if one exists, nil otherwise
+    /// Returns `nil` if no such path starts at `source`.
     @inlinable
     public func hamiltonianPath(
         from source: VertexDescriptor,
@@ -38,13 +33,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         algorithm.hamiltonianPath(from: source, in: self, observation: nil)
     }
 
-    /// Finds a Hamiltonian path between two specific vertices using the specified algorithm.
+    /// Finds a path from `source` to `destination` that visits every vertex exactly once.
     ///
-    /// - Parameters:
-    ///   - source: The starting vertex
-    ///   - destination: The ending vertex
-    ///   - algorithm: The Hamiltonian path algorithm to use
-    /// - Returns: A Hamiltonian path if one exists, nil otherwise
+    /// Returns `nil` if no such path has the requested endpoints.
     @inlinable
     public func hamiltonianPath(
         from source: VertexDescriptor,
@@ -59,34 +50,37 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_TOURS
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds a Hamiltonian path using backtracking algorithm as the default.
-        /// This is a general-purpose algorithm that works for most graphs.
+        /// Uses backtracking to find a path visiting every vertex exactly once.
         ///
-        /// - Returns: A Hamiltonian path if one exists, nil otherwise
+        /// Returns `nil` if no such path exists. To fix the endpoints, call
+        /// `hamiltonianPath(from:to:)`. Backtracking can take exponential time.
         @inlinable
         public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianPath(using: .backtracking())
         }
 
-        /// Finds a Hamiltonian cycle using backtracking algorithm as the default.
-        /// This is a general-purpose algorithm that works for most graphs.
+        /// Uses backtracking to visit every vertex once and return to the start.
         ///
-        /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
+        /// Returns `nil` if no such cycle exists. When you need only a Boolean
+        /// answer, `hasHamiltonianCycle()` on a bidirectional graph can use
+        /// Dirac’s and Ore’s tests to avoid a search.
         @inlinable
         public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianCycle(using: .backtracking())
         }
 
-        /// Finds a Hamiltonian path from a specific source using backtracking algorithm as the default.
+        /// Uses backtracking to visit every vertex exactly once starting at `source`.
         ///
-        /// - Parameter source: The starting vertex
-        /// - Returns: A Hamiltonian path if one exists, nil otherwise
+        /// Returns `nil` if no such path starts at `source`. The last vertex is unrestricted.
         @inlinable
         public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianPath(from: source, using: .backtracking())
         }
 
-        /// Finds a Hamiltonian path between two specific vertices using backtracking algorithm as the default.
+        /// Uses backtracking to visit every vertex exactly once from `source` to `destination`.
+        ///
+        /// Returns `nil` if no such path has the requested endpoints. To visit
+        /// every vertex and return to the start, use `hamiltonianCycle()`.
         @inlinable
         public func hamiltonianPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianPath(from: source, to: destination, using: .backtracking())

@@ -2,10 +2,11 @@
     @available(*, unavailable, message: "Enable the \"Cliques\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Finds maximal cliques using the specified algorithm.
+    /// Collects the maximal cliques that meet the strategy’s requirements.
     ///
-    /// - Parameter algorithm: The clique detection algorithm to use
-    /// - Returns: The clique detection result
+    /// A maximal clique cannot grow by adding a vertex. Several maximal
+    /// cliques can have different sizes. For incremental results, use
+    /// `graph.lazy.cliques(using:)` with a streaming strategy.
     @inlinable
     public func cliques(
         using algorithm: some CliqueDetectionAlgorithm<Self>
@@ -24,10 +25,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CLIQUES
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds maximal cliques using Bron-Kerbosch algorithm as the default.
-        /// This is the most commonly used algorithm for clique detection.
+        /// Collects all maximal cliques using Bron–Kerbosch.
         ///
-        /// - Returns: The clique detection result
+        /// An edge in either direction connects two members. To require edges in
+        /// both directions, use `cliques(using: .bronKerbosch().requiringReciprocalEdges())`.
+        /// To stop at the first qualifying clique, use `graph.lazy.cliques()`
+        /// with `first(where:)`. See <doc:LazyQueries>.
         @inlinable
         public func cliques() -> CliqueDetectionResult<VertexDescriptor> {
             cliques(using: .bronKerbosch())

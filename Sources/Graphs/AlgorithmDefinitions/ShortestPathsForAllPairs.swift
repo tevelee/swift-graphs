@@ -183,7 +183,9 @@ extension IncidenceGraph where Self: VertexListGraph {
     ///
     /// The table takes O(V²) space. A negative cycle or an interrupted search
     /// invalidates the entire table. For individual row status and predecessors,
-    /// use `shortestPathRows(using:)`.
+    /// use `graph.lazy.shortestPathsForAllPairs(repeating:)`. If you only
+    /// need distances, use `graph.lazy.shortestDistancesForAllPairs(repeating:)`.
+    /// See <doc:LazyQueries> for examples of both row types.
     @inlinable
     public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
         repeating strategy: some SingleSourceShortestPathAlgorithm<Self, Weight>
@@ -197,7 +199,10 @@ extension IncidenceGraph where Self: VertexListGraph {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Builds a shortest-path table using Floyd–Warshall.
-        /// This is efficient for dense graphs and when you need all-pairs shortest paths.
+        ///
+        /// Check that the table's `status` is `.complete` before reading distances.
+        /// A negative cycle anywhere in the graph invalidates the entire table.
+        /// See ``FloydWarshall`` for the cost of checking floating-point distances.
         ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: The shortest paths between all pairs of vertices.

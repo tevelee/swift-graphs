@@ -171,6 +171,36 @@ Built-in searches still save one predecessor by default. Append `recordingAllPre
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
 
+### Move grouped searches onto the graph
+
+If you used a development snapshot with grouped queries, move the source,
+sources or flow endpoints into the operation. Calls already written directly
+on the graph keep their spelling.
+
+| Grouped call | Direct call |
+| --- | --- |
+| `g.from(a).shortestPath(to: b)` | `g.shortestPath(from: a, to: b)` |
+| `g.from(a).shortestPaths(weight: .value)` | `g.shortestPaths(from: a, weight: .value)` |
+| `g.fromAnyOf(starts).shortestDistance(until: isExit)` | `g.shortestDistance(fromAnyOf: starts, until: isExit)` |
+| `g.allPairs.shortestPaths(repeating: .bfs())` | `g.shortestPathsForAllPairs(repeating: .bfs())` |
+| `g.allPairs.shortestPaths(using: strategy)` | `g.shortestPathsForAllPairs(using: strategy)` |
+| `g.allPairs.shortestPathRows(using: .bfs())` | `g.shortestPathRows(using: .bfs())` |
+| `g.allPairs.distanceRows(using: .bfs())` | `g.distanceRows(using: .bfs())` |
+| `g.components.weak()` | `g.connectedComponents()` |
+| `g.components.strong(using: .tarjan())` | `g.stronglyConnectedComponents(using: .tarjan())` |
+| `g.components.weakSequence()` | `g.weakComponentSequence()` |
+| `g.components.strongSequence()` | `g.strongComponentSequence()` |
+| `g.components.condensation()` | `g.condensation()` |
+| `g.distanceMetrics.eccentricity(of: a, using: .bfs())` | `g.eccentricity(of: a, using: .bfs())` |
+| `g.distanceMetrics.diameter(weight: .value)` | `g.diameter(weight: .value)` |
+| `g.flow(from: a, to: b).maximum(capacity: cap)` | `g.maximumFlow(from: a, to: b, capacity: cap)` |
+| `g.flow(from: a, to: b).minimumCost(demand: 3, using: plan)` | `g.minimumCostFlow(from: a, to: b, demand: 3, using: plan)` |
+
+Keep `strategy.allPairs()` when adapting a single-source strategy. For
+example, `g.shortestPathsForAllPairs(using: .bfs().allPairs())` and
+`g.shortestPathsForAllPairs(repeating: .bfs())` both build a hop-count table.
+For one source at a time, see <doc:LazyQueries>.
+
 ### Call tour and product operations directly
 
 Use the graph as the receiver. Keep the same arguments and strategies. Core includes Eulerian eligibility checks. Enable Tours for built-in tour construction and Hamiltonian checks, and DerivedGraphs for products.

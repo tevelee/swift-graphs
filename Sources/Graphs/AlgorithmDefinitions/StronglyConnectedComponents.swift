@@ -1,9 +1,10 @@
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds strongly connected components. The Connectivity trait provides
+    /// Groups mutually reachable vertices. The Connectivity trait provides
     /// `.tarjan()` for graphs that list vertices and outgoing edges.
     ///
-    /// - Parameter algorithm: The SCC algorithm to use
-    /// - Returns: The strongly connected components result
+    /// Use `result.areInSameComponent(a, b)` for repeated membership checks.
+    /// Component indices belong to this result. The order can change when
+    /// you switch between `.tarjan()` and `.kosaraju()`.
     @inlinable
     public func stronglyConnectedComponents(
         using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
@@ -16,12 +17,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds strongly connected components using Kosaraju's algorithm as the default.
-        /// This is a well-known and efficient algorithm for finding SCCs.
+        /// Groups mutually reachable vertices in topological order using Kosaraju.
         ///
-        /// Each component comes before the components it leads to.
-        ///
-        /// - Returns: The strongly connected components result
+        /// Each component precedes the components it leads to. For reverse
+        /// topological order, choose `stronglyConnectedComponents(using: .tarjan())`
+        /// or consume one group at a time with `graph.lazy.stronglyConnectedComponents()`.
         @inlinable
         public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> {
             stronglyConnectedComponents(using: .kosaraju())
@@ -29,12 +29,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Finds strongly connected components in a graph that lists only outgoing edges, using Tarjan's algorithm.
+        /// Groups mutually reachable vertices in reverse topological order using Tarjan.
         ///
-        /// Each component comes after the components it leads to. Choose `.kosaraju()` for the
-        /// opposite order. It builds incoming rows during its first pass if the graph lacks them.
-        ///
-        /// - Returns: The strongly connected components result
+        /// Each component follows the components it leads to. For the opposite
+        /// order, choose `.kosaraju()`. It builds incoming rows during its first
+        /// pass if the graph lacks them.
         @inlinable
         public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> {
             stronglyConnectedComponents(using: .tarjan())
