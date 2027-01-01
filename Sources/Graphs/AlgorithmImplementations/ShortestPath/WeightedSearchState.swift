@@ -138,6 +138,15 @@
         }
 
         @inlinable
+        mutating func relax(_ edge: G.EdgeDescriptor, from item: DijkstraVisits<G, EdgeWeight>.PriorityItem, to next: G.VertexDescriptor) -> Weight? {
+            guard let cost = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) else { return nil }
+            let origin = origins?[item.vertex] ?? source
+            origins?[next] = origin
+            queue.insert(.init(vertex: next, cost: .finite(cost)))
+            return cost
+        }
+
+        @inlinable
         mutating func next(
             skippingSettledDestinations: Bool,
             observation: AlgorithmObservation<Dijkstra<G, EdgeWeight>.Event>?,
@@ -164,10 +173,7 @@
                         guard let next = graph.destination(of: edge) else { continue }
                         if skippingSettledDestinations && settled.contains(next) { continue }
 
-                        if let value = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) {
-                            let origin = origins?[item.vertex] ?? source
-                            origins?[next] = origin
-                            queue.insert(.init(vertex: next, cost: .finite(value)))
+                        if let value = relax(edge, from: item, to: next) {
                             guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                         } else {

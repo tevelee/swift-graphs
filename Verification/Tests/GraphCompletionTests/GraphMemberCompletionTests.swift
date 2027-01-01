@@ -500,8 +500,10 @@ struct GraphMemberCompletionTests {
             """
             compactMap(values: PropertyMap) → [Value]
             configuring(update: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>) -> DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>
+            events() → LazySequenceProtocol
             filter(included: any PropertyMap<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit, Bool>) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]
             grouped(by: PropertyMap) → [Hashable : [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]]
+            makeEventIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>?) → AnyIterator<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>
             makeIterator() → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Iterator
             makeIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>?) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Iterator
             map(values: PropertyMap) → [Value]

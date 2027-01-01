@@ -56,6 +56,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Step through Dijkstra and uniform-cost searches with `graph.search(from: start, using: .dijkstra()).events()`. Each request advances to one event, so you can pause before an edge’s cost is read.
 - Count hops between all pairs with `shortestPathsForAllPairs()`, `lazy.shortestPathsForAllPairs()` or `lazy.shortestDistancesForAllPairs()`.
 - Build the default depth-first tree with `searchTree(from:)`. Use `searchForest(fromAnyOf:)` or `flowField(toward:)` to find the nearest source or destination by hop count.
 - Use `graph.search(fromAnyOf: starts)` for lazy breadth-first visits with the nearest source and hop count at each vertex.
