@@ -21,7 +21,7 @@ import Testing
         let dijkstra = Dijkstra(weight: weight).withinCost(2).disallowing { $0 == 0 && $1 == 2 }
         let informed = AStar(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
             .withinCost(2).disallowing { $0 == 0 && $1 == 2 }
-        let order = graph.search(from: 0, using: dijkstra).map(\.currentVertex)
+        let order = Array(graph.search(from: 0, using: dijkstra).map(\.currentVertex))
         #expect(order == [0, 1, 2])
         #expect(graph.search(from: 0, using: informed).map(\.currentVertex) == order)
         #expect(graph.shortestPath(from: 0, to: 2, using: dijkstra)?.vertices == order)

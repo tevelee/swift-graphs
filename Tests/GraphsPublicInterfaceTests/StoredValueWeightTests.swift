@@ -26,7 +26,7 @@ struct StoredValueWeightTests {
         #expect(streets.allShortestPaths(from: "A", until: goal, using: .backtrackingDijkstra()).map(\.vertices) == [route])
         #expect(streets.allShortestPaths(from: "A", until: goal, using: .dijkstra().recordingAllPredecessors()).map(\.vertices) == [route])
 
-        let visits = streets.search(from: "A", using: .dijkstra()).map(\.currentVertex)
+        let visits = Array(streets.search(from: "A", using: .dijkstra()).map(\.currentVertex))
         #expect(visits == streets.search(from: "A", using: .dijkstra(weight: .nonnegative(.value))).map(\.currentVertex))
         #expect(streets.search(from: "A", using: .dijkstra().withinCost(1)).map(\.currentVertex) == ["A", "C"])
 

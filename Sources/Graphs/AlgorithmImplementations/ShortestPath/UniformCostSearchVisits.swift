@@ -87,7 +87,7 @@
         }
     }
 
-    extension UniformCostSearchVisits: AlgorithmObservationSequence {
+    extension UniformCostSearchVisits: AlgorithmObservationSequence, LazySequenceProtocol {
         @inlinable
         public func makeIterator() -> Iterator {
             makeIterator(observation: nil)

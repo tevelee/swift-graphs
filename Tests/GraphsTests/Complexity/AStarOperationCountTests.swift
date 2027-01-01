@@ -23,7 +23,7 @@ import Testing
                 )
             )
             #expect(estimates.reads.isEmpty)
-            let distances = visits.map { $0.currentDistance() }
+            let distances = Array(visits.map { $0.currentDistance() })
             #expect(distances == (size == 0 ? [0] : [0, 1]))
             #expect(priorities <= 1 + size)
             #expect(estimates.reads.count <= 1 + size)

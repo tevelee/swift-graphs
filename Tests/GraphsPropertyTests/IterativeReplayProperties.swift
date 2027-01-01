@@ -12,7 +12,7 @@ struct IterativeReplayProperties {
 
             let iterative = SinglePassGraph(spec)
             let visits = iterative.search(from: source, using: .iterativelyDeepeningDFS(maxDepth: limit))
-            let reached = visits.map(\.currentVertex)
+            let reached = Array(visits.map(\.currentVertex))
             #expect(Set(reached) == expected)
             #expect(reached.count == expected.count)
             #expect(!iterative.reopened)

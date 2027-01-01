@@ -55,6 +55,25 @@ precondition(Set(opened) == [0, 1, 2])
 - **Transformations.** The lazy `filter` and `map` ask for another path only when
   the consumer needs one. `Array` consumes the prefix and keeps the selected vertices.
 
+## Take a prefix of a search
+
+Built-in searches already produce visits on demand. A Dijkstra visit follows
+the scan of the current vertex’s outgoing edges. The current distance is
+final, but a label for another vertex may still improve.
+
+```swift
+import Graphs
+
+let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 2), (0, 2, 9), (1, 2, 1)])
+let visits = roads.search(from: 0, using: .dijkstra())
+let nearest = visits.map(\.currentVertex).prefix(2)
+precondition(Array(nearest) == [0, 1])
+```
+
+This includes the source. Filtering before the prefix can request more
+visits. Keeping the transformed sequence and iterating twice repeats
+the search. Collect the prefix once if you need it again.
+
 Keep the query's lazy type when passing it to a helper. If your helper accepts
 only `some Sequence`, Swift's ordinary `map` and `filter` can build arrays.
 Use `.lazy` inside that helper or require `LazySequenceProtocol` to preserve

@@ -62,7 +62,7 @@ public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: Searc
 }
 
 /// The visits of an ``IterativelyDeepeningDepthFirstSearch``, one for each vertex. The search advances as you read them.
-public struct IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
+public struct IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph>: LazySequenceProtocol where Graph.VertexDescriptor: Hashable {
     public typealias Event = DepthFirstSearch<Graph>.Event
 
     @usableFromInline

@@ -29,7 +29,7 @@ struct BoundedDFSWorkTests {
     @Test func reopeningAtDepthOnePreventsLaterLongerRoutes() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3), (0, 3), (0, 4), (4, 3)])
         let visits = graph.search(from: 0, using: .dfs().withinDepth(10, revisiting: .whenShallower))
-        let depths = visits.filter { $0.currentVertex == 3 }.map { $0.depth() }
+        let depths = Array(visits.filter { $0.currentVertex == 3 }.map { $0.depth() })
         #expect(depths == [3, 1])
     }
 }

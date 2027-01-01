@@ -156,7 +156,7 @@
         }
     }
 
-    extension DijkstraVisits: Sequence {
+    extension DijkstraVisits: LazySequenceProtocol {
         @inlinable
         public func makeIterator() -> Iterator {
             makeIterator(observation: nil)

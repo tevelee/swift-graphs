@@ -76,7 +76,7 @@
     /// The simple paths between two vertices. The search advances as you read them.
     /// When outgoing edges may be single-pass, the iterator retains edges as it reads
     /// them so that distinct paths can share a suffix. This takes up to O(V + E) space.
-    public struct SimplePaths<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
+    public struct SimplePaths<Graph: IncidenceGraph>: LazySequenceProtocol where Graph.VertexDescriptor: Hashable {
         /// The vertices of the searched graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edges of the searched graph.

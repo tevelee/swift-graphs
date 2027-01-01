@@ -45,7 +45,7 @@
                 let target = b % spec.vertexCount
                 let routes = spec.looplessRoutes(from: source, to: target)
                 let input = SinglePassGraph(spec)
-                let paths = input.allPaths(from: source, to: target).map(\.edges)
+                let paths = Array(input.allPaths(from: source, to: target).map(\.edges))
                 #expect(paths == routes)
                 #expect(!input.reopened)
             }
