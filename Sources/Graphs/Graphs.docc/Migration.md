@@ -177,7 +177,7 @@ Pass the property key directly. Different keys can store the same type of value,
 
 ### Pass distance storage by reference
 
-For both single-source and multi-source calls, create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete. Change saved multi-source writer references from a `Void` return type to `Bool`, or wrap the call in a closure that ignores the result.
+For both single-source and multi-source calls, create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete.
 
 | 0.14 | Replacement |
 | --- | --- |
@@ -186,6 +186,26 @@ For both single-source and multi-source calls, create an empty map before the qu
 | `let costs = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: search)` | `var costs = empty` then `graph.shortestDistances(fromAnyOf: starts, storingIn: &costs, using: search)` |
 
 For hashable vertices, omit `storingIn:` to get a dictionary of distances or a single distance without managing storage.
+
+If you store a reference to the multi-source method, use `Bool` for its return type.
+A direct call can ignore the result. If a callback requires `Void`, wrap the
+method in a closure that discards the completion flag.
+
+```swift
+import Graphs
+
+typealias Network = WeightedGraph<Int, UInt>
+typealias Hops = DictionaryPropertyMap<Int, Int?>
+typealias Search = BreadthFirstSearch<Network>
+
+let roads = Network(edges: [(0, 1, 1), (2, 1, 1)])
+let check: ([Int], inout Hops, Search) -> Bool =
+    roads.shortestDistances(fromAnyOf:storingIn:using:)
+
+let write: ([Int], inout Hops, Search) -> Void = { sources, hops, search in
+    _ = check(sources, &hops, search)
+}
+```
 
 ### Count hops with the shortest distance queries
 
@@ -373,7 +393,9 @@ For an observed strategy constrained only to `A: MultiSourceSearchAlgorithm`, us
 
 ### Check distances from several sources
 
-When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. Saved function references returning `Void` keep working. Use a `Bool` return type when you need the completion flag.
+In 0.14, `shortestDistances(fromAnyOf:storingIn:using:)` gained a `Bool` result
+to report whether the search finished. Version 0.14 also accepted saved references
+returning `Void`. For later versions, see <doc:Migration#Pass-distance-storage-by-reference>.
 
 If your custom strategy can stop early, pass an `isComplete` closure when constructing ``MultiSourceVisits``. The original initializer assumes that iteration finishes the search unless cancelled.
 
