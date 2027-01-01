@@ -2,7 +2,9 @@
 
 The **Source stability** CI check compares the proposed merge with the latest stable GitHub release. The [workflow](../../.github/workflows/source-compatibility.yml) resolves the release tag once and checks out its exact commit for every job. A missing release, unavailable tag, failed build or failed API extraction fails the check. The advisory PR report still compares the proposed merge with the PR base.
 
-The comparison also reads the deployment targets from the manifest selected by `swift package dump-package` in each checkout. Raising a minimum can break an app even when all declarations are unchanged. Switching between an explicit target and the SDK default also needs review. The same diagnostic applies to Core, default and Full.
+Raising a deployment target can break an app even when all declarations are unchanged. The declaration job compares the manifest its compiler selects in each checkout. Raising a minimum or switching between an explicit target and the SDK default needs review for Core, default and Full.
+
+Each Full client job also saves the two manifests its own Swift compiler selected. For example, a change to `Package.swift` can affect Swift 5.9 even when `Package@swift-6.2.swift` is unchanged. The Full report lists additional deployment changes by compiler, such as `Swift 5.9: Minimum deployment target for macos changed from 13.0 to 14.0`. A change already reported by the declaration job needs no second review.
 
 SwiftPM clients can name traits directly. The Full report lists removed trait names and cases where one trait stops enabling another, including through intermediate traits. For example, dropping Pathfinding from Routing can break an app that requests only Routing even when Core, default and Full expose the same declarations as before. The [Advanced migration](../../Sources/Graphs/Graphs.docc/Migration.md#replace-the-advanced-trait) shows how a client can update its dependency.
 
@@ -19,6 +21,8 @@ git worktree add --detach "$work/published" "refs/tags/$tag"
 python3 -B .github/api-diff/release.py "$tag" "$work/published" --report "$work/changes.json"
 git worktree remove "$work/published"
 ```
+
+The local command checks the manifest selected by the active compiler. To include other compilers, pass `--client-manifests DIRECTORY` to `release.py`. Put the output of `swift package dump-package` from each checkout in that directory, in pairs such as `5.9-release.json` and `5.9-candidate.json`. You can also use the files from the workflow’s `compatibility-clients-…-manifests-…` artifacts.
 
 The comparison runs the Core, default and Full clients before comparing declarations. To run just one configuration on macOS or Linux, use `Verification/Compatibility/check-clients "$work/published" . default` or replace `default` with `core` or `full` while the release checkout exists.
 

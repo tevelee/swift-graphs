@@ -145,7 +145,22 @@ def deployment_changes(published, candidate):
     return warnings
 
 
-def compare(published, baselines, key, renames=None):
+def client_deployment_changes(directory, reported):
+    """Check the manifests SwiftPM actually selected on the client compilers."""
+    versions = {path.name.split("-")[0] for side in ("release", "candidate")
+                for path in directory.glob(f"*-{side}.json")}
+    if not versions:
+        raise ValueError(f"No client manifests in {directory}")
+    warnings = []
+    for version in sorted(versions):
+        before = json.loads((directory / f"{version}-release.json").read_text())
+        after = json.loads((directory / f"{version}-candidate.json").read_text())
+        warnings.extend(f"Swift {version}: {change}" for change in deployment_changes(before, after)
+                        if change not in reported)
+    return warnings
+
+
+def compare(published, baselines, key, renames=None, *, client_manifests=None):
     """Keep release snapshots separate by trait and library, including the diagram API on macOS."""
     def compare_module(module, base, flags, moves=None):
         if not snapshots.valid(base, key, module):
@@ -160,7 +175,9 @@ def compare(published, baselines, key, renames=None):
     diagrams = sys.platform == "darwin" and (published / "Sources/GraphsSwiftUI").is_dir()
     before, after = manifest(published), manifest(Path.cwd())
     targets = deployment_changes(before, after)
-    traits = trait_changes(before, after)
+    full_only = trait_changes(before, after)
+    if client_manifests is not None:
+        full_only.extend(client_deployment_changes(client_manifests, targets))
     results = {}
     for trait, (name, flags) in CONFIGURATIONS.items():
         edits, warnings, summary = compare_module("Graphs", baselines / trait, flags, (renames or {}).get(trait))
@@ -171,8 +188,8 @@ def compare(published, baselines, key, renames=None):
                 qualified = owner if owner == "GraphsSwiftUI" else f"GraphsSwiftUI.{owner}"
                 edits.append((qualified, old, new))
             warnings.extend(f"GraphsSwiftUI: {message}" for message in diagnostics)
-        # Report package-wide trait changes once, alongside the Full client.
-        results[name] = edits, warnings + targets + (traits if trait == "full" else []), summary
+        # The Full client runs on every supported compiler.
+        results[name] = edits, warnings + targets + (full_only if trait == "full" else []), summary
     return results
 
 
@@ -183,6 +200,8 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--client-results", type=Path,
                         help="Reuse the Swift 6.3 client logs from this workflow run instead of rebuilding")
+    parser.add_argument("--client-manifests", type=Path,
+                        help="Also compare the deployment targets recorded by each Full client job")
     parser.add_argument("--baselines", nargs=2, metavar=("DIRECTORY", "KEY"),
                         help="Save the release's snapshots and reuse those with the same key")
     args = parser.parse_args()
@@ -196,7 +215,8 @@ def main():
             run_clients(args.tag, args.published.resolve(), directory)
         completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
         baselines, key = args.baselines or (Path(work) / "baselines", "local")
-        results = compare(args.published.resolve(), Path(baselines), key, renames)
+        results = compare(args.published.resolve(), Path(baselines), key, renames,
+                          client_manifests=args.client_manifests)
     report = {}
     for trait, (name, _) in CONFIGURATIONS.items():
         edits, warnings, _ = results[name]
