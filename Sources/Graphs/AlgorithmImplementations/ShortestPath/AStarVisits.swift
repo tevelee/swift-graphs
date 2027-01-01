@@ -385,13 +385,28 @@
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+        extension GridGraph.Vertex {
+            @inlinable
+            func axisDistances(to other: Self) -> (x: UInt, y: UInt) {
+                // The larger coordinate minus the smaller always fits in UInt.
+                // Keep all the bits even when the difference exceeds Int.max.
+                func distance(_ a: Int, _ b: Int) -> UInt {
+                    UInt(bitPattern: max(a, b) &- min(a, b))
+                }
+                return (distance(x, other.x), distance(y, other.y))
+            }
+        }
+
         extension Heuristic where Graph.VertexDescriptor == GridGraph.Vertex {
             /// Counts the horizontal and vertical steps to the goal, ignoring obstacles.
+            /// Returns `UInt.max` if the number of steps exceeds it.
             /// Use with `.unit` on a four-neighbor grid. A unit-cost diagonal can make this an overestimate.
             @inlinable
             public static func manhattanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == UInt {
                 .init { cell, _ in
-                    (cell.x - destination.x).magnitude + (cell.y - destination.y).magnitude
+                    let distance = cell.axisDistances(to: destination)
+                    let (steps, overflow) = distance.x.addingReportingOverflow(distance.y)
+                    return overflow ? .max : steps
                 }
             }
 
@@ -400,8 +415,9 @@
             @inlinable
             public static func euclideanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == Double {
                 .init { cell, _ in
-                    let dx = Double(cell.x - destination.x)
-                    let dy = Double(cell.y - destination.y)
+                    let distance = cell.axisDistances(to: destination)
+                    let dx = Double(distance.x)
+                    let dy = Double(distance.y)
                     return (dx * dx + dy * dy).squareRoot()
                 }
             }
