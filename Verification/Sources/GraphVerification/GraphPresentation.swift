@@ -71,7 +71,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     if issue.rule == "wrong reconstructed generations" {
         return locate(
             "Sources/Graphs/AlgorithmDefinitions/TopologicalGenerations.swift",
-            "generation[successor] =",
+            "func checkedGenerations",
             "Follow the generation updates for an order without a saved plan.",
             root: root
         )
