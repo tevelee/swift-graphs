@@ -149,8 +149,8 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// such batch of size k takes O(k log k) time.
         /// A cycle leaves a partial schedule. Exhaustion reports a remaining cycle to observers.
         /// Use `graph.topologicalGenerations()` to validate the entire graph before executing any work.
-        @inlinable public func topologicalGenerations() -> LazyAlgorithmResults<[Base.VertexDescriptor], Kahn<Base>.Event> {
-            .init(Kahn<Base>().readyGenerations(in: graph))
+        @inlinable public func topologicalGenerations() -> AlgorithmResults<[Base.VertexDescriptor], Kahn<Base>.Event> {
+            Kahn<Base>().readyGenerations(in: graph)
         }
     }
 #endif

@@ -153,5 +153,4 @@ Stopping after two rows tells you nothing about reachability from later sources.
 
 - <doc:LazyQueries>
 - <doc:GraphConcepts>
-- ``LazyAlgorithmResults``
 - ``AlgorithmResults``

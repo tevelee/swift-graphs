@@ -1,6 +1,10 @@
 /// A repeatable, observable sequence. Each iterator builds its own algorithm
 /// state on the first request. Keep the graph and its inputs stable during iteration.
-public struct AlgorithmResults<Element, Event>: AlgorithmObservationSequence {
+///
+/// Mapping and filtering defer work until consumption. Attach observers first
+/// to include rejected candidates. Repeating iteration repeats the search
+/// and its events. Use `Array` to retain the transformed elements.
+public struct AlgorithmResults<Element, Event>: AlgorithmObservationSequence, LazySequenceProtocol {
     @usableFromInline let start: (AlgorithmObservation<Event>?) -> AnyIterator<Element>
 
     /// Creates a sequence with independent state for each iteration.
@@ -27,3 +31,7 @@ public struct AlgorithmResults<Element, Event>: AlgorithmObservationSequence {
         }
     }
 }
+
+/// The former name for observable results returned by lazy graph queries.
+@available(*, deprecated, renamed: "AlgorithmResults")
+public typealias LazyAlgorithmResults<Element, Event> = AlgorithmResults<Element, Event>

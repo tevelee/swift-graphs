@@ -77,7 +77,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
         from source: Base.VertexDescriptor,
         to destination: Base.VertexDescriptor,
         using algorithm: A
-    ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, A.Event> where A.Event == BreadthFirstSearch<Base>.Event {
+    ) -> AlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, A.Event> where A.Event == BreadthFirstSearch<Base>.Event {
         fatalError("unavailable")
     }
 }

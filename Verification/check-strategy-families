@@ -92,9 +92,9 @@ for (family, names) in offered {
     }
 }
 
-// ObservedAlgorithm wraps any observable sequence. AlgorithmResults, its lazy view
+// ObservedAlgorithm wraps any observable sequence. AlgorithmResults
 // and SimplePaths yield complete results such as paths and groups.
-let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults", "LazyAlgorithmResults", "SimplePaths"]
+let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults", "SimplePaths"]
 let observable = Set(graph.relationships.filter { $0.kind == "conformsTo" && $0.target == "s:6Graphs28AlgorithmObservationSequenceP" }.map(\.source))
 for symbol in types where observable.contains(symbol.identifier.precise) {
     let name = symbol.pathComponents[0]

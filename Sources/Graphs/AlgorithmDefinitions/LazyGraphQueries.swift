@@ -29,27 +29,6 @@ extension IncidenceGraph {
     @inlinable public var lazy: LazyGraphQueries<Self> { .init(self) }
 }
 
-/// Observable results that defer transformations until an element is requested.
-/// Attach observers before mapping or filtering to see the underlying algorithm's events.
-/// An observer sees work for rejected candidates too. Repeating the iteration
-/// repeats the work and its events, so the input must support another traversal.
-/// See <doc:UnderstandingLaziness> for an example that counts reconstructed paths.
-public struct LazyAlgorithmResults<Element, Event>: LazySequenceProtocol, AlgorithmObservationSequence {
-    @usableFromInline let results: AlgorithmResults<Element, Event>
-
-    @inlinable init(_ results: AlgorithmResults<Element, Event>) { self.results = results }
-
-    /// Starts a fresh iteration without an observer.
-    @inlinable public func makeIterator() -> AnyIterator<Element> {
-        results.makeIterator()
-    }
-
-    /// Forwards events as the iterator requests results.
-    @inlinable public func makeIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<Element> {
-        results.makeIterator(observation: observation)
-    }
-}
-
 extension ObservedAlgorithm: LazySequenceProtocol where Base: AlgorithmObservationSequence & LazySequenceProtocol {}
 
 extension LazyGraphQueries {
@@ -59,8 +38,8 @@ extension LazyGraphQueries {
         from source: Base.VertexDescriptor,
         to destination: Base.VertexDescriptor,
         using strategy: A
-    ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, A.Event> {
-        .init(strategy.shortestPathSequence(from: source, to: destination, in: graph))
+    ) -> AlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, A.Event> {
+        strategy.shortestPathSequence(from: source, to: destination, in: graph)
     }
 }
 
@@ -70,7 +49,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
     @inlinable public func allShortestPaths(
         from source: Base.VertexDescriptor,
         to destination: Base.VertexDescriptor
-    ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, BreadthFirstSearch<Base>.Event> {
+    ) -> AlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, BreadthFirstSearch<Base>.Event> {
         allShortestPaths(from: source, to: destination, using: .bfs().recordingAllPredecessors())
     }
 
@@ -81,7 +60,7 @@ extension LazyGraphQueries where Base.VertexDescriptor: Hashable {
             from source: Base.VertexDescriptor,
             to destination: Base.VertexDescriptor,
             weight: CostDefinition<Base, Weight>
-        ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, BacktrackingDijkstra<Base, Weight>.Event> {
+        ) -> AlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, BacktrackingDijkstra<Base, Weight>.Event> {
             allShortestPaths(from: source, to: destination, using: .backtrackingDijkstra(weight: weight))
         }
     #endif
@@ -134,7 +113,7 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
         /// Bron–Kerbosch discovery order. The first clique need not be the largest.
         /// The Cliques trait supplies this operation. An edge in either direction
         /// connects two members. Use `.requiringReciprocalEdges()` to require both.
-        @inlinable public func cliques() -> LazyAlgorithmResults<[Base.VertexDescriptor], BronKerbosch<Base>.Event> {
+        @inlinable public func cliques() -> AlgorithmResults<[Base.VertexDescriptor], BronKerbosch<Base>.Event> {
             cliques(using: .bronKerbosch())
         }
 
@@ -143,8 +122,8 @@ extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: H
         /// algorithm prune branches before constructing a clique.
         @inlinable public func cliques<A: MaximalCliqueSequenceAlgorithm<Base>>(
             using strategy: A
-        ) -> LazyAlgorithmResults<[Base.VertexDescriptor], A.Event> {
-            .init(strategy.maximalCliques(in: graph))
+        ) -> AlgorithmResults<[Base.VertexDescriptor], A.Event> {
+            strategy.maximalCliques(in: graph)
         }
     #endif
 }

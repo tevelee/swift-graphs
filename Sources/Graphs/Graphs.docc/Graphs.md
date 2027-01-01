@@ -181,7 +181,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:UnderstandingLaziness>
 - ``IncidenceGraph/lazy``
 - ``LazyGraphQueries``
-- ``LazyAlgorithmResults``
+- ``AlgorithmResults``
 - ``WeakComponentSequenceAlgorithm``
 - ``StrongComponentSequenceAlgorithm``
 - ``ShortestPathSequenceAlgorithm``

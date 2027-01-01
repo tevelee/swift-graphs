@@ -756,7 +756,7 @@
             from source: Base.VertexDescriptor,
             to destination: Base.VertexDescriptor,
             weight: CostDefinition<Base, Weight>
-        ) -> LazyAlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, Never> { disabledTrait() }
+        ) -> AlgorithmResults<GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>, Never> { disabledTrait() }
     }
 #endif
 

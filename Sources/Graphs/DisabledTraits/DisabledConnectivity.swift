@@ -333,10 +333,10 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension LazyGraphQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
         @_alwaysEmitIntoClient
-        public func topologicalGenerations() -> LazyAlgorithmResults<[Base.VertexDescriptor], Never> { disabledTrait() }
+        public func topologicalGenerations() -> AlgorithmResults<[Base.VertexDescriptor], Never> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func connectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        public func connectedComponents() -> AlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func stronglyConnectedComponents() -> LazyAlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
+        public func stronglyConnectedComponents() -> AlgorithmResults<[Base.VertexDescriptor], DisabledComponentAlgorithm<Base>.Event> { disabledTrait() }
     }
 #endif
