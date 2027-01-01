@@ -92,7 +92,7 @@
             var distances: [RelaxationDistance<Value>?] = []
             var parents: [Int] = []
             var queued: [Bool] = []
-            var queue: Deque<Int> = []
+            var queue: Deque<Int> = emptyQueue()
 
             while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))

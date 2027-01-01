@@ -221,7 +221,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         @usableFromInline
         let shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
         @usableFromInline
-        var queue: Deque<Vertex> = .init()
+        var queue: Deque<Vertex> = emptyQueue()
 
         @usableFromInline var pendingOrigins: Deque<Vertex>?
         @usableFromInline var origins: [Vertex: Vertex]?

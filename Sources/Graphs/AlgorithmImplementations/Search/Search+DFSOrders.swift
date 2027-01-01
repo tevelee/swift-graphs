@@ -53,7 +53,7 @@ public struct OrderedDepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm wh
         AnySequence {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return AnyIterator<Graph.VertexDescriptor> { nil } }
-            var pending = Deque<Graph.VertexDescriptor>()
+            var pending: Deque<Graph.VertexDescriptor> = emptyQueue()
             var iterator = base.orderedIterator(from: source, in: graph, order: order, emit: { pending.append($0) }, observation: observation)
             var emitted: Set<Graph.VertexDescriptor>? = base.reopeningDepth == nil ? nil : []
             var finished = false
